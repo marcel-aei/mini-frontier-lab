@@ -4,8 +4,8 @@ A course in 20 chapters that builds the core of a frontier AI lab at small scale
 
 Every chapter has four parts:
 
-- **Lessons** of about 5 minutes each: a notebook, a whiteboard or a short program.
-- A **build session** of 30 to 60 minutes that adds the chapter's code to `src/lab`, as a git branch with one commit per step.
+- **Lessons**: a notebook, a whiteboard or a short program, each explaining one idea.
+- A **build session** that adds the chapter's code to `src/lab`, as a git branch with one commit per step.
 - **Exercises** with reference solutions that run without an API key and are tested in CI.
 - A **checkpoint**: a test suite with a measurable goal that shows the chapter's code works.
 
@@ -49,7 +49,7 @@ Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use pla
 | | 19 Lab Operations and System Design | Back-of-the-envelope, ChatGPT end to end, training and RL platform, SRE | planned |
 | | 20 Finale: Self-Improvement | Verifiers as the ceiling, GEPA, harness evolution, autoresearch, reward hacking audit | planned |
 
-Season 1 is Act I. A chapter is done when its checkpoint is green in CI and all its lessons are published; only then does the next one start. Anything that does not get its own video is listed in [ATLAS.md](ATLAS.md).
+Season 1 is Act I. A chapter is done when its checkpoint is green in CI and all its lessons are published; only then does the next one start. Anything that does not get its own lesson is listed in [ATLAS.md](ATLAS.md).
 
 ## Repository layout
 
@@ -58,7 +58,7 @@ src/lab/              the backbone, grows chapter by chapter (so far: core, clie
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode
-docs/                 lesson format, video workflow, state of the art, GCP and costs
+docs/                 lesson format, state of the art, GCP and costs
 templates/            templates for new lessons, chapters, checkpoints, design docs
 scripts/              execute notebooks, check lessons, record cassettes
 .claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
@@ -66,7 +66,7 @@ scripts/              execute notebooks, check lessons, record cassettes
 
 **The file extension is the medium:** `.ipynb` is a concept lesson with formulas and plots, `.excalidraw` a whiteboard, `.py` a program or a build session. Notebooks import from `lab` and contain little logic. The format is described in [docs/lesson-format.md](docs/lesson-format.md).
 
-**Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step in the video.
+**Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step; each commit turns more tests green. Check one out with `make stage CHAPTER=NN`.
 
 **Sizes:** every experiment has three configurations: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full` (multi-GPU on GCP), selected via `LAB_SIZE`.
 

@@ -1,4 +1,4 @@
-"""One plot style for all lessons: light, calm, readable on video.
+"""One plot style for all lessons: light, calm, readable on screens and projectors.
 
 Text uses Computer Modern, the LaTeX font, through matplotlib's built-in mathtext, so plots
 match the formulas in the notebooks without needing a TeX installation. cmr10 lacks a few ASCII
@@ -49,7 +49,7 @@ def set_style(font_scale: float = 1.0) -> None:
     base = 12 * font_scale
     mpl.rcParams.update(
         {
-            "figure.figsize": (8, 4.5),  # 16:9 fits the video
+            "figure.figsize": (8, 4.5),  # 16:9
             "figure.dpi": 110,
             "savefig.dpi": 200,
             "figure.facecolor": SURFACE,

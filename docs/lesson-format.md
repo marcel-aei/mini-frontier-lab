@@ -2,33 +2,33 @@
 
 A lesson is one file. The extension shows the medium.
 
-| Format | File | Length | What for |
-|---|---|---|---|
-| Concept | `NN-slug.ipynb` | 5 min | One formula, one measurement, one mechanism |
-| Whiteboard | `NN-slug.excalidraw` | 5 min | Architecture, data flow, trade-off |
-| Program | `NN-slug.py` | 5 min | Run a small program live |
-| Build session | `NN-build-slug.py` + branch `stage/NN-slug` | 30–60 min | Build the chapter into the backbone, one diff per step |
-| Exercise solution | `solutions/exNN_slug.py` | no video | Reference solution, runs without a key, checks its own result, run by CI |
-| Checkpoint | `checkpoint/test_checkpoint.py` + `checkpoint/README.md` | no video | A measurable goal that CI checks |
+| Format | File | What for |
+|---|---|---|
+| Concept | `NN-slug.ipynb` | One formula, one measurement, one mechanism |
+| Whiteboard | `NN-slug.excalidraw` | Architecture, data flow, trade-off |
+| Program | `NN-slug.py` | Run a small program |
+| Build session | `NN-build-slug.py` + branch `stage/NN-slug` | Build the chapter into the backbone, one commit per step |
+| Exercise solution | `solutions/exNN_slug.py` | Reference solution, runs without a key, checks its own result, run by CI |
+| Checkpoint | `checkpoint/test_checkpoint.py` + `checkpoint/README.md` | A measurable goal that CI checks |
 
-The 5-minute rule applies to concepts only. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
+A concept lesson explains one idea and stays short. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
 
 ## Structure of a concept lesson
 
-| Section | Time | Content |
-|---|---|---|
-| Header | – | `# NN.M · Title` and a table with Chapter, Format, Length, Goal |
-| Motivation | 30 s | A problem or a surprising number, usually one the previous chapter made visible |
-| Intuition | 90 s | A central figure that shows the idea without a formula |
-| Formula | 60 s | At most two display LaTeX formulas, using the same names as the code |
-| Measurement | 90 s | At most 80 lines of code in total, the logic comes from `lab` |
-| Result | 30 s | Result plot and one paragraph with the number to remember |
-| Key takeaways | – | Three bullets: what the reader can do now |
-| Exercises | – | One or two tasks with a link to the reference solution, then one interview question |
+| Section | Content |
+|---|---|
+| Header | `# NN.M · Title` and a table with Chapter, Format, Goal |
+| Motivation | A problem or a surprising number, usually one the previous chapter made visible |
+| Intuition | A central figure that shows the idea without a formula |
+| Formula | At most two display LaTeX formulas, using the same names as the code |
+| Measurement | At most 80 lines of code in total, the logic comes from `lab` |
+| Result | Result plot and one paragraph with the number to remember |
+| Key takeaways | Three bullets: what the reader can do now |
+| Exercises | One or two tasks with a link to the reference solution, then one interview question |
 
 ## Tone
 
-The notebook is what the viewer sees on screen, so it contains only what should be read: no speaker notes, no stage directions ("in this video", "next time"), no game vocabulary. Write it like a good textbook: complete sentences, concrete numbers, one idea per paragraph. The narration is spoken freely along the text; if you want notes, keep them outside the repository.
+The notebook is what the viewer sees on screen, so it contains only what should be read: no speaker notes, no durations ("5 min"), no stage directions ("in this video", "next time"), no game vocabulary. `make check` rejects durations and stage directions in lessons, chapter READMEs, checkpoint READMEs and solutions. Write it like a good textbook: complete sentences, concrete numbers, one idea per paragraph. The narration is spoken freely along the text; if you want notes, keep them outside the repository.
 
 ## Exercises
 
@@ -62,7 +62,7 @@ Notebooks must render the same in JupyterLab, VS Code (KaTeX), Google Colab (Mat
 
 ## Notebooks in the repo
 
-Real `.ipynb`, no Jupytext pairs. They are committed **with outputs** so plots are visible on GitHub and while preparing a video. `nbstripout --keep-output` removes metadata and execution counts. CI executes every notebook with `LAB_SIZE=tiny` in sample mode; limit 300 s, target under 60 s.
+Real `.ipynb`, no Jupytext pairs. They are committed **with outputs** so plots are visible on GitHub without running anything. `nbstripout --keep-output` removes metadata and execution counts. CI executes every notebook with `LAB_SIZE=tiny` in sample mode; limit 300 s, target under 60 s.
 
 ## Modes
 

@@ -1,10 +1,10 @@
-"""NN.M · Title (5 minutes, or 30 to 60 minutes as a build session).
+"""NN.M · Title.
 
 What the program shows, in two sentences.
 
     uv run python act-N-.../NN-slug/lessons/NN-slug.py
 
-Runs without a key in sample mode. For build sessions: the plan for the video, one commit per step.
+Runs without a key in sample mode. For build sessions: the steps of the branch stage/NN-slug, one commit per step.
 
 1. ...
 2. ...
