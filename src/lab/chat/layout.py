@@ -67,10 +67,11 @@ def shared_prefix(a: str, b: str) -> int:
 
 
 def simulate_cache(prompts: Sequence[str], min_tokens: int = 1024, block: int = 128) -> list[int]:
-    """Cached tokens per request under prefix caching, the way OpenAI describes it.
+    """Cached tokens per request under automatic prefix caching.
 
     A request reads from the cache the longest prefix it shares with any earlier request,
-    rounded down to ``block`` tokens, and only if that prefix has at least ``min_tokens``.
+    rounded down to ``block`` tokens (as OpenAI reports it for its earlier models), and only if
+    that prefix has at least ``min_tokens``.
     Tokens are estimated at four bytes each.
     """
     out = []

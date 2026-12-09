@@ -280,6 +280,7 @@ class Conversation:
     seed: int
     turns: tuple[tuple[str, str], ...]  # (user, assistant)
     facts: tuple[Fact, ...]
+    events: tuple[tuple[int, str, str], ...] = ()  # (turn, slot, "state" | "update" | "distractor")
     meta: dict = field(default_factory=dict, compare=False)
 
     def messages(self) -> list[Message]:
@@ -302,6 +303,25 @@ class Conversation:
         return [
             _norm(f.value) in _norm(answers.get(str(i), "")) for i, f in enumerate(self.facts, 1)
         ]
+
+    def errors(self, answer_text: str) -> list[str]:
+        """Per fact: ``correct``, or why not: ``stale`` (an old value), ``distractor`` (someone
+        else's value), ``unknown`` (no answer) or ``wrong`` (anything else)."""
+        answers = parse_answers(answer_text)
+        out = []
+        for i, f in enumerate(self.facts, 1):
+            a = _norm(answers.get(str(i), ""))
+            if _norm(f.value) in a:
+                out.append("correct")
+            elif any(_norm(v) in a for v in f.stale):
+                out.append("stale")
+            elif f.distractor and _norm(f.distractor) in a:
+                out.append("distractor")
+            elif not a or "unknown" in a:
+                out.append("unknown")
+            else:
+                out.append("wrong")
+        return out
 
 
 def _norm(text: str) -> str:
@@ -387,7 +407,8 @@ def make_conversation(
             )
         )
     facts.sort(key=lambda f: f.first_turn)
-    return Conversation(seed, tuple(turns), tuple(facts), {"n_turns": n_turns})
+    events = tuple(sorted((turn, key, kind) for turn, (key, kind) in by_turn.items()))
+    return Conversation(seed, tuple(turns), tuple(facts), events, {"n_turns": n_turns})
 
 
 def make_conversations(n: int, n_turns: int = 100, seed: int = 0, **kw) -> list[Conversation]:
