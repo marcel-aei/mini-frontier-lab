@@ -1,14 +1,20 @@
-"""Re-records the chapter 01 cassettes with real API calls.
+"""Re-records the cassettes of a chapter with real API calls.
 
-Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY in .env. Cost: under 5 cents.
+Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY, from ``.env`` locally or from the
+repository secrets in the workflow "Record fixtures". Cost for chapter 01: under 5 cents.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
-Usage: ``make record`` or ``uv run python scripts/record_fixtures.py [provider ...]``
+Cassettes store the URL, the request body and the response, never headers, so no API key ends
+up in them. ``scripts/scan_secrets.py`` checks that after every recording.
+
+Usage: ``make record CHAPTER=01`` or
+``uv run python scripts/record_fixtures.py --chapter 01 [provider ...]``
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import sys
 
@@ -18,7 +24,7 @@ from lab.core.config import FIXTURES_DIR
 from lab.core.mode import Mode
 
 
-def main(providers: list[str]) -> None:
+def record_chapter01(providers: list[str]) -> None:
     for provider in providers:
         for scenario in ("hello", "tool-loop", "tool-error"):
             client = chapter01_client(provider, scenario, mode=Mode.RECORD)
@@ -50,5 +56,20 @@ def main(providers: list[str]) -> None:
     print(f"billing.csv recomputed ({len(rows)} rows)")
 
 
+RECORDERS = {"01": record_chapter01}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--chapter", default="01", help="two-digit chapter number")
+    parser.add_argument("providers", nargs="*", default=list(PROVIDERS))
+    args = parser.parse_args()
+    if args.chapter not in RECORDERS:
+        print(f"No recorder for chapter {args.chapter!r}. Available: {sorted(RECORDERS)}")
+        return 2
+    RECORDERS[args.chapter](args.providers)
+    return 0
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:] or list(PROVIDERS))
+    sys.exit(main())
