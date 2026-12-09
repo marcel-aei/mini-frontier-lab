@@ -14,6 +14,12 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | MCP | The standard for tool integration in all major hosts, remote servers with OAuth; revision 2026-07-28 is stateless (no handshake, version in every request) | Registries and signed servers; supply-chain questions move to the front | 01.5, 03.6, 04 |
 | Embeddings and retrieval | Embedding APIs with variable output size (Matryoshka); hosted file search at every provider; contextual retrieval and rerankers as standard steps | Retrieval moves into the agent as a tool; fixed retrieve-then-answer pipelines shrink to a fallback | 03 |
 
+## Relevant for Act II
+
+| Topic | State in December 2026 | Forecast | Where in the course |
+|---|---|---|---|
+| Decision models | Hosted models that return typed decisions with probabilities instead of text, in one forward pass (TypeSafe's Jev, closed API in early access); open encoder reproductions trained with proper scoring rules (Laya, Apache 2.0). Speed, cost and calibration claims are so far self-reported | Routing, triage and tool-call guards move from prompted LLMs to small calibrated scorers; the open question is calibration on the customer's own labels | 10 (router), 12 (prefill-only cost) |
+
 ## Watch list without a lesson
 
 | Topic | Why not yet | Criterion for a lesson |
