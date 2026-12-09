@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -31,31 +31,39 @@
         ]
       },
       "response": {
-        "id": "msg_0002",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQfZEbjLoS13cxBp1A",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
-            "type": "thinking",
-            "thinking": "",
-            "signature": "sig_0001"
-          },
-          {
             "type": "text",
-            "text": "A token is a chunk of text, usually a word piece of about four characters, into which a language model splits its input and output."
+            "text": "A token is a small unit of text, such as a word, part of a word, or a punctuation mark, that a language model processes as a single item."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 73,
-          "cache_creation_input_tokens": 1422,
-          "cache_read_input_tokens": 0,
-          "output_tokens": 82
-        }
+          "input_tokens": 19,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 1739,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 42,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.943
+      "latency_s": 0.792
     }
   ]
 }

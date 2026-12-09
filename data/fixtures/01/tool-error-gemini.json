@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -70,32 +70,41 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
                   "functionCall": {
                     "name": "calculator",
                     "args": {
                       "expression": "7 / 0"
-                    }
+                    },
+                    "id": "call_1734728890158897523"
                   },
-                  "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                  "thoughtSignature": "EqQBCqEBAVjVB3tpv3YKehiy6k7EQJuG0FpMm0j7H8PJ9JQ2k2yh42/dKJOW6sVSWa0cerE/ramRbIgn1PMsm6QfkrVyi2ZgJC41dg446QKP/pSTgPL9uBGMS/snCorM0qlCX/uUrKBJSq/BKYnf55BFlcs/zlSdIhFjVqiw9ZhtpYvAnt51zcYAVaHnefqXzRyjV8Fgo4ziJg0WHecpB52In/dT+o4="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
-            "index": 0
+            "index": 0,
+            "finishMessage": "Model generated function call(s)."
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1626,
-          "candidatesTokenCount": 15,
-          "thoughtsTokenCount": 64,
-          "totalTokenCount": 1705
+          "promptTokenCount": 1411,
+          "candidatesTokenCount": 17,
+          "totalTokenCount": 1428,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1411
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "9mAZa8P0OtSCn88Pu4XQaQ"
       },
-      "latency_s": 0.657
+      "latency_s": 0.608
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -119,7 +128,7 @@
                     "expression": "7 / 0"
                   }
                 },
-                "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                "thoughtSignature": "EqQBCqEBAVjVB3tpv3YKehiy6k7EQJuG0FpMm0j7H8PJ9JQ2k2yh42/dKJOW6sVSWa0cerE/ramRbIgn1PMsm6QfkrVyi2ZgJC41dg446QKP/pSTgPL9uBGMS/snCorM0qlCX/uUrKBJSq/BKYnf55BFlcs/zlSdIhFjVqiw9ZhtpYvAnt51zcYAVaHnefqXzRyjV8Fgo4ziJg0WHecpB52In/dT+o4="
               }
             ]
           },
@@ -190,27 +199,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "The calculator reports a division by zero: 7 divided by 0 is not defined."
+                  "text": "The calculation failed because of a ZeroDivisionError: division by zero.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3u7P3H/J5MnVSzu7ggtHZddx5mVaRQPenuZUfl+Z2dVb8mMiWGQ0iasKHXLjEBB/tH1TrQfI85Brh5l4uOEHxeHyWukg/OF7OKA13eHgM27wbr1ZIRC/EIMoY2H4eDg9EATgmQmAXTek6P2Etbhq40dRefi3G9ocqNiY1dgpvJNV9GSMISOxZnLq1kt5lY4yXKXG/Jxwewa6QmgsYM="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1701,
-          "candidatesTokenCount": 18,
-          "thoughtsTokenCount": 32,
-          "totalTokenCount": 1751,
-          "cachedContentTokenCount": 1536
+          "promptTokenCount": 1446,
+          "candidatesTokenCount": 14,
+          "totalTokenCount": 1460,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1446
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "92AZa__LI5O20PEPzN6kuQM"
       },
-      "latency_s": 0.543
+      "latency_s": 0.498
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -32,26 +32,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "A token is a chunk of text, usually a word piece of about four characters, into which a language model splits its input and output."
+                  "text": "A token is a fundamental unit of text, such as a word or a part of a word, that a language model processes.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3vLCowCmW1tg0d4rE6m0WdzpCIFEVRQNOT7gO7B9ys/4VMI1YzsEpZ9UhMv69IqUsEE3qJJUzqCWbJ/xYFrGL2aAd8XyYSMJb7ItSULCgkbPGSVdBQB9liYkS3SGyREmRwnSBBRxjrdLXpc6tgWrmbZmuA4a6JBsDnGQ11Xr3wj8+hxiBDTvSjaR3vhWVlWtuoHfRJvtZKh7lO3vcc="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1481,
-          "candidatesTokenCount": 33,
-          "thoughtsTokenCount": 48,
-          "totalTokenCount": 1562
+          "promptTokenCount": 1275,
+          "candidatesTokenCount": 26,
+          "totalTokenCount": 1301,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1275
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "9GAZa8m5FcndsNYPoaiq-QM"
       },
-      "latency_s": 0.661
+      "latency_s": 0.624
     }
   ]
 }
