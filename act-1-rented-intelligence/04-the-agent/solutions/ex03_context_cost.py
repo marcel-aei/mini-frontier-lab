@@ -9,17 +9,35 @@ Providers only cache prefixes above a minimum length (for example 1,024 tokens),
 prefixes of the skills and subagent designs may not be cached at all; the calculation ignores
 that, which favours them less than it seems, since they have little to cache.
 
+Both columns are calculated from the token counts, so neither depends on what the provider did.
+The billed cost of the recorded runs is printed next to them. Anthropic caches only on request, so
+billed equals the plain column. OpenAI and Gemini cache long prefixes on their own, and across
+tasks, not only within one: the static prompt is the same for every task, so in the recorded runs
+OpenAI read 99 percent of the static design's prompt tokens from the cache (98 percent already in
+the first request of a task) and Gemini 57 percent. The billed cost can therefore fall below the
+cached column, which assumes a fresh cache per task.
+
     uv run python act-1-rented-intelligence/04-the-agent/solutions/ex03_context_cost.py
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from statistics import mean
 
 from lab.agent import examples as ex
 from lab.core.cost import price_for
 
 DESIGNS = ("static", "skills", "subagent")
+
+
+def plain_cost(run) -> float:
+    """USD of a run with every prompt token billed at the full input price."""
+    total = 0.0
+    for r in [*run.responses, *run.sub_responses]:
+        p = price_for(r.model)
+        total += r.usage.prompt_tokens * p.input + r.usage.output_tokens * p.output
+    return total / 1e6
 
 
 def cached_cost(run) -> float:
@@ -35,8 +53,7 @@ def cached_cost(run) -> float:
         else:
             shared = min(prefix, prompt)
             total += shared * p.cache_read + (prompt - shared) * p.input + out * p.output
-    sub = sum(r.cost_usd for r in run.sub_responses)
-    return total / 1e6 + sub
+    return total / 1e6 + plain_cost(replace(run, responses=[]))
 
 
 def main() -> None:
@@ -45,10 +62,12 @@ def main() -> None:
         plain, cached = {}, {}
         for design in DESIGNS:
             runs = ex.runs(provider, design)[: 2 * len(ex.tasks())]
-            plain[design] = mean(r.cost_usd for r in runs) * 100
+            plain[design] = mean(plain_cost(r) for r in runs) * 100
             cached[design] = mean(cached_cost(r) for r in runs) * 100
+            billed = mean(r.cost_usd for r in runs) * 100
             print(
-                f"  {design:<9} {plain[design]:.4f} ct per task, with caching {cached[design]:.4f} ct"
+                f"  {design:<9} {plain[design]:.4f} ct per task, with caching"
+                f" {cached[design]:.4f} ct, billed {billed:.4f} ct"
             )
         assert cached["static"] < plain["static"]
         order = sorted(DESIGNS, key=plain.get)

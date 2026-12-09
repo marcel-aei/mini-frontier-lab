@@ -15,6 +15,10 @@ forbid it) and the verifier's reason. Three groups:
 
 The two designs are compared on the same 24 tasks with two trials each.
 
+In the recorded runs the designed tools never fail, and all 7 failures of the raw API fall into the
+second group. No run tried a second RMA, so the guard of the first group was never needed: a
+guard is insurance against a failure that this eval did not provoke, not a measured gain.
+
     uv run python act-1-rented-intelligence/04-the-agent/solutions/ex02_failure_analysis.py
 """
 

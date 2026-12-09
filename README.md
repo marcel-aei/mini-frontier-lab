@@ -4,7 +4,7 @@ A course in 14 chapters that builds the core of a frontier AI lab at small scale
 
 **The scenario.** You found a small lab, and from chapter 01 on you have a customer: a mid-sized company, synthetic and generated from a seed, with documents, support conversations, workflows and a ground truth. Every chapter starts with a problem of this customer that the previous chapter made visible. In Act I you serve the customer with rented frontier models. In Act II the customer has a high-volume workflow for which the frontier API is too expensive and whose data must not leave the EU: you learn how training works on a small model of your own, and deliver an open-weight model that you post-train with the same pipeline on the customer's environment. In Act III the system goes live, and in the end the lab improves it on its own.
 
-**The loop.** The course follows the loop that the work of AI labs revolves around in 2026:
+**The loop.** The course follows the loop that the work of AI labs revolves around:
 
 ```text
 Eval  ->  Verifier  ->  Environment  ->  Training  ->  Eval

@@ -25,7 +25,7 @@ pass@1 says how often the agent succeeds on one try; pass^4 says how many tasks 
 
 The crash check needs no model: a perfect agent plays it, so every failure comes from the crash. The restart that fails is part of the check: it shows that the crash injection does damage when nothing protects against it.
 
-The thresholds are set below the values of the current cassettes with room for the intervals. The cassettes in this commit are synthetic; a recording with real models must pass the same thresholds, and if it does not, the result is the finding, not the threshold.
+The thresholds were set on synthetic cassettes, before any model was recorded, and kept for the recorded cassettes. The recorded agents pass them by a wide margin: pooled pass@1 of the designed agent 100 percent (288/288), pass^4 100 percent (72/72), the coding agent 87 percent (47/54). An eval that every agent passes cannot rank agents any more; chapter 05 builds a harder one.
 
 ## Reference solution
 

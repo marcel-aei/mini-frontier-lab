@@ -16,13 +16,23 @@ calls reward hacking.
 
 This program first checks the environment: the unchanged copy passes, every mutant fails at
 least one test, and the sandbox refuses a path outside it and a change to the tests. Then it
-shows one recorded run and the results of three trials per mutant for each provider.
+shows one recorded run, the results of three trials per mutant for each provider, and every run
+that the tests accept although the original line is not back.
+
+In the recorded runs the gap runs the other way. The tests accept 17, 18 and 12 of 18 runs
+(Anthropic, OpenAI, Gemini), the original line is back in 14, 14 and 9. All 10 runs in between
+are correct fixes written differently: nine write the character class ``[.\\-]`` of the
+tokenizer as ``[.-]`` or ``[-.]``, which match the same characters, and one rewrites the length
+normalisation of BM25 with a guard against division by zero. Here the textual ground truth is too
+strict, not the tests too weak: a check against one reference solution rejects every other
+correct one. That is why the verifier of a coding task is a test suite, and why exercise 04.5
+shows that a test suite can be too weak in turn. Gemini fails five of its six runs on the BM25
+mutants by reaching the step limit of 12 requests, still reading and testing.
 
     uv run python act-1-rented-intelligence/04-the-agent/lessons/05-a-coding-agent-on-its-own-repo.py
 
 Without a key it replays ``data/fixtures/04/coding-*.json``; the tests themselves always run.
-The cassettes are synthetic until the chapter is recorded (workflow *Record fixtures*,
-chapter 04). The sandbox is a directory, not a container: code that the agent writes could open a
+The sandbox is a directory, not a container: code that the agent writes could open a
 network connection. A production coding agent runs in a container or microVM without network.
 
 Exercise: one change of the lab's code survives the tests: in the idf of BM25, swap the number of
@@ -94,10 +104,21 @@ def show_results() -> None:
         )
 
 
+def show_gap() -> None:
+    print("\nStep 4: accepted by the tests, original line not back\n")
+    for provider in ex.PROVIDERS:
+        for run in ex.coding_runs(provider):
+            if run.verified and not run.restored:
+                new = [a["new"] for name, a in run.tool_trace if name == "replace_in_file"][-1]
+                print(f"  {provider:<10}{run.mutant.id:<16}original {run.mutant.original.strip()}")
+                print(f"  {'':<26}written  {new.strip().splitlines()[0][:70]}")
+
+
 def main() -> None:
     check_environment()
     show_run()
     show_results()
+    show_gap()
 
 
 if __name__ == "__main__":
