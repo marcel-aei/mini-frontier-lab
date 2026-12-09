@@ -16,7 +16,10 @@ Plan for the video, one commit per step:
 3. ``openai.py`` and ``gemini.py``: the same two functions, different dialects.
 4. ``recorder.py``: record cassettes and replay them strictly.
 5. ``tools.py``: the loop, errors as is_error, step limit.
-6. ``core/cost.py``: cost per response, boss quest green.
+6. ``core/cost.py``: cost per response, checkpoint green.
+
+Exercise: add a fourth dialect, a local OpenAI-compatible server. Reference solution:
+``solutions/ex05_local_server.py``.
 """
 
 from __future__ import annotations

@@ -5,11 +5,11 @@
 
 Rules for notebooks:
 * header cell with title "# NN.M · ..." and a table (Chapter, Format, Length, Goal)
-* sections Hook, Result, "What you can do now" and an interview question
+* sections Motivation, Result, Key takeaways, Exercises and an interview question
 * at most 2 display LaTeX formulas ($$ ... $$), each on its own lines with blank lines around
 * only LaTeX commands that render in KaTeX and MathJax (Colab, VS Code, GitHub)
 * at most 80 lines of code (excluding blank lines and pure comments)
-* at least one speaker note ("> **Speaker:**")
+* no speaker notes: the notebook is what the viewer sees, the narration lives outside it
 Rules for .py lessons: docstring with title "NN.M · ..."
 Rules for .excalidraw: valid JSON with a title text "NN.M · ..."
 """
@@ -43,11 +43,17 @@ def check_notebook(path: Path) -> list[str]:
         errors.append("header cell needs '# NN.M · Title'")
     if "| Chapter | Format | Length | Goal |" not in first:
         errors.append("header cell needs the table Chapter/Format/Length/Goal")
-    for section in ("## Hook", "## Result", "## What you can do now", "**Interview question:**"):
+    for section in (
+        "## Motivation",
+        "## Result",
+        "## Key takeaways",
+        "## Exercises",
+        "**Interview question:**",
+    ):
         if section not in md:
             errors.append(f"missing section: {section}")
-    if "> **Speaker:**" not in md:
-        errors.append("no speaker note ('> **Speaker:** ...')")
+    if "**Speaker:**" in md:
+        errors.append("speaker notes do not belong in the notebook (it is shown on screen)")
     formulas = md.count("$$") // 2
     if formulas > MAX_FORMULAS:
         errors.append(f"{formulas} formulas, at most {MAX_FORMULAS} allowed")

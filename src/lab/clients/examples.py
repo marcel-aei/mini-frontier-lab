@@ -1,6 +1,6 @@
 """Shared example tools and scenarios for chapter 01.
 
-Lessons, the build session and the boss quest all use the same tools, so the numbers match
+Lessons, the build session and the checkpoint all use the same tools, so the numbers match
 everywhere.
 """
 

@@ -1,6 +1,6 @@
 # Chapter 01 · First Contact
 
-**Act I · Rented Intelligence** · 5 shorts, 1 build session, 1 boss quest · branch `stage/01-first-contact`
+**Act I · Rented Intelligence** · 5 lessons, 1 build session, 5 exercises, 1 checkpoint · branch `stage/01-first-contact`
 
 ## The problem
 
@@ -28,11 +28,11 @@ flowchart LR
 
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
-| 01.1 | [Tokens, Cost and Latency](lessons/01-tokens-cost-and-latency.ipynb) | Short (concept) | Cost = tokens × price, latency ≈ TTFT + output / speed |
-| 01.2 | [Chat Templates and Thinking](lessons/02-chat-templates-and-thinking.ipynb) | Short (concept) | The model sees one text, thinking costs output tokens |
-| 01.3 | [Structured Output and Constrained Decoding](lessons/03-structured-output-and-constrained-decoding.ipynb) | Short (concept) | A mask over the logits forces valid JSON and bends the opinion |
-| 01.4 | [Tool Calls Under the Hood](lessons/04-tool-calls-under-the-hood.ipynb) | Short (concept) | The loop sends the whole history every step, input grows quadratically |
-| 01.5 | [MCP Architecture](lessons/05-mcp-architecture.excalidraw) | Short (whiteboard) | Host, client, server; tools, resources, prompts; stdio and Streamable HTTP |
+| 01.1 | [Tokens, Cost and Latency](lessons/01-tokens-cost-and-latency.ipynb) | Concept | Cost = tokens × price, latency ≈ TTFT + output / speed |
+| 01.2 | [Chat Templates and Thinking](lessons/02-chat-templates-and-thinking.ipynb) | Concept | The model sees one text, thinking costs output tokens |
+| 01.3 | [Structured Output and Constrained Decoding](lessons/03-structured-output-and-constrained-decoding.ipynb) | Concept | A mask over the logits forces valid JSON and bends the opinion |
+| 01.4 | [Tool Calls Under the Hood](lessons/04-tool-calls-under-the-hood.ipynb) | Concept | The loop sends the whole history every step, input grows quadratically |
+| 01.5 | [MCP Architecture](lessons/05-mcp-architecture.excalidraw) | Whiteboard | Host, client, server; tools, resources, prompts; stdio and Streamable HTTP |
 | 01.6 | [Build: Client and Tool Loop](lessons/06-build-client-and-tool-loop.py) | Build session | `lab.clients` in six commits, accepted against the invoice |
 
 Open the whiteboard on [excalidraw.com](https://excalidraw.com) via *Open*. The short version as a diagram:
@@ -46,12 +46,30 @@ flowchart LR
     c2 <-- "Streamable HTTP + OAuth" --> s2["Remote server"]
 ```
 
-## Boss quest
+## Exercises and solutions
 
-[quest/README.md](quest/README.md): the tool loop passes the fixture suite for all three providers, and the cost of every request matches the invoice to a billionth of a dollar.
+Every lesson ends with an exercise. The reference solutions in [`solutions/`](solutions/) run without an API key, check their own result, and are executed in CI (`tests/test_solutions.py`).
+
+| No. | Exercise | Solution |
+|---|---|---|
+| 01.1 | The monthly bill of 60 million requests with and without prompt caching, and why output is the next lever | [`ex01_caching_bill.py`](solutions/ex01_caching_bill.py) |
+| 01.2 | How fast old thinking fills the context over 10 turns, for three template policies | [`ex02_thinking_in_context.py`](solutions/ex02_thinking_in_context.py) |
+| 01.3 | Add "mixed" to the schema and measure how the model's answers change | [`ex03_allow_mixed.py`](solutions/ex03_allow_mixed.py) |
+| 01.4 | A new tool, driven by a scripted model: normal answer, unknown tool, step limit | [`ex04_new_tool.py`](solutions/ex04_new_tool.py) |
+| 01.6 | A fourth dialect: the tool loop against a local OpenAI-compatible server | [`ex05_local_server.py`](solutions/ex05_local_server.py) |
 
 ```bash
-make quest CHAPTER=01
+make exercises CHAPTER=01
+```
+
+The solutions are a reference, not the only correct answer. Try the exercise first, then compare.
+
+## Checkpoint
+
+[checkpoint/README.md](checkpoint/README.md): the tool loop passes the fixture suite for all three providers, and the cost of every request matches the invoice to a billionth of a dollar. The checkpoint tests the code in `src/lab`; the code there is its reference solution.
+
+```bash
+make checkpoint CHAPTER=01
 ```
 
 ## Code in this chapter

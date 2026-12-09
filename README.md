@@ -1,17 +1,23 @@
 # Frontier Lab in Miniature
 
-An adventure in 20 chapters: you found a lab and build it from the first API request to a frontier lab in miniature. A single system grows along the way. The chat app from chapter 02 gains knowledge, an agent, evals, then a model of its own, finally runs on GKE and gets improved by one of the lab's own agents.
+A course in 20 chapters that builds the core of a frontier AI lab at small scale, from the first API request to a model of its own, its evaluation and its operation. A single system grows along the way. The chat app from chapter 02 gains knowledge, an agent, evals, then a model of its own, finally runs on GKE and gets improved by one of the lab's own agents.
 
-Every chapter has 5 to 7 **shorts** of 5 minutes each (notebook, whiteboard or program), a **build session** of 30 to 60 minutes as a git branch, and a **boss quest** with a measurable goal that CI checks.
+Every chapter has four parts:
+
+- **Lessons** of about 5 minutes each: a notebook, a whiteboard or a short program.
+- A **build session** of 30 to 60 minutes that adds the chapter's code to `src/lab`, as a git branch with one commit per step.
+- **Exercises** with reference solutions that run without an API key and are tested in CI.
+- A **checkpoint**: a test suite with a measurable goal that shows the chapter's code works.
 
 ## Quickstart
 
 ```bash
 git clone https://github.com/marcel-aei/mini-frontier-lab && cd mini-frontier-lab
 make setup          # uv sync, pre-commit hooks
-make test           # backbone tests and boss quests
+make test           # backbone tests, solutions and checkpoints
 make lessons        # execute all notebooks (CPU, under 5 minutes)
-make quest CHAPTER=01
+make checkpoint CHAPTER=01
+make exercises CHAPTER=01
 ```
 
 Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`.
@@ -43,22 +49,22 @@ Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use pla
 | | 19 Lab Operations and System Design | Back-of-the-envelope, ChatGPT end to end, training and RL platform, SRE | planned |
 | | 20 Finale: Self-Improvement | Verifiers as the ceiling, GEPA, harness evolution, autoresearch, reward hacking audit | planned |
 
-Season 1 is Act I. A chapter is done when its boss quest is green in CI and all its shorts are published; only then does the next one start. Anything that does not get its own video is listed in [ATLAS.md](ATLAS.md).
+Season 1 is Act I. A chapter is done when its checkpoint is green in CI and all its lessons are published; only then does the next one start. Anything that does not get its own video is listed in [ATLAS.md](ATLAS.md).
 
 ## Repository layout
 
 ```text
 src/lab/              the backbone, grows chapter by chapter (so far: core, clients)
 tests/                tests for the backbone
-act-N-.../NN-slug/    one chapter: README.md, lessons/, quest/
+act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode
 docs/                 lesson format, video workflow, state of the art, GCP and costs
-templates/            templates for new lessons, chapters, quests, design docs
+templates/            templates for new lessons, chapters, checkpoints, design docs
 scripts/              execute notebooks, check lessons, record cassettes
 .claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
 ```
 
-**The file extension is the medium:** `.ipynb` is a concept short with formulas and plots, `.excalidraw` a whiteboard, `.py` a program or a build session. Notebooks import from `lab` and contain little logic. The format is described in [docs/lesson-format.md](docs/lesson-format.md).
+**The file extension is the medium:** `.ipynb` is a concept lesson with formulas and plots, `.excalidraw` a whiteboard, `.py` a program or a build session. Notebooks import from `lab` and contain little logic. The format is described in [docs/lesson-format.md](docs/lesson-format.md).
 
 **Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step in the video.
 
@@ -66,7 +72,7 @@ scripts/              execute notebooks, check lessons, record cassettes
 
 ## More routes
 
-The adventure is the first route. More routes (Probabilistic ML, Probabilistic Numerics, Deep Learning) will live in their own folders `route-<name>/` at the root, with the same lesson format. Shared code goes into `src/lab`, route-specific code into a subpackage `src/lab/<route>/`.
+This course is the first route. More routes (Probabilistic ML, Probabilistic Numerics, Deep Learning) will live in their own folders `route-<name>/` at the root, with the same lesson format. Shared code goes into `src/lab`, route-specific code into a subpackage `src/lab/<route>/`.
 
 ## License
 

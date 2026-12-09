@@ -5,7 +5,7 @@ counts and latencies are generated here, not measured. Every cassette carries ``
 ``make record`` (needs API keys) makes real recordings and overwrites these files.
 
 It also writes ``data/fixtures/01/billing.csv``: the invoice as the provider would compute it
-from its *own* usage fields. It is the ground truth of the boss quest.
+from its *own* usage fields. It is the ground truth of the checkpoint.
 
 Usage: ``uv run python scripts/make_synthetic_fixtures.py``
 """
@@ -33,7 +33,7 @@ OUT = FIXTURES_DIR / "01"
 # Synthetic latency parameters: time to first token (s) and tokens per second.
 LATENCY = {"anthropic": (0.45, 180.0), "openai": (0.35, 220.0), "gemini": (0.30, 250.0)}
 
-# Price sheet of the "invoice". Deliberately separate from lab.core.cost: the quest checks that
+# Price sheet of the "invoice". Deliberately separate from lab.core.cost: the checkpoint checks that
 # our cost model produces the same number as the provider's billing.
 INVOICE = {
     "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "cache_read": 0.01, "cache_write_factor": 1.25},
