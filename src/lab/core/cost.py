@@ -8,7 +8,7 @@
 ``n_in`` are uncached input tokens, ``n_cw`` tokens written to the cache, ``n_cr`` tokens read
 from the cache, ``n_out`` output tokens including thinking. Prices ``p`` in USD per million tokens.
 
-The price table is a snapshot (``AS_OF``). Prices change often: before every video, check the
+The price table is a snapshot (``AS_OF``). Prices change often: before publishing a lesson, check the
 sources in ``SOURCES`` and update the table.
 """
 
