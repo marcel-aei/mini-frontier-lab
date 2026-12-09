@@ -120,24 +120,66 @@ def test_local_chat_completions_shape():
     assert roles == ["system", "user", "assistant", "tool"]
 
 
-@pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
-def test_usage_is_normalized_to_uncached_input(provider):
-    """input_tokens + cache = prompt length, however the provider counts."""
-    path = FIXTURES_DIR / "01" / f"tool-loop-{provider}.json"
-    data = json.loads(path.read_text("utf-8"))
-    client = make_client(provider, cassette=f"01/tool-loop-{provider}.json")
-    raw = data["interactions"][1]["response"]
-    second = client.parse_response(raw)
-    # The prompt length as each provider reports it in its raw usage fields.
+# One response per provider with 1000 prompt tokens, 800 of them read from the cache.
+CACHED_RAW = {
+    "anthropic": {
+        "usage": {
+            "input_tokens": 200,
+            "cache_read_input_tokens": 800,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 50,
+            "output_tokens_details": {"thinking_tokens": 30},
+        }
+    },
+    "openai": {
+        "usage": {
+            "input_tokens": 1000,
+            "input_tokens_details": {"cached_tokens": 800},
+            "output_tokens": 50,
+            "output_tokens_details": {"reasoning_tokens": 30},
+        }
+    },
+    "gemini": {
+        "usageMetadata": {
+            "promptTokenCount": 1000,
+            "cachedContentTokenCount": 800,
+            "candidatesTokenCount": 20,
+            "thoughtsTokenCount": 30,
+        }
+    },
+}
+
+
+def _raw_prompt_tokens(provider, raw):
+    """The prompt length as each provider reports it in its raw usage fields."""
     if provider == "anthropic":
         u = raw["usage"]
-        total = u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"]
-    elif provider == "openai":
-        total = raw["usage"]["input_tokens"]  # includes cached tokens
-    else:
-        total = raw["usageMetadata"]["promptTokenCount"]  # includes cached tokens
-    assert second.usage.cache_read_tokens > 0
-    assert second.usage.prompt_tokens == total
+        return u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"]
+    if provider == "openai":
+        return raw["usage"]["input_tokens"]  # includes cached tokens
+    return raw["usageMetadata"]["promptTokenCount"]  # includes cached tokens
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
+def test_usage_is_normalized_to_uncached_input(provider):
+    """input_tokens counts only uncached input, however the provider counts."""
+    client = make_client(provider, cassette=f"01/tool-loop-{provider}.json")
+    usage = client.parse_response(CACHED_RAW[provider]).usage
+    assert (usage.input_tokens, usage.cache_read_tokens) == (200, 800)
+    assert usage.prompt_tokens == 1000
+    assert (usage.output_tokens, usage.reasoning_tokens) == (50, 30)
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
+def test_usage_matches_every_recorded_response(provider):
+    # Real responses may or may not hit the cache; the sum must match either way.
+    client = make_client(provider, cassette=f"01/tool-loop-{provider}.json")
+    for path in sorted((FIXTURES_DIR / "01").glob(f"*-{provider}.json")):
+        for it in json.loads(path.read_text("utf-8"))["interactions"]:
+            raw = it["response"]
+            assert client.parse_response(raw).usage.prompt_tokens == _raw_prompt_tokens(
+                provider, raw
+            ), path.name
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])

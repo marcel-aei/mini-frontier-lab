@@ -115,6 +115,7 @@ class AnthropicClient(HttpClient):
             output_tokens=u.get("output_tokens", 0),
             cache_read_tokens=u.get("cache_read_input_tokens", 0) or 0,
             cache_write_tokens=u.get("cache_creation_input_tokens", 0) or 0,
+            reasoning_tokens=(u.get("output_tokens_details") or {}).get("thinking_tokens", 0),
         )
         return Response(
             provider=self.provider,

@@ -16,6 +16,7 @@ import csv
 import itertools
 import json
 import os
+import sys
 
 # Only so make_client does not replay; we swap the transport anyway.
 os.environ["EXTERNAL_MODE"] = "record"
@@ -98,6 +99,7 @@ class SyntheticServer:
             "cache_creation_input_tokens": system_tokens if first else 0,
             "cache_read_input_tokens": 0 if first else system_tokens,
             "output_tokens": out,
+            "output_tokens_details": {"thinking_tokens": reasoning},
         }
         stop = "tool_use" if any(isinstance(b, ToolCall) for b in blocks) else "end_turn"
         return {
@@ -289,7 +291,22 @@ def billing_rows() -> list[dict]:
     return rows
 
 
+def recorded_cassettes() -> list[str]:
+    """Cassettes in OUT that hold real API responses (``"synthetic": false``)."""
+    return sorted(
+        p.name
+        for p in OUT.glob("*.json")
+        if json.loads(p.read_text("utf-8")).get("meta", {}).get("synthetic") is False
+    )
+
+
 def main() -> None:
+    real = recorded_cassettes()
+    if real and "--force" not in sys.argv:
+        sys.exit(
+            f"{len(real)} cassettes in {OUT} hold recorded API responses ({', '.join(real[:3])}, ...)."
+            " Overwriting them with synthetic data needs --force; to refresh them, record again."
+        )
     OUT.mkdir(parents=True, exist_ok=True)
     for provider in PROVIDERS:
         kw = {"cache_system": True} if provider == "anthropic" else {}
