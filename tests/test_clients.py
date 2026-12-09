@@ -72,9 +72,18 @@ def test_usage_is_normalized_to_uncached_input(provider):
     path = FIXTURES_DIR / "01" / f"tool-loop-{provider}.json"
     data = json.loads(path.read_text("utf-8"))
     client = make_client(provider, cassette=f"01/tool-loop-{provider}.json")
-    second = client.parse_response(data["interactions"][1]["response"])
+    raw = data["interactions"][1]["response"]
+    second = client.parse_response(raw)
+    # The prompt length as each provider reports it in its raw usage fields.
+    if provider == "anthropic":
+        u = raw["usage"]
+        total = u["input_tokens"] + u["cache_read_input_tokens"] + u["cache_creation_input_tokens"]
+    elif provider == "openai":
+        total = raw["usage"]["input_tokens"]  # includes cached tokens
+    else:
+        total = raw["usageMetadata"]["promptTokenCount"]  # includes cached tokens
     assert second.usage.cache_read_tokens > 0
-    assert second.usage.input_tokens < second.usage.prompt_tokens
+    assert second.usage.prompt_tokens == total
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
