@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record CHAPTER=02'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -9,208 +9,312 @@
       "request_sha256": "503d49bb5fa25e82bb883d7034d47b553f3e5105e3b8d24c149e81883e1ad79a",
       "request_bytes": 13667,
       "response": {
-        "id": "msg_0001",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXYanVSMvq5eA4E2AH",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on requests: Every request to a model provider goes through lab.clients."
+            "text": "Every request to a model provider is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency, and cost in USD, and it must go through lab.clients (Section 1.1)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 3413,
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 4217,
           "cache_read_input_tokens": 0,
-          "output_tokens": 26
-        }
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 4217,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 66,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.68
+      "latency_s": 0.749
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "7ae99ff19b64acdf011009c954a7793a09be03d37c8ce342b93b27c53bd76ce9",
-      "request_bytes": 14001,
+      "request_sha256": "1281d38aa09238e30c5adaca39db3b3bf2fc55cbbf69972416683eb9266049dd",
+      "request_bytes": 14085,
       "response": {
-        "id": "msg_0002",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXbhodyJMjhaXnhnMW",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on cassettes: Recorded responses live in data/fixtures."
+            "text": "If a request differs from the recorded one by even a single byte, the replay fails and the cassette must be recorded again (Section 1.2)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 169,
-          "cache_read_input_tokens": 3328,
-          "output_tokens": 22
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 104,
+          "cache_read_input_tokens": 4217,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 104,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 44,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.66
+      "latency_s": 0.845
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "5c11d514d0750d90c916b3c340d18e7a137f497890bc357b5b362af43ab66b03",
-      "request_bytes": 14292,
+      "request_sha256": "893e49524e8db2d888d5d282854a53ed24a07e11bb05193ce3e8bae9fcd0439a",
+      "request_bytes": 14424,
       "response": {
-        "id": "msg_0003",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXfH7jKz9rZqYdaadx",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on budgets: Each experiment declares a budget in USD before it runs."
+            "text": "Each experiment declares its budget in USD before it runs, and the runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly, and an experiment that exceeds its budget twice must be redesigned before it runs again (Section 1.3)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 242,
-          "cache_read_input_tokens": 3328,
-          "output_tokens": 25
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 78,
+          "cache_read_input_tokens": 4321,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 78,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 88,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.678
+      "latency_s": 0.796
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "3c8cdd25ebb8cbf2c64247611d31f334f03b5b5cc1fff6116e1d689226c78227",
-      "request_bytes": 14596,
+      "request_sha256": "4d8278a5c493de33d70af31dea163f10e938d60ce5275fe62020b61cf741de74",
+      "request_bytes": 14890,
       "response": {
-        "id": "msg_0004",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXihz8tGs2pgHGb3qG",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on privacy: Conversations of users are stored as trees."
+            "text": "A model may be used as a judge only after it has been calibrated against human labels on the same task (Section 1.4)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 318,
-          "cache_read_input_tokens": 3328,
-          "output_tokens": 22
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 121,
+          "cache_read_input_tokens": 4399,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 121,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 36,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.663
+      "latency_s": 0.662
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "29d2c30c156f35c0b9dc1a0b76f52b4cb89a31f23306df8a1828541b2f33807b",
-      "request_bytes": 14897,
+      "request_sha256": "5dc68df8dcd64d4ded16b261de3abf76eababe6af68c8bf6989f6c7b9114794f",
+      "request_bytes": 15219,
       "response": {
-        "id": "msg_0005",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXmbNn5nvUG7CjxPdj",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on privacy: Conversations of users are stored as trees."
+            "text": "A deleted conversation is removed from the store and from memory within one day (Section 1.5)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 265,
-          "cache_read_input_tokens": 3456,
-          "output_tokens": 22
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 73,
+          "cache_read_input_tokens": 4520,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 73,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 30,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.665
+      "latency_s": 0.673
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "6eddc70fae686d3c17af60f409a10b927b96a4045ac442d665af1f35c14c28fc",
-      "request_bytes": 15179,
+      "request_sha256": "3858228bf7fb30a3c692ae5999e851e99d05b86eb3c6b16e62b04ee8ed3a4b76",
+      "request_bytes": 15506,
       "response": {
-        "id": "msg_0006",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXpQYMZuftwNpEiqnR",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on incidents: An incident is any event that makes answers wrong, slow or expensive for more than ten minutes."
+            "text": "An incident is any event that makes answers wrong, slow, or expensive for more than ten minutes (Section 1.6)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 335,
-          "cache_read_input_tokens": 3456,
-          "output_tokens": 35
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 60,
+          "cache_read_input_tokens": 4593,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 60,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 40,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.739
+      "latency_s": 0.749
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "000c8fce92b5ca249dd4e4a6f2ab22348179bff1642cd73fc33f7f5a60405d55",
-      "request_bytes": 15563,
+      "request_sha256": "609cbd4fec98196207868d134d8d35cb34969be4f9104773e4aa1736c57084ef",
+      "request_bytes": 15857,
       "response": {
-        "id": "msg_0007",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXsmh9eD7F4TKRhFfZ",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on releases: The chat app is released every week."
+            "text": "Because changing the system prompt invalidates every cached prefix, so each active conversation must rewrite the full prompt into the cache, which costs money (Section 1.7)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 431,
-          "cache_read_input_tokens": 3456,
-          "output_tokens": 20
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 80,
+          "cache_read_input_tokens": 4653,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 80,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 55,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.658
+      "latency_s": 1.0
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
-      "request_sha256": "54b736a4d382f7c78ce86e6f1c6a111791cf3c4b2c53e71f9cdbcb74a34a02fd",
-      "request_bytes": 15859,
+      "request_sha256": "7556d07b7df48900131652df1f6d0ecd790b05eb0434ba92760d2760b01729d8",
+      "request_bytes": 16243,
       "response": {
-        "id": "msg_0008",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrSXwskmEqLzn9ZqH9AP",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "According to the handbook section on latency: The target for the time to the first token is one second at the median and three seconds at the 99th percentile."
+            "text": "The target time to the first token is one second at the median and three seconds at the 99th percentile (Section 1.8)."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 3,
-          "cache_creation_input_tokens": 377,
-          "cache_read_input_tokens": 3584,
-          "output_tokens": 39
-        }
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 88,
+          "cache_read_input_tokens": 4733,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 88,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 36,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.766
+      "latency_s": 0.792
     }
   ]
 }

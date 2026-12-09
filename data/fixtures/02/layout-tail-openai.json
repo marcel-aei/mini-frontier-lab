@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record CHAPTER=02'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -9,304 +9,900 @@
       "request_sha256": "a4085eb00633526d2418f0433969110acad298f4a6b97a01d7be183e0b22967e",
       "request_bytes": 13551,
       "response": {
-        "id": "resp_0001",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832773,
+        "created_at": 1796832772,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_085581169631f4e9016b197e04c9a487d09e5a73d003d36fba",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0002",
-            "role": "assistant",
-            "status": "completed",
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on requests: Every request to a model provider goes through lab.clients.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "Log the provider, model, prompt tokens, cached tokens, output tokens, latency, and cost in USD.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_085581169631f4e9016b197e054ed087d08237057b7d96c6f2",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
+          },
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
         "usage": {
-          "input_tokens": 3387,
+          "input_tokens": 2825,
           "input_tokens_details": {
-            "cached_tokens": 0
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2822
           },
           "output_tokens": 26,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3413
-        }
+          "total_tokens": 2851
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.553
+      "latency_s": 1.714
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "7f67bdad742a3e8e940603e92207f51f6155300de7875244f65c69286db69465",
-      "request_bytes": 13829,
+      "request_sha256": "d25490ba448fd66b48cc43afe2364eec7af21815ad0521ac78f64f293d60710c",
+      "request_bytes": 13818,
       "response": {
-        "id": "resp_0003",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832774,
+        "created_at": 1796832774,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_0f439205e303a1db016b197e05f83887d0bf62dc5dd626ece2",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0004",
-            "role": "assistant",
-            "status": "completed",
+            "content": [],
+            "encrypted_content": "<omitted: 2936 chars>",
+            "id": "rs_0f439205e303a1db016b197e066cb487d0b8fda7af10619f1a",
+            "summary": [],
+            "type": "reasoning"
+          },
+          {
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on cassettes: Recorded responses live in data/fixtures.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "Strict replay fails—even a one-byte difference requires recording the cassette again.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_0f439205e303a1db016b197e0671a087d0aa715092add4a80b",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
+          },
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
         "usage": {
-          "input_tokens": 3457,
+          "input_tokens": 2887,
           "input_tokens_details": {
-            "cached_tokens": 3328
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2884
           },
-          "output_tokens": 22,
+          "output_tokens": 42,
           "output_tokens_details": {
-            "reasoning_tokens": 0
+            "reasoning_tokens": 22
           },
-          "total_tokens": 3479
-        }
+          "total_tokens": 2929
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.536
+      "latency_s": 1.199
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "25c8ac1ce95fa1dc70f5279bb0a2cbd147602cfda49195128b076965d16425d5",
-      "request_bytes": 14064,
+      "request_sha256": "0ac45f3b8cfe904609011789d288378b508c2a19bbb7355ec7e923dce9a36436",
+      "request_bytes": 14051,
       "response": {
-        "id": "resp_0005",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832776,
+        "created_at": 1796832775,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_08a5b9a23a128a86016b197e07a76087d1a6376ec422a0e09b",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0006",
-            "role": "assistant",
-            "status": "completed",
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on budgets: Each experiment declares a budget in USD before it runs.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "Each experiment sets a USD budget before running; the runner stops when it’s spent and reports progress. Budgets are reviewed weekly, and an experiment that exceeds its budget twice must be redesigned before running again.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_08a5b9a23a128a86016b197e0822e487d1ae40519901d35a7a",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
-        "usage": {
-          "input_tokens": 3516,
-          "input_tokens_details": {
-            "cached_tokens": 3328
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
           },
-          "output_tokens": 25,
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
+        "usage": {
+          "input_tokens": 2935,
+          "input_tokens_details": {
+            "cache_write_tokens": 48,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 48
+            },
+            "cached_tokens": 2884
+          },
+          "output_tokens": 45,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3541
-        }
+          "total_tokens": 2980
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.552
+      "latency_s": 1.639
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "3e23644613cafa254c8d9c7299db6f2c0851a1ce8f91205fb43b48b43c1dbcd4",
-      "request_bytes": 14312,
+      "request_sha256": "d17ba935e8377a54c57ba9e2ef9c09379fe4fcd9c36911604e6adbb63b52b560",
+      "request_bytes": 14421,
       "response": {
-        "id": "resp_0007",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832777,
+        "created_at": 1796832777,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_0418a03b880e2b7c016b197e08c48487d29acf69d2f918048d",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0008",
-            "role": "assistant",
-            "status": "completed",
+            "content": [],
+            "encrypted_content": "<omitted: 3212 chars>",
+            "id": "rs_0418a03b880e2b7c016b197e09571c87d2a18238be962b9626",
+            "summary": [],
+            "type": "reasoning"
+          },
+          {
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on privacy: Conversations of users are stored as trees.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "A model may be used as a judge only after it has been calibrated against human labels on the same task.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_0418a03b880e2b7c016b197e096f3887d2a7cf4ea163ae7bde",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
+          },
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
         "usage": {
-          "input_tokens": 3578,
+          "input_tokens": 3014,
           "input_tokens_details": {
-            "cached_tokens": 3328
+            "cache_write_tokens": 79,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 79
+            },
+            "cached_tokens": 2932
           },
-          "output_tokens": 22,
+          "output_tokens": 49,
           "output_tokens_details": {
-            "reasoning_tokens": 0
+            "reasoning_tokens": 21
           },
-          "total_tokens": 3600
-        }
+          "total_tokens": 3063
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.539
+      "latency_s": 1.182
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "365cb907c770b410fdf990367f3edd89c04f1ad7e4b22e3c1e77362fc3319170",
-      "request_bytes": 14557,
+      "request_sha256": "b3d74f27212ebbbdb084a385793d3557fb547c7a1418b0d612fd9f828ea871f0",
+      "request_bytes": 14680,
       "response": {
-        "id": "resp_0009",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832778,
+        "created_at": 1796832778,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_08fbd26f4523b112016b197e09f3e887d0ab3fdbc391a07c32",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0010",
-            "role": "assistant",
-            "status": "completed",
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on privacy: Conversations of users are stored as trees.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "It’s removed from the store and memory within one day.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_08fbd26f4523b112016b197e0a5d7487d0a4925f3ded8c06db",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
-        "usage": {
-          "input_tokens": 3639,
-          "input_tokens_details": {
-            "cached_tokens": 3456
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
           },
-          "output_tokens": 22,
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
+        "usage": {
+          "input_tokens": 3072,
+          "input_tokens_details": {
+            "cache_write_tokens": 58,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 58
+            },
+            "cached_tokens": 3011
+          },
+          "output_tokens": 16,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3661
-        }
+          "total_tokens": 3088
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.541
+      "latency_s": 0.817
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "7b7b6b3e7bd26a82e6b5ba636ead3edc5eee982d5aef154cff1348ecce817b81",
-      "request_bytes": 14783,
+      "request_sha256": "ce3c3bac461179844c2f9e8b5f3ec945a7f1965e7aefa3d7a72b62340409e4c7",
+      "request_bytes": 14873,
       "response": {
-        "id": "resp_0011",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832780,
+        "created_at": 1796832779,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_0766c6e04fbb77f8016b197e0b5b1887d09e9dab1693ccd7d8",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0012",
-            "role": "assistant",
-            "status": "completed",
+            "content": [],
+            "encrypted_content": "<omitted: 3492 chars>",
+            "id": "rs_0766c6e04fbb77f8016b197e0c38c887d0ae81e971de9b5be8",
+            "summary": [],
+            "type": "reasoning"
+          },
+          {
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on incidents: An incident is any event that makes answers wrong, slow or expensive for more than ten minutes.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "An incident is any event that makes answers wrong, slow, or expensive for more than ten minutes.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_0766c6e04fbb77f8016b197e0c561887d093aa08ae5ad1bcad",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
+          },
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
         "usage": {
-          "input_tokens": 3695,
+          "input_tokens": 3118,
           "input_tokens_details": {
-            "cached_tokens": 3456
+            "cache_write_tokens": 46,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 46
+            },
+            "cached_tokens": 3069
           },
-          "output_tokens": 35,
+          "output_tokens": 49,
           "output_tokens_details": {
-            "reasoning_tokens": 0
+            "reasoning_tokens": 23
           },
-          "total_tokens": 3730
-        }
+          "total_tokens": 3167
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.601
+      "latency_s": 2.206
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "92ae183a78f925c92d8ff40a3105f9f059cfe5eed598f3ce15fb0f1b89eab96d",
-      "request_bytes": 15111,
+      "request_sha256": "f43f89fcd37398470ea5b6c297a3e0de82aa7be44d75667305c2d3c2ec63dc5d",
+      "request_bytes": 15154,
       "response": {
-        "id": "resp_0013",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832781,
+        "created_at": 1796832781,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_0cec15eb98a57451016b197e0cf8c487d088efa49b5e5b87f6",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0014",
-            "role": "assistant",
-            "status": "completed",
+            "content": [],
+            "encrypted_content": "<omitted: 3876 chars>",
+            "id": "rs_0cec15eb98a57451016b197e0d918c87d09880f14da8c9d771",
+            "summary": [],
+            "type": "reasoning"
+          },
+          {
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on releases: The chat app is released every week.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "Because changing the system prompt invalidates every cached prefix and requires a full prompt’s worth of cache writes per active conversation.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_0cec15eb98a57451016b197e0d962c87d084356f8dcdc6ac28",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
+          },
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
         "usage": {
-          "input_tokens": 3777,
+          "input_tokens": 3181,
           "input_tokens_details": {
-            "cached_tokens": 3456
+            "cache_write_tokens": 63,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 63
+            },
+            "cached_tokens": 3115
           },
-          "output_tokens": 20,
+          "output_tokens": 67,
           "output_tokens_details": {
-            "reasoning_tokens": 0
+            "reasoning_tokens": 37
           },
-          "total_tokens": 3797
-        }
+          "total_tokens": 3248
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.535
+      "latency_s": 1.143
     },
     {
       "url": "https://api.openai.com/v1/responses",
-      "request_sha256": "4d68000b332a13585ec54b77268302b8c15d5c4783319b73df31e4a3b5d4ea58",
-      "request_bytes": 15351,
+      "request_sha256": "5f7b51a38644b2257530d8d5cb96391b8e21eb7aaf34f8eef64440f4438185de",
+      "request_bytes": 15455,
       "response": {
-        "id": "resp_0015",
+        "access_programs": null,
+        "background": false,
+        "billing": {
+          "payer": "developer"
+        },
+        "completed_at": 1796832782,
+        "created_at": 1796832782,
+        "error": null,
+        "frequency_penalty": 0.0,
+        "id": "resp_0ec0a72781a690e6016b197e0e1df087d0ab30fde15a3e87a3",
+        "image": {
+          "context_compression": "disabled"
+        },
+        "incomplete_details": null,
+        "input_transformations": [],
+        "instructions": "You are the chat assistant of the Mini Frontier Lab. Answer concisely and precisely, in at most three sentences unless the user asks for more. Start with the answer, without openers. When the user tells you something about themselves, remember it for later.\n\nProject handbook of the Mini Frontier Lab (synthetic example document).\n\nSection 1.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 1.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 1.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 1.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 1.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 1.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 1.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 1.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 2.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 2.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 2.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 2.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 2.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 2.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 2.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 2.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 3.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 3.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 3.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 3.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 3.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 3.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 3.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 3.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 4.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 4.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 4.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 4.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 4.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 4.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 4.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 4.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 5.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 5.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 5.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 5.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 5.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 5.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 5.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 5.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.\n\nSection 6.1 · Requests. Every request to a model provider goes through lab.clients. The request is logged with its provider, model, prompt tokens, cached tokens, output tokens, latency and cost in USD. Nobody calls a provider SDK directly, so every number in a report comes from the same code path.\n\nSection 6.2 · Cassettes. Recorded responses live in data/fixtures. Tests and lessons replay them strictly: if a request differs from the recorded one by a single byte, the replay fails and the cassette has to be recorded again. Cassettes never contain headers or keys.\n\nSection 6.3 · Budgets. Each experiment declares a budget in USD before it runs. The runner stops when the budget is spent and reports how far it got. Budgets are reviewed weekly; an experiment that exceeds its budget twice is redesigned before it runs again.\n\nSection 6.4 · Evaluation. A result counts only with a measurement against ground truth: a test set with known answers, a seeded generator, or an invoice. Judgements by a model are allowed only after the judge has been calibrated against human labels on the same task.\n\nSection 6.5 · Privacy. Conversations of users are stored as trees. A deleted conversation is removed from the store and from the memory within one day. Memory entries can be viewed and deleted by the user at any time, and they are never used to train models.\n\nSection 6.6 · Incidents. An incident is any event that makes answers wrong, slow or expensive for more than ten minutes. The person on call opens an incident document, writes down the timeline as it happens and leads a review without blame within a week.\n\nSection 6.7 · Releases. The chat app is released every week. A release changes the system prompt only with a new version number, because a changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.\n\nSection 6.8 · Latency. The target for the time to the first token is one second at the median and three seconds at the 99th percentile. Streams that stall for more than ten seconds are cancelled by the server, and the partial answer is kept and marked as cancelled.",
+        "max_output_tokens": 1024,
+        "max_tool_calls": null,
+        "model": "gpt-6-luna",
+        "moderation": null,
         "object": "response",
-        "status": "completed",
-        "model": "gpt-6-luna-2026-11-18",
         "output": [
           {
-            "type": "message",
-            "id": "msg_0016",
-            "role": "assistant",
-            "status": "completed",
             "content": [
               {
-                "type": "output_text",
-                "text": "According to the handbook section on latency: The target for the time to the first token is one second at the median and three seconds at the 99th percentile.",
-                "annotations": []
+                "annotations": [],
+                "logprobs": [],
+                "text": "One second at the median and three seconds at the 99th percentile.",
+                "type": "output_text"
               }
-            ]
+            ],
+            "id": "msg_0ec0a72781a690e6016b197e0e783087d09a1b5d4ab19ab801",
+            "phase": "final_answer",
+            "role": "assistant",
+            "status": "completed",
+            "type": "message"
           }
         ],
-        "usage": {
-          "input_tokens": 3837,
-          "input_tokens_details": {
-            "cached_tokens": 3584
+        "parallel_tool_calls": true,
+        "presence_penalty": 0.0,
+        "previous_response_id": null,
+        "prompt_cache_key": null,
+        "prompt_cache_retention": "24h",
+        "reasoning": {
+          "context": "all_turns",
+          "effort": "medium",
+          "mode": "standard",
+          "summary": null
+        },
+        "safety_identifier": null,
+        "service_tier": "default",
+        "status": "completed",
+        "store": false,
+        "temperature": 1.0,
+        "text": {
+          "format": {
+            "type": "text"
           },
-          "output_tokens": 39,
+          "verbosity": "medium"
+        },
+        "tool_choice": "auto",
+        "tool_usage": {
+          "image_gen": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 0,
+            "output_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "total_tokens": 0
+          },
+          "web_search": {
+            "num_requests": 0
+          }
+        },
+        "tools": [],
+        "top_logprobs": 0,
+        "top_p": 0.98,
+        "truncation": "disabled",
+        "usage": {
+          "input_tokens": 3243,
+          "input_tokens_details": {
+            "cache_write_tokens": 62,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 62
+            },
+            "cached_tokens": 3178
+          },
+          "output_tokens": 19,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3876
-        }
+          "total_tokens": 3262
+        },
+        "user": null,
+        "metadata": {}
       },
-      "latency_s": 0.623
+      "latency_s": 0.868
     }
   ]
 }

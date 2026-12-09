@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record CHAPTER=02'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -12,221 +12,293 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "According to the handbook section on requests: Every request to a model provider goes through lab.clients."
+                  "text": "Every request to a model provider must be logged with its provider, model, prompt tokens, cached tokens, output tokens, latency, and cost in USD.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3shVVHHLGLeUVwldSJ3NHiUA9JbVOr6rg7dSFe9TwFtJ2iGNjMXQ+QOSY2ndA2iObVxT1GYpG/nGyxnhwpvfe4sHGtWW6PjgSKDBuH+xyBQjCpA38GquPoMvywEYx3bw6kxHbBCw00dxrVVMmqOq/XmQ+tyAU+zSWugCJyGrLf4EjFCtC328m9c7A/ggDwX+LgHvlpI0VHJOTdTDfM="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3392,
-          "candidatesTokenCount": 26,
-          "totalTokenCount": 3418
+          "promptTokenCount": 2873,
+          "candidatesTokenCount": 31,
+          "totalTokenCount": 2904,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2873
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "on8Za_f1HNvZm9cPi8G7kAM"
       },
-      "latency_s": 0.489
+      "latency_s": 0.664
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "b6af118410302bb5f21bf2ec3c2cfcc96b31e957c55fcdfc49e43efe196466e5",
-      "request_bytes": 13826,
+      "request_sha256": "e5e61db6e737aaf22e51e17f00bffe0058d412567dcce4ec6c6f7fbb399e7ce2",
+      "request_bytes": 13865,
       "response": {
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "According to the handbook section on cassettes: Recorded responses live in data/fixtures."
+                  "text": "The replay fails and the cassette has to be recorded again.",
+                  "thoughtSignature": "EqMBCqABAVjVB3s+30CsKZjTAu65rvl8FDAj3D+uc/Lhft5e6AiJbSIkz1Lm3N8Ylg0GcQ7Ik5fHMcpOkcOzDwdZu5X/a8umd35e7/YHJkO2+G8i9s9ZWmwaBxBNfLwJPJrjpGvjODW0rF+yd7Y+qU+bN7qwHV+vFf4w6nJAwoFjqFm7MPSYXxHaOYHn2gbeZQWnnMxa9EeLDrI4Ikjvrn0mFhoBpQ=="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3456,
+          "promptTokenCount": 2918,
+          "candidatesTokenCount": 12,
+          "totalTokenCount": 2930,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2918
+            }
+          ],
+          "serviceTier": "standard"
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "o38Za4TeBvKAjdoPq_OK8Qs"
+      },
+      "latency_s": 0.683
+    },
+    {
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      "request_sha256": "953f217ce1c51ffbce46d5667130defe2fac7df2238fd881629dbc81f213511e",
+      "request_bytes": 14047,
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "Each experiment declares a budget in USD before it runs, and the runner stops when the budget is spent while reporting how far it got. Budgets are reviewed weekly, and an experiment that exceeds its budget twice must be redesigned before running again.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3vVgBS6adrhnuok0+D4bDjvzE2cK8E7COZZNlLF9oM0BsYoMnqUrxER8Fj2UAtEoM5qw44R2qwf1TWmxsn1zt6HAF8I7OAowMYuzuzSNBrliJZbWbD6s3xsMLDUokBHCmC5rs2TbETDpJAmNpG79KUUp2hGymmBvI+wrrfpYX/SM+r5sJ8V1cO1AjxeyZd6l3Ax/PZmugY7x4wrhdg="
+                }
+              ],
+              "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 2938,
+          "candidatesTokenCount": 48,
+          "totalTokenCount": 2986,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2938
+            }
+          ],
+          "serviceTier": "standard"
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "o38Za8qBMfzG0PEPpefb0A8"
+      },
+      "latency_s": 0.725
+    },
+    {
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      "request_sha256": "6e4ca09fd4ed618dd84ea73537ef1577daa7ed4d1fa85c19f1d27931893f0c17",
+      "request_bytes": 14422,
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "A model may be used as a judge only after it has been calibrated against human labels on the same task.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3suuctL8AJ9u+bLahqkYAFxwEHCQwy3QmZtlfXQD2GcS8pPlc9sud6Tytkbpmz0i4EUTM1mI99Y7YXx4DI6LzbB9PLdXqfcozjzLEayi2kyrXn0hLHgXNQe7p6ImJrVS23UYqvo4MR0bk0DIJN4k7cc8PnqEF5209fIb6uVGjR6FwTdkNUnzzMGlGPoLWCHVmeX1rWeRSdg1x5M/bE="
+                }
+              ],
+              "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 2998,
           "candidatesTokenCount": 22,
-          "totalTokenCount": 3478
+          "totalTokenCount": 3020,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2998
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "pH8Za7uMH_nSsNYPwIHbkQE"
       },
-      "latency_s": 0.474
+      "latency_s": 0.727
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "166ce222aca4e7462f8078ab8af4503e8208dc97290c5ea0b7dfdc4dc610d059",
-      "request_bytes": 14038,
+      "request_sha256": "11d3630adfc4db10722833ac7972c4b1cb72b62ea59bdd856db1067a3f4d84de",
+      "request_bytes": 14658,
       "response": {
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "According to the handbook section on budgets: Each experiment declares a budget in USD before it runs."
+                  "text": "A deleted conversation is removed from the store and from the memory within one day.",
+                  "thoughtSignature": "EqMBCqABAVjVB3sXpZC9fE8Fhovm8wSzrfmnu983EmXMeXXdNyBA3UeCCWjDGTt1yt57hGureHEZXnj9/PQBL2Ph+dNj8X22pEpBlc8JLKN08zgHfZnmNGcdzIb5J5ElQqeBV462dCOuXsuZbV1Sn4by0S468GyVl33oKtWtEQRHv3Yg6Iq/jrzTdz1ipqqoz2/j1oEp44pNIOg7WCkEDSS41pGFEg=="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3509,
-          "candidatesTokenCount": 25,
-          "totalTokenCount": 3534
+          "promptTokenCount": 3030,
+          "candidatesTokenCount": 16,
+          "totalTokenCount": 3046,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3030
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "pX8Za5vEDsLejdoP0PWv4Q8"
       },
-      "latency_s": 0.488
+      "latency_s": 0.524
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "9d708728fe02cb8111ea392ea84e6adbcf4a37cedebb9f72fc1d6ae80797685c",
-      "request_bytes": 14263,
+      "request_sha256": "6ddcf70bdd28c426bc2f2152959538bd10ae76f39ce09f6abd74eaff8bc93734",
+      "request_bytes": 14856,
       "response": {
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "According to the handbook section on privacy: Conversations of users are stored as trees."
+                  "text": "An incident is any event that makes answers wrong, slow, or expensive for more than ten minutes.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3t5uVDKEieK3CnorMfu3fn4a579XZwqWfzrH7wxbXPFSZlI56230yAxRdUEIVNIqARUh6+ShGZEPs7f+vlg45aGzzZfsi9GCeDyPjXIYrtMKIjpfsVt22R7o6GGTYasICXSyXWoz/tPfffeOhx8OI+sdjbfIJuNVoWFk+XDl9LBQrVUhK3MTda+q+Z2wPnSgVxleR89QxAMVz6BOVE="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3565,
-          "candidatesTokenCount": 22,
-          "totalTokenCount": 3587
-        },
-        "modelVersion": "gemini-3.5-flash-lite-001"
-      },
-      "latency_s": 0.477
-    },
-    {
-      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "94027653a759b0b361b87236bec7028e0e917deca2de4fefbad3c668eabfa572",
-      "request_bytes": 14485,
-      "response": {
-        "candidates": [
-          {
-            "content": {
-              "role": "model",
-              "parts": [
-                {
-                  "text": "According to the handbook section on privacy: Conversations of users are stored as trees."
-                }
-              ]
-            },
-            "finishReason": "STOP",
-            "index": 0
-          }
-        ],
-        "usageMetadata": {
-          "promptTokenCount": 3621,
-          "candidatesTokenCount": 22,
-          "totalTokenCount": 3643
-        },
-        "modelVersion": "gemini-3.5-flash-lite-001"
-      },
-      "latency_s": 0.479
-    },
-    {
-      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "f804408961e9bf7defcd383f1dc69e940490613f29763497b1d03892172277fd",
-      "request_bytes": 14688,
-      "response": {
-        "candidates": [
-          {
-            "content": {
-              "role": "model",
-              "parts": [
-                {
-                  "text": "According to the handbook section on incidents: An incident is any event that makes answers wrong, slow or expensive for more than ten minutes."
-                }
-              ]
-            },
-            "finishReason": "STOP",
-            "index": 0
-          }
-        ],
-        "usageMetadata": {
-          "promptTokenCount": 3672,
-          "candidatesTokenCount": 35,
-          "totalTokenCount": 3707
-        },
-        "modelVersion": "gemini-3.5-flash-lite-001"
-      },
-      "latency_s": 0.532
-    },
-    {
-      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "1a9c952f9ae743614d87c45d518a8c4b7adff3345b4bed056a603c2070d9a2ea",
-      "request_bytes": 14993,
-      "response": {
-        "candidates": [
-          {
-            "content": {
-              "role": "model",
-              "parts": [
-                {
-                  "text": "According to the handbook section on releases: The chat app is released every week."
-                }
-              ]
-            },
-            "finishReason": "STOP",
-            "index": 0
-          }
-        ],
-        "usageMetadata": {
-          "promptTokenCount": 3748,
+          "promptTokenCount": 3054,
           "candidatesTokenCount": 20,
-          "totalTokenCount": 3768
+          "totalTokenCount": 3074,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3054
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "pX8Za8SQL8mF2OMPjMCC6As"
       },
-      "latency_s": 0.474
+      "latency_s": 0.612
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      "request_sha256": "ae545af5fbce3e75a0b7c253699ae3a5fbe5b7556b83f3c8bc682c85d7cefcc8",
-      "request_bytes": 15210,
+      "request_sha256": "ddc4edd746b8feb9aa5545d81a4f77cb450522750d2ba8e56f4763ef8ed3f385",
+      "request_bytes": 15114,
       "response": {
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "According to the handbook section on latency: The target for the time to the first token is one second at the median and three seconds at the 99th percentile."
+                  "text": "A changed system prompt invalidates every cached prefix and costs a full prompt of cache writes per active conversation.",
+                  "thoughtSignature": "EqQBCqEBAVjVB3vzYb2Y+ZHLQz4MVFokzQT8PqBibEMC8n4Iwp4RtadPvD4U84CEsCsnpCLakUtLiLB8iq3bBb+WDmiyb0L1MezvPSRvgFWot8titL3JIWcFnj+xNq99ocqJMmI2LKYKizpViJjvV3DYPZcWz8zSIF6A63m1j9AiIFyc8+C9OcZHKRxkuhFEkQgrmFeDG757u23xpQE0/iK/iiOQgPA="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3802,
-          "candidatesTokenCount": 39,
-          "totalTokenCount": 3841
+          "promptTokenCount": 3091,
+          "candidatesTokenCount": 21,
+          "totalTokenCount": 3112,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3091
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "pn8Za42iF9Kan88P9_mp6Qs"
       },
-      "latency_s": 0.551
+      "latency_s": 0.629
+    },
+    {
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      "request_sha256": "c497ac0358f0f53ff3d62142cb2ea8271403663569390fcfdf4b810b6389ae79",
+      "request_bytes": 15368,
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "The target for the time to the first token is one second at the median and three seconds at the 99th percentile.",
+                  "thoughtSignature": "EqMBCqABAVjVB3ugm+MMV7q2rfAPwj2smqwbNjL0fUVtAbQ/ug9bNSEQTy1ZEFNJ2KOUQZfJ5C8WhO4SE8Ld/tbuu6Bfs5pY8Ejs2IFd5Nat1ciel+1PMh1V4ebRhWklPI7+AgNPacv28y4ulAmcvySIgRD6Hi813znrOR7UEGp9nbIb7Bp0NxpigX+GsG6drEY3GY3pmLDfmla4iliZWFBuOhA3cA=="
+                }
+              ],
+              "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 3124,
+          "candidatesTokenCount": 26,
+          "totalTokenCount": 3150,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3124
+            }
+          ],
+          "serviceTier": "standard"
+        },
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "p38Za-73A6GH0PEPkZaB0AQ"
+      },
+      "latency_s": 0.659
     }
   ]
 }
