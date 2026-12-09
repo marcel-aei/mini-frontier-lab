@@ -6,7 +6,7 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 |---|---|---|
 | 01 | [First Contact](01-first-contact.md) | Model choice and cost per request for the customer's first assistant |
 | 02 | [The Chat App](02-the-chat-app.md) | Prompt layout for caching, and compaction for the token budget |
-| 03 | [Search](03-search.md) | Hybrid search over chunks with context, served as a tool over MCP |
+| 03 | [Search](03-search.md) | Embeddings over chunks with context, BM25 for identifiers, served as a tool over MCP |
 
 The design docs of chapters 04 to 14 are written with their chapters.
 

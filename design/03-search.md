@@ -4,7 +4,7 @@
 
 Written in the format of a system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
 
-> **Status:** the rows marked *synthetic* come from synthetic cassettes and are replaced by the recorded ones. BM25 and the two-tower model run locally; their numbers are final.
+Measurements from the cassettes recorded on 2026-12-09 (OpenAI `text-embedding-3-small`, Gemini `gemini-embedding-001`, both at 256 dimensions; contexts and reranking by `claude-haiku-5-5`). BM25 and the two-tower model run locally.
 
 ## 1. Problem and requirements
 
@@ -39,50 +39,55 @@ All rows are calculations.
 
 ## 4. Decision
 
-Hybrid search (BM25 and embeddings, fused with RRF) over chunks with a model-written context, reranked when the reader needs the answer in the first places; served as a tool over MCP, so that the assistant can search more than once. The deciding argument: no single retriever covers all five kinds of question, and context is the only step that fixes sections that do not name their product. Without a model call at query time, the MCP server uses BM25 and the two-tower model over the recorded contexts.
+Embeddings over chunks with a model-written context, with Gemini's model, and BM25 as a fallback for identifiers; served as a tool over MCP, so that the assistant can search more than once. A reranker only where the reader needs the answer in the first places. The deciding arguments, from the measurement below: context is the only step that fixes sections that do not name their product (and symptoms turned out to be such sections); Gemini's embeddings with context found all 220 answering chunks, more than the hybrid of BM25 and OpenAI's embeddings (92 percent, intervals separated); and search as a tool is the only way to answer questions that need two lookups.
+
+The hybrid was the planned design. It was measured as planned and lost, so the decision changed and the measured pipeline stays in the chapter as it is. Gemini was not chosen in advance on these questions; before the customer's own questions confirm it, it is a hypothesis with strong support, not a proven choice. Without a model call at query time, the MCP server uses BM25 and the two-tower model over the recorded contexts.
 
 ```mermaid
 flowchart LR
     docs[("documents")] --> ctx["context per chunk<br/>(indexing, once)"]
-    ctx --> bm25["BM25"]
-    ctx --> dense["embeddings"]
-    q["question"] --> bm25
-    q --> dense
-    bm25 --> fuse["RRF"] 
-    dense --> fuse
-    fuse --> rerank["reranker (optional)"]
-    rerank --> tool["search_documents<br/>MCP server"]
-    tool --> model["assistant"]
+    ctx --> dense["Gemini embeddings"]
+    ctx --> bm25["BM25<br/>identifiers"]
+    q["question"] --> dense
+    q --> bm25
+    dense --> tool["search_documents<br/>MCP server"]
+    bm25 --> tool
+    tool --> rerank["reranker (optional)"]
+    rerank --> model["assistant"]
 ```
 
 ## 5. Measurement
 
-Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkpoint 03). Per kind: found of n.
+Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkpoint 03). Per kind: found of n. Dense means OpenAI's embeddings in the hybrid rows.
 
-| Technique | recall@10 | code | symptom | scoped | paraphrase | bulletin | Source |
-|---|---|---|---|---|---|---|---|
-| BM25 | 42% (92/220, 35-48%) | 50/50 | 0/50 | 11/50 | 26/50 | 5/20 | measured |
-| two-tower (trained) | 28% (61/220, 22-34%) | 27/50 | 0/50 | 21/50 | 2/50 | 11/20 | measured |
-| OpenAI embeddings | 70% (153/220, 63-75%) | 34/50 | 42/50 | 14/50 | 50/50 | 13/20 | synthetic |
-| Gemini embeddings | 67% (147/220, 60-73%) | 40/50 | 42/50 | 10/50 | 50/50 | 5/20 | synthetic |
-| hybrid | 54% (118/220, 47-60%) | 41/50 | 12/50 | 16/50 | 41/50 | 8/20 | synthetic |
-| hybrid + title | 87% (192/220, 82-91%) | 40/50 | 50/50 | 50/50 | 43/50 | 9/20 | synthetic |
-| hybrid + context | 96% (211/220, 92-98%) | 49/50 | 50/50 | 50/50 | 42/50 | 20/20 | synthetic |
-| hybrid + context + rerank | 99% (217/220, 96-100%) | 48/50 | 50/50 | 50/50 | 49/50 | 20/20 | synthetic |
+| Technique | recall@10 | code | symptom | scoped | paraphrase | bulletin |
+|---|---|---|---|---|---|---|
+| BM25 | 42% (92/220, 35-48%) | 50/50 | 0/50 | 11/50 | 26/50 | 5/20 |
+| two-tower (trained) | 28% (61/220, 22-34%) | 27/50 | 0/50 | 21/50 | 2/50 | 11/20 |
+| OpenAI embeddings | 50% (111/220, 44-57%) | 36/50 | 12/50 | 14/50 | 46/50 | 3/20 |
+| Gemini embeddings | 61% (135/220, 55-68%) | 50/50 | 20/50 | 15/50 | 50/50 | 0/20 |
+| hybrid | 53% (116/220, 46-59%) | 48/50 | 4/50 | 14/50 | 45/50 | 5/20 |
+| hybrid + title | 80% (175/220, 74-84%) | 33/50 | 44/50 | 50/50 | 44/50 | 4/20 |
+| hybrid + context | 92% (202/220, 87-95%) | 48/50 | 42/50 | 50/50 | 42/50 | 20/20 |
+| hybrid + context + rerank | 94% (207/220, 90-97%) | 50/50 | 42/50 | 50/50 | 45/50 | 20/20 |
+| Gemini embeddings + context | 100% (220/220, 98-100%) | | | | | |
+| OpenAI embeddings + context | 88% (194/220, 83-92%) | | | | | |
+| BM25 + context | 78% (172/220, 72-83%) | | | | | |
 
 | Measurement | n | Result | Source |
 |---|---|---|---|
-| Two-tower on titled chunks, untrained against trained | 220 | 30% (66/220, 24-36%) against 55% (121/220, 48-61%) | lesson 03.2, measured |
-| Two-tower, random batches against hard negatives | 220 x 5 seeds | no measurable effect on the total (mean 115 against 110 found, the winner changes with the seed); codes 110 against 63 of 250, symptoms 136 against 171 of 250 | exercise 03.2, measured |
-| Reranking, recall@1 before and after | 220 | 76% (168/220, 70-81%) against 84% (185/220, 79-88%) | lesson 03.4, synthetic |
-| Two-hop questions, one search against search as a tool | 20 per provider | 15% (3/20, 5-36%) against 70% (14/20, 48-85%), each provider | lesson 03.5, synthetic |
-| Single-hop questions, one search against search as a tool | 20 per provider | 65% (13/20, 43-82%) for both | lesson 03.5, synthetic |
+| Two-tower on titled chunks, untrained against trained | 220 | 30% (66/220, 24-36%) against 55% (121/220, 48-61%) | lesson 03.2 |
+| Two-tower, random batches against hard negatives | 220 x 5 seeds | no measurable effect on the total (mean 115 against 110 found, the winner changes with the seed); codes 110 against 63 of 250, symptoms 136 against 171 of 250 | exercise 03.2 |
+| RRF constant on titled chunks, k = 10 against k = 60 | 220 | 88% (194/220, 83-92%) against 80% (175/220, 74-84%); codes 50 against 33 of 50 | exercise 03.4 |
+| Reranking, recall@1 before and after | 220 | 62% (136/220, 55-68%) against 83% (183/220, 78-88%) | lesson 03.4 |
+| Two-hop questions, one search against search as a tool | 20 per provider | 0% (0/20, 0-16%) for all three against 95%, 90%, 90% (19 or 18 of 20) | lesson 03.5 |
+| Single-hop questions, one search against search as a tool | 20 per provider | 60 to 65% against 75% (15/20, 53-89%), inside the intervals | lesson 03.5 |
 
-What would change the decision: a hybrid with context not clearly above the best single retriever with context, or a tool that does not beat one search on two-hop questions beyond the intervals.
+What would change the decision: Gemini with context below the hybrid on the customer's own questions, or identifiers that it misses and BM25 finds.
 
 ## 6. Cost and operations
 
-Indexing, once per document change (synthetic until recorded): contexts for 446 chunks 2.7 ct with claude-haiku-5-5; chunk embeddings 0.06 ct (OpenAI) and 0.44 ct (Gemini). Per question: embedding the question costs nothing measurable; a rerank call about 0.015 ct; an answer with one search about 0.005 ct (claude-haiku-5-5), with the tool about four times as much, because every search resends the conversation.
+Indexing, once per document change: contexts for 446 chunks 4.4 ct with claude-haiku-5-5 (0.01 ct per chunk, 0.9 s per call); chunk embeddings 0.03 ct (OpenAI) and 0.27 ct (Gemini). Per question: embedding the question about 0.00003 ct; a rerank call 0.045 ct and 2.2 s; an answer with one search 0.007 to 0.021 ct, with the tool 0.028 to 0.10 ct, because every search resends the conversation (lesson 03.5, providers' default models).
 
 Failure modes: a document changes and its contexts and vectors are stale (re-index the document, keep the old version searchable until the new one is ready); the embedding model is replaced (every vector must be recomputed, vectors of two models are not comparable); a tool loop that never answers (step limit, results that say what was searched).
 
@@ -90,7 +95,7 @@ Failure modes: a document changes and its contexts and vectors are stale (re-ind
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| RRF with k = 60 | a learned or weighted fusion | needs no calibration; exercise 03.4 shows how k moves the kinds |
+| One dense retriever, BM25 as fallback | RRF of both | RRF with k = 60 lost to its best part here; exercise 03.4 shows how k moves the kinds |
 | Contexts written at indexing time | query rewriting (HyDE, multi-query) | paid once per chunk, not per question |
 | 256 dimensions | the full size of each model | brute force over 446 chunks is instant either way; at scale, size decides |
 | Own MCP server | the provider's hosted file search | the customer's documents stay where the customer runs the server |
