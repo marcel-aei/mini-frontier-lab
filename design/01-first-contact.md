@@ -2,7 +2,7 @@
 
 **Chapter:** [01 First Contact](../act-1-rented-intelligence/01-first-contact/) · **As of:** 2026-12-09 · **Customer:** which model should the customer rent for its first assistant, and what does one request cost?
 
-Written in the format of a system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
 
 ## 1. Problem and requirements
 

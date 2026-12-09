@@ -2,7 +2,7 @@
 
 **Chapter:** [03 Search](../act-1-rented-intelligence/03-search/) · **As of:** 2026-12-09 · **Customer:** the assistant does not know the company's manuals, bulletins, policies and tickets; which search makes them usable, and how do we know it finds the right section?
 
-Written in the format of a system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
 
 Measurements from the cassettes recorded on 2026-12-09 (OpenAI `text-embedding-3-small`, Gemini `gemini-embedding-001`, both at 256 dimensions; contexts and reranking by `claude-haiku-5-5`). BM25 and the two-tower model run locally.
 
