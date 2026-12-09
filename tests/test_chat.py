@@ -249,3 +249,14 @@ def test_app_regenerate_adds_a_sibling_answer():
     assert [m.text for m in app.tree.messages()] == ["q", "two"]
     app.send("again")
     assert len(app.tree.messages()) == 4 and app.cost_usd == 0.0
+
+
+def test_errors_name_the_kind_of_mistake():
+    conv = make_conversation(0)
+    changed = next(i for i, f in enumerate(conv.facts) if f.stale and f.distractor)
+    fact = conv.facts[changed]
+    key = str(changed + 1)
+    assert conv.errors(json.dumps({key: fact.stale[0]}))[changed] == "stale"
+    assert conv.errors(json.dumps({key: fact.distractor}))[changed] == "distractor"
+    assert conv.errors(json.dumps({key: "unknown"}))[changed] == "unknown"
+    assert conv.errors(json.dumps({key: fact.value}))[changed] == "correct"

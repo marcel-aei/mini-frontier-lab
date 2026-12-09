@@ -44,21 +44,26 @@ def httpx_stream(
     req: HttpRequest, timeout: float = 120.0, http: httpx.Client | None = None
 ) -> StreamEvents:
     """The real stream transport: one POST, then SSE ``data:`` payloads as they arrive."""
+    own = http is None
     http = http or httpx.Client()
     t0 = time.perf_counter()
-    with http.stream("POST", req.url, headers=req.headers, json=req.body, timeout=timeout) as r:
-        if r.status_code >= 400:
-            r.read()
-            raise RuntimeError(f"HTTP {r.status_code} from {req.url}: {r.text[:500]}")
-        data: list[str] = []
-        for line in r.iter_lines():
-            if line.startswith("data:"):
-                data.append(line[5:].strip())
-            elif not line.strip() and data:
+    try:
+        with http.stream("POST", req.url, headers=req.headers, json=req.body, timeout=timeout) as r:
+            if r.status_code >= 400:
+                r.read()
+                raise RuntimeError(f"HTTP {r.status_code} from {req.url}: {r.text[:500]}")
+            data: list[str] = []
+            for line in r.iter_lines():
+                if line.startswith("data:"):
+                    data.append(line[5:].strip())
+                elif not line.strip() and data:
+                    yield time.perf_counter() - t0, "\n".join(data)
+                    data = []
+            if data:
                 yield time.perf_counter() - t0, "\n".join(data)
-                data = []
-        if data:
-            yield time.perf_counter() - t0, "\n".join(data)
+    finally:
+        if own:
+            http.close()
 
 
 def stream_request(client: HttpClient, req: HttpRequest) -> HttpRequest:
@@ -137,16 +142,22 @@ def stream(
     req = client.build_request(messages, system=system, tools=(), max_tokens=max_tokens)
     req = stream_request(client, req)
     send = getattr(client.transport, "stream", None) or httpx_stream
+    events = send(req)
     assembler = _Assembler(client.provider)
     t = 0.0
-    for t, data in send(req):
-        try:
-            event = json.loads(data)
-        except json.JSONDecodeError:
-            continue  # e.g. "[DONE]"
-        delta = assembler.feed(event)
-        if delta:
-            yield TextDelta(delta, t)
+    try:
+        for t, data in events:
+            try:
+                event = json.loads(data)
+            except json.JSONDecodeError:
+                continue  # e.g. "[DONE]"
+            delta = assembler.feed(event)
+            if delta:
+                yield TextDelta(delta, t)
+    finally:
+        close = getattr(events, "close", None)
+        if close:
+            close()  # on cancel: closes the HTTP connection to the provider
     yield StreamEnd(client.parse_response(assembler.raw(), latency_s=t), t)
 
 
