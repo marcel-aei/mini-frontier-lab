@@ -4,33 +4,41 @@ A lesson is one file. The extension shows the medium.
 
 | Format | File | Length | What for |
 |---|---|---|---|
-| Short (concept) | `NN-slug.ipynb` | 5 min | One formula, one measurement, one mechanism |
-| Short (whiteboard) | `NN-slug.excalidraw` | 5 min | Architecture, data flow, trade-off |
-| Short (program) | `NN-slug.py` | 5 min | Run a small program live |
+| Concept | `NN-slug.ipynb` | 5 min | One formula, one measurement, one mechanism |
+| Whiteboard | `NN-slug.excalidraw` | 5 min | Architecture, data flow, trade-off |
+| Program | `NN-slug.py` | 5 min | Run a small program live |
 | Build session | `NN-build-slug.py` + branch `stage/NN-slug` | 30–60 min | Build the chapter into the backbone, one diff per step |
-| Boss quest | `quest/test_boss.py` + `quest/README.md` | no video | A measurable goal that CI checks |
+| Exercise solution | `solutions/exNN_slug.py` | no video | Reference solution, runs without a key, checks its own result, run by CI |
+| Checkpoint | `checkpoint/test_checkpoint.py` + `checkpoint/README.md` | no video | A measurable goal that CI checks |
 
-The 5-minute rule applies to concepts only. Anything that gets built belongs in the build session; the short only explains the idea behind it.
+The 5-minute rule applies to concepts only. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
 
-## Timeline of a concept short
+## Structure of a concept lesson
 
 | Section | Time | Content |
 |---|---|---|
 | Header | – | `# NN.M · Title` and a table with Chapter, Format, Length, Goal |
-| Hook | 30 s | A problem or a surprising number that the previous chapter made visible |
-| Intuition | 90 s | Hero visual: a plot or graphic that shows the idea without a formula |
+| Motivation | 30 s | A problem or a surprising number, usually one the previous chapter made visible |
+| Intuition | 90 s | A central figure that shows the idea without a formula |
 | Formula | 60 s | At most two display LaTeX formulas, using the same names as the code |
 | Measurement | 90 s | At most 80 lines of code in total, the logic comes from `lab` |
 | Result | 30 s | Result plot and one paragraph with the number to remember |
-| Wrap-up | – | "What you can do now" (three bullets) and one interview question |
+| Key takeaways | – | Three bullets: what the reader can do now |
+| Exercises | – | One or two tasks with a link to the reference solution, then one interview question |
 
-## Speaker notes
+## Tone
 
-Speaker notes are Markdown quotes in the notebook, so the notebook doubles as the script:
+The notebook is what the viewer sees on screen, so it contains only what should be read: no speaker notes, no stage directions ("in this video", "next time"), no game vocabulary. Write it like a good textbook: complete sentences, concrete numbers, one idea per paragraph. The narration is spoken freely along the text; if you want notes, keep them outside the repository.
 
-```markdown
-> **Speaker:** Before we build anything, we learn the currency ...
-```
+## Exercises
+
+Every exercise has a reference solution in `solutions/exNN_slug.py` (NN = lesson number). A solution:
+
+- runs without an API key, in sample mode or against a fake model or server,
+- prints its result and checks it with `assert`, so it fails loudly when the backbone changes,
+- is executed by `tests/test_solutions.py` and `make exercises CHAPTER=NN`.
+
+Tasks that need real API keys are listed separately in the checkpoint README, with the expected cost.
 
 ## LaTeX that renders everywhere
 
@@ -50,7 +58,7 @@ Notebooks must render the same in JupyterLab, VS Code (KaTeX), Google Colab (Mat
 - 16:9-friendly sizes, direct labels instead of a legend where possible.
 - Never two y-axes. Two measures means two panels.
 - Synthetic or assumed values are named in the caption (`viz.caption`).
-- Manim at most for one hero animation per chapter.
+- Manim at most for one animation per chapter.
 
 ## Notebooks in the repo
 
