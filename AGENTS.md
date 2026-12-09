@@ -14,7 +14,7 @@ make latex                 # render every formula with KaTeX and MathJax (needs 
 make checkpoint CHAPTER=01 # only the checkpoint of one chapter
 make exercises CHAPTER=01  # run the reference solutions of one chapter
 make fixtures              # regenerate the synthetic cassettes
-make record                # record real cassettes (needs keys, costs cents)
+make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
 ```
 
 ## Structure
@@ -22,7 +22,7 @@ make record                # record real cassettes (needs keys, costs cents)
 - `src/lab/` is the only package. New functionality belongs there, not in notebooks.
 - A chapter is `act-N-.../NN-slug/` with `README.md`, `lessons/`, `solutions/` and `checkpoint/`.
 - Lessons: `NN-slug.ipynb` (concept), `NN-slug.excalidraw` (whiteboard), `NN-slug.py` (program), `NN-build-slug.py` (build session).
-- Cassettes live in `data/fixtures/<chapter>/`. Headers and keys are never stored.
+- Cassettes live in `data/fixtures/<chapter>/`. Headers and keys are never stored; `scripts/scan_secrets.py` checks it. The workflow *Record fixtures* records them on GitHub from the repository secrets.
 
 ## Rules
 

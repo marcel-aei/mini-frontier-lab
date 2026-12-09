@@ -96,3 +96,26 @@ class RecordingTransport:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"meta": self.meta, "interactions": self.interactions}
         self.path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", "utf-8")
+
+
+def cassette_note(chapter: str, fixtures_dir: Path | None = None) -> str:
+    """Where the numbers in a plot come from, for ``viz.caption``.
+
+    Reads ``meta`` of every cassette of the chapter: synthetic, recorded (with the date) or a mix.
+    The note updates itself when ``make record`` replaces the synthetic cassettes.
+    """
+    if fixtures_dir is None:
+        from lab.core.config import FIXTURES_DIR
+
+        fixtures_dir = FIXTURES_DIR
+    metas = [
+        load_cassette(p).get("meta", {}) for p in sorted((fixtures_dir / chapter).glob("*.json"))
+    ]
+    synthetic = [m.get("synthetic", True) for m in metas]
+    dates = sorted({m["recorded_at"] for m in metas if m.get("recorded_at")})
+    if all(synthetic):
+        return "synthetic cassettes in API format"
+    when = f" on {dates[-1]}" if dates else ""
+    if any(synthetic):
+        return f"partly recorded API responses{when}, partly synthetic cassettes"
+    return f"API responses recorded{when}"
