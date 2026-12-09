@@ -36,7 +36,6 @@ make stages                # every build-session ladder ends at this commit
 - Plots go through `lab.core.viz`: `viz.set_style()` (Computer Modern via mathtext), fixed colors per provider, a synthetic-data note in `viz.caption`.
 - Always mark synthetic data as such, in the plot and in the cassette (`"synthetic": true`).
 - Tone: plain and technical, like a good textbook. No game vocabulary.
-- New routes outside this course go to the root as `route-<name>/`.
 
 ## Build-session ladders
 

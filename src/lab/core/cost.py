@@ -48,10 +48,11 @@ PRICES: dict[str, Price] = {
     "claude-haiku-5-5": Price(
         "anthropic", 0.10, 0.50, 0.01, 0.125, note="up to 100K prompt tokens, 0.50/2.50 above"
     ),
-    # OpenAI: automatic caching, no surcharge for writes.
-    "gpt-6.2-astra": Price("openai", 8.00, 40.00, 0.40, 8.00, note="up to 272K input tokens"),
-    "gpt-6.2-sol": Price("openai", 2.00, 10.00, 0.10, 2.00, note="up to 272K input tokens"),
-    "gpt-6-luna": Price("openai", 0.10, 0.50, 0.01, 0.10),
+    # OpenAI: automatic caching. From GPT-5.6 on, writes cost 1.25x input with the default
+    # 30-minute lifetime (2.5x for 12 hours): developers.openai.com/api/docs/guides/prompt-caching
+    "gpt-6.2-astra": Price("openai", 8.00, 40.00, 0.40, 10.00, note="up to 272K input tokens"),
+    "gpt-6.2-sol": Price("openai", 2.00, 10.00, 0.10, 2.50, note="up to 272K input tokens"),
+    "gpt-6-luna": Price("openai", 0.10, 0.50, 0.01, 0.125),
     # Gemini: implicit caching, no surcharge for writes (storage cost ignored).
     "gemini-4-carbon": Price("gemini", 4.00, 20.00, 0.20, 4.00),
     "gemini-3.8-flash": Price(

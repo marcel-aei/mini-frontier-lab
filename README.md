@@ -70,10 +70,6 @@ scripts/              execute notebooks, check lessons, record cassettes
 
 **Sizes:** every experiment has three configurations: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full` (multi-GPU on GCP), selected via `LAB_SIZE`.
 
-## More routes
-
-This course is the first route. More routes (Probabilistic ML, Probabilistic Numerics, Deep Learning) will live in their own folders `route-<name>/` at the root, with the same lesson format. Shared code goes into `src/lab`, route-specific code into a subpackage `src/lab/<route>/`.
-
 ## License
 
 Code under [MIT](LICENSE), teaching content under [CC BY 4.0](LICENSE-CONTENT).
