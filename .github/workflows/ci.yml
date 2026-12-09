@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "stage/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXTERNAL_MODE: sample
+  LAB_SIZE: tiny
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Rückgrat-Tests
+        run: uv run pytest tests
+      - name: Boss-Quests
+        run: uv run pytest -m boss
+      - name: Lektionsformat
+        run: uv run python scripts/check_lesson.py
+      - name: Notebooks ausführen
+        run: uv run python scripts/run_notebooks.py
+      - name: Build-Sessions ausführen
+        run: |
+          for f in akt-*/*/lessons/*-build-*.py; do
+            echo "::group::$f"; uv run python "$f"; echo "::endgroup::"
+          done
