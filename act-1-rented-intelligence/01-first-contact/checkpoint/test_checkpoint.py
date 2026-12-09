@@ -31,7 +31,8 @@ def test_tool_loop_fixture_suite(provider):
     cities = {args["city"] for name, args in res.tool_trace if name == "weather"}
     assert cities == {"Berlin", "Munich"}
     assert any(name == "calculator" for name, _ in res.tool_trace), "arithmetic without calculator"
-    assert re.search(r"\b4\s*°C", res.final_text), res.final_text
+    # Models write "4 °C", "4°C" or "4 degrees Celsius"; the number and the unit must be there.
+    assert re.search(r"\b4(?:\.0)?\s*(?:°\s*C|degrees? Celsius)", res.final_text), res.final_text
     # Parallel calls land in exactly one user message with two results.
     first_results = res.messages[2]
     assert first_results.role == "user" and len(first_results.content) == 2

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -25,31 +25,39 @@
         }
       },
       "response": {
-        "id": "msg_0039",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHS2HCNcZAsK4Y87maC",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
-            "type": "thinking",
-            "thinking": "",
-            "signature": "sig_0038"
-          },
-          {
             "type": "text",
-            "text": "There are 25 primes below 100."
+            "text": "There are **25 primes below 100**.\n\nThey are: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 49,
+          "input_tokens": 18,
           "cache_creation_input_tokens": 0,
           "cache_read_input_tokens": 0,
-          "output_tokens": 189
-        }
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 93,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 1.501
+      "latency_s": 0.63
     }
   ]
 }

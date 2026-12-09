@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -67,35 +67,51 @@
         ]
       },
       "response": {
-        "id": "msg_0013",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQtKSet7QQutoT4esc",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "thinking",
             "thinking": "",
-            "signature": "sig_0012"
+            "signature": "CAQS5wUKEAgUGAI4AUIIdGhpbmtpbmcSDIsZDHbJW/aFXscHuRoMke6iDu9EA8TAggk3IjAu5k+MFiPYzbdsU3+0DUBD28qMPbLHmy02sazA23vGFxyBVW4jPeqtRWvQ0HORyE0qhAWuFWSFonRg+y5zPXI89UfVAcNq93zVKDoBgik0RBJZV7UQRiTxxjAv4eYNE+627bd6O6rVaJlzizToY65APFlX8I7U0DLfOxscJqll/hIeN7k+quXKCLToB30bqZiqwSjDGJGDvBAde+C+2nj5lOWZn3c+RvOZNrhJ2Qjcz975zAe1x679Bp14TVFjwmOiaVEjZImLOjqFEkO0/6NQHFyFQb8TPFGMgE9QJDCty1OOXuBHaGR3FE9+UQ1O/JXTyHZFXyjT+MRobOylAVWccWYihCL1ZuOgyefgmATfdcTnAqyyq6dp2qnHrKB3nMAX00OBSIaYAD3zAZpTHmz7A9T2iuCoYKrjih95iwaW7+xTBSSahXo4TKANlqRzNmtuMqTG5DZwK+SeFbPkaFBZ5G3H31REr70SPIOwj7OyNUTigph4AH6IMe4Vxi1P6yRysVLnkS8lOOvl4GR6DGK3flQ8GVXLWYYoRyFefJurFkDw0L7V4r8elz+IiRvwMgi+GAywyJIYfg2xqle3KBc0ndBMYGG5lmr+o9UqCTKgLKP9yS+5E7/azG0CYu43utq4GtecH7etcyzHtjzYS5L4D0WgXyzMFFoNUMu9V59oH6IJt+jU7wsMO+qOePoEAgzQyNbBHAroq8v1Zu/MQaa4TfjZ2ArOj/ydJjOBZgMUV+CFduAfJqsm9bsD2JdQzTq9/cSYCIPIyGJTsYngpz5l6+o/tz9VXnKUAlSTLAELNTl86Qf8yJgOwZYIRhRDUAx9MvDxjfYPcYc/coRwWtgWHS73q/bWr9Yxueb7baM8omBeyUafx9er/gVrm6pTUy7WN0PrrSEqWLNiODVa7Ui3csAJQjknyRgB"
           },
           {
             "type": "tool_use",
-            "id": "toolu_0011",
+            "id": "toolu_01GN5PTXvDuszme9UmbSAoSC",
             "name": "calculator",
             "input": {
               "expression": "7 / 0"
+            },
+            "caller": {
+              "type": "direct"
             }
           }
         ],
+        "container": null,
         "stop_reason": "tool_use",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 227,
-          "cache_creation_input_tokens": 1422,
-          "cache_read_input_tokens": 0,
-          "output_tokens": 80
-        }
+          "input_tokens": 87,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 2202,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 98,
+          "output_tokens_details": {
+            "thinking_tokens": 45
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.936
+      "latency_s": 0.937
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
@@ -118,11 +134,11 @@
               {
                 "type": "thinking",
                 "thinking": "",
-                "signature": "sig_0012"
+                "signature": "CAQS5wUKEAgUGAI4AUIIdGhpbmtpbmcSDIsZDHbJW/aFXscHuRoMke6iDu9EA8TAggk3IjAu5k+MFiPYzbdsU3+0DUBD28qMPbLHmy02sazA23vGFxyBVW4jPeqtRWvQ0HORyE0qhAWuFWSFonRg+y5zPXI89UfVAcNq93zVKDoBgik0RBJZV7UQRiTxxjAv4eYNE+627bd6O6rVaJlzizToY65APFlX8I7U0DLfOxscJqll/hIeN7k+quXKCLToB30bqZiqwSjDGJGDvBAde+C+2nj5lOWZn3c+RvOZNrhJ2Qjcz975zAe1x679Bp14TVFjwmOiaVEjZImLOjqFEkO0/6NQHFyFQb8TPFGMgE9QJDCty1OOXuBHaGR3FE9+UQ1O/JXTyHZFXyjT+MRobOylAVWccWYihCL1ZuOgyefgmATfdcTnAqyyq6dp2qnHrKB3nMAX00OBSIaYAD3zAZpTHmz7A9T2iuCoYKrjih95iwaW7+xTBSSahXo4TKANlqRzNmtuMqTG5DZwK+SeFbPkaFBZ5G3H31REr70SPIOwj7OyNUTigph4AH6IMe4Vxi1P6yRysVLnkS8lOOvl4GR6DGK3flQ8GVXLWYYoRyFefJurFkDw0L7V4r8elz+IiRvwMgi+GAywyJIYfg2xqle3KBc0ndBMYGG5lmr+o9UqCTKgLKP9yS+5E7/azG0CYu43utq4GtecH7etcyzHtjzYS5L4D0WgXyzMFFoNUMu9V59oH6IJt+jU7wsMO+qOePoEAgzQyNbBHAroq8v1Zu/MQaa4TfjZ2ArOj/ydJjOBZgMUV+CFduAfJqsm9bsD2JdQzTq9/cSYCIPIyGJTsYngpz5l6+o/tz9VXnKUAlSTLAELNTl86Qf8yJgOwZYIRhRDUAx9MvDxjfYPcYc/coRwWtgWHS73q/bWr9Yxueb7baM8omBeyUafx9er/gVrm6pTUy7WN0PrrSEqWLNiODVa7Ui3csAJQjknyRgB"
               },
               {
                 "type": "tool_use",
-                "id": "toolu_0011",
+                "id": "toolu_01GN5PTXvDuszme9UmbSAoSC",
                 "name": "calculator",
                 "input": {
                   "expression": "7 / 0"
@@ -135,7 +151,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0011",
+                "tool_use_id": "toolu_01GN5PTXvDuszme9UmbSAoSC",
                 "content": "ZeroDivisionError: division by zero",
                 "is_error": true
               }
@@ -189,26 +205,39 @@
         ]
       },
       "response": {
-        "id": "msg_0014",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQxGKZdM3cbkjPUMqY",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "The calculator reports a division by zero: 7 divided by 0 is not defined."
+            "text": "The calculator returned a ZeroDivisionError, so 7 divided by 0 is undefined in arithmetic."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 314,
+          "input_tokens": 210,
           "cache_creation_input_tokens": 0,
-          "cache_read_input_tokens": 1422,
-          "output_tokens": 50
-        }
+          "cache_read_input_tokens": 2202,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 40,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.771
+      "latency_s": 0.64
     }
   ]
 }

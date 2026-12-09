@@ -13,7 +13,7 @@ make check                 # check the lesson format (scripts/check_lesson.py)
 make latex                 # render every formula with KaTeX and MathJax (needs Node)
 make checkpoint CHAPTER=01 # only the checkpoint of one chapter
 make exercises CHAPTER=01  # run the reference solutions of one chapter
-make fixtures              # regenerate the synthetic cassettes
+make fixtures              # regenerate synthetic cassettes (refuses to overwrite recorded ones)
 make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
 ```
 
@@ -27,7 +27,7 @@ make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
 ## Rules
 
 - Tests always run in sample mode. No test may touch the network.
-- Changing a request format means regenerating the cassettes (`make fixtures`), otherwise strict replay fails. That is intended.
+- Changing a request format means new cassettes, otherwise strict replay fails. That is intended. Chapters with recorded cassettes (`"synthetic": false`, chapter 01) are re-recorded with the workflow *Record fixtures*; `make fixtures` only regenerates synthetic ones and needs `--force` to replace recorded ones.
 - Prices live only in `src/lab/core/cost.py`, with a date (`AS_OF`) and sources. Check them before publishing a lesson.
 - Notebooks: at most 80 code lines, at most 2 display formulas, formula symbols named as in the code, no speaker notes, no durations, no stage directions, sections Motivation, Result, Key takeaways, Exercises. Every exercise has a solution in `solutions/exNN_slug.py` that runs without a key; `tests/test_solutions.py` executes them all. Details in `docs/lesson-format.md`.
 - LaTeX must render in Colab, VS Code and on GitHub: only `$...$` and `$$...$$` with KaTeX/MathJax-safe macros (no `\newcommand`, `\bm`, `\mathbb{1}`, `align`). `make check` and `make latex` enforce this.

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -70,40 +70,50 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
                   "functionCall": {
                     "name": "weather",
                     "args": {
                       "city": "Berlin"
-                    }
+                    },
+                    "id": "call_16976042621492338956"
                   },
-                  "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                  "thoughtSignature": "EqMBCqABAVjVB3vxUz2hF/ph1iFPYC2iWjpQ0TmZPVnCNTkExoALSCK4uDSRrcEE6HlAqTXruF6fGKTuTDx/Yn0ocgVHqNFhORHoN6ARh4G0G4Co37yOjuRoL1IvviW6l0VtOVzXOEPIq3yq0daVN/+08Vm7TsV+dNDS70/kyBKIu5SPUdKEqMxfAwzmnb9YrhrVLj5CxP0dt6LKD7NPDcLli9g9cQ=="
                 },
                 {
                   "functionCall": {
                     "name": "weather",
                     "args": {
                       "city": "Munich"
-                    }
+                    },
+                    "id": "call_16976042621492342233"
                   }
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
-            "index": 0
+            "index": 0,
+            "finishMessage": "Model generated function call(s)."
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1640,
-          "candidatesTokenCount": 26,
-          "thoughtsTokenCount": 96,
-          "totalTokenCount": 1762
+          "promptTokenCount": 1421,
+          "candidatesTokenCount": 29,
+          "totalTokenCount": 1450,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1421
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "9GAZa4y8POfI0PEP34nVqQE"
       },
-      "latency_s": 0.829
+      "latency_s": 0.625
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -127,7 +137,7 @@
                     "city": "Berlin"
                   }
                 },
-                "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                "thoughtSignature": "EqMBCqABAVjVB3vxUz2hF/ph1iFPYC2iWjpQ0TmZPVnCNTkExoALSCK4uDSRrcEE6HlAqTXruF6fGKTuTDx/Yn0ocgVHqNFhORHoN6ARh4G0G4Co37yOjuRoL1IvviW6l0VtOVzXOEPIq3yq0daVN/+08Vm7TsV+dNDS70/kyBKIu5SPUdKEqMxfAwzmnb9YrhrVLj5CxP0dt6LKD7NPDcLli9g9cQ=="
               },
               {
                 "functionCall": {
@@ -214,33 +224,41 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
                   "functionCall": {
                     "name": "calculator",
                     "args": {
                       "expression": "21 - 17"
-                    }
+                    },
+                    "id": "call_4478392248445031171"
                   },
-                  "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                  "thoughtSignature": "EqMBCqABAVjVB3tFtArQOMQKXj3gD/rqy3CTLcL48/ZbKvthA+oAezuh2A2TuLlazL+vn3rlWw52A/8p+e6B/glvypzYgLLpry3BVeXb0v3U1ZDHmwE+4p/pu8c9YAouHsRJU2aMysW8AbgAjHUZkPvsfmkIZJz+8paJzfzyCyVCIKwskRet81wGvjlSVkB8uZ0fa42CpnWrM8F/vqYGT0FB0A0wRA=="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
-            "index": 0
+            "index": 0,
+            "finishMessage": "Model generated function call(s)."
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1771,
-          "candidatesTokenCount": 15,
-          "thoughtsTokenCount": 40,
-          "totalTokenCount": 1826,
-          "cachedContentTokenCount": 1536
+          "promptTokenCount": 1514,
+          "candidatesTokenCount": 19,
+          "totalTokenCount": 1533,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1514
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "9WAZa_PXI7CAjdoPg5CtwAU"
       },
-      "latency_s": 0.564
+      "latency_s": 0.584
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -264,7 +282,7 @@
                     "city": "Berlin"
                   }
                 },
-                "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                "thoughtSignature": "EqMBCqABAVjVB3vxUz2hF/ph1iFPYC2iWjpQ0TmZPVnCNTkExoALSCK4uDSRrcEE6HlAqTXruF6fGKTuTDx/Yn0ocgVHqNFhORHoN6ARh4G0G4Co37yOjuRoL1IvviW6l0VtOVzXOEPIq3yq0daVN/+08Vm7TsV+dNDS70/kyBKIu5SPUdKEqMxfAwzmnb9YrhrVLj5CxP0dt6LKD7NPDcLli9g9cQ=="
               },
               {
                 "functionCall": {
@@ -307,7 +325,7 @@
                     "expression": "21 - 17"
                   }
                 },
-                "thoughtSignature": "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"
+                "thoughtSignature": "EqMBCqABAVjVB3tFtArQOMQKXj3gD/rqy3CTLcL48/ZbKvthA+oAezuh2A2TuLlazL+vn3rlWw52A/8p+e6B/glvypzYgLLpry3BVeXb0v3U1ZDHmwE+4p/pu8c9YAouHsRJU2aMysW8AbgAjHUZkPvsfmkIZJz+8paJzfzyCyVCIKwskRet81wGvjlSVkB8uZ0fa42CpnWrM8F/vqYGT0FB0A0wRA=="
               }
             ]
           },
@@ -378,27 +396,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "Berlin is at 17 °C and cloudy, Munich at 21 °C and sunny. Munich is therefore 4 °C warmer."
+                  "text": "Berlin is 17 degrees Celsius and Munich is 21 degrees Celsius, making the temperature difference 4 degrees Celsius.",
+                  "thoughtSignature": "EqMBCqABAVjVB3t/rma5dTRm4agkpR5b6SgrYPjhsH99NUvMi1pDug/KhXvti2h26qZ3PVLR+hbT2/hQtBJeTRmvbVJYhkId4tGBPgSjv6ojB+NHbpoj7ZNN24/yd2O9a/2YW30ahDLvdGZvUanL82SucuPsHkHrOXjlNJxY2pXetthjYYUz+y0s26eMmV4kp3eScqkQIZo++1eFEWy/CNBJrIbyNQ=="
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1850,
-          "candidatesTokenCount": 23,
-          "thoughtsTokenCount": 24,
-          "totalTokenCount": 1897,
-          "cachedContentTokenCount": 1664
+          "promptTokenCount": 1561,
+          "candidatesTokenCount": 25,
+          "totalTokenCount": 1586,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1561
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "9mAZa6f3DpDbm9cPyoz-iAE"
       },
-      "latency_s": 0.534
+      "latency_s": 0.784
     }
   ]
 }
