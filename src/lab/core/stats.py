@@ -1,8 +1,8 @@
 """How sure a measured share is: Wilson intervals for k successes out of n.
 
 Recall of 86 percent means little without its n. With 80 questions one answer is 1.25 points,
-and the 95 percent interval of 69/80 runs from 77 to 92 percent. Chapter 11 treats variance
-properly; until then every share in a lesson carries its n and this interval.
+and the 95 percent interval of 69/80 runs from 77 to 92 percent. Every share in a lesson
+carries its n and this interval; chapter 05 builds the eval statistics on top of it.
 """
 
 from __future__ import annotations

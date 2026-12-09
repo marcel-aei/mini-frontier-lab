@@ -2,6 +2,10 @@
 
 **Act I · Rented Intelligence** · 5 lessons, 1 build session, 5 exercises, 1 checkpoint · branch `stage/01-first-contact`
 
+## The customer's problem
+
+The course follows one customer: a synthetic mid-sized company, generated from a seed, with staff, documents, tickets and support conversations whose correct answers are known. The generator arrives in chapter 03 and builds on the conversation generator of chapter 02; until then the customer appears through its questions. The first ones are plain: which model should we rent, what does one request cost, and how long does a user wait for it? Nobody at the customer can answer them yet, and without the answers there is no budget for anything that follows.
+
 ## The problem
 
 The lab has nothing yet except an idea. Before there is a product, an agent or a model of its own, it has to be able to talk to every frontier model: Anthropic, OpenAI, Gemini and local ones. And for every request it has to know what it costs and how long it takes.
@@ -63,6 +67,14 @@ make exercises CHAPTER=01
 ```
 
 The solutions are a reference, not the only correct answer. Try the exercise first, then compare.
+
+## Interview exercise (without AI)
+
+A support assistant on `claude-sonnet-5-5` has a system prompt of 2,000 tokens; a conversation has 10 turns with questions of 100 and answers of 300 tokens, and every request sets cache breakpoints after the system prompt and after the last message. By hand: how many tokens does each request read from the cache, write to it and pay at the full price; what does the conversation cost with and without caching; and from which turn on is caching cheaper, given that a cache write costs 1.25 times the input? Reference solution for comparing afterwards: [`interview_cached_conversation_cost.py`](solutions/interview_cached_conversation_cost.py).
+
+## Design doc
+
+[design/01-first-contact.md](../../design/01-first-contact.md): model choice and cost per request for the customer's first assistant, with the numbers measured in this chapter.
 
 ## Checkpoint
 

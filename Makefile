@@ -51,4 +51,4 @@ stages:
 	uv run python scripts/check_stages.py --require
 
 platform-up platform-down:
-	@echo "Arrives with chapter 18 (platform/)."
+	@echo "Arrives with chapter 13 (platform/)."

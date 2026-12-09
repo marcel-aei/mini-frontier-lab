@@ -10,6 +10,10 @@ A lesson is one file. The extension shows the medium.
 | Build session | `NN-build-slug.py` + branch `stage/NN-slug` | Build the chapter into the backbone, one commit per step |
 | Exercise solution | `solutions/exNN_slug.py` | Reference solution, runs without a key, checks its own result, run by CI |
 | Checkpoint | `checkpoint/test_checkpoint.py` + `checkpoint/README.md` | A measurable goal that CI checks |
+| Design doc | `design/NN-slug.md` from `templates/design-doc.md` | Problem, options, decision, measurement, cost, with the chapter's own numbers |
+| Interview exercise | `solutions/interview_slug.py`, marked "without AI" in the chapter README | Solved without assistance, as in the coding and deep-dive rounds at the labs; the solution is for comparing afterwards |
+
+A chapter has four to five lessons and these six parts. It starts from a problem of the course's customer, a synthetic mid-sized company generated from a seed; the chapter README states it under "The customer's problem". A lesson without a reason at the customer goes to `ATLAS.md` instead.
 
 A concept lesson explains one idea and stays short. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
 
@@ -39,6 +43,16 @@ Every exercise has a reference solution in `solutions/exNN_slug.py` (NN = lesson
 - is executed by `tests/test_solutions.py` and `make exercises CHAPTER=NN`.
 
 Tasks that need real API keys are listed separately in the checkpoint README, with the expected cost.
+
+The interview exercise of a chapter is a task to be solved with pen, paper or an editor, without AI, in the time of an interview round: a calculation by hand, a design under a constraint, a short piece of code. Its reference solution is named `solutions/interview_slug.py`, runs like the others and checks its numbers with `assert`. The chapter README lists it with the marker "without AI".
+
+## Numbers
+
+Every measured share carries its n and a 95 percent interval (`lab.core.stats`); plots show it as error bars. A number that comes from a calculation (prices times assumed volumes, an extrapolation) is called a calculation, not a measurement. Differences inside the intervals are not conclusions.
+
+## Topics that move
+
+A lesson on a volatile topic hangs on an invariant that will still hold in five years (context budget, interface, state, verifier) and names today's product only as an example. The moving parts are tracked in `docs/state-of-the-art.md`, updated quarterly.
 
 ## LaTeX that renders everywhere
 

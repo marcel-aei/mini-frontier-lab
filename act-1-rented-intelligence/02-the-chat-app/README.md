@@ -2,6 +2,10 @@
 
 **Act I · Rented Intelligence** · 6 lessons, 1 build session, 6 exercises, 1 checkpoint · branch `stage/02-the-chat-app`
 
+## The customer's problem
+
+The customer's staff want an assistant of their own, like the chat products they use at home: long conversations, edits, regenerated answers, and an assistant that remembers what they told it last week. The customer's question is what that costs per employee and whether the assistant still knows the facts after a hundred turns. The conversations of this chapter are generated from a seed with planted facts and their ground truth (`lab.chat.conversations`); chapter 03 grows the same generator into the whole synthetic company.
+
 ## The problem
 
 Chapter 01 showed that every step of a loop resends the whole history, and that only prompt caching keeps that affordable. A chat app is that loop with a human in it, for hundreds of turns. Users edit old messages, regenerate answers, close the tab in the middle of a stream and come back days later expecting the app to remember them. The history outgrows any budget, and the app has to decide what the model still sees.
@@ -52,6 +56,14 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 ```bash
 make exercises CHAPTER=02
 ```
+
+## Interview exercise (without AI)
+
+A chat assistant may send at most 7,800 tokens of history per request; a turn is a question of 100 and an answer of 300 tokens. When the history would exceed the budget, the oldest turns are replaced by a summary of 200 tokens and the newest messages, starting at a question, are kept within half the budget. Design the compaction by hand: in which turn does the first compaction happen and how many turns stay verbatim, how many compactions does a conversation of 100 turns need, and how much history does a request send on average compared with the full history? Reference solution for comparing afterwards: [`interview_compaction_budget.py`](solutions/interview_compaction_budget.py).
+
+## Design doc
+
+[design/02-the-chat-app.md](../../design/02-the-chat-app.md): cache layout and compaction for the customer's assistant, with the numbers measured in this chapter.
 
 ## Checkpoint
 
