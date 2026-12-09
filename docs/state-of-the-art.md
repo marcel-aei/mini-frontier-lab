@@ -16,6 +16,12 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | Agent harnesses and skills | Skills (a name and description in the prompt, instructions loaded on demand) and subagents with their own context are common patterns in agent products and SDKs | A portable skill format across hosts; harness design matters as much as the model | 04.3 |
 | Computer use | Screenshot and accessibility-tree agents at the major providers; many more steps and lower reliability than API tools on the same task | Used where no API exists; browser agents and computer use converge | 04.6 |
 
+## Relevant for Act II
+
+| Topic | State in December 2026 | Forecast | Where in the course |
+|---|---|---|---|
+| Decision models | Hosted models that return typed decisions with probabilities instead of text, in one forward pass (TypeSafe's Jev, closed API in early access); open encoder reproductions trained with proper scoring rules (Laya, Apache 2.0). Speed, cost and calibration claims are so far self-reported | Routing, triage and tool-call guards move from prompted LLMs to small calibrated scorers; the open question is calibration on the customer's own labels | 10 (router), 12 (prefill-only cost) |
+
 ## Watch list without a lesson
 
 | Topic | Why not yet | Criterion for a lesson |
