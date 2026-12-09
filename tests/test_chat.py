@@ -212,7 +212,9 @@ def test_recorder_omits_opaque_reasoning_blobs(tmp_path):
 def test_stream_replays_and_assembles_a_response(provider):
     result = ex.run_stream(ex.chat_client(provider, f"stream-{provider}"))
     assert not result.cancelled and result.response is not None
-    assert result.text == result.response.text and len(result.deltas) > 5
+    assert (
+        result.text == result.response.text and len(result.deltas) > 1
+    )  # Gemini: few large chunks
     assert result.response.usage.output_tokens > 0
     ts = [d.t for d in result.deltas]
     assert ts == sorted(ts) and result.ttft_s == ts[0]
