@@ -67,11 +67,16 @@ class TwoTower:
     def encode_documents(self, texts: Sequence[str]) -> np.ndarray:
         return _normalize(features(texts) @ self.w_doc)[0]
 
-    def loss_and_grads(self, xq: np.ndarray, xd: np.ndarray):
-        """InfoNCE over a batch where row ``i`` of ``xq`` belongs to row ``i`` of ``xd``."""
+    def loss_and_grads(self, xq: np.ndarray, xd: np.ndarray, same: np.ndarray | None = None):
+        """InfoNCE over a batch where row ``i`` of ``xq`` belongs to row ``i`` of ``xd``.
+
+        ``same[i, j]`` marks a chunk ``j`` that is the same chunk as ``i``: it is not counted as
+        a negative of question ``i`` (a false negative)."""
         q, q_norm = _normalize(xq @ self.w_query)
         d, d_norm = _normalize(xd @ self.w_doc)
         s = q @ d.T / self.tau
+        if same is not None:
+            s = np.where(same & ~np.eye(len(q), dtype=bool), -1e9, s)
         s -= s.max(axis=1, keepdims=True)
         p = np.exp(s)
         p /= p.sum(axis=1, keepdims=True)
@@ -93,14 +98,18 @@ class TwoTower:
         batch: int = 128,
         lr: float = 0.01,
         groups: Sequence[str] | None = None,
+        mask_false_negatives: bool = False,
     ) -> TwoTower:
         """Train on (question, chunk) pairs with Adam. Deterministic for a given seed.
 
         With ``groups`` (one key per pair), pairs with the same key are put into the same batch,
-        so that the other chunks of a batch are near misses (hard negatives)."""
+        so that the other chunks of a batch are near misses (hard negatives). With
+        ``mask_false_negatives``, a chunk that occurs twice in a batch is not a negative of
+        itself."""
         rng = np.random.default_rng(self.seed + 1)
         xq_all = features([q for q, _ in pairs])
         xd_all = features([d for _, d in pairs])
+        doc_ids = np.unique([d for _, d in pairs], return_inverse=True)[1]
         state = [np.zeros_like(self.w_query) for _ in range(4)]  # Adam moments
         step = 0
         for _ in range(epochs):
@@ -111,7 +120,9 @@ class TwoTower:
                 order = order[np.argsort([rank[groups[i]] for i in order], kind="stable")]
             for start in range(0, len(order) - batch + 1, batch):
                 idx = order[start : start + batch]
-                loss, gq, gd = self.loss_and_grads(xq_all[idx], xd_all[idx])
+                same = doc_ids[idx][:, None] == doc_ids[idx][None, :]
+                mask = same if mask_false_negatives else None
+                loss, gq, gd = self.loss_and_grads(xq_all[idx], xd_all[idx], mask)
                 self.losses.append(loss)
                 step += 1
                 for j, (w, g) in enumerate(((self.w_query, gq), (self.w_doc, gd))):

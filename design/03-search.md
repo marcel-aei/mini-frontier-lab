@@ -73,7 +73,7 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | Measurement | n | Result | Source |
 |---|---|---|---|
 | Two-tower on titled chunks, untrained against trained | 220 | 30% (66/220, 24-36%) against 55% (121/220, 48-61%) | lesson 03.2, measured |
-| Two-tower, random batches against hard negatives | 220 | 55% (121/220, 48-61%) against 51% (112/220, 44-57%) | exercise 03.2, measured |
+| Two-tower, random batches against hard negatives | 220 x 5 seeds | no measurable effect on the total (mean 115 against 110 found, the winner changes with the seed); codes 110 against 63 of 250, symptoms 136 against 171 of 250 | exercise 03.2, measured |
 | Reranking, recall@1 before and after | 220 | 76% (168/220, 70-81%) against 84% (185/220, 79-88%) | lesson 03.4, synthetic |
 | Two-hop questions, one search against search as a tool | 20 per provider | 15% (3/20, 5-36%) against 70% (14/20, 48-85%), each provider | lesson 03.5, synthetic |
 | Single-hop questions, one search against search as a tool | 20 per provider | 65% (13/20, 43-82%) for both | lesson 03.5, synthetic |
