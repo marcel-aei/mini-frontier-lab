@@ -1,8 +1,13 @@
-"""Ein Plot-Stil für alle Lektionen: hell, ruhig, im Video gut lesbar.
+"""One plot style for all lessons: light, calm, readable on video.
 
-Farben folgen festen Rollen und werden nie zyklisch vergeben. Die Reihenfolge der
-Kategorienfarben ist farbenblind-geprüft (benachbarte Paare). Mehr als drei Serien in einem
-Streudiagramm? Dann facettieren statt weitere Farben.
+Text uses Computer Modern, the LaTeX font, through matplotlib's built-in mathtext, so plots
+match the formulas in the notebooks without needing a TeX installation. cmr10 lacks a few ASCII
+glyphs (braces, angle brackets, straight quotes), so labels that show code or tokens use
+``CODE_FONT`` instead.
+
+Colors follow fixed roles and are never cycled. The order of the categorical colors is
+colorblind-checked for adjacent pairs. More than three series in a scatter plot? Facet instead
+of adding colors.
 """
 
 from __future__ import annotations
@@ -16,17 +21,17 @@ TEXT_MUTED = "#666666"
 GRID = "#e6e6e6"
 
 CATEGORICAL = [
-    "#257de0",  # blau
+    "#257de0",  # blue
     "#f47230",  # orange
     "#00b894",  # aqua
-    "#f2a600",  # gelb
+    "#f2a600",  # yellow
     "#ee7fac",  # magenta
-    "#008a17",  # grün
-    "#6a4ce2",  # violett
-    "#ec4647",  # rot
+    "#008a17",  # green
+    "#6a4ce2",  # violet
+    "#ec4647",  # red
 ]
 
-# Feste Farbe pro Anbieter, damit Anthropic in jedem Plot dieselbe Farbe hat.
+# One fixed color per provider, so Anthropic has the same color in every plot.
 PROVIDER_COLORS = {
     "anthropic": CATEGORICAL[1],
     "openai": CATEGORICAL[2],
@@ -36,14 +41,15 @@ PROVIDER_COLORS = {
 }
 
 SEQUENTIAL = "Blues"
+CODE_FONT = "DejaVu Sans Mono"
 
 
 def set_style(font_scale: float = 1.0) -> None:
-    """Setzt den Lab-Stil global. In jedem Notebook einmal oben aufrufen."""
+    """Set the lab style globally. Call once at the top of every notebook."""
     base = 12 * font_scale
     mpl.rcParams.update(
         {
-            "figure.figsize": (8, 4.5),  # 16:9 passt ins Video
+            "figure.figsize": (8, 4.5),  # 16:9 fits the video
             "figure.dpi": 110,
             "savefig.dpi": 200,
             "figure.facecolor": SURFACE,
@@ -51,7 +57,7 @@ def set_style(font_scale: float = 1.0) -> None:
             "axes.edgecolor": GRID,
             "axes.labelcolor": TEXT,
             "axes.titlesize": base * 1.25,
-            "axes.titleweight": "bold",
+            "axes.titleweight": "normal",
             "axes.titlelocation": "left",
             "axes.labelsize": base,
             "axes.spines.top": False,
@@ -71,12 +77,18 @@ def set_style(font_scale: float = 1.0) -> None:
             "legend.fontsize": base * 0.9,
             "font.size": base,
             "text.color": TEXT,
+            # LaTeX look without a TeX installation: Computer Modern via mathtext.
+            "font.family": "serif",
+            "font.serif": ["cmr10", "CMU Serif", "DejaVu Serif"],
+            "mathtext.fontset": "cm",
+            "axes.formatter.use_mathtext": True,
+            "axes.unicode_minus": False,  # cmr10 has no Unicode minus sign
         }
     )
 
 
 def label_line_end(ax: plt.Axes, x, y, text: str, color: str, dx: float = 0.0) -> None:
-    """Beschriftet eine Linie direkt an ihrem Ende statt mit Legende."""
+    """Label a line directly at its end instead of using a legend."""
     ax.annotate(
         text,
         xy=(x[-1], y[-1]),
@@ -90,6 +102,6 @@ def label_line_end(ax: plt.Axes, x, y, text: str, color: str, dx: float = 0.0) -
 
 
 def caption(fig: plt.Figure, text: str) -> None:
-    """Quelle oder Hinweis unten links, z. B. 'Preise: Stand 2026-12-09'. Ersetzt tight_layout."""
+    """Source or note at the bottom left, e.g. 'Prices as of 2026-12-09'. Replaces tight_layout."""
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.text(0.01, 0.01, text, ha="left", va="bottom", fontsize=9, color=TEXT_MUTED)

@@ -1,12 +1,12 @@
-"""Ein gemeinsames Vokabular für alle Anbieter.
+"""A shared vocabulary for all providers.
 
-Jeder Anbieter spricht sein eigenes JSON. Der Rest des Labs sieht nur diese Typen:
-``Message`` aus ``Block``-Listen, ``Tool`` als JSON-Schema, ``Response`` mit ``Usage``.
-Ein Adapter pro Anbieter übersetzt in beide Richtungen und macht sonst nichts.
+Every provider speaks its own JSON. The rest of the lab only sees these types:
+``Message`` made of ``Block`` lists, ``Tool`` as a JSON schema, ``Response`` with ``Usage``.
+One adapter per provider translates in both directions and does nothing else.
 
-Konvention für ``Usage``: ``input_tokens`` zählt nur die *ungecachten* Eingabetokens.
-Die Adapter rechnen die Zählweise der Anbieter darauf um (OpenAI und Gemini zählen gecachte
-Tokens in der Gesamtzahl mit, Anthropic nicht).
+Convention for ``Usage``: ``input_tokens`` counts only *uncached* input tokens. The adapters
+convert each provider's counting to this (OpenAI and Gemini include cached tokens in the
+total, Anthropic does not).
 """
 
 from __future__ import annotations
@@ -40,14 +40,14 @@ class ToolCall:
 class ToolResult:
     call_id: str
     content: str
-    name: str = ""  # Gemini ordnet Ergebnisse über den Namen zu
+    name: str = ""  # Gemini matches results by function name
     is_error: bool = False
     type: Literal["tool_result"] = "tool_result"
 
 
 @dataclass(frozen=True)
 class Thinking:
-    """Reasoning-Block. ``raw`` hält den Originalblock, der unverändert zurückgeschickt wird."""
+    """Reasoning block. ``raw`` keeps the original block, which is sent back unchanged."""
 
     text: str
     raw: dict[str, Any] | None = None
@@ -85,14 +85,14 @@ class Tool:
 @dataclass(frozen=True)
 class Usage:
     input_tokens: int = 0
-    output_tokens: int = 0  # inklusive Reasoning/Thinking
+    output_tokens: int = 0  # including reasoning/thinking
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
-    reasoning_tokens: int = 0  # Teilmenge von output_tokens, falls der Anbieter sie ausweist
+    reasoning_tokens: int = 0  # subset of output_tokens, if the provider reports it
 
     @property
     def prompt_tokens(self) -> int:
-        """Gesamte Länge des Prompts, egal ob gecacht oder nicht."""
+        """Total prompt length, cached or not."""
         return self.input_tokens + self.cache_read_tokens + self.cache_write_tokens
 
     def __add__(self, other: Usage) -> Usage:
@@ -140,19 +140,19 @@ class HttpRequest:
     body: dict[str, Any]
 
 
-# Ein Transport schickt eine HttpRequest ab und liefert (JSON-Antwort, Latenz in Sekunden).
+# A transport sends an HttpRequest and returns (JSON response, latency in seconds).
 Transport = Callable[[HttpRequest], tuple[dict[str, Any], float]]
 
 
 def httpx_transport(timeout: float = 120.0) -> Transport:
-    """Der echte Transport: ein POST mit httpx, sonst nichts."""
+    """The real transport: one POST with httpx, nothing else."""
 
     def send(req: HttpRequest) -> tuple[dict[str, Any], float]:
         t0 = time.perf_counter()
         r = httpx.post(req.url, headers=req.headers, json=req.body, timeout=timeout)
         latency = time.perf_counter() - t0
         if r.status_code >= 400:
-            raise RuntimeError(f"HTTP {r.status_code} von {req.url}: {r.text[:500]}")
+            raise RuntimeError(f"HTTP {r.status_code} from {req.url}: {r.text[:500]}")
         return r.json(), latency
 
     return send
@@ -173,10 +173,10 @@ class LLMClient(Protocol):
 
 
 class HttpClient:
-    """Basisklasse: baut die Anfrage, schickt sie über den Transport, parst die Antwort.
+    """Base class: builds the request, sends it through the transport, parses the response.
 
-    ``build_request`` und ``parse_response`` sind reine Funktionen ohne Netzwerk.
-    Genau die testen wir, und genau die erklärt die Lektion.
+    ``build_request`` and ``parse_response`` are pure functions without network access.
+    Those are exactly what we test, and exactly what the lesson explains.
     """
 
     provider: str = ""

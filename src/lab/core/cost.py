@@ -1,15 +1,15 @@
-"""Kosten einer Anfrage, auf den Cent genau.
+"""The cost of a request, to the cent.
 
 .. math::
 
     C = \\frac{n_\\text{in} p_\\text{in} + n_\\text{cw} p_\\text{cw} + n_\\text{cr} p_\\text{cr}
         + n_\\text{out} p_\\text{out}}{10^6}
 
-``n_in`` sind ungecachte Eingabetokens, ``n_cw`` beim Schreiben in den Cache, ``n_cr`` aus dem
-Cache gelesen, ``n_out`` Ausgabetokens inklusive Thinking. Preise ``p`` in USD pro Million Tokens.
+``n_in`` are uncached input tokens, ``n_cw`` tokens written to the cache, ``n_cr`` tokens read
+from the cache, ``n_out`` output tokens including thinking. Prices ``p`` in USD per million tokens.
 
-Die Preistabelle ist ein Schnappschuss (``AS_OF``). Preise ändern sich oft: vor jedem Video die
-Quellen in ``SOURCES`` prüfen und die Tabelle aktualisieren.
+The price table is a snapshot (``AS_OF``). Prices change often: before every video, check the
+sources in ``SOURCES`` and update the table.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ SOURCES = {
 
 @dataclass(frozen=True)
 class Price:
-    """USD pro 1 Million Tokens."""
+    """USD per 1 million tokens."""
 
     provider: str
     input: float
@@ -42,23 +42,23 @@ class Price:
 
 
 PRICES: dict[str, Price] = {
-    # Anthropic: Cache-Schreiben kostet 1,25x Input (5-Minuten-TTL), Lesen siehe Tabelle.
+    # Anthropic: cache writes cost 1.25x input (5-minute TTL), reads see table.
     "claude-opus-5-5": Price("anthropic", 4.00, 20.00, 0.20, 5.00),
     "claude-sonnet-5-5": Price("anthropic", 2.00, 10.00, 0.10, 2.50),
     "claude-haiku-5-5": Price(
-        "anthropic", 0.10, 0.50, 0.01, 0.125, note="bis 100K Prompt-Tokens, darüber 0,50/2,50"
+        "anthropic", 0.10, 0.50, 0.01, 0.125, note="up to 100K prompt tokens, 0.50/2.50 above"
     ),
-    # OpenAI: Caching automatisch, kein Aufschlag beim Schreiben.
-    "gpt-6.2-astra": Price("openai", 8.00, 40.00, 0.40, 8.00, note="bis 272K Input-Tokens"),
-    "gpt-6.2-sol": Price("openai", 2.00, 10.00, 0.10, 2.00, note="bis 272K Input-Tokens"),
+    # OpenAI: automatic caching, no surcharge for writes.
+    "gpt-6.2-astra": Price("openai", 8.00, 40.00, 0.40, 8.00, note="up to 272K input tokens"),
+    "gpt-6.2-sol": Price("openai", 2.00, 10.00, 0.10, 2.00, note="up to 272K input tokens"),
     "gpt-6-luna": Price("openai", 0.10, 0.50, 0.01, 0.10),
-    # Gemini: implizites Caching, kein Aufschlag beim Schreiben (Speicherkosten ignoriert).
+    # Gemini: implicit caching, no surcharge for writes (storage cost ignored).
     "gemini-4-carbon": Price("gemini", 4.00, 20.00, 0.20, 4.00),
     "gemini-3.8-flash": Price(
-        "gemini", 0.75, 3.75, 0.075, 0.75, note="Preis gilt bis 31.12.2026, ab 2027 doppelt"
+        "gemini", 0.75, 3.75, 0.075, 0.75, note="price valid until 2026-12-31, doubles from 2027"
     ),
     "gemini-3.5-flash-lite": Price("gemini", 0.30, 2.50, 0.03, 0.30),
-    # Lokale Modelle und das Fake-LLM kosten nichts außer Strom.
+    # Local models and the fake LLM cost nothing but electricity.
     "fake": Price("fake", 0.0, 0.0, 0.0, 0.0),
     "local": Price("local", 0.0, 0.0, 0.0, 0.0),
 }
@@ -73,11 +73,11 @@ DEFAULT_MODELS = {
 def price_for(model: str) -> Price:
     if model in PRICES:
         return PRICES[model]
-    raise KeyError(f"Kein Preis für {model!r}. Ergänze lab.core.cost.PRICES (Stand {AS_OF}).")
+    raise KeyError(f"No price for {model!r}. Add it to lab.core.cost.PRICES (as of {AS_OF}).")
 
 
 def cost_usd(usage: Usage, model: str) -> float:
-    """Kosten einer einzelnen Antwort in USD."""
+    """Cost of a single response in USD."""
     p = price_for(model)
     total = (
         usage.input_tokens * p.input
@@ -91,7 +91,7 @@ def cost_usd(usage: Usage, model: str) -> float:
 def cost_per_million_requests(
     model: str, n_in: int, n_out: int, cached_fraction: float = 0.0
 ) -> float:
-    """Kosten für eine Million gleichartiger Anfragen, praktisch für Back-of-the-Envelope."""
+    """Cost of one million identical requests, handy for back-of-the-envelope math."""
     p = price_for(model)
     n_cached = n_in * cached_fraction
     per_request = ((n_in - n_cached) * p.input + n_cached * p.cache_read + n_out * p.output) / 1e6

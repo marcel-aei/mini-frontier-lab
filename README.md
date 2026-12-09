@@ -1,71 +1,73 @@
-# Frontier Lab in Miniatur
+# Frontier Lab in Miniature
 
-Ein Abenteuer in 20 Kapiteln: Du gründest ein Lab und baust es von der ersten API-Anfrage bis zum Frontier Lab im Kleinen. Dabei wächst ein einziges System mit. Die Chat-App aus Kapitel 02 bekommt Wissen, einen Agenten, Evals, dann ein eigenes Modell, läuft am Ende auf GKE und wird von einem Agenten des Labs selbst verbessert.
+An adventure in 20 chapters: you found a lab and build it from the first API request to a frontier lab in miniature. A single system grows along the way. The chat app from chapter 02 gains knowledge, an agent, evals, then a model of its own, finally runs on GKE and gets improved by one of the lab's own agents.
 
-Jedes Kapitel hat 5 bis 7 **Shorts** à 5 Minuten (Notebook, Whiteboard oder Programm), eine **Build-Session** à 30 bis 60 Minuten als Git-Branch und eine **Boss-Quest** mit messbarem Ziel, das CI prüft.
+Every chapter has 5 to 7 **shorts** of 5 minutes each (notebook, whiteboard or program), a **build session** of 30 to 60 minutes as a git branch, and a **boss quest** with a measurable goal that CI checks.
 
 ## Quickstart
 
 ```bash
 git clone https://github.com/marcel-aei/mini-frontier-lab && cd mini-frontier-lab
-make setup          # uv sync, Pre-commit-Hooks
-make test           # Rückgrat-Tests und Boss-Quests
-make lessons        # alle Notebooks ausführen (CPU, unter 5 Minuten)
-make quest KAPITEL=01
+make setup          # uv sync, pre-commit hooks
+make test           # backbone tests and boss quests
+make lessons        # execute all notebooks (CPU, under 5 minutes)
+make quest CHAPTER=01
 ```
 
-Ohne API-Key läuft alles im **Sample-Modus** gegen aufgezeichnete Antworten. Für echte Aufrufe `.env.example` nach `.env` kopieren, Keys eintragen und `EXTERNAL_MODE=live` setzen.
+Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`.
 
-## Die Karte
+Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use plain `$...$` and `$$...$$` math that KaTeX and MathJax both render, and plots use Computer Modern via matplotlib's mathtext, so no TeX installation is needed.
 
-| Akt | Kapitel | Was das Lab danach kann | Status |
+## The map
+
+| Act | Chapter | What the lab can do afterwards | Status |
 |---|---|---|---|
-| **I · Gemietete Intelligenz** | [01 Erster Kontakt](akt-1-gemietete-intelligenz/01-erster-kontakt/) | Jedes Frontier-Modell über einen Client, mit Kosten, Structured Output und Tool-Loop ohne SDK | **bereit** |
-| | 02 Die Chat-App | Claude-artige App mit Konversationsbaum, Streaming, Cache-Layout, Kompaktierung und Memory | geplant |
-| | 03 Wissen | Eigene Embeddings, hybride Suche, Reranking, Contextual Retrieval, agentische Suche als MCP-Server | geplant |
-| | 04 Der Agent | Agent-Loop, Tool-Design, Context Engineering, Durable Execution, Subagents, Skills, Hooks | geplant |
-| | 05 Evals und Sicherheit | Error Analysis, Golden Sets, kalibrierter Judge, Tracing, Injection-Abwehr, Sandboxing | geplant |
-| | 06 Der erste Kunde | Ein FDE-Engagement von Discovery bis Deploy, in 8 Ladder-Schritten | geplant |
-| **II · Das eigene Modell** | 07 Werkbank | Autograd, Backprop, Tensoren, FLOPs- und Speicherrechnung, Zahlenformate | geplant |
-| | 08 Daten und Tokenizer | Crawl zu Text, Qualitätsfilter, MinHash-Dedup, Mixing, synthetisches Rephrasing, BPE | geplant |
-| | 09 Der Transformer | GPT from scratch mit RoPE, RMSNorm, SwiGLU, KV-Cache und Sampling | geplant |
-| | 10 Pretraining wie ein Lab | Muon, WSD, Stabilität, eigene Scaling Laws, Datenablationen, Mid-Training | geplant |
-| | 11 Eval-Infrastruktur | Eval-Harness, Konfidenzintervalle, Contamination, eigene Capability-Eval | geplant |
-| | 12 Post-Training | SFT, LoRA, Reward Model, DPO, GRPO mit Verifiern, kleines RL-System, Distillation | geplant |
-| | 13 Alignment und Safety | Model Spec, Constitutional AI, Red Teaming, Refusal-Evals, Interpretability | geplant |
-| **III · Skalieren und betreiben** | 14 GPUs und Kernels | GPU-Modell im Kopf, Roofline, Triton, FlashAttention, Profiling, TPUs | geplant |
-| | 15 Verteiltes Training | Collectives, DDP, ZeRO/FSDP, Tensor- und Pipeline-Parallelismus, Checkpoints | geplant |
-| | 16 Architektur-Upgrades | GQA, MLA, MoE, hybride Attention, Multi-Token-Prediction, Vision-Encoder | geplant |
-| | 17 Inference und Serving | Prefill/Decode, Quantisierung bis FP4, Speculative Decoding, Batching, Prefix-Caching | geplant |
-| | 18 Plattform auf GKE | Kind, GKE per Terraform, vLLM hinter Inference Gateway, Autoscaling, SLOs, Chaos | geplant |
-| | 19 Lab-Betrieb und System Design | Back-of-the-Envelope, ChatGPT end-to-end, Trainings- und RL-Plattform, SRE | geplant |
-| | 20 Finale: Self-Improvement | Verifier als Decke, GEPA, Harness-Evolution, Autoresearch, Reward-Hacking-Audit | geplant |
+| **I · Rented Intelligence** | [01 First Contact](act-1-rented-intelligence/01-first-contact/) | Every frontier model behind one client, with cost, structured output and a tool loop without an SDK | **ready** |
+| | 02 The Chat App | A Claude-like app with a conversation tree, streaming, cache layout, compaction and memory | planned |
+| | 03 Knowledge | Your own embeddings, hybrid search, reranking, contextual retrieval, agentic search as an MCP server | planned |
+| | 04 The Agent | Agent loop, tool design, context engineering, durable execution, subagents, skills, hooks | planned |
+| | 05 Evals and Safety | Error analysis, golden sets, a calibrated judge, tracing, injection defense, sandboxing | planned |
+| | 06 The First Customer | An FDE engagement from discovery to deploy, in 8 ladder steps | planned |
+| **II · A Model of Our Own** | 07 Workbench | Autograd, backprop, tensors, FLOP and memory math, number formats | planned |
+| | 08 Data and Tokenizer | Crawl to text, quality filters, MinHash dedup, mixing, synthetic rephrasing, BPE | planned |
+| | 09 The Transformer | GPT from scratch with RoPE, RMSNorm, SwiGLU, KV cache and sampling | planned |
+| | 10 Pretraining Like a Lab | Muon, WSD, stability, your own scaling laws, data ablations, mid-training | planned |
+| | 11 Eval Infrastructure | Eval harness, confidence intervals, contamination, your own capability eval | planned |
+| | 12 Post-Training | SFT, LoRA, reward model, DPO, GRPO with verifiers, a small RL system, distillation | planned |
+| | 13 Alignment and Safety | Model spec, constitutional AI, red teaming, refusal evals, interpretability | planned |
+| **III · Scale and Operate** | 14 GPUs and Kernels | A mental model of the GPU, roofline, Triton, FlashAttention, profiling, TPUs | planned |
+| | 15 Distributed Training | Collectives, DDP, ZeRO/FSDP, tensor and pipeline parallelism, checkpoints | planned |
+| | 16 Architecture Upgrades | GQA, MLA, MoE, hybrid attention, multi-token prediction, vision encoder | planned |
+| | 17 Inference and Serving | Prefill/decode, quantization down to FP4, speculative decoding, batching, prefix caching | planned |
+| | 18 Platform on GKE | Kind, GKE via Terraform, vLLM behind Inference Gateway, autoscaling, SLOs, chaos | planned |
+| | 19 Lab Operations and System Design | Back-of-the-envelope, ChatGPT end to end, training and RL platform, SRE | planned |
+| | 20 Finale: Self-Improvement | Verifiers as the ceiling, GEPA, harness evolution, autoresearch, reward hacking audit | planned |
 
-Staffel 1 ist Akt I. Ein Kapitel ist fertig, wenn seine Boss-Quest in CI grün ist und alle Shorts veröffentlicht sind; erst dann beginnt das nächste. Was kein eigenes Video bekommt, steht in [ATLAS.md](ATLAS.md).
+Season 1 is Act I. A chapter is done when its boss quest is green in CI and all its shorts are published; only then does the next one start. Anything that does not get its own video is listed in [ATLAS.md](ATLAS.md).
 
-## Aufbau des Repos
+## Repository layout
 
 ```text
-src/lab/              das Rückgrat, wächst Kapitel für Kapitel (bisher: core, clients)
-tests/                Tests für das Rückgrat
-akt-N-.../NN-slug/    ein Kapitel: README.md, lessons/, quest/
-data/fixtures/        aufgezeichnete API-Antworten (Kassetten) für den Sample-Modus
-docs/                 Lektionsformat, Video-Workflow, State of the Art, GCP und Kosten
-templates/            Vorlagen für neue Lektionen, Kapitel, Quests, Design-Docs
-scripts/              Notebooks ausführen, Lektionen prüfen, Kassetten aufnehmen
-.claude/              Repo-Harness für Claude Code: Skills new-lesson und check-lesson, ein Hook
+src/lab/              the backbone, grows chapter by chapter (so far: core, clients)
+tests/                tests for the backbone
+act-N-.../NN-slug/    one chapter: README.md, lessons/, quest/
+data/fixtures/        recorded API responses (cassettes) for sample mode
+docs/                 lesson format, video workflow, state of the art, GCP and costs
+templates/            templates for new lessons, chapters, quests, design docs
+scripts/              execute notebooks, check lessons, record cassettes
+.claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
 ```
 
-**Medium an der Endung:** `.ipynb` ist eine Konzept-Short mit Formeln und Plots, `.excalidraw` ein Whiteboard, `.py` ein Programm oder eine Build-Session. Notebooks importieren aus `lab` und enthalten kaum Logik. Das Format steht in [docs/lesson-format.md](docs/lesson-format.md).
+**The file extension is the medium:** `.ipynb` is a concept short with formulas and plots, `.excalidraw` a whiteboard, `.py` a program or a build session. Notebooks import from `lab` and contain little logic. The format is described in [docs/lesson-format.md](docs/lesson-format.md).
 
-**Branches:** `main` hält den Endstand. Jede Build-Session hat einen Branch `stage/NN-slug`, der vom Stand des vorigen Kapitels startet; ein Commit pro Schritt im Video.
+**Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step in the video.
 
-**Größen:** Jedes Experiment hat drei Konfigurationen: `tiny` (CPU, unter 2 Minuten, CI), `small` (eine L4) und `full` (Multi-GPU auf GCP), gewählt über `LAB_SIZE`.
+**Sizes:** every experiment has three configurations: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full` (multi-GPU on GCP), selected via `LAB_SIZE`.
 
-## Weitere Routen
+## More routes
 
-Das Abenteuer ist die erste Route. Weitere Routen (Probabilistic ML, Probabilistic Numerics, Deep Learning) kommen als eigene Ordner `route-<name>/` an die Wurzel, mit demselben Lektionsformat. Gemeinsamer Code landet in `src/lab`, routenspezifischer in einem eigenen Unterpaket `src/lab/<route>/`.
+The adventure is the first route. More routes (Probabilistic ML, Probabilistic Numerics, Deep Learning) will live in their own folders `route-<name>/` at the root, with the same lesson format. Shared code goes into `src/lab`, route-specific code into a subpackage `src/lab/<route>/`.
 
-## Lizenz
+## License
 
-Code unter [MIT](LICENSE), Lehrinhalte unter [CC BY 4.0](LICENSE-CONTENT).
+Code under [MIT](LICENSE), teaching content under [CC BY 4.0](LICENSE-CONTENT).

@@ -23,10 +23,10 @@ def test_cache_read_saves_money():
 
 
 def test_unknown_model_fails_loudly():
-    with pytest.raises(KeyError, match="Kein Preis"):
+    with pytest.raises(KeyError, match="No price"):
         price_for("gpt-2")
 
 
 def test_cost_per_million_requests():
-    # 1000 rein, 100 raus bei Haiku: (1000*0.10 + 100*0.50)/1e6 pro Anfrage
+    # 1000 in, 100 out with Haiku: (1000*0.10 + 100*0.50)/1e6 per request
     assert cost_per_million_requests("claude-haiku-5-5", 1000, 100) == pytest.approx(150.0)

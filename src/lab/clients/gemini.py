@@ -1,9 +1,9 @@
-"""Gemini API (generateContent), direkt über HTTP.
+"""Gemini API (generateContent), straight over HTTP.
 
-Doku: https://ai.google.dev/api/generate-content
-Eigenheiten: die Rolle des Modells heißt ``model``, Inhalte sind ``parts``, Tool-Aufrufe haben
-keine ID und werden über den Funktionsnamen zugeordnet. ``promptTokenCount`` enthält gecachte
-Tokens, Thinking-Tokens stehen separat in ``thoughtsTokenCount``.
+Docs: https://ai.google.dev/api/generate-content
+Quirks: the model's role is called ``model``, content is ``parts``, tool calls carry no ID and
+are matched by function name. ``promptTokenCount`` includes cached tokens, thinking tokens are
+reported separately in ``thoughtsTokenCount``.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _part(block: Block) -> dict[str, Any]:
             return raw
         case Thinking(text=t):
             return {"text": t, "thought": True}
-    raise TypeError(f"Unbekannter Block: {block!r}")
+    raise TypeError(f"Unknown block: {block!r}")
 
 
 class GeminiClient(HttpClient):
@@ -117,7 +117,7 @@ class GeminiClient(HttpClient):
         )
         return Response(
             provider=self.provider,
-            model=self.model,  # modelVersion ist oft ein Snapshot-Name ohne Preis
+            model=self.model,  # modelVersion is often a snapshot name without a price
             content=tuple(blocks),
             stop_reason=stop,
             usage=usage,

@@ -1,6 +1,6 @@
-.PHONY: setup test lint format lessons check quest fixtures record stage platform-up platform-down
+.PHONY: setup test lint format lessons check latex quest fixtures record stage platform-up platform-down
 
-KAPITEL ?= 01
+CHAPTER ?= 01
 
 setup:
 	uv sync
@@ -23,8 +23,12 @@ lessons:
 check:
 	uv run python scripts/check_lesson.py
 
+# Render every notebook formula with KaTeX (VS Code) and MathJax (Colab, GitHub); needs Node
+latex:
+	cd scripts/latex && npm ci --silent && node check_latex.mjs
+
 quest:
-	uv run pytest -m boss $(wildcard akt-*/$(KAPITEL)-*/quest)
+	uv run pytest -m boss $(wildcard act-*/$(CHAPTER)-*/quest)
 
 fixtures:
 	uv run python scripts/make_synthetic_fixtures.py
@@ -32,10 +36,10 @@ fixtures:
 record:
 	EXTERNAL_MODE=record uv run python scripts/record_fixtures.py
 
-# Build-Session eines Kapitels auschecken: make stage KAPITEL=01
+# Check out the build session of a chapter: make stage CHAPTER=01
 stage:
-	git fetch origin 'refs/heads/stage/$(KAPITEL)-*:refs/remotes/origin/stage/$(KAPITEL)-*' || true
-	git checkout $$(git branch -r --list 'origin/stage/$(KAPITEL)-*' | head -1 | sed 's#origin/##')
+	git fetch origin 'refs/heads/stage/$(CHAPTER)-*:refs/remotes/origin/stage/$(CHAPTER)-*' || true
+	git checkout $$(git branch -r --list 'origin/stage/$(CHAPTER)-*' | head -1 | sed 's#origin/##')
 
 platform-up platform-down:
-	@echo "Kommt mit Kapitel 18 (platform/)."
+	@echo "Arrives with chapter 18 (platform/)."

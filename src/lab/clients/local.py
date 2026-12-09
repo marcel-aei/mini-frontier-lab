@@ -1,7 +1,7 @@
-"""Lokale Modelle über die OpenAI-kompatible Chat-Completions-API (vLLM, Ollama, llama.cpp).
+"""Local models via the OpenAI-compatible Chat Completions API (vLLM, Ollama, llama.cpp).
 
-Chat Completions ist das ältere OpenAI-Format, das fast jeder Inference-Server spricht.
-Ab Kapitel 13 hängt hier das eigene Modell dran.
+Chat Completions is the older OpenAI format that almost every inference server speaks.
+From chapter 13 on, our own model plugs in here.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
-"""Ein Fake-LLM für Tests und Lektionen: deterministisch, kostenlos, ohne Netz.
+"""A fake LLM for tests and lessons: deterministic, free, offline.
 
-``ScriptedLLM`` spielt eine feste Folge von Antworten ab und merkt sich jede Anfrage.
-So testen wir den Tool-Loop, ohne dass ein echtes Modell zufällig anders entscheidet.
+``ScriptedLLM`` plays back a fixed sequence of responses and records every request.
+That lets us test the tool loop without a real model randomly deciding differently.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from lab.clients.base import Block, Message, Response, Text, Tool, ToolCall, Usa
 
 
 def approx_tokens(text: str) -> int:
-    """Faustregel: etwa 4 Bytes UTF-8 pro Token. Für echte Zahlen den Tokenizer des Modells nutzen."""
+    """Rule of thumb: about 4 bytes of UTF-8 per token. Use the model's tokenizer for real counts."""
     return max(1, len(text.encode("utf-8")) // 4)
 
 
@@ -27,7 +27,7 @@ def _message_tokens(messages: Sequence[Message], system: str | None) -> int:
 
 @dataclass
 class ScriptedLLM:
-    """Antwortet der Reihe nach mit ``script``. Jeder Eintrag ist Text oder eine Liste von Blöcken."""
+    """Answers with ``script`` in order. Each entry is text or a list of blocks."""
 
     script: list[str | list[Block]]
     model: str = "fake"
@@ -45,7 +45,7 @@ class ScriptedLLM:
         step = len(self.requests)
         self.requests.append({"messages": list(messages), "system": system, "tools": list(tools)})
         if step >= len(self.script):
-            raise RuntimeError(f"ScriptedLLM: Skript nach {step} Antworten zu Ende")
+            raise RuntimeError(f"ScriptedLLM: script ran out after {step} responses")
         item = self.script[step]
         blocks: tuple[Block, ...] = (Text(item),) if isinstance(item, str) else tuple(item)
         has_calls = any(isinstance(b, ToolCall) for b in blocks)

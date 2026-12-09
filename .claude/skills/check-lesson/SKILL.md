@@ -1,13 +1,14 @@
 ---
 name: check-lesson
-description: Prüft eine oder alle Lektionen gegen das Lektionsformat (Kopf, Abschnitte, Codelänge, Formeln) und führt Notebooks mit der tiny-Config aus. Nutzen vor jedem Commit, der Lektionen ändert, und bevor ein Video aufgenommen wird.
+description: Checks one or all lessons against the lesson format (header, sections, code length, formulas, portable LaTeX) and executes notebooks with the tiny config. Use before every commit that changes lessons and before recording a video.
 ---
 
-# Lektion prüfen
+# Check a lesson
 
-1. Format: `uv run python scripts/check_lesson.py PFAD` (ohne Pfad: alle Lektionen). Jede gemeldete Regel beheben, nicht die Regel aufweichen.
-2. Laufzeit: `uv run python scripts/run_notebooks.py --inplace PFAD` für Notebooks. Grenze 300 s, Ziel unter 60 s auf CPU. Ausgaben bleiben im Notebook, damit Plots auf GitHub sichtbar sind.
-3. Plots ansehen, nicht nur ausführen: Beschriftungen überlappen nicht, Achsen haben Einheiten, synthetische Daten sind in der Bildunterschrift (`viz.caption`) als solche markiert, keine zwei y-Achsen.
-4. Zahlen im Text gegen die Ausgabe prüfen: Jede Zahl in „Ergebnis“ muss in einer Zellausgabe stehen.
-5. `.py`-Lektionen einmal laufen lassen, `.excalidraw` auf excalidraw.com öffnen und auf Lesbarkeit im 16:9-Ausschnitt prüfen.
-6. Kurz berichten: was geprüft wurde, was geändert wurde, was offen ist.
+1. Format: `uv run python scripts/check_lesson.py PATH` (without a path: all lessons). Fix every reported rule, never loosen the rule.
+2. LaTeX: `make latex` (or `node scripts/latex/check_latex.mjs PATH` after `npm ci` in `scripts/latex`) renders every formula with KaTeX (VS Code) and MathJax (Colab, GitHub). Every error is a fix in the notebook.
+3. Runtime: `uv run python scripts/run_notebooks.py --inplace PATH` for notebooks. Limit 300 s, target under 60 s on CPU. Outputs stay in the notebook so plots are visible on GitHub.
+4. Look at the plots, do not just run them: labels do not overlap, axes have units, synthetic data is marked as such in the caption (`viz.caption`), no two y-axes, Computer Modern font.
+5. Check the numbers in the text against the outputs: every number under "Result" must appear in a cell output.
+6. Run `.py` lessons once, open `.excalidraw` on excalidraw.com and check readability in the 16:9 frame.
+7. Report briefly: what was checked, what was changed, what is still open.

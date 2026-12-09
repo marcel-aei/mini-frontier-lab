@@ -1,55 +1,67 @@
-# Lektionsformat
+# Lesson Format
 
-Eine Lektion ist eine Datei. Die Endung zeigt das Medium.
+A lesson is one file. The extension shows the medium.
 
-| Format | Datei | Länge | Wofür |
+| Format | File | Length | What for |
 |---|---|---|---|
-| Short (Konzept) | `NN-slug.ipynb` | 5 Min. | Eine Formel, eine Messung, ein Mechanismus |
-| Short (Whiteboard) | `NN-slug.excalidraw` | 5 Min. | Architektur, Datenfluss, Trade-off |
-| Short (Programm) | `NN-slug.py` | 5 Min. | Ein kleines Programm live laufen lassen |
-| Build-Session | `NN-build-slug.py` + Branch `stage/NN-slug` | 30–60 Min. | Das Kapitel ins Rückgrat einbauen, ein Diff pro Schritt |
-| Boss-Quest | `quest/test_boss.py` + `quest/README.md` | kein Video | Messbares Ziel, das CI prüft |
+| Short (concept) | `NN-slug.ipynb` | 5 min | One formula, one measurement, one mechanism |
+| Short (whiteboard) | `NN-slug.excalidraw` | 5 min | Architecture, data flow, trade-off |
+| Short (program) | `NN-slug.py` | 5 min | Run a small program live |
+| Build session | `NN-build-slug.py` + branch `stage/NN-slug` | 30–60 min | Build the chapter into the backbone, one diff per step |
+| Boss quest | `quest/test_boss.py` + `quest/README.md` | no video | A measurable goal that CI checks |
 
-Die 5-Minuten-Regel gilt nur für Konzepte. Alles, was gebaut wird, gehört in die Build-Session; die Short erklärt nur die Idee dahinter.
+The 5-minute rule applies to concepts only. Anything that gets built belongs in the build session; the short only explains the idea behind it.
 
-## Zeitplan einer Konzept-Short
+## Timeline of a concept short
 
-| Abschnitt | Zeit | Inhalt |
+| Section | Time | Content |
 |---|---|---|
-| Kopf | – | `# NN.M · Titel` und Tabelle Kapitel, Format, Dauer, Lernziel |
-| Hook | 30 s | Ein Problem oder eine überraschende Zahl, die das vorige Kapitel sichtbar gemacht hat |
-| Intuition | 90 s | Hero-Visual: ein Plot oder eine Grafik, die die Idee ohne Formel zeigt |
-| Formel | 60 s | Höchstens zwei abgesetzte LaTeX-Formeln, mit denselben Namen wie im Code |
-| Messung | 90 s | Höchstens 80 Zeilen Code insgesamt, Logik kommt aus `lab` |
-| Ergebnis | 30 s | Ergebnis-Plot und ein Absatz mit der Zahl, die man sich merken soll |
-| Abschluss | – | „Was du jetzt kannst“ (drei Punkte) und eine Interview-Frage |
+| Header | – | `# NN.M · Title` and a table with Chapter, Format, Length, Goal |
+| Hook | 30 s | A problem or a surprising number that the previous chapter made visible |
+| Intuition | 90 s | Hero visual: a plot or graphic that shows the idea without a formula |
+| Formula | 60 s | At most two display LaTeX formulas, using the same names as the code |
+| Measurement | 90 s | At most 80 lines of code in total, the logic comes from `lab` |
+| Result | 30 s | Result plot and one paragraph with the number to remember |
+| Wrap-up | – | "What you can do now" (three bullets) and one interview question |
 
-## Sprechertext
+## Speaker notes
 
-Der Sprechertext steht als Markdown-Zitat im Notebook, damit das Notebook zugleich Skript ist:
+Speaker notes are Markdown quotes in the notebook, so the notebook doubles as the script:
 
 ```markdown
-> **Sprecher:** Bevor wir irgendetwas bauen, lernen wir die Währung kennen ...
+> **Speaker:** Before we build anything, we learn the currency ...
 ```
+
+## LaTeX that renders everywhere
+
+Notebooks must render the same in JupyterLab, VS Code (KaTeX), Google Colab (MathJax) and on GitHub (MathJax). Therefore:
+
+- Inline math as `$...$`, display math as `$$...$$` on its own lines with a blank line before and after.
+- Only macros that both KaTeX and MathJax know: `\frac`, `\sum`, `\text`, `\mathrm`, `\mathbf`, `\tilde`, `\left(`/`\right)`, `\approx`, `\mid`, Greek letters.
+- Not allowed: `\newcommand`, `\def`, `\DeclareMathOperator`, `\usepackage`, `\bm`, `\mathds`, `\mathbb{1}` (use `\mathbf{1}`), `align`/`eqnarray` environments, `\[ ... \]`.
+- Avoid underscores in inline math inside running Markdown text (`$n_\text{out}$`): some Markdown renderers read `_..._` as italics before the math engine sees it. Put such symbols in a display formula or write them out in words.
+
+`make check` enforces the rules (`scripts/check_lesson.py`). `make latex` (`scripts/latex/check_latex.mjs`, needs Node) additionally renders every formula with KaTeX, the engine of VS Code, and MathJax 3, the engine of Colab and GitHub, and fails on any error. CI runs both.
 
 ## Plots
 
-- Immer `viz.set_style()` und die Farben aus `lab.core.viz`; Anbieter haben feste Farben.
-- 16:9-taugliche Größen, direkte Beschriftung statt Legende, wo es geht.
-- Nie zwei y-Achsen. Zwei Maße heißt zwei Panels.
-- Synthetische oder angenommene Werte stehen in der Bildunterschrift (`viz.caption`).
-- Manim höchstens für eine Hero-Animation pro Kapitel.
+- Always `viz.set_style()` and the colors from `lab.core.viz`; providers have fixed colors.
+- The style uses Computer Modern (`cmr10` plus `mathtext.fontset = "cm"`), so plots look like LaTeX without a TeX installation. Code and token labels use `viz.CODE_FONT` (monospace), because `cmr10` lacks glyphs such as `{`, `}` and `"`.
+- 16:9-friendly sizes, direct labels instead of a legend where possible.
+- Never two y-axes. Two measures means two panels.
+- Synthetic or assumed values are named in the caption (`viz.caption`).
+- Manim at most for one hero animation per chapter.
 
-## Notebooks im Repo
+## Notebooks in the repo
 
-Echte `.ipynb`, keine Jupytext-Paare. Sie werden **mit Ausgaben** committet, damit Plots auf GitHub und in der Videovorbereitung sichtbar sind. `nbstripout --keep-output` entfernt Metadaten und Ausführungszähler. CI führt jedes Notebook mit `LAB_SIZE=tiny` im Sample-Modus aus; Grenze 300 s, Ziel unter 60 s.
+Real `.ipynb`, no Jupytext pairs. They are committed **with outputs** so plots are visible on GitHub and while preparing a video. `nbstripout --keep-output` removes metadata and execution counts. CI executes every notebook with `LAB_SIZE=tiny` in sample mode; limit 300 s, target under 60 s.
 
-## Modi
+## Modes
 
-| `EXTERNAL_MODE` | Verhalten |
+| `EXTERNAL_MODE` | Behavior |
 |---|---|
-| `sample` | Kassetten aus `data/fixtures`, kein Key, deterministisch (Standard, CI) |
-| `live` | echte API-Aufrufe |
-| `record` | echte Aufrufe, Antworten werden als Kassetten gespeichert |
+| `sample` | cassettes from `data/fixtures`, no key, deterministic (default, CI) |
+| `live` | real API calls |
+| `record` | real calls, responses are stored as cassettes |
 
-Prüfen: `make check` (Format) und `make lessons` (Ausführung).
+Check: `make check` (format) and `make lessons` (execution).

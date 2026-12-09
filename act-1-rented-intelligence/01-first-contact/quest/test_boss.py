@@ -1,11 +1,10 @@
-"""Boss-Quest Kapitel 01: Erster Kontakt.
+"""Boss quest chapter 01: First Contact.
 
-Ziel 1: Der Tool-Loop besteht die Fixture-Suite bei allen drei Anbietern.
-Ziel 2: Werkzeugfehler kommen beim Modell an, statt den Loop abstürzen zu lassen.
-Ziel 3: Die Kosten jeder einzelnen Anfrage stimmen mit der Abrechnung des Anbieters überein,
-        auf einen Milliardstel Dollar genau.
+Goal 1: The tool loop passes the fixture suite with all three providers.
+Goal 2: Tool errors reach the model instead of crashing the loop.
+Goal 3: The cost of every single request matches the provider's invoice to a billionth of a dollar.
 
-Starten: ``make quest KAPITEL=01``
+Run: ``make quest CHAPTER=01``
 """
 
 import csv
@@ -16,7 +15,7 @@ import pytest
 
 from lab.clients import CLIENTS, Message, ToolResult, run_tool_loop
 from lab.clients.base import HttpRequest
-from lab.clients.examples import LAB_HANDBUCH, PROMPTS, PROVIDERS, TOOLS, chapter01_client
+from lab.clients.examples import LAB_HANDBOOK, PROMPTS, PROVIDERS, TOOLS, chapter01_client
 from lab.core.config import FIXTURES_DIR
 from lab.core.cost import cost_usd
 
@@ -26,14 +25,14 @@ pytestmark = pytest.mark.boss
 @pytest.mark.parametrize("provider", PROVIDERS)
 def test_tool_loop_fixture_suite(provider):
     client = chapter01_client(provider, "tool-loop")
-    res = run_tool_loop(client, [Message.user(PROMPTS["tool-loop"])], TOOLS, system=LAB_HANDBUCH)
+    res = run_tool_loop(client, [Message.user(PROMPTS["tool-loop"])], TOOLS, system=LAB_HANDBOOK)
 
     assert res.stopped_by == "end_turn"
-    cities = {args["stadt"] for name, args in res.tool_trace if name == "wetter"}
-    assert cities == {"Berlin", "München"}
-    assert any(name == "rechner" for name, _ in res.tool_trace), "Rechnung ohne Rechner"
+    cities = {args["city"] for name, args in res.tool_trace if name == "weather"}
+    assert cities == {"Berlin", "Munich"}
+    assert any(name == "calculator" for name, _ in res.tool_trace), "arithmetic without calculator"
     assert re.search(r"\b4\s*°C", res.final_text), res.final_text
-    # Parallele Aufrufe landen in genau einer user-Nachricht mit zwei Ergebnissen.
+    # Parallel calls land in exactly one user message with two results.
     first_results = res.messages[2]
     assert first_results.role == "user" and len(first_results.content) == 2
 
@@ -41,13 +40,13 @@ def test_tool_loop_fixture_suite(provider):
 @pytest.mark.parametrize("provider", PROVIDERS)
 def test_tool_error_reaches_the_model(provider):
     client = chapter01_client(provider, "tool-error")
-    res = run_tool_loop(client, [Message.user(PROMPTS["tool-error"])], TOOLS, system=LAB_HANDBUCH)
+    res = run_tool_loop(client, [Message.user(PROMPTS["tool-error"])], TOOLS, system=LAB_HANDBOOK)
 
     result = res.messages[2].content[0]
     assert isinstance(result, ToolResult) and result.is_error
     assert "ZeroDivisionError" in result.content
     assert res.stopped_by == "end_turn"
-    assert "null" in res.final_text.lower()
+    assert "zero" in res.final_text.lower()
 
 
 def _billing_rows():
@@ -73,9 +72,9 @@ def test_fixtures_contain_no_secrets():
 
 
 def test_requests_are_reproducible():
-    """Gleiche Eingabe, gleicher Request-Body: Voraussetzung für Caching und Kassetten."""
-    a = chapter01_client("anthropic", "hallo")
-    msgs = [Message.user(PROMPTS["hallo"])]
-    r1: HttpRequest = a.build_request(msgs, system=LAB_HANDBUCH, tools=TOOLS[:0], max_tokens=1024)
-    r2: HttpRequest = a.build_request(msgs, system=LAB_HANDBUCH, tools=TOOLS[:0], max_tokens=1024)
+    """Same input, same request body: a precondition for caching and cassettes."""
+    a = chapter01_client("anthropic", "hello")
+    msgs = [Message.user(PROMPTS["hello"])]
+    r1: HttpRequest = a.build_request(msgs, system=LAB_HANDBOOK, tools=[], max_tokens=1024)
+    r2: HttpRequest = a.build_request(msgs, system=LAB_HANDBOOK, tools=[], max_tokens=1024)
     assert json.dumps(r1.body, sort_keys=True) == json.dumps(r2.body, sort_keys=True)

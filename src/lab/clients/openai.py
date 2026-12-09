@@ -1,9 +1,9 @@
-"""OpenAI Responses API, direkt über HTTP.
+"""OpenAI Responses API, straight over HTTP.
 
-Doku: https://developers.openai.com/api/reference/responses
-Eigenheiten: Nachrichten und Tool-Aufrufe sind gleichrangige *Items* in ``input``/``output``.
-Ein Tool-Ergebnis ist ein eigenes Item ``function_call_output``, die Argumente kommen als
-JSON-*String*. ``usage.input_tokens`` enthält gecachte Tokens, wir rechnen sie heraus.
+Docs: https://developers.openai.com/api/reference/responses
+Quirks: messages and tool calls are peer *items* in ``input``/``output``. A tool result is its
+own item ``function_call_output``, and arguments arrive as a JSON *string*.
+``usage.input_tokens`` includes cached tokens, so we subtract them.
 """
 
 from __future__ import annotations
@@ -47,11 +47,11 @@ def _items(messages) -> list[dict[str, Any]]:
                         }
                     )
                 case ToolResult(call_id=i, content=c, is_error=e):
-                    out = f"FEHLER: {c}" if e else c
+                    out = f"ERROR: {c}" if e else c
                     items.append({"type": "function_call_output", "call_id": i, "output": out})
                 case Thinking():
-                    # Reasoning-Items lassen wir weg: mit store=False bräuchte das Zurückschicken
-                    # include=["reasoning.encrypted_content"]. Für Kapitel 01 reicht das.
+                    # We drop reasoning items: with store=False, sending them back would need
+                    # include=["reasoning.encrypted_content"]. Good enough for chapter 01.
                     pass
         if texts:
             items.append({"role": m.role, "content": "".join(texts)})

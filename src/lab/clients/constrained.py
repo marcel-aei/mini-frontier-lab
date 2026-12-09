@@ -1,14 +1,14 @@
-"""Constrained Decoding im Kleinen: ein Spielzeug-LM und eine Grammatik als Maske.
+r"""Constrained decoding in miniature: a toy LM and a grammar as a mask.
 
-Bei jedem Schritt erlaubt die Grammatik nur eine Teilmenge ``A(s)`` des Vokabulars. Wir setzen
-die Logits aller anderen Tokens auf minus unendlich und normieren neu:
+At every step the grammar allows only a subset ``A(s)`` of the vocabulary. We set the logits of
+all other tokens to minus infinity and renormalize:
 
 .. math::
 
-    \\tilde p(x \\mid s) = \\frac{p(x)\\,\\mathbb 1[x \\in A(s)]}{\\sum_{x' \\in A(s)} p(x')}
+    \tilde p(x \mid s) = \frac{p(x)\,\mathbf{1}[x \in A(s)]}{\sum_{x' \in A(s)} p(x')}
 
-Damit ist jede Ausgabe gültig. Der Preis: die Maske verschiebt Wahrscheinlichkeitsmasse. Will das
-Modell etwas sagen, das das Schema nicht erlaubt, landet seine Meinung bei einem erlaubten Wert.
+Every output is then valid. The price: the mask shifts probability mass. If the model wants to
+say something the schema does not allow, its opinion lands on one of the allowed values.
 """
 
 from __future__ import annotations
@@ -19,32 +19,32 @@ import numpy as np
 
 EOS = "<eos>"
 
-# Kleines Vokabular: JSON-Bausteine, Werte und etwas Geplauder, das Modelle gern voranstellen.
+# Small vocabulary: JSON pieces, values, and some chatter that models like to put first.
 VOCAB: list[str] = [
     "{",
     "}",
-    '"stimmung"',
+    '"sentiment"',
     '"score"',
     ":",
     ",",
     '"pos"',
     '"neg"',
-    '"gemischt"',
+    '"mixed"',
     *[str(d) for d in range(10)],
-    "Klar,",
-    " hier",
-    " ist",
-    " das",
+    "Sure,",
+    " here",
+    " is",
+    " the",
     " JSON:",
     "```",
     EOS,
 ]
 TOKEN_ID = {t: i for i, t in enumerate(VOCAB)}
 
-# Grammatik für {"stimmung": "pos"|"neg", "score": 0-9} als Folge erlaubter Mengen.
+# Grammar for {"sentiment": "pos"|"neg", "score": 0-9} as a sequence of allowed sets.
 GRAMMAR: list[set[str]] = [
     {"{"},
-    {'"stimmung"'},
+    {'"sentiment"'},
     {":"},
     {'"pos"', '"neg"'},
     {","},
@@ -58,12 +58,14 @@ GRAMMAR: list[set[str]] = [
 SCHEMA = {
     "type": "object",
     "properties": {
-        "stimmung": {"type": "string", "enum": ["pos", "neg"]},
+        "sentiment": {"type": "string", "enum": ["pos", "neg"]},
         "score": {"type": "integer", "minimum": 0, "maximum": 9},
     },
-    "required": ["stimmung", "score"],
+    "required": ["sentiment", "score"],
     "additionalProperties": False,
 }
+
+CHATTER = ("Sure,", " here", " is", " the", " JSON:", "```")
 
 
 def allowed_mask(state: int) -> np.ndarray:
@@ -76,15 +78,15 @@ def allowed_mask(state: int) -> np.ndarray:
 
 @dataclass
 class ToyLM:
-    """Ein Spielzeug-Sprachmodell, das JSON *meistens* kann.
+    """A toy language model that *mostly* knows JSON.
 
-    Die Logits hängen vom bisherigen Text ab, wie bei einem echten Modell:
+    The logits depend on the text so far, like in a real model:
 
-    * Vor der ersten Klammer plaudert es gern ('Klar, hier ist das JSON:'), Stärke ``chattiness``.
-    * Danach kennt es die Struktur und bevorzugt den nächsten Grammatikschritt, Stärke ``json_skill``.
-    * Bei der Stimmung hat es eine eigene Meinung: Es hält den Text für 'gemischt', ein Wert,
-      den das Schema nicht erlaubt.
-    * Dazu kommt Rauschen, damit es Fehler macht.
+    * Before the first brace it likes to chat ('Sure, here is the JSON:'), strength ``chattiness``.
+    * After that it knows the structure and prefers the next grammar step, strength ``json_skill``.
+    * For the sentiment it has its own opinion: it thinks the text is 'mixed', a value the schema
+      does not allow.
+    * Plus noise, so it makes mistakes.
     """
 
     seed: int = 0
@@ -92,20 +94,20 @@ class ToyLM:
     json_skill: float = 6.0
     noise: float = 1.0
     opinion: dict[str, float] = field(
-        default_factory=lambda: {'"gemischt"': 0.5, '"pos"': 0.4, '"neg"': 0.0}
+        default_factory=lambda: {'"mixed"': 0.5, '"pos"': 0.4, '"neg"': 0.0}
     )
 
     def __post_init__(self) -> None:
         rng = np.random.default_rng(self.seed)
         n = len(VOCAB)
-        self.W = rng.normal(0.0, self.noise, size=(n + 1, n))  # Zeile n = Anfang
+        self.W = rng.normal(0.0, self.noise, size=(n + 1, n))  # row n = start of sequence
 
     def logits(self, history: list[int]) -> np.ndarray:
         prev = history[-1] if history else len(VOCAB)
         z = self.W[prev].copy()
         brace = TOKEN_ID["{"]
         if brace not in history:
-            for t in ("Klar,", " hier", " ist", " das", " JSON:", "```"):
+            for t in CHATTER:
                 z[TOKEN_ID[t]] += self.chattiness
             z[brace] += self.json_skill
             return z
@@ -113,7 +115,7 @@ class ToyLM:
         if step < len(GRAMMAR):
             for t in GRAMMAR[step]:
                 z[TOKEN_ID[t]] += self.json_skill
-        if step == 3:  # Wert der Stimmung: hier hat das Modell eine Meinung
+        if step == 3:  # the sentiment value: here the model has an opinion
             for t, bonus in self.opinion.items():
                 z[TOKEN_ID[t]] += bonus + (0 if t in GRAMMAR[3] else self.json_skill)
         return z

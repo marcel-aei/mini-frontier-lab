@@ -1,7 +1,7 @@
-"""Ein Client für jedes Frontier-Modell, ohne SDK.
+"""One client for every frontier model, without an SDK.
 
 >>> from lab.clients import make_client
->>> client = make_client("anthropic", cassette="01/hallo-anthropic.json")  # Sample-Modus
+>>> client = make_client("anthropic", cassette="01/hello-anthropic.json")  # sample mode
 """
 
 from __future__ import annotations
@@ -49,11 +49,11 @@ def make_client(
     strict: bool = True,
     **kwargs,
 ) -> HttpClient:
-    """Baut einen Client für ``provider`` mit dem Transport, den der Modus verlangt.
+    """Build a client for ``provider`` with the transport the mode asks for.
 
-    * sample: spielt ``data/fixtures/<cassette>`` ab (Pflicht).
-    * live: echter HTTP-Aufruf.
-    * record: echter Aufruf, Antwort wird nach ``data/fixtures/<cassette>`` geschrieben.
+    * sample: replays ``data/fixtures/<cassette>`` (required).
+    * live: real HTTP call.
+    * record: real call, the response is written to ``data/fixtures/<cassette>``.
     """
     settings = get_settings()
     mode = mode or settings.mode
@@ -62,12 +62,12 @@ def make_client(
             model or settings.local_model, httpx_transport(), base_url=settings.local_base_url
         )
     if provider not in CLIENTS:
-        raise ValueError(f"Unbekannter Anbieter {provider!r}, erlaubt: {sorted(CLIENTS)} + local")
+        raise ValueError(f"Unknown provider {provider!r}, allowed: {sorted(CLIENTS)} + local")
     model = model or DEFAULT_MODELS[provider]
     path = settings.fixtures_dir / cassette if cassette else None
     if mode is Mode.SAMPLE:
         if path is None:
-            raise ValueError("Im Sample-Modus braucht make_client eine cassette.")
+            raise ValueError("In sample mode make_client needs a cassette.")
         transport = ReplayTransport(path, strict=strict)
         api_key = ""
     else:
@@ -75,7 +75,7 @@ def make_client(
         transport = httpx_transport()
         if mode is Mode.RECORD:
             if path is None:
-                raise ValueError("Im Record-Modus braucht make_client eine cassette.")
+                raise ValueError("In record mode make_client needs a cassette.")
             meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
             transport = RecordingTransport(transport, path, meta=meta)
     return CLIENTS[provider](model, transport, api_key=api_key, **kwargs)

@@ -1,12 +1,12 @@
-"""Sample- und Live-Modus.
+"""Sample and live mode.
 
-Jede Lektion, die ein Frontier-Modell braucht, läuft in drei Modi:
+Every lesson that needs a frontier model runs in one of three modes:
 
-* ``sample``: aufgezeichnete Antworten aus ``data/fixtures``. Kein Key, kein Geld, deterministisch.
-* ``live``: echte API-Aufrufe.
-* ``record``: echte API-Aufrufe, deren Antworten als neue Fixtures gespeichert werden.
+* ``sample``: recorded responses from ``data/fixtures``. No key, no money, deterministic.
+* ``live``: real API calls.
+* ``record``: real API calls whose responses are saved as new fixtures.
 
-Standard ist ``sample``, damit CI und Zuschauer ohne Key starten können.
+The default is ``sample`` so CI and viewers can start without a key.
 """
 
 from __future__ import annotations
@@ -27,4 +27,4 @@ def get_mode() -> Mode:
         return Mode(raw)
     except ValueError as exc:
         allowed = ", ".join(m.value for m in Mode)
-        raise ValueError(f"EXTERNAL_MODE={raw!r} ist ungültig, erlaubt: {allowed}") from exc
+        raise ValueError(f"EXTERNAL_MODE={raw!r} is invalid, allowed: {allowed}") from exc

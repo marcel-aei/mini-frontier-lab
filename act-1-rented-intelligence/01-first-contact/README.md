@@ -1,0 +1,82 @@
+# Chapter 01 · First Contact
+
+**Act I · Rented Intelligence** · 5 shorts, 1 build session, 1 boss quest · branch `stage/01-first-contact`
+
+## The problem
+
+The lab has nothing yet except an idea. Before there is a product, an agent or a model of its own, it has to be able to talk to every frontier model: Anthropic, OpenAI, Gemini and local ones. And for every request it has to know what it costs and how long it takes.
+
+## What the lab can do afterwards
+
+Talk to every frontier model through *one* client, without an SDK, with cost per request, structured output and a tool loop that works the same for every provider.
+
+```mermaid
+flowchart LR
+    subgraph lab["lab.clients"]
+        direction TB
+        loop["run_tool_loop"] --> client["HttpClient<br/>build_request · parse_response"]
+        client --> transport{"mode"}
+    end
+    transport -- sample --> cassette[("cassette<br/>data/fixtures/01")]
+    transport -- live --> apis["Anthropic · OpenAI · Gemini · local"]
+    transport -- record --> apis
+    apis -. store .-> cassette
+    loop --> cost["lab.core.cost<br/>USD per response"]
+```
+
+## Lessons
+
+| No. | Lesson | Format | Core idea |
+|---|---|---|---|
+| 01.1 | [Tokens, Cost and Latency](lessons/01-tokens-cost-and-latency.ipynb) | Short (concept) | Cost = tokens × price, latency ≈ TTFT + output / speed |
+| 01.2 | [Chat Templates and Thinking](lessons/02-chat-templates-and-thinking.ipynb) | Short (concept) | The model sees one text, thinking costs output tokens |
+| 01.3 | [Structured Output and Constrained Decoding](lessons/03-structured-output-and-constrained-decoding.ipynb) | Short (concept) | A mask over the logits forces valid JSON and bends the opinion |
+| 01.4 | [Tool Calls Under the Hood](lessons/04-tool-calls-under-the-hood.ipynb) | Short (concept) | The loop sends the whole history every step, input grows quadratically |
+| 01.5 | [MCP Architecture](lessons/05-mcp-architecture.excalidraw) | Short (whiteboard) | Host, client, server; tools, resources, prompts; stdio and Streamable HTTP |
+| 01.6 | [Build: Client and Tool Loop](lessons/06-build-client-and-tool-loop.py) | Build session | `lab.clients` in six commits, accepted against the invoice |
+
+Open the whiteboard on [excalidraw.com](https://excalidraw.com) via *Open*. The short version as a diagram:
+
+```mermaid
+flowchart LR
+    subgraph host["Host: chat app, IDE, agent"]
+        llm["LLM"] --> c1["MCP client"] & c2["MCP client"]
+    end
+    c1 <-- stdio --> s1["Knowledge server<br/>tools · resources · prompts"]
+    c2 <-- "Streamable HTTP + OAuth" --> s2["Remote server"]
+```
+
+## Boss quest
+
+[quest/README.md](quest/README.md): the tool loop passes the fixture suite for all three providers, and the cost of every request matches the invoice to a billionth of a dollar.
+
+```bash
+make quest CHAPTER=01
+```
+
+## Code in this chapter
+
+| File | Content |
+|---|---|
+| `src/lab/clients/base.py` | shared types: `Message`, `Text`, `ToolCall`, `ToolResult`, `Thinking`, `Usage`, `Response` |
+| `src/lab/clients/anthropic.py`, `openai.py`, `gemini.py`, `local.py` | one adapter per dialect: `build_request` and `parse_response` |
+| `src/lab/clients/recorder.py` | record cassettes and replay them strictly |
+| `src/lab/clients/tools.py` | `run_tool_loop`, `function_tool` |
+| `src/lab/clients/structured.py`, `constrained.py` | schema validator, toy constrained decoding |
+| `src/lab/clients/templates.py` | ChatML and Llama 3 templates |
+| `src/lab/core/cost.py` | price table with date and sources, `cost_usd` |
+
+## Atlas
+
+Everything that does not get its own video. The links are starting points, check them before publishing.
+
+- [Anthropic: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) and [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+- [OpenAI: Responses API and function calling](https://developers.openai.com/api/docs/guides/function-calling)
+- [Gemini: Function calling](https://ai.google.dev/gemini-api/docs/function-calling)
+- [Model Context Protocol: specification](https://modelcontextprotocol.io/specification)
+- [Chip Huyen: AI Engineering](https://www.oreilly.com/library/view/ai-engineering/9781098166298/), chapters 2 and 9 (sampling, inference cost)
+- Constrained decoding in practice: [Outlines](https://github.com/dottxt-ai/outlines), [XGrammar](https://github.com/mlc-ai/xgrammar)
+
+## A note on the cassettes
+
+The responses in `data/fixtures/01` are **synthetic**: they have exactly the JSON format of the real APIs, but content, token counts and latencies are generated (`scripts/make_synthetic_fixtures.py`). Every cassette carries `"synthetic": true`. With keys in `.env`, `make record` records real responses and replaces them.

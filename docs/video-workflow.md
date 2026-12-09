@@ -1,16 +1,16 @@
-# Video-Workflow
+# Video Workflow
 
-Vom Notebook zum veröffentlichten Short in sechs Schritten. Die Stundenschätzung im Plan (10 h pro Short, 25 h pro Build-Session) wird nach den ersten zehn Videos durch echte Werte ersetzt: trage sie in die Tabelle unten ein.
+From notebook to published short in six steps. The hour estimate in the plan (10 h per short, 25 h per build session) gets replaced by real values after the first ten videos: enter them in the table below.
 
-1. **Lektion fertig:** `make check` und `make lessons` grün, Plots angesehen, Zahlen im Text stimmen mit den Ausgaben.
-2. **Preise und Fakten prüfen:** `AS_OF` in `src/lab/core/cost.py` aktuell, Atlas-Links im Kapitel-README geöffnet.
-3. **Aufnahme:** Notebook in JupyterLab im Präsentationsmodus, Schriftgröße 150 %, Bildschirm 1920×1080. Sprechertext aus den Zitatzellen ablesen, Zellen live ausführen.
-4. **Schnitt:** Pausen raus, Hero-Visual als Standbild im Intro, Untertitel aus dem Sprechertext.
-5. **Veröffentlichen:** Titel `NN.M · Titel`, Beschreibung mit Link auf die Lektion im Repo und auf die Boss-Quest.
-6. **Nachtrag:** Video-Link in die Lektionstabelle des Kapitel-README, Stunden in die Tabelle unten.
+1. **Lesson done:** `make check` and `make lessons` green, plots looked at, numbers in the text match the outputs.
+2. **Check prices and facts:** `AS_OF` in `src/lab/core/cost.py` is current, atlas links in the chapter README opened.
+3. **Recording:** notebook in JupyterLab presentation mode, font size 150 %, screen 1920×1080. Read the speaker notes from the quote cells, run the cells live.
+4. **Editing:** cut the pauses, hero visual as a still in the intro, subtitles from the speaker notes.
+5. **Publishing:** title `NN.M · Title`, description with links to the lesson in the repo and to the boss quest.
+6. **Follow-up:** video link into the lesson table of the chapter README, hours into the table below.
 
-## Gemessener Aufwand
+## Measured effort
 
-| Lektion | Vorbereitung (h) | Aufnahme (h) | Schnitt (h) | Gesamt (h) |
+| Lesson | Preparation (h) | Recording (h) | Editing (h) | Total (h) |
 |---|---|---|---|---|
 | 01.1 | | | | |

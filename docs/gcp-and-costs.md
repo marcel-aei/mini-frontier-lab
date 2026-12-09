@@ -1,23 +1,23 @@
-# GCP und Kosten
+# GCP and Costs
 
-Akt I läuft komplett auf dem Laptop und gegen APIs. GCP kommt ab Akt II (Training) und in Kapitel 18 (GKE). Diese Seite ist die Checkliste, bevor die erste GPU läuft.
+Act I runs entirely on a laptop and against APIs. GCP arrives with Act II (training) and in chapter 18 (GKE). This page is the checklist before the first GPU starts.
 
-## API-Kosten in Akt I
+## API costs in Act I
 
-| Aktion | Kosten |
+| Action | Cost |
 |---|---|
-| Alle Lektionen und Tests im Sample-Modus | 0 USD |
-| `make record` für Kapitel 01 | unter 0,05 USD |
-| Ein Kapitel live mit kleinen Modellen durchspielen | unter 1 USD |
+| All lessons and tests in sample mode | 0 USD |
+| `make record` for chapter 01 | under 0.05 USD |
+| Playing through one chapter live with small models | under 1 USD |
 
-Preise stehen mit Stand und Quellen in `src/lab/core/cost.py`.
+Prices, with date and sources, live in `src/lab/core/cost.py`.
 
-## Vor der ersten GPU
+## Before the first GPU
 
-1. **Projekt und Budget:** eigenes Projekt, Budget-Alarm bei 50, 90 und 100 Prozent (Billing → Budgets & alerts).
-2. **Quota:** GPU-Quota für L4 in `europe-west4` beantragen; für Multi-GPU zusätzlich A100 oder H100.
-3. **Spot:** Trainingsläufe auf Spot-VMs, mit Checkpoints alle 10 Minuten (Kapitel 15 zeigt, warum).
-4. **Kill-Switch:** Budget-Alarm über Pub/Sub an eine Cloud Function, die alle GPU-VMs des Projekts stoppt.
-5. **Aufräumen:** Jede Build-Session mit GCP endet mit `make platform-down` und einem Blick auf die Abrechnung.
+1. **Project and budget:** a dedicated project, budget alerts at 50, 90 and 100 percent (Billing → Budgets & alerts).
+2. **Quota:** request GPU quota for L4 in `europe-west4`; for multi-GPU also A100 or H100.
+3. **Spot:** training runs on Spot VMs, with checkpoints every 10 minutes (chapter 15 shows why).
+4. **Kill switch:** a budget alert via Pub/Sub to a Cloud Function that stops every GPU VM in the project.
+5. **Clean up:** every build session on GCP ends with `make platform-down` and a look at the bill.
 
-Konkrete Befehle und Terraform kommen mit Kapitel 10 und 18.
+Concrete commands and Terraform arrive with chapters 10 and 18.

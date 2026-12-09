@@ -1,7 +1,7 @@
-"""Frontier Lab in Miniatur: das Rückgrat, das Kapitel für Kapitel wächst.
+"""Frontier Lab in Miniature: the backbone that grows chapter by chapter.
 
-Kapitel 01 bringt ``lab.core`` (Konfiguration, Modus, Kosten, Plots) und
-``lab.clients`` (ein Client für jedes Frontier-Modell, Tool-Loop ohne SDK).
+Chapter 01 adds ``lab.core`` (configuration, mode, cost, plotting) and ``lab.clients``
+(one client for every frontier model, tool loop without an SDK).
 """
 
 __version__ = "0.1.0"

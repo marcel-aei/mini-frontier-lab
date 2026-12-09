@@ -27,16 +27,23 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - name: Rückgrat-Tests
+      - name: Backbone tests
         run: uv run pytest tests
-      - name: Boss-Quests
+      - name: Boss quests
         run: uv run pytest -m boss
-      - name: Lektionsformat
+      - name: Lesson format
         run: uv run python scripts/check_lesson.py
-      - name: Notebooks ausführen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/latex/package-lock.json
+      - name: LaTeX renders in KaTeX and MathJax
+        run: make latex
+      - name: Execute notebooks
         run: uv run python scripts/run_notebooks.py
-      - name: Build-Sessions ausführen
+      - name: Run build sessions
         run: |
-          for f in akt-*/*/lessons/*-build-*.py; do
+          for f in act-*/*/lessons/*-build-*.py; do
             echo "::group::$f"; uv run python "$f"; echo "::endgroup::"
           done

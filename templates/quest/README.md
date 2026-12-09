@@ -1,13 +1,13 @@
-# Boss-Quest NN · Titel
+# Boss Quest NN · Title
 
-**Ziel:** ein Satz mit einer Zahl.
+**Goal:** one sentence with a number.
 
-| Prüfung | Messung | Ground Truth |
+| Check | Measurement | Ground truth |
 |---|---|---|
 | ... | ... | ... |
 
 ```bash
-make quest KAPITEL=NN
+make quest CHAPTER=NN
 ```
 
 ## Bonus

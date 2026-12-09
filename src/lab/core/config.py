@@ -1,4 +1,4 @@
-"""Konfiguration in drei Größen: tiny (CPU, CI), small (eine L4), full (Multi-GPU auf GCP)."""
+"""Configuration in three sizes: tiny (CPU, CI), small (one L4), full (multi-GPU on GCP)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ SIZES = ("tiny", "small", "full")
 def _load_dotenv() -> None:
     try:
         from dotenv import load_dotenv
-    except ImportError:  # pragma: no cover - dotenv ist Pflichtabhängigkeit, aber robust bleiben
+    except ImportError:  # pragma: no cover - dotenv is a hard dependency, but stay robust
         return
     load_dotenv(REPO_ROOT / ".env", override=False)
 
@@ -35,7 +35,7 @@ class Settings:
         value = self.api_keys.get(provider, "")
         if not value and self.mode is not Mode.SAMPLE:
             env = f"{provider.upper()}_API_KEY"
-            raise RuntimeError(f"{env} fehlt. Setze ihn in .env oder nutze EXTERNAL_MODE=sample.")
+            raise RuntimeError(f"{env} is missing. Set it in .env or use EXTERNAL_MODE=sample.")
         return value
 
 
@@ -43,7 +43,7 @@ def get_settings() -> Settings:
     _load_dotenv()
     size = os.environ.get("LAB_SIZE", "tiny")
     if size not in SIZES:
-        raise ValueError(f"LAB_SIZE={size!r} ist ungültig, erlaubt: {', '.join(SIZES)}")
+        raise ValueError(f"LAB_SIZE={size!r} is invalid, allowed: {', '.join(SIZES)}")
     keys = {
         p: os.environ.get(f"{p.upper()}_API_KEY", "") for p in ("anthropic", "openai", "gemini")
     }

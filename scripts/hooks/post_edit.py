@@ -1,7 +1,7 @@
-"""Claude-Code-Hook nach jeder Dateiänderung: ruff für .py und .ipynb, nbstripout für .ipynb.
+"""Claude Code hook after every file change: ruff for .py and .ipynb, nbstripout for .ipynb.
 
-Liest das Hook-JSON von stdin. Gibt Lint-Fehler auf stderr aus und beendet sich dann mit Code 2,
-damit Claude sie sieht und korrigiert. Ändert nie Dateien außerhalb des Repos.
+Reads the hook JSON from stdin. Prints lint errors to stderr and then exits with code 2 so
+Claude sees and fixes them. Never touches files outside the repo.
 """
 
 from __future__ import annotations
