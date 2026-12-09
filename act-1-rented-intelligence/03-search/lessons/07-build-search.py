@@ -3,11 +3,12 @@
 The branch ``stage/03-search`` builds ``lab.customer`` and ``lab.search`` in seven commits. Check
 it out with ``make stage CHAPTER=03``. Every commit turns another group of tests green:
 
-1. Start: empty modules with their signatures, the scenarios and the cassettes. Red tests.
+1. Start: empty modules with their signatures, the generator's text material, the scenarios and
+   the cassettes (vectors packed as float32 by the recorder). Red tests.
 2. The customer: a seeded company with products, documents, chats, workflows and ground truth.
 3. Lexical search: tokens, BM25 and recall@k.
-4. Embeddings: the OpenAI and Gemini endpoints, packed vectors in cassettes, and the two-tower
-   model trained with InfoNCE.
+4. Embeddings: the OpenAI and Gemini endpoints, cosine search, and the two-tower model trained
+   with InfoNCE.
 5. Context, fusion and reranking: titles and model-written contexts, RRF, a listwise reranker.
 6. Search as a tool: the lab's search engine in the tool loop, one search against many.
 7. The MCP server and client over stdio. The checkpoint is green.
