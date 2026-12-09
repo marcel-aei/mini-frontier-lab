@@ -1,10 +1,10 @@
-"""Boss quest chapter 01: First Contact.
+"""Checkpoint chapter 01: First Contact.
 
 Goal 1: The tool loop passes the fixture suite with all three providers.
 Goal 2: Tool errors reach the model instead of crashing the loop.
 Goal 3: The cost of every single request matches the provider's invoice to a billionth of a dollar.
 
-Run: ``make quest CHAPTER=01``
+Run: ``make checkpoint CHAPTER=01``
 """
 
 import csv
@@ -19,7 +19,7 @@ from lab.clients.examples import LAB_HANDBOOK, PROMPTS, PROVIDERS, TOOLS, chapte
 from lab.core.config import FIXTURES_DIR
 from lab.core.cost import cost_usd
 
-pytestmark = pytest.mark.boss
+pytestmark = pytest.mark.checkpoint
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)
