@@ -1,22 +1,22 @@
 # State of the Art
 
-Quartalsweise aktualisiert. Hier stehen volatile Themen mit Prognose, bis eines stabil genug für ein eigenes Video ist. Jeder Eintrag: was es ist, wo es heute steht, Prognose, wann es ins Abenteuer wandert.
+Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own video. Every entry: what it is, where it stands today, a forecast, and when it moves into the adventure.
 
-**Stand: 2026-12-09.** Nächste Aktualisierung: März 2027.
+**As of: 2026-12-09.** Next update: March 2027.
 
-## Für Akt I relevant
+## Relevant for Act I
 
-| Thema | Stand Dezember 2026 | Prognose | Wo im Abenteuer |
+| Topic | State in December 2026 | Forecast | Where in the adventure |
 |---|---|---|---|
-| Thinking-Steuerung | Feste Thinking-Budgets sind bei den großen Anbietern durch Effort-Stufen ersetzt; Thinking ist bei mehreren Modellen nicht mehr abschaltbar | Effort wird der Standardhebel für Kosten gegen Qualität | 01.2, gemessen in 05 |
-| Structured Output | Natives Constrained Decoding bei allen drei großen APIs; strikte Tool-Schemas | Freie JSON-Ausgabe plus Parser verschwindet aus Produktionscode | 01.3 |
-| Prompt Caching | Explizite Breakpoints (Anthropic) und implizites Caching (OpenAI, Gemini); Cache-Lesen kostet 2,5 bis 10 % des Eingabepreises | Cache-freundliches Prompt-Layout wird Pflichtwissen für jede App | 01.4, 02 |
-| MCP | Standard für Werkzeuganbindung bei allen großen Hosts, Remote-Server mit OAuth | Registries und signierte Server, Supply-Chain-Fragen rücken nach vorn | 01.5, 03, 05 |
+| Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2, measured in 05 |
+| Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |
+| Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
+| MCP | The standard for tool integration in all major hosts, remote servers with OAuth | Registries and signed servers; supply-chain questions move to the front | 01.5, 03, 05 |
 
-## Beobachtungsliste ohne Video
+## Watch list without a video
 
-| Thema | Warum noch nicht | Kriterium für ein Video |
+| Topic | Why not yet | Criterion for a video |
 |---|---|---|
-| Diffusion-LMs | Qualität bei Text unter autoregressiven Modellen gleicher Größe | Ein offenes Modell, das auf Standard-Evals gleichzieht |
-| Titans, Test-Time Training | Viele Varianten, kein Konsens über die Architektur | Eine Variante in einem großen offenen Modell |
-| Agentische Langzeit-Memory | Produktfeatures schnell im Wandel | Ein stabiles API-Muster bei mindestens zwei Anbietern |
+| Diffusion LMs | Text quality below autoregressive models of the same size | An open model that matches on standard evals |
+| Titans, test-time training | Many variants, no consensus on the architecture | One variant in a major open model |
+| Agentic long-term memory | Product features change quickly | A stable API pattern at two or more providers |

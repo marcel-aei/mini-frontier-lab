@@ -7,21 +7,21 @@ SCHEMA = C.SCHEMA
 
 
 def test_validate_accepts_and_rejects():
-    assert validate({"stimmung": "pos", "score": 7}, SCHEMA) == []
-    assert validate({"stimmung": "meh", "score": 7}, SCHEMA)
-    assert validate({"stimmung": "pos"}, SCHEMA)
-    assert validate({"stimmung": "pos", "score": 7, "x": 1}, SCHEMA)
-    assert validate({"stimmung": "pos", "score": True}, SCHEMA)  # bool ist kein integer
+    assert validate({"sentiment": "pos", "score": 7}, SCHEMA) == []
+    assert validate({"sentiment": "meh", "score": 7}, SCHEMA)
+    assert validate({"sentiment": "pos"}, SCHEMA)
+    assert validate({"sentiment": "pos", "score": 7, "x": 1}, SCHEMA)
+    assert validate({"sentiment": "pos", "score": True}, SCHEMA)  # bool is not an integer
 
 
 def test_parse_json_strips_fences():
-    value, errors = parse_json('```json\n{"stimmung": "neg", "score": 2}\n```', SCHEMA)
+    value, errors = parse_json('```json\n{"sentiment": "neg", "score": 2}\n```', SCHEMA)
     assert errors == [] and value["score"] == 2
 
 
 def test_parse_json_reports_garbage():
-    value, errors = parse_json("Klar, hier ist das JSON:", SCHEMA)
-    assert value is None and "kein gültiges JSON" in errors[0]
+    value, errors = parse_json("Sure, here is the JSON:", SCHEMA)
+    assert value is None and "not valid JSON" in errors[0]
 
 
 def test_constrained_decoding_is_always_valid():

@@ -1,7 +1,7 @@
 [project]
 name = "mini-frontier-lab"
 version = "0.1.0"
-description = "Frontier Lab in Miniatur: ein Abenteuer in 20 Kapiteln, von der ersten API-Anfrage bis zum eigenen Lab."
+description = "Frontier Lab in Miniature: an adventure in 20 chapters, from the first API request to your own lab."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Werden mit den Kapiteln gefüllt, die sie brauchen (Akt II/III).
+# Filled in by the chapters that need them (Acts II and III).
 agents = []
 train = []
 kernels = []
@@ -42,9 +42,9 @@ packages = ["src/lab"]
 
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
-testpaths = ["tests", "akt-1-gemietete-intelligenz"]
+testpaths = ["tests", "act-1-rented-intelligence"]
 python_files = ["test_*.py"]
-markers = ["boss: Boss-Quest eines Kapitels", "live: braucht echte API-Keys (EXTERNAL_MODE=live)"]
+markers = ["boss: boss quest of a chapter", "live: needs real API keys (EXTERNAL_MODE=live)"]
 
 [tool.ruff]
 line-length = 100

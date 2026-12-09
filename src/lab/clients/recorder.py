@@ -1,12 +1,12 @@
-"""Aufnehmen und Abspielen von API-Antworten (Kassetten).
+"""Recording and replaying API responses (cassettes).
 
-Eine Kassette ist eine JSON-Datei mit einer Folge von Interaktionen: Anfrage-Body, Antwort,
-Latenz. Header werden nie gespeichert, damit kein API-Key im Repo landet.
+A cassette is a JSON file with a sequence of interactions: request body, response, latency.
+Headers are never stored, so no API key ends up in the repo.
 
-* ``ReplayTransport`` spielt eine Kassette der Reihe nach ab. Im strikten Modus muss jede
-  Anfrage exakt der aufgezeichneten entsprechen, sonst schlägt der Test fehl. So merken wir,
-  wenn sich das Request-Format ändert.
-* ``RecordingTransport`` leitet an einen echten Transport weiter und schreibt mit.
+* ``ReplayTransport`` plays a cassette back in order. In strict mode every request must match
+  the recorded one exactly, otherwise the test fails. That is how we notice when the request
+  format changes.
+* ``RecordingTransport`` forwards to a real transport and writes everything down.
 """
 
 from __future__ import annotations
@@ -33,14 +33,14 @@ def _first_diff(a: Any, b: Any, path: str = "$") -> str:
     if isinstance(a, dict):
         for k in sorted(set(a) | set(b)):
             if k not in a or k not in b:
-                return f"{path}.{k}: fehlt auf einer Seite"
+                return f"{path}.{k}: missing on one side"
             d = _first_diff(a[k], b[k], f"{path}.{k}")
             if d:
                 return d
         return ""
     if isinstance(a, list):
         if len(a) != len(b):
-            return f"{path}: Länge {len(a)} != {len(b)}"
+            return f"{path}: length {len(a)} != {len(b)}"
         for i, (x, y) in enumerate(zip(a, b, strict=True)):
             d = _first_diff(x, y, f"{path}[{i}]")
             if d:
@@ -62,17 +62,17 @@ class ReplayTransport:
     def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
         if self.position >= len(self.interactions):
             raise CassetteMismatch(
-                f"{self.path.name}: keine Aufnahme mehr für Anfrage {self.position + 1}"
+                f"{self.path.name}: no recording left for request {self.position + 1}"
             )
         rec = self.interactions[self.position]
         self.position += 1
         if self.strict:
             if rec["url"] != req.url:
-                raise CassetteMismatch(f"URL {req.url} != aufgezeichnet {rec['url']}")
+                raise CassetteMismatch(f"URL {req.url} != recorded {rec['url']}")
             diff = _first_diff(rec["request"], req.body)
             if diff:
                 raise CassetteMismatch(
-                    f"{self.path.name}, Anfrage {self.position}: Body weicht ab bei {diff}"
+                    f"{self.path.name}, request {self.position}: body differs at {diff}"
                 )
         return rec["response"], rec.get("latency_s", 0.0)
 

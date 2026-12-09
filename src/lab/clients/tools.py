@@ -1,12 +1,12 @@
-"""Der Tool-Loop ohne SDK.
+"""The tool loop without an SDK.
 
-Das Modell entscheidet, *welches* Werkzeug es mit *welchen* Argumenten aufruft. Ausführen tut
-es unser Code. Der Loop ist immer derselbe:
+The model decides *which* tool to call with *which* arguments. Our code does the executing.
+The loop is always the same:
 
-1. Anfrage mit Werkzeug-Schemas schicken.
-2. Enthält die Antwort Tool-Aufrufe, alle ausführen und *alle* Ergebnisse in *einer*
-   ``user``-Nachricht zurückgeben. Fehler werden als ``is_error`` gemeldet, nicht verschluckt.
-3. Wiederholen, bis das Modell ohne Tool-Aufruf antwortet oder das Schrittlimit greift.
+1. Send the request with the tool schemas.
+2. If the response contains tool calls, execute all of them and return *all* results in *one*
+   ``user`` message. Errors are reported as ``is_error``, never swallowed.
+3. Repeat until the model answers without a tool call or the step limit kicks in.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from lab.core.cost import cost_usd
 
 @dataclass(frozen=True)
 class FunctionTool:
-    """Ein Werkzeug: Schema für das Modell plus Python-Funktion für uns."""
+    """A tool: schema for the model plus a Python function for us."""
 
     tool: Tool
     fn: Callable[..., Any]
@@ -33,7 +33,7 @@ class FunctionTool:
 
 
 def function_tool(name: str, description: str, properties: dict[str, Any], required=None):
-    """Dekorator: macht aus einer Python-Funktion ein FunctionTool mit striktem JSON-Schema."""
+    """Decorator: turns a Python function into a FunctionTool with a strict JSON schema."""
     schema = {
         "type": "object",
         "properties": properties,
@@ -74,12 +74,12 @@ class LoopResult:
 
 
 def execute(call, tools: dict[str, FunctionTool]) -> ToolResult:
-    """Führt einen Aufruf aus. Unbekannte Werkzeuge und Ausnahmen werden zu Fehlerergebnissen."""
+    """Execute one call. Unknown tools and exceptions become error results."""
     if call.name not in tools:
-        return ToolResult(call.id, f"Unbekanntes Werkzeug {call.name!r}", call.name, is_error=True)
+        return ToolResult(call.id, f"Unknown tool {call.name!r}", call.name, is_error=True)
     try:
         value = tools[call.name].fn(**call.arguments)
-    except Exception as exc:  # noqa: BLE001 - das Modell soll den Fehler sehen und reagieren
+    except Exception as exc:  # noqa: BLE001 - the model should see the error and react
         return ToolResult(call.id, f"{type(exc).__name__}: {exc}", call.name, is_error=True)
     content = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return ToolResult(call.id, content, call.name)

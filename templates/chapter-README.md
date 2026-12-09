@@ -1,30 +1,30 @@
-# Kapitel NN · Titel
+# Chapter NN · Title
 
-**Akt X · Name** · N Shorts, 1 Build-Session, 1 Boss-Quest · Branch `stage/NN-slug`
+**Act X · Name** · N shorts, 1 build session, 1 boss quest · branch `stage/NN-slug`
 
-## Das Problem
+## The problem
 
-Was das vorige Kapitel sichtbar gemacht hat und warum es jetzt drängt.
+What the previous chapter made visible and why it is urgent now.
 
-## Was das Lab danach kann
+## What the lab can do afterwards
 
-Ein Satz. Darunter ein Mermaid-Diagramm, wo es um Datenfluss oder Architektur geht.
+One sentence. Below it a Mermaid diagram where data flow or architecture matters.
 
-## Lektionen
+## Lessons
 
-| Nr. | Lektion | Format | Kernidee |
+| No. | Lesson | Format | Core idea |
 |---|---|---|---|
-| NN.1 | [Titel](lessons/01-slug.ipynb) | Short (Konzept) | ... |
+| NN.1 | [Title](lessons/01-slug.ipynb) | Short (concept) | ... |
 
-## Boss-Quest
+## Boss quest
 
-[quest/README.md](quest/README.md): messbares Ziel in einem Satz.
+[quest/README.md](quest/README.md): a measurable goal in one sentence.
 
-## Code in diesem Kapitel
+## Code in this chapter
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
 
 ## Atlas
 
-- [Quelle](https://...): warum sie zählt
+- [Source](https://...): why it matters

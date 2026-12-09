@@ -1,10 +1,10 @@
-"""Nimmt die Kassetten von Kapitel 01 mit echten API-Aufrufen neu auf.
+"""Re-records the chapter 01 cassettes with real API calls.
 
-Braucht ANTHROPIC_API_KEY, OPENAI_API_KEY und GEMINI_API_KEY in .env. Kosten: unter 5 Cent.
-Danach ``make test`` laufen lassen: Die Boss-Quest prüft, ob die echten Antworten das Ziel
-weiterhin erfüllen (echte Modelle formulieren anders als die synthetischen Kassetten).
+Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY in .env. Cost: under 5 cents.
+Afterwards run ``make test``: the boss quest checks whether the real responses still meet the
+goal (real models phrase things differently than the synthetic cassettes).
 
-Aufruf: ``make record`` oder ``uv run python scripts/record_fixtures.py [anbieter ...]``
+Usage: ``make record`` or ``uv run python scripts/record_fixtures.py [provider ...]``
 """
 
 from __future__ import annotations
@@ -13,21 +13,21 @@ import csv
 import sys
 
 from lab.clients import Message, make_client, run_tool_loop
-from lab.clients.examples import LAB_HANDBUCH, PROMPTS, PROVIDERS, TOOLS, chapter01_client
+from lab.clients.examples import LAB_HANDBOOK, PROMPTS, PROVIDERS, TOOLS, chapter01_client
 from lab.core.config import FIXTURES_DIR
 from lab.core.mode import Mode
 
 
 def main(providers: list[str]) -> None:
     for provider in providers:
-        for scenario in ("hallo", "tool-loop", "tool-error"):
+        for scenario in ("hello", "tool-loop", "tool-error"):
             client = chapter01_client(provider, scenario, mode=Mode.RECORD)
             msgs = [Message.user(PROMPTS[scenario])]
-            if scenario == "hallo":
-                client.complete(msgs, system=LAB_HANDBUCH)
+            if scenario == "hello":
+                client.complete(msgs, system=LAB_HANDBOOK)
             else:
-                run_tool_loop(client, msgs, TOOLS, system=LAB_HANDBUCH)
-            print(f"aufgenommen: 01/{scenario}-{provider}.json")
+                run_tool_loop(client, msgs, TOOLS, system=LAB_HANDBOOK)
+            print(f"recorded: 01/{scenario}-{provider}.json")
     if "anthropic" in providers:
         for effort in ("low", "medium", "high"):
             client = make_client(
@@ -36,8 +36,8 @@ def main(providers: list[str]) -> None:
                 mode=Mode.RECORD,
                 effort=effort,
             )
-            client.complete([Message.user("Wie viele Primzahlen gibt es unter 100?")])
-            print(f"aufgenommen: 01/effort-{effort}-anthropic.json")
+            client.complete([Message.user("How many primes are there below 100?")])
+            print(f"recorded: 01/effort-{effort}-anthropic.json")
 
     sys.path.insert(0, str(FIXTURES_DIR.parents[1] / "scripts"))
     from make_synthetic_fixtures import billing_rows
@@ -47,7 +47,7 @@ def main(providers: list[str]) -> None:
         w = csv.DictWriter(f, fieldnames=["cassette", "request", "model", "usd"])
         w.writeheader()
         w.writerows(rows)
-    print(f"billing.csv neu berechnet ({len(rows)} Zeilen)")
+    print(f"billing.csv recomputed ({len(rows)} rows)")
 
 
 if __name__ == "__main__":

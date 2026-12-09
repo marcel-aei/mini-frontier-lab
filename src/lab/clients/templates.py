@@ -1,11 +1,11 @@
-"""Chat-Templates: wie aus einer Liste von Nachrichten ein einziger Tokenstrom wird.
+"""Chat templates: how a list of messages becomes a single token stream.
 
-Ein Sprachmodell sieht keine Rollen, nur Tokens. Das Chat-Template fügt Spezialtokens ein,
-die Rollenwechsel markieren. Das Modell hat im Post-Training gelernt, nach
-``<|im_start|>assistant`` als Assistent weiterzuschreiben.
+A language model sees no roles, only tokens. The chat template inserts special tokens that mark
+role changes. In post-training the model learned to continue as the assistant after
+``<|im_start|>assistant``.
 
-Hier zwei verbreitete offene Formate. Die Formate der geschlossenen APIs sind nicht
-öffentlich, funktionieren aber nach demselben Prinzip.
+Two common open formats follow. The formats of the closed APIs are not public, but work on the
+same principle.
 """
 
 from __future__ import annotations
@@ -48,10 +48,11 @@ def render_chatml(
     add_generation_prompt: bool = True,
     keep_thinking: str = "last",
 ) -> str:
-    """ChatML wie bei Qwen. ``keep_thinking``: 'all', 'last' (nur seit der letzten Nutzerfrage) oder 'none'.
+    """ChatML as used by Qwen. ``keep_thinking``: 'all', 'last' (only since the last user
+    question) or 'none'.
 
-    Viele offene Reasoning-Modelle entfernen Thinking aus früheren Turns, damit der Kontext
-    nicht mit altem Nachdenken vollläuft.
+    Many open reasoning models drop thinking from earlier turns so the context does not fill up
+    with old reasoning.
     """
     out: list[str] = []
     sys_text = system or ""
@@ -66,7 +67,7 @@ def render_chatml(
         sys_text += f"\n\n# Tools\n<tools>\n{specs}\n</tools>"
     if sys_text:
         out.append(f"<|im_start|>system\n{sys_text.strip()}<|im_end|>\n")
-    # Thinking bleibt nur nach der letzten echten Nutzerfrage erhalten (wie bei Qwen3).
+    # Thinking survives only after the last real user question (as in Qwen3).
     last_query = max(
         (
             i
@@ -87,7 +88,7 @@ def render_chatml(
 def render_llama3(
     messages: Sequence[Message], *, system: str | None = None, add_generation_prompt: bool = True
 ) -> str:
-    """Das Format der Llama-3-Familie: Header-Tokens statt Rollen-Tokens."""
+    """The Llama 3 family format: header tokens instead of role tokens."""
     out = ["<|begin_of_text|>"]
     if system:
         out.append(f"<|start_header_id|>system<|end_header_id|>\n\n{system}<|eot_id|>")
@@ -100,7 +101,7 @@ def render_llama3(
 
 
 def split_special(rendered: str, special: Sequence[str]) -> list[tuple[str, bool]]:
-    """Zerlegt einen gerenderten Prompt in (Stück, ist_spezialtoken). Praktisch zum Einfärben."""
+    """Split a rendered prompt into (piece, is_special_token). Handy for coloring."""
     pieces: list[tuple[str, bool]] = []
     i = 0
     while i < len(rendered):

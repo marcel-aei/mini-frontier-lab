@@ -1,7 +1,7 @@
-"""Gemeinsame Beispielwerkzeuge und Szenarien für Kapitel 01.
+"""Shared example tools and scenarios for chapter 01.
 
-Lektionen, Build-Session und Boss-Quest benutzen dieselben Werkzeuge, damit die Zahlen
-überall zusammenpassen.
+Lessons, the build session and the boss quest all use the same tools, so the numbers match
+everywhere.
 """
 
 from __future__ import annotations
@@ -11,24 +11,24 @@ import operator
 
 from lab.clients.tools import function_tool
 
-WETTER = {
-    "berlin": {"temperatur_c": 17, "himmel": "bewölkt"},
-    "münchen": {"temperatur_c": 21, "himmel": "sonnig"},
-    "hamburg": {"temperatur_c": 14, "himmel": "Regen"},
-    "zürich": {"temperatur_c": 19, "himmel": "heiter"},
+WEATHER = {
+    "berlin": {"temperature_c": 17, "sky": "cloudy"},
+    "munich": {"temperature_c": 21, "sky": "sunny"},
+    "hamburg": {"temperature_c": 14, "sky": "rain"},
+    "zurich": {"temperature_c": 19, "sky": "clear"},
 }
 
 
 @function_tool(
-    "wetter",
-    "Aktuelles Wetter für eine Stadt im DACH-Raum. Gibt Temperatur in Grad Celsius und Himmel zurück.",
-    {"stadt": {"type": "string", "description": "Name der Stadt, z. B. Berlin"}},
+    "weather",
+    "Current weather for a city in Germany, Austria or Switzerland. Returns temperature in degrees Celsius and sky.",
+    {"city": {"type": "string", "description": "City name, e.g. Berlin"}},
 )
-def wetter(stadt: str) -> dict:
-    key = stadt.strip().lower()
-    if key not in WETTER:
-        raise KeyError(f"Keine Daten für {stadt}. Verfügbar: {', '.join(sorted(WETTER))}")
-    return {"stadt": stadt, **WETTER[key]}
+def weather(city: str) -> dict:
+    key = city.strip().lower()
+    if key not in WEATHER:
+        raise KeyError(f"No data for {city}. Available: {', '.join(sorted(WEATHER))}")
+    return {"city": city, **WEATHER[key]}
 
 
 _OPS = {
@@ -48,56 +48,56 @@ def _eval(node: ast.AST) -> float:
         return _OPS[type(node.op)](_eval(node.left), _eval(node.right))
     if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
         return _OPS[type(node.op)](_eval(node.operand))
-    raise ValueError("Nur Zahlen und + - * / ** sind erlaubt")
+    raise ValueError("Only numbers and + - * / ** are allowed")
 
 
 @function_tool(
-    "rechner",
-    "Rechnet einen arithmetischen Ausdruck exakt aus, z. B. '21 - 17' oder '2**10'.",
-    {"ausdruck": {"type": "string", "description": "Arithmetischer Ausdruck"}},
+    "calculator",
+    "Evaluates an arithmetic expression exactly, e.g. '21 - 17' or '2**10'.",
+    {"expression": {"type": "string", "description": "Arithmetic expression"}},
 )
-def rechner(ausdruck: str) -> dict:
-    """Sicherer Rechner: parst den Ausdruck statt ``eval`` zu benutzen."""
-    value = _eval(ast.parse(ausdruck, mode="eval").body)
+def calculator(expression: str) -> dict:
+    """A safe calculator: parses the expression instead of calling ``eval``."""
+    value = _eval(ast.parse(expression, mode="eval").body)
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    return {"ausdruck": ausdruck, "ergebnis": value}
+    return {"expression": expression, "result": value}
 
 
-TOOLS = [wetter, rechner]
+TOOLS = [weather, calculator]
 
-LAB_HANDBUCH = """Du bist der Assistent des Mini Frontier Lab. Du antwortest auf Deutsch, knapp und präzise.
+LAB_HANDBOOK = """You are the assistant of the Mini Frontier Lab. You answer concisely and precisely.
 
-Regeln für Werkzeuge:
-1. Nutze das Werkzeug wetter für jede Frage nach Wetter oder Temperatur. Erfinde nie Wetterdaten.
-2. Nutze das Werkzeug rechner für jede Rechnung, auch für einfache. Rechne nie im Kopf.
-3. Wenn du mehrere unabhängige Werte brauchst, rufe die Werkzeuge parallel in einem Schritt auf.
-4. Wenn ein Werkzeug einen Fehler meldet, erkläre den Fehler in einem Satz und rate nicht.
-5. Nenne in der Antwort die Zahlen, die du von Werkzeugen bekommen hast, mit Einheit.
+Rules for tools:
+1. Use the weather tool for every question about weather or temperature. Never make up weather data.
+2. Use the calculator tool for every calculation, even simple ones. Never do arithmetic in your head.
+3. If you need several independent values, call the tools in parallel in one step.
+4. If a tool reports an error, explain the error in one sentence and do not guess.
+5. In your answer, state the numbers you got from tools, with units.
 
-Stil:
-- Höchstens drei Sätze, außer der Nutzer bittet um mehr.
-- Keine Einleitungen wie "Gute Frage". Beginne mit der Antwort.
-- Zahlen mit Einheit, Temperaturen in Grad Celsius.
+Style:
+- At most three sentences, unless the user asks for more.
+- No openers like "Great question". Start with the answer.
+- Numbers with units, temperatures in degrees Celsius.
 """ + "\n".join(
-    f"Hintergrund {i}: Das Lab dokumentiert jede Entscheidung mit Messung, Kosten und Latenz, "
-    "damit spätere Kapitel darauf aufbauen können. Kosten werden pro Anfrage in USD ausgewiesen."
+    f"Background {i}: The lab documents every decision with a measurement, its cost and its latency, "
+    "so later chapters can build on it. Cost is reported per request in USD."
     for i in range(1, 31)
 )
 
 PROMPTS = {
-    "hallo": "Erkläre in einem Satz, was ein Token ist.",
-    "tool-loop": "Wie warm ist es gerade in Berlin und in München, und wie groß ist der Unterschied?",
-    "tool-error": "Was ist 7 geteilt durch 0?",
+    "hello": "Explain in one sentence what a token is.",
+    "tool-loop": "How warm is it in Berlin and in Munich right now, and how big is the difference?",
+    "tool-error": "What is 7 divided by 0?",
 }
 
 PROVIDERS = ("anthropic", "openai", "gemini")
 
 
 def chapter01_client(provider: str, scenario: str, **kwargs):
-    """Der Client, mit dem alle Kassetten von Kapitel 01 aufgenommen wurden.
+    """The client all chapter 01 cassettes were recorded with.
 
-    Anthropic cacht den Systemprompt explizit (Breakpoint), OpenAI und Gemini cachen implizit.
+    Anthropic caches the system prompt explicitly (breakpoint), OpenAI and Gemini cache implicitly.
     """
     from lab.clients import make_client
 

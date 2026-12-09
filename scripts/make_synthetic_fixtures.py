@@ -1,13 +1,13 @@
-"""Erzeugt die synthetischen Kassetten für Kapitel 01.
+"""Generates the synthetic cassettes for chapter 01.
 
-Synthetisch heißt: die Antworten haben exakt das JSON-Format der echten APIs, Inhalt, Tokenzahlen
-und Latenzen sind aber hier erzeugt, nicht gemessen. Jede Kassette trägt ``meta.synthetic``.
-Echte Aufnahmen macht ``make record`` (braucht API-Keys) und überschreibt diese Dateien.
+Synthetic means: the responses have exactly the JSON format of the real APIs, but content, token
+counts and latencies are generated here, not measured. Every cassette carries ``meta.synthetic``.
+``make record`` (needs API keys) makes real recordings and overwrites these files.
 
-Dazu entsteht ``data/fixtures/01/billing.csv``: die Abrechnung, so wie der Anbieter sie aus
-seinen *eigenen* Usage-Feldern berechnen würde. Sie ist die Ground Truth der Boss-Quest.
+It also writes ``data/fixtures/01/billing.csv``: the invoice as the provider would compute it
+from its *own* usage fields. It is the ground truth of the boss quest.
 
-Aufruf: ``uv run python scripts/make_synthetic_fixtures.py``
+Usage: ``uv run python scripts/make_synthetic_fixtures.py``
 """
 
 from __future__ import annotations
@@ -17,13 +17,12 @@ import itertools
 import json
 import os
 
-os.environ["EXTERNAL_MODE"] = (
-    "record"  # nur damit make_client nicht abspielt; Transport ersetzen wir
-)
+# Only so make_client does not replay; we swap the transport anyway.
+os.environ["EXTERNAL_MODE"] = "record"
 
 from lab.clients import Message, Text, Thinking, ToolCall, run_tool_loop  # noqa: E402
 from lab.clients.base import HttpRequest  # noqa: E402
-from lab.clients.examples import LAB_HANDBUCH, PROMPTS, PROVIDERS, TOOLS  # noqa: E402
+from lab.clients.examples import LAB_HANDBOOK, PROMPTS, PROVIDERS, TOOLS  # noqa: E402
 from lab.clients.fake import approx_tokens  # noqa: E402
 from lab.clients.recorder import RecordingTransport  # noqa: E402
 from lab.core.config import FIXTURES_DIR  # noqa: E402
@@ -31,11 +30,11 @@ from lab.core.cost import DEFAULT_MODELS  # noqa: E402
 
 OUT = FIXTURES_DIR / "01"
 
-# Synthetische Latenzparameter: Zeit bis zum ersten Token (s) und Tokens pro Sekunde.
+# Synthetic latency parameters: time to first token (s) and tokens per second.
 LATENCY = {"anthropic": (0.45, 180.0), "openai": (0.35, 220.0), "gemini": (0.30, 250.0)}
 
-# Preisblatt der "Rechnung". Bewusst getrennt von lab.core.cost: die Quest prüft, ob unser
-# Kostenmodell dieselbe Zahl ergibt wie die Abrechnung des Anbieters.
+# Price sheet of the "invoice". Deliberately separate from lab.core.cost: the quest checks that
+# our cost model produces the same number as the provider's billing.
 INVOICE = {
     "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "cache_read": 0.01, "cache_write_factor": 1.25},
     "claude-sonnet-5-5": {"in": 2.00, "out": 10.00, "cache_read": 0.10, "cache_write_factor": 1.25},
@@ -52,7 +51,7 @@ def _id(prefix: str) -> str:
 
 
 class SyntheticServer:
-    """Antwortet im Format eines Anbieters mit einer festen Folge von Zügen."""
+    """Answers in a provider's format with a fixed sequence of turns."""
 
     def __init__(self, provider: str, model: str, turns: list[list], reasoning: list[int]):
         self.provider, self.model, self.turns, self.reasoning = provider, model, turns, reasoning
@@ -89,7 +88,7 @@ class SyntheticServer:
                 content.append(
                     {"type": "tool_use", "id": b.id, "name": b.name, "input": b.arguments}
                 )
-        system_tokens = approx_tokens(LAB_HANDBUCH) if self.has_system else 0
+        system_tokens = approx_tokens(LAB_HANDBOOK) if self.has_system else 0
         first = self.step == 1
         usage = {
             "input_tokens": prompt - system_tokens,
@@ -185,7 +184,7 @@ def _plain(b):
 
 
 def _call(provider: str, name: str, args: dict, n: int) -> ToolCall:
-    # Gemini vergibt keine IDs, unser Adapter erzeugt sie als name-index.
+    # Gemini assigns no IDs, our adapter generates them as name-index.
     call_id = (
         f"{name}-{n}"
         if provider == "gemini"
@@ -196,41 +195,36 @@ def _call(provider: str, name: str, args: dict, n: int) -> ToolCall:
 
 def scenario_turns(provider: str, scenario: str) -> tuple[list[list], list[int], str]:
     think = [Thinking("")] if provider == "anthropic" else []
-    if scenario == "hallo":
+    if scenario == "hello":
         text = (
-            "Ein Token ist ein Stück Text, meist ein Wortteil von etwa vier Zeichen, "
-            "in das ein Sprachmodell seine Ein- und Ausgabe zerlegt."
+            "A token is a chunk of text, usually a word piece of about four characters, "
+            "into which a language model splits its input and output."
         )
-        return [[*think, Text(text)]], [48], PROMPTS["hallo"]
+        return [[*think, Text(text)]], [48], PROMPTS["hello"]
     if scenario == "tool-loop":
         t1 = [
             *think,
-            _call(provider, "wetter", {"stadt": "Berlin"}, 0),
-            _call(provider, "wetter", {"stadt": "München"}, 1),
+            _call(provider, "weather", {"city": "Berlin"}, 0),
+            _call(provider, "weather", {"city": "Munich"}, 1),
         ]
-        t2 = [*think, _call(provider, "rechner", {"ausdruck": "21 - 17"}, 0)]
+        t2 = [*think, _call(provider, "calculator", {"expression": "21 - 17"}, 0)]
         t3 = [
             Text(
-                "In Berlin sind es 17 °C bei bewölktem Himmel, in München 21 °C und sonnig. "
-                "München ist damit 4 °C wärmer."
+                "Berlin is at 17 °C and cloudy, Munich at 21 °C and sunny. "
+                "Munich is therefore 4 °C warmer."
             )
         ]
         return [t1, t2, t3], [96, 40, 24], PROMPTS["tool-loop"]
     if scenario == "tool-error":
-        t1 = [*think, _call(provider, "rechner", {"ausdruck": "7 / 0"}, 0)]
-        t2 = [
-            Text(
-                "Der Rechner meldet eine Division durch null: 7 geteilt durch 0 ist nicht "
-                "definiert."
-            )
-        ]
+        t1 = [*think, _call(provider, "calculator", {"expression": "7 / 0"}, 0)]
+        t2 = [Text("The calculator reports a division by zero: 7 divided by 0 is not defined.")]
         return [t1, t2], [64, 32], PROMPTS["tool-error"]
     raise ValueError(scenario)
 
 
 def effort_turns(effort: str):
     reasoning = {"low": 180, "medium": 1450, "high": 5200}[effort]
-    text = "Unter 100 gibt es 25 Primzahlen."
+    text = "There are 25 primes below 100."
     return [[Thinking(""), Text(text)]], [reasoning]
 
 
@@ -241,8 +235,8 @@ def record(provider: str, cassette: str, turns, reasoning, run, **client_kw) -> 
     server = SyntheticServer(provider, model, turns, reasoning)
     meta = {
         "synthetic": True,
-        "note": "Format wie die echte API, Inhalt, Tokens und Latenz synthetisch. "
-        "Mit 'make record' echt aufnehmen.",
+        "note": "Same format as the real API; content, tokens and latency are synthetic. "
+        "Record real responses with 'make record'.",
     }
     transport = RecordingTransport(server, OUT / cassette, meta=meta)
     client = CLIENTS[provider](model, transport, **client_kw)
@@ -292,22 +286,22 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for provider in PROVIDERS:
         kw = {"cache_system": True} if provider == "anthropic" else {}
-        for scenario in ("hallo", "tool-loop", "tool-error"):
+        for scenario in ("hello", "tool-loop", "tool-error"):
             turns, reasoning, prompt = scenario_turns(provider, scenario)
 
             def run(client, prompt=prompt, scenario=scenario):
                 msgs = [Message.user(prompt)]
-                if scenario == "hallo":
-                    client.complete(msgs, system=LAB_HANDBUCH)
+                if scenario == "hello":
+                    client.complete(msgs, system=LAB_HANDBOOK)
                 else:
-                    run_tool_loop(client, msgs, TOOLS, system=LAB_HANDBUCH)
+                    run_tool_loop(client, msgs, TOOLS, system=LAB_HANDBOOK)
 
             record(provider, f"{scenario}-{provider}.json", turns, reasoning, run, **kw)
     for effort in ("low", "medium", "high"):
         turns, reasoning = effort_turns(effort)
 
         def run(client):
-            client.complete([Message.user("Wie viele Primzahlen gibt es unter 100?")])
+            client.complete([Message.user("How many primes are there below 100?")])
 
         record("anthropic", f"effort-{effort}-anthropic.json", turns, reasoning, run, effort=effort)
 
@@ -316,7 +310,7 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=["cassette", "request", "model", "usd"])
         w.writeheader()
         w.writerows(rows)
-    print(f"{len(list(OUT.glob('*.json')))} Kassetten, {len(rows)} Abrechnungszeilen in {OUT}")
+    print(f"{len(list(OUT.glob('*.json')))} cassettes, {len(rows)} invoice rows in {OUT}")
 
 
 if __name__ == "__main__":

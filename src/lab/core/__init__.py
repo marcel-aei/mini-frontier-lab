@@ -1,4 +1,4 @@
-"""Querschnitt: Konfiguration, Sample/Live-Modus, Seeds, Kosten, Plot-Stil."""
+"""Cross-cutting pieces: configuration, sample/live mode, seeds, cost, plot style."""
 
 from lab.core.config import Settings, get_settings
 from lab.core.cost import PRICES, Price, cost_usd

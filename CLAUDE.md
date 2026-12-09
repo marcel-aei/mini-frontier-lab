@@ -2,7 +2,7 @@
 
 ## Claude Code
 
-- Neue Lektion anlegen: Skill `new-lesson`. Lektion prüfen: Skill `check-lesson`.
-- Nach jeder Änderung an `.py` oder `.ipynb` läuft ein Hook mit `ruff` und `nbstripout --keep-output` (`.claude/settings.json`).
-- Vor einem Commit: `make test` und für geänderte Notebooks `uv run python scripts/run_notebooks.py --inplace PFAD`.
-- Keine echten API-Aufrufe ohne Rückfrage: `EXTERNAL_MODE=live` und `make record` kosten Geld.
+- Create a new lesson: skill `new-lesson`. Check a lesson: skill `check-lesson`.
+- After every change to a `.py` or `.ipynb` file a hook runs `ruff` and `nbstripout --keep-output` (`.claude/settings.json`).
+- Before a commit: `make test`, and for changed notebooks `uv run python scripts/run_notebooks.py --inplace PATH`.
+- No real API calls without asking first: `EXTERNAL_MODE=live` and `make record` cost money.

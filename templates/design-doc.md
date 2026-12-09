@@ -1,31 +1,31 @@
-# Design-Doc: Titel
+# Design Doc: Title
 
-**Fall:** ... · **Format:** 45 Minuten · **Kapitel:** 19
+**Case:** ... · **Format:** 45 minutes · **Chapter:** 19
 
-## 1. Anforderungen (5 Min.)
+## 1. Requirements (5 min)
 
-Funktional, nicht funktional, was ausdrücklich nicht dazugehört.
+Functional, non-functional, and what is explicitly out of scope.
 
-## 2. Back-of-the-Envelope (5 Min.)
+## 2. Back of the envelope (5 min)
 
-| Größe | Annahme | Rechnung | Ergebnis |
+| Quantity | Assumption | Calculation | Result |
 |---|---|---|---|
 
-## 3. API und Datenmodell (5 Min.)
+## 3. API and data model (5 min)
 
-## 4. Architektur (10 Min.)
+## 4. Architecture (10 min)
 
-Diagramm (Mermaid oder Excalidraw) und ein Absatz pro Komponente.
+A diagram (Mermaid or Excalidraw) and one paragraph per component.
 
-## 5. Vertiefung (15 Min.)
+## 5. Deep dive (15 min)
 
-Die zwei schwierigsten Komponenten im Detail.
+The two hardest components in detail.
 
-## 6. Betrieb (5 Min.)
+## 6. Operations (5 min)
 
-SLOs, Ausfälle, Kosten, Rollout.
+SLOs, failures, cost, rollout.
 
 ## Trade-offs
 
-| Entscheidung | Alternative | Warum so |
+| Decision | Alternative | Why this way |
 |---|---|---|

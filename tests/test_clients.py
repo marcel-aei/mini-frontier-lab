@@ -1,4 +1,4 @@
-"""Adapter-Tests: Anfrage bauen und Antwort parsen, ohne Netz."""
+"""Adapter tests: build requests and parse responses, without network."""
 
 import json
 
@@ -19,12 +19,12 @@ from lab.clients import (
 from lab.clients.recorder import CassetteMismatch, ReplayTransport
 from lab.core.config import FIXTURES_DIR
 
-NO_NET = lambda req: (_ for _ in ()).throw(AssertionError("kein Netz in Tests"))  # noqa: E731
-TOOL = Tool("wetter", "Wetter", {"type": "object", "properties": {"stadt": {"type": "string"}}})
+NO_NET = lambda req: (_ for _ in ()).throw(AssertionError("no network in tests"))  # noqa: E731
+TOOL = Tool("weather", "Weather", {"type": "object", "properties": {"city": {"type": "string"}}})
 CONVO = [
-    Message.user("Wetter in Berlin?"),
-    Message("assistant", (ToolCall("c1", "wetter", {"stadt": "Berlin"}),)),
-    Message("user", (ToolResult("c1", '{"temperatur_c": 17}', "wetter"),)),
+    Message.user("Weather in Berlin?"),
+    Message("assistant", (ToolCall("c1", "weather", {"city": "Berlin"}),)),
+    Message("user", (ToolResult("c1", '{"temperature_c": 17}', "weather"),)),
 ]
 
 
@@ -37,9 +37,9 @@ def test_anthropic_request_shape():
     assert req.body["messages"][2]["content"][0] == {
         "type": "tool_result",
         "tool_use_id": "c1",
-        "content": '{"temperatur_c": 17}',
+        "content": '{"temperature_c": 17}',
     }
-    assert "temperature" not in req.body  # ab API-Version 2026-10-21 ein 400
+    assert "temperature" not in req.body  # a 400 from API version 2026-10-21 on
 
 
 def test_openai_request_uses_items_and_string_arguments():
@@ -47,7 +47,7 @@ def test_openai_request_uses_items_and_string_arguments():
     req = c.build_request(CONVO, system="sys", tools=[TOOL], max_tokens=10)
     kinds = [i.get("type", "message") for i in req.body["input"]]
     assert kinds == ["message", "function_call", "function_call_output"]
-    assert json.loads(req.body["input"][1]["arguments"]) == {"stadt": "Berlin"}
+    assert json.loads(req.body["input"][1]["arguments"]) == {"city": "Berlin"}
     assert req.body["instructions"] == "sys"
 
 
@@ -68,7 +68,7 @@ def test_local_chat_completions_shape():
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
 def test_usage_is_normalized_to_uncached_input(provider):
-    """input_tokens + cache = Prompt-Länge, egal wie der Anbieter zählt."""
+    """input_tokens + cache = prompt length, however the provider counts."""
     path = FIXTURES_DIR / "01" / f"tool-loop-{provider}.json"
     data = json.loads(path.read_text("utf-8"))
     client = make_client(provider, cassette=f"01/tool-loop-{provider}.json")
@@ -78,21 +78,21 @@ def test_usage_is_normalized_to_uncached_input(provider):
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
-def test_hallo_replays(provider):
-    from lab.clients.examples import LAB_HANDBUCH, PROMPTS, chapter01_client
+def test_hello_replays(provider):
+    from lab.clients.examples import LAB_HANDBOOK, PROMPTS, chapter01_client
 
-    client = chapter01_client(provider, "hallo")
-    resp = client.complete([Message.user(PROMPTS["hallo"])], system=LAB_HANDBUCH)
-    assert "Token" in resp.text
+    client = chapter01_client(provider, "hello")
+    resp = client.complete([Message.user(PROMPTS["hello"])], system=LAB_HANDBOOK)
+    assert "token" in resp.text
     assert resp.stop_reason == "end_turn"
     assert resp.cost_usd > 0
 
 
 def test_strict_replay_detects_changed_request():
-    transport = ReplayTransport(FIXTURES_DIR / "01" / "hallo-anthropic.json")
+    transport = ReplayTransport(FIXTURES_DIR / "01" / "hello-anthropic.json")
     client = AnthropicClient("claude-haiku-5-5", transport, cache_system=True)
-    with pytest.raises(CassetteMismatch, match="Body weicht ab"):
-        client.complete([Message.user("Eine andere Frage")], system="anderer Prompt")
+    with pytest.raises(CassetteMismatch, match="body differs"):
+        client.complete([Message.user("A different question")], system="another prompt")
 
 
 def test_sample_mode_requires_cassette():

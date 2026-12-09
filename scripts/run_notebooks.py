@@ -1,9 +1,9 @@
-"""Führt Notebooks aus und schlägt fehl, wenn eines einen Fehler wirft oder zu lange braucht.
+"""Executes notebooks and fails if one raises an error or takes too long.
 
-    uv run python scripts/run_notebooks.py                 # alle Lektionen
-    uv run python scripts/run_notebooks.py --inplace PFAD  # ausführen und Ausgaben speichern
+    uv run python scripts/run_notebooks.py                 # all lessons
+    uv run python scripts/run_notebooks.py --inplace PATH  # execute and save outputs
 
-Läuft im Sample-Modus mit LAB_SIZE=tiny. Limit pro Notebook: 300 Sekunden.
+Runs in sample mode with LAB_SIZE=tiny. Limit per notebook: 300 seconds.
 """
 
 from __future__ import annotations
@@ -43,16 +43,16 @@ def main() -> int:
     args = parser.parse_args()
     os.environ.setdefault("EXTERNAL_MODE", "sample")
     os.environ.setdefault("LAB_SIZE", "tiny")
-    paths = args.paths or sorted(ROOT.glob("akt-*/*/lessons/*.ipynb"))
+    paths = args.paths or sorted(ROOT.glob("act-*/*/lessons/*.ipynb"))
     failed = 0
     for p in paths:
         try:
             elapsed = run(p, args.inplace)
-            status = "ok" if elapsed < LIMIT_S else "zu langsam"
+            status = "ok" if elapsed < LIMIT_S else "too slow"
             print(f"{status:>10}  {elapsed:6.1f}s  {p.relative_to(ROOT)}")
         except Exception as exc:  # noqa: BLE001
             failed += 1
-            print(f"{'FEHLER':>10}  {p.relative_to(ROOT)}\n{exc}")
+            print(f"{'FAILED':>10}  {p.relative_to(ROOT)}\n{exc}")
     return 1 if failed else 0
 
 

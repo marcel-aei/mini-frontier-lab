@@ -1,8 +1,8 @@
-"""Anthropic Messages API, direkt über HTTP.
+"""Anthropic Messages API, straight over HTTP.
 
-Doku: https://platform.claude.com/docs/en/api/messages
-Eigenheiten: ``system`` steht außerhalb der Nachrichten, Tool-Ergebnisse sind Blöcke in einer
-``user``-Nachricht, Thinking-Blöcke müssen unverändert zurückgeschickt werden.
+Docs: https://platform.claude.com/docs/en/api/messages
+Quirks: ``system`` sits outside the messages, tool results are blocks inside a ``user`` message,
+and thinking blocks must be sent back unchanged.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def _block_to_json(block: Block) -> dict[str, Any]:
             return raw
         case Thinking(text=t):
             return {"type": "thinking", "thinking": t}
-    raise TypeError(f"Unbekannter Block: {block!r}")
+    raise TypeError(f"Unknown block: {block!r}")
 
 
 class AnthropicClient(HttpClient):
@@ -79,7 +79,7 @@ class AnthropicClient(HttpClient):
             ],
         }
         if system and self.cache_system:
-            # Cache-Breakpoint am Ende des Systemprompts: alles davor wird gecacht.
+            # Cache breakpoint at the end of the system prompt: everything before it is cached.
             body["system"] = [
                 {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
             ]

@@ -1,6 +1,6 @@
-"""Boss-Quest Kapitel NN: Titel.
+"""Boss quest chapter NN: Title.
 
-Ziel: ... (messbar, gegen Ground Truth oder eine Messung, nie gegen ein Bauchgefühl).
+Goal: ... (measurable, against ground truth or a measurement, never against a gut feeling).
 """
 
 import pytest
@@ -8,5 +8,5 @@ import pytest
 pytestmark = pytest.mark.boss
 
 
-def test_ziel():
-    pytest.skip("Boss-Quest noch nicht geschrieben")
+def test_goal():
+    pytest.skip("Boss quest not written yet")
