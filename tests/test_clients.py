@@ -225,3 +225,27 @@ def test_sample_mode_requires_cassette():
 def test_text_helpers():
     m = Message("assistant", (Text("a"), ToolCall("1", "x", {}), Text("b")))
     assert m.text == "ab"
+
+
+def test_transport_retries_temporary_errors(monkeypatch):
+    import httpx
+
+    from lab.clients.base import HttpRequest, httpx_transport
+
+    replies = [httpx.Response(529, text="overloaded"), httpx.Response(429, headers={"retry-after": "0"}),
+               httpx.Response(200, json={"ok": True})]  # fmt: skip
+    calls = []
+
+    def post(url, headers, json, timeout):
+        calls.append(url)
+        return replies[len(calls) - 1]
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    data, _ = httpx_transport(retries=3)(HttpRequest("https://example.invalid", {}, {}))
+    assert data == {"ok": True} and len(calls) == 3
+    calls.clear()
+    replies[:] = [httpx.Response(400, text="bad request")]
+    with pytest.raises(RuntimeError, match="HTTP 400"):
+        httpx_transport()(HttpRequest("https://example.invalid", {}, {}))
+    assert len(calls) == 1
