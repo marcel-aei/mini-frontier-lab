@@ -25,6 +25,8 @@ The best external source for everything that does not get its own lesson, with o
 | Topic | Near chapter | Source | Why it has no lesson |
 |---|---|---|---|
 | RAG variants: HyDE, RAPTOR, CRAG, multi-query | 03 | [RAG from Scratch](https://github.com/langchain-ai/rag-from-scratch) | Search is a tool of the agent, not a fixed pipeline; every variant is a short notebook there |
+| Approximate nearest-neighbour indexes, vector quantization | 03, 12 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
+| Late interaction and learned sparse retrieval | 03 | [ColBERT](https://arxiv.org/abs/2004.12832), [SPLADE](https://arxiv.org/abs/2107.05720) | Between a two-tower model and a cross-encoder; chapter 03 measures the two ends |
 | Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://langchain-ai.github.io/langgraph/) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch |
 | Multi-agent deep research | 04 | [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | A product architecture, built on the subagents of chapter 04 |
 | Autograd by hand | 07 | [micrograd](https://github.com/karpathy/micrograd) | A classic to type along; chapter 07 starts at the transformer |

@@ -19,6 +19,7 @@ cp .env.example .env      # .env is in .gitignore
 # fill in ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY
 make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
+make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```

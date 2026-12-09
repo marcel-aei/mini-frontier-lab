@@ -92,8 +92,12 @@ class TwoTower:
         epochs: int = 8,
         batch: int = 128,
         lr: float = 0.01,
+        groups: Sequence[str] | None = None,
     ) -> TwoTower:
-        """Train on (question, chunk) pairs with Adam. Deterministic for a given seed."""
+        """Train on (question, chunk) pairs with Adam. Deterministic for a given seed.
+
+        With ``groups`` (one key per pair), pairs with the same key are put into the same batch,
+        so that the other chunks of a batch are near misses (hard negatives)."""
         rng = np.random.default_rng(self.seed + 1)
         xq_all = features([q for q, _ in pairs])
         xd_all = features([d for _, d in pairs])
@@ -101,6 +105,10 @@ class TwoTower:
         step = 0
         for _ in range(epochs):
             order = rng.permutation(len(pairs))
+            if groups is not None:
+                keys = sorted(set(groups))
+                rank = dict(zip(keys, rng.permutation(len(keys)), strict=True))
+                order = order[np.argsort([rank[groups[i]] for i in order], kind="stable")]
             for start in range(0, len(order) - batch + 1, batch):
                 idx = order[start : start + batch]
                 loss, gq, gd = self.loss_and_grads(xq_all[idx], xd_all[idx])

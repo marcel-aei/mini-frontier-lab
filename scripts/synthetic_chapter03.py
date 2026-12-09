@@ -177,9 +177,8 @@ def _questions() -> dict[str, object]:
 
 
 SECTION_WORDS = {
-    "Warranty and returns": "warranty",
-    "Maintenance": "maintenance interval",
     "Specifications": "specifications weight sound level",
+    "Firmware": "firmware version",
 }
 
 

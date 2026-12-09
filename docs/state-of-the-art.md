@@ -11,7 +11,8 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2, measured in 05 |
 | Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |
 | Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
-| MCP | The standard for tool integration in all major hosts, remote servers with OAuth | Registries and signed servers; supply-chain questions move to the front | 01.5, 04 |
+| MCP | The standard for tool integration in all major hosts, remote servers with OAuth; revision 2026-07-28 is stateless (no handshake, version in every request) | Registries and signed servers; supply-chain questions move to the front | 01.5, 03.6, 04 |
+| Embeddings and retrieval | Embedding APIs with variable output size (Matryoshka); hosted file search at every provider; contextual retrieval and rerankers as standard steps | Retrieval moves into the agent as a tool; fixed retrieve-then-answer pipelines shrink to a fallback | 03 |
 
 ## Watch list without a lesson
 

@@ -566,12 +566,12 @@ ATTRIBUTES: tuple[Attribute, ...] = (
     Attribute("clearance_cm", "Installation", "How much free space does the {p} need on each side?", "cm"),
 )  # fmt: skip
 
-# Two-hop questions name an error code instead of the product.
+# Two-hop questions name an error code instead of the product. They ask for properties with many
+# distinct values, so that reading another product's section rarely gives the right answer by luck.
 HOP_QUESTIONS = {
-    "warranty_years": "How many years of warranty does the unit that reports error code {c} have?",
-    "service_months": "Every how many months must the unit that reports error code {c} be serviced?",
-    "weight_kg": "How much does the unit that reports error code {c} weigh?",
+    "weight_kg": "How much does the unit that reports error code {c} weigh, in kg?",
     "noise_db": "How loud, in dB(A), is the unit that reports error code {c}?",
+    "firmware": "Which firmware version is current for the unit that reports error code {c}?",
 }
 
 FAMILIES = (
