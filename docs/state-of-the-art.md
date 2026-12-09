@@ -1,12 +1,12 @@
 # State of the Art
 
-Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own video. Every entry: what it is, where it stands today, a forecast, and when it moves into the adventure.
+Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own video. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
 
 **As of: 2026-12-09.** Next update: March 2027.
 
 ## Relevant for Act I
 
-| Topic | State in December 2026 | Forecast | Where in the adventure |
+| Topic | State in December 2026 | Forecast | Where in the course |
 |---|---|---|---|
 | Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2, measured in 05 |
 | Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |

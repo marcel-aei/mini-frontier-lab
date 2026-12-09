@@ -1,7 +1,7 @@
 """Re-records the chapter 01 cassettes with real API calls.
 
 Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY in .env. Cost: under 5 cents.
-Afterwards run ``make test``: the boss quest checks whether the real responses still meet the
+Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
 Usage: ``make record`` or ``uv run python scripts/record_fixtures.py [provider ...]``

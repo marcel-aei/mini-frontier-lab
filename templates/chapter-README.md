@@ -1,6 +1,6 @@
 # Chapter NN · Title
 
-**Act X · Name** · N shorts, 1 build session, 1 boss quest · branch `stage/NN-slug`
+**Act X · Name** · N lessons, 1 build session, N exercises, 1 checkpoint · branch `stage/NN-slug`
 
 ## The problem
 
@@ -14,11 +14,17 @@ One sentence. Below it a Mermaid diagram where data flow or architecture matters
 
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
-| NN.1 | [Title](lessons/01-slug.ipynb) | Short (concept) | ... |
+| NN.1 | [Title](lessons/01-slug.ipynb) | Concept | ... |
 
-## Boss quest
+## Exercises and solutions
 
-[quest/README.md](quest/README.md): a measurable goal in one sentence.
+| No. | Exercise | Solution |
+|---|---|---|
+| NN.1 | ... | [`ex01_slug.py`](solutions/ex01_slug.py) |
+
+## Checkpoint
+
+[checkpoint/README.md](checkpoint/README.md): a measurable goal in one sentence.
 
 ## Code in this chapter
 

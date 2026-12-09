@@ -1,4 +1,4 @@
-.PHONY: setup test lint format lessons check latex quest fixtures record stage platform-up platform-down
+.PHONY: setup test lint format lessons check latex checkpoint exercises fixtures record stage platform-up platform-down
 
 CHAPTER ?= 01
 
@@ -27,8 +27,12 @@ check:
 latex:
 	cd scripts/latex && npm ci --silent && node check_latex.mjs
 
-quest:
-	uv run pytest -m boss $(wildcard act-*/$(CHAPTER)-*/quest)
+checkpoint:
+	uv run pytest -m checkpoint $(wildcard act-*/$(CHAPTER)-*/checkpoint)
+
+# Run the reference solutions of a chapter's exercises: make exercises CHAPTER=01
+exercises:
+	for f in $(wildcard act-*/$(CHAPTER)-*/solutions/*.py); do echo "== $$f"; uv run python "$$f" || exit 1; done
 
 fixtures:
 	uv run python scripts/make_synthetic_fixtures.py

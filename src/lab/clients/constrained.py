@@ -68,10 +68,11 @@ SCHEMA = {
 CHATTER = ("Sure,", " here", " is", " the", " JSON:", "```")
 
 
-def allowed_mask(state: int) -> np.ndarray:
+def allowed_mask(state: int, grammar: list[set[str]] | None = None) -> np.ndarray:
+    grammar = GRAMMAR if grammar is None else grammar
     mask = np.zeros(len(VOCAB), dtype=bool)
-    if state < len(GRAMMAR):
-        for tok in GRAMMAR[state]:
+    if state < len(grammar):
+        for tok in grammar[state]:
             mask[TOKEN_ID[tok]] = True
     return mask
 
@@ -135,12 +136,13 @@ def generate(
     constrained: bool,
     temperature: float = 1.0,
     max_len: int = 16,
+    grammar: list[set[str]] | None = None,
 ) -> list[str]:
     history: list[int] = []
     for state in range(max_len):
         z = lm.logits(history)
         if constrained:
-            z[~allowed_mask(state)] = -np.inf
+            z[~allowed_mask(state, grammar)] = -np.inf
         tok = int(rng.choice(len(VOCAB), p=softmax(z, temperature)))
         if VOCAB[tok] == EOS:
             break
@@ -152,8 +154,8 @@ def detokenize(tokens: list[str]) -> str:
     return "".join(tokens)
 
 
-def is_valid(tokens: list[str]) -> bool:
+def is_valid(tokens: list[str], schema: dict | None = None) -> bool:
     from lab.clients.structured import parse_json
 
-    value, errors = parse_json(detokenize(tokens), SCHEMA)
+    value, errors = parse_json(detokenize(tokens), SCHEMA if schema is None else schema)
     return value is not None and not errors
