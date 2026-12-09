@@ -38,7 +38,7 @@ fixtures:
 	uv run python scripts/make_synthetic_fixtures.py
 
 record:
-	EXTERNAL_MODE=record uv run python scripts/record_fixtures.py
+	EXTERNAL_MODE=record uv run python scripts/record_fixtures.py --chapter $(CHAPTER)
 
 # Check out the build session of a chapter: make stage CHAPTER=01
 stage:
