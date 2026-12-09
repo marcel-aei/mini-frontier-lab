@@ -13,6 +13,8 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
 | MCP | The standard for tool integration in all major hosts, remote servers with OAuth; revision 2026-07-28 is stateless (no handshake, version in every request) | Registries and signed servers; supply-chain questions move to the front | 01.5, 03.6, 04 |
 | Embeddings and retrieval | Embedding APIs with variable output size (Matryoshka); hosted file search at every provider; contextual retrieval and rerankers as standard steps | Retrieval moves into the agent as a tool; fixed retrieve-then-answer pipelines shrink to a fallback | 03 |
+| Agent harnesses and skills | Skills (a name and description in the prompt, instructions loaded on demand) and subagents with their own context are common patterns in agent products and SDKs | A portable skill format across hosts; harness design matters as much as the model | 04.3 |
+| Computer use | Screenshot and accessibility-tree agents at the major providers; many more steps and lower reliability than API tools on the same task | Used where no API exists; browser agents and computer use converge | 04.6 |
 
 ## Relevant for Act II
 

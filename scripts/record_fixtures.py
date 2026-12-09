@@ -3,7 +3,9 @@
 Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY, from ``.env`` locally or from the
 repository secrets in the workflow "Record fixtures". Cost for chapter 01: under 5 cents, for
 chapter 02 (about 1.9 million tokens on the three small default models): under one dollar,
-chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar.
+chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
+requests, about 15 million tokens, most of them in the design with every document in the
+prompt): under 5 dollars.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -99,7 +101,39 @@ def record_chapter03(providers: list[str]) -> None:
             ex.run_answers(client, mode)
 
 
-RECORDERS = {"01": record_chapter01, "02": record_chapter02, "03": record_chapter03}
+def record_chapter04(providers: list[str]) -> None:
+    """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
+    six at a time, so the chapter records in about an hour instead of several; the transport
+    waits and repeats when a provider reports a rate limit or overload."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.agent import examples as ex
+
+    def job(provider: str, scenario: str) -> str:
+        cassette = f"{scenario}-{provider}"
+        client = ex.llm_client(provider, cassette, mode=Mode.RECORD)
+        if scenario == "screen":
+            ex.run_screen(client)
+        elif scenario == "coding":
+            ex.run_coding(client)
+        else:
+            ex.run_variant(client, scenario.removeprefix("agent-"))
+        return f"recorded: 04/{cassette}.json"
+
+    scenarios = [f"agent-{v}" for v in ex.VARIANTS] + ["screen", "coding"]
+    ex.sub_tools()  # build the subagent's search index once, before the threads start
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(job, p, s) for s in scenarios for p in providers]
+        for future in futures:
+            print(future.result(), flush=True)
+
+
+RECORDERS = {
+    "01": record_chapter01,
+    "02": record_chapter02,
+    "03": record_chapter03,
+    "04": record_chapter04,
+}
 
 
 def main() -> int:

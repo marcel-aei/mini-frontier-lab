@@ -1,0 +1,3891 @@
+{
+  "meta": {
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
+  },
+  "interactions": [
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru6fgs4y8Qn374svEGY",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_018fGan6fWUowrm7QKJdC9uX",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_011HncR21CYHRVdW8LcNfV4q",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.449
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "a28c4d97e6178a1f9ab005721d90a9400fcf440a6b493b32782351bb84b23036",
+      "request_bytes": 3258,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru6jx6j4jAkD9jB1azR",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01ThTnwDCHc3hutoF7TDKbNU",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01RnhDAznm31hAE2GwSfv7TT",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1433,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.905
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "217c65fb5e40c1dbb6cff807ae589d61b5299bf9010abb3e76c0d4c97d0cc67d",
+      "request_bytes": 5894,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru6orzUG8eHAZ63wGhw",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1544 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The Wilson centre term uses `z*z / n` where the standard formula has `z*z / (2n)`. The half-width formula is already correct. Fixing the centre:"
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_014HpvnnS8DGkMJfvR4pUTst",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "    centre = (p + z * z / n) / (1 + z * z / n)",
+              "new": "    centre = (p + z * z / (2 * n)) / (1 + z * z / n)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01TEbAjDYmkxerqhwtW1feiS",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2560,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 516,
+          "output_tokens_details": {
+            "thinking_tokens": 286
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 2.489
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "5690ceff7b441ebcdabd0abbb2afdfbfa54e2e335cf7741759e9512c13dfd0fd",
+      "request_bytes": 8399,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru72kPfhAA3CGLCX2iK",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The bug was in `wilson()` in `lab/core/stats.py`: the centre term used `z*z/n` instead of the Wilson formula's `z*z/(2n)`, and changing it to `z*z/(2*n)` makes all 5 tests pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3180,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 87,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.908
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru76doGPmHz8BzyauhJ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_0177P9BUWBwtpTNLjVpXMX2k",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01GgHBfhECckpK57M27kVYvs",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.705
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "60fa27aaa503c383c67a65592810b83692fb0cdf13d97bb3e6e67623ff960427",
+      "request_bytes": 2771,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7BpbPSRbkBD61R3cU",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Fpx4LTQ1GiWuCHegExbF7c",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_014Usm6eKfQPi6D3RcAdgqdo",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1218,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.794
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "bab4a08ab3e5218bfe72ad4041243052f8bf8a6ced4cdf27d1a42c53ff7c5663",
+      "request_bytes": 5413,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7FAkmPBuwvVpewKKQ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The upper bound is formatted with one decimal (`.1f`) while the lower bound uses none, so the output is inconsistent with the expected `77-92%`. I'll make the upper bound use the same whole-number format."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01FVxvmuZYqNCcxjbHV5SCvo",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "{lo * 100:.0f}-{hi * 100:.1f}%)\"",
+              "new": "{lo * 100:.0f}-{hi * 100:.0f}%)\""
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01WPC66dH5tEWmTQxyGNn1SB",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2350,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 244,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.355
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "f8621a58edee0ff5c8bd4a1def4cb8c97cfe9acc81b8d29981110de18a81977f",
+      "request_bytes": 6347,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7Lxm9seDiiGvFuw7E",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Fixed the bug in `share()` in `lab/core/stats.py`, where the upper bound of the Wilson interval was formatted with one decimal place (`.1f`) instead of none (`.0f`), so the output read `77-92.1%` rather than `77-92%`; all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2698,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 101,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.853
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7Qiz6CRPsZsLF996G",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01KH9J2c7eHVUgiCj4KMBJF9",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01YJVpwaejMrGfvR8Su5uLyQ",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.67
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "2a991c052b11bd68671ff193b1ea7d68252cedabc5639e815b05c974f1513e40",
+      "request_bytes": 2840,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7Vi7uP9x8CeNwhNbb",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Hn5ov25Hapr45GsLx7Mh4t",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_015G4H5BYWrLZBWsULM71t6k",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1250,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 105,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.785
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "5fc94cb03fa154742608534ee70a9f749472c24f1cee16a2a69fb216f3f4bc06",
+      "request_bytes": 5227,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7Z2JPws2mejPzVbgo",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1704 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The tokenizer's regex has no hyphen support, so `E-417` splits into `e` and `417`. I'll allow hyphens to join alphanumeric segments, the same way dots already do."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01WfCfGfzHBjxSYnn4U25DrF",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/text.py",
+              "old": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.][a-z0-9]+)*\")",
+              "new": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.-][a-z0-9]+)*\")"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01SCYbyZvYHvVdQUDbxejtcu",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2187,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 522,
+          "output_tokens_details": {
+            "thinking_tokens": 259
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 2.425
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "b0d51f9585641057ac339db975d6f4b20d208e84e52c5521e3630136b9c11aee",
+      "request_bytes": 7917,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7mKUn2RZ8qQCyGWXY",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The tokenizer's regex in `lab/search/text.py` didn't allow hyphens, so `E-417` was split into `e` and `417`; I fixed it by letting `-` join alphanumeric segments the same way `.` already did, and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2812,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 89,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.851
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7q1UxS4z12c8tRgiF",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Fa5B8n2VxWofmwwAgfhpg6",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01RtajH1FM3Ku1Vx3k2j1Sub",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.662
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "8379e6d26123eb453c712aefe5ea923b982822f9c17c98b99f5d52e25b85db39",
+      "request_bytes": 2676,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7uturyfvPFbQD4gLw",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_019vLsUVx74hDr9MdxAyaPoc",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01WgXpRhDQ2DbdgrksVVJ7wL",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1174,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.771
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "fc6188e809116164357cdfe4151b76216bbe687adb9a7a11449048fbbf0006d9",
+      "request_bytes": 6408,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru7yGp1oFG7uw5LR2X6",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1992 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The BM25 term-weight formula divides by `1 + norm` instead of `tf + norm`, so term frequency never saturates properly. Fixing that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_018x1odJQtAYJbJxJjJS8zec",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (1 + norm[i])",
+              "new": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (tf + norm[i])"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01EUeaQBrbLENyeqH3ZFrs7S",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2620,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 720,
+          "output_tokens_details": {
+            "thinking_tokens": 472
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 3.213
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "46c3bf4133b2f2b35b01349b075f6eeb3552a0cedac7967d07de9a92c3ecd05e",
+      "request_bytes": 9407,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8CypVeiqhAe3J61tZ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The BM25 scoring in `lab/search/bm25.py` divided by `1 + norm` instead of `tf + norm`, so term frequency never saturated; I fixed the denominator and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3445,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 73,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.753
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8GKjxwWjTfeWyTbGc",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_017CczcNJ5HgWTd5PU3TkJeQ",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Jgsuv1anR3di4w2Pvxekov",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.77
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "43480f7bd52a6b551a45f7017e04ded1e735dff74de7524a4817615f8eee5488",
+      "request_bytes": 2757,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8MeU9BSJjeNmybFZM",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_019gj2iKkw9hD3rJfzyfiWrb",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01TZFj6nqXumWnX7PkXFTDdc",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01RHzc7rNMxynjnW63ddVwXi",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1225,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 158,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.984
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "8152d946d039e888a1c1c24fc16991ae292604046f7c22b108233480f29b74fb",
+      "request_bytes": 7535,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8RpjpUFMhdx2sCuHN",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1300 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in `BM25.scores`: the length normalization is inverted. It uses `avg_length / lengths` where the standard BM25 formula uses `lengths / avg_length`, so short documents are penalized and long ones are rewarded. I'll fix that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01R7FuMoxZ2Wt7BrB6nVYord",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "self.b * self.avg_length / self.lengths)",
+              "new": "self.b * self.lengths / self.avg_length)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01XQJsuhZhccNaExvm8oToW3",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3079,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 378,
+          "output_tokens_details": {
+            "thinking_tokens": 135
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 2.003
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "f10bec718e7ff5af1665f08593deaedd57cc53fe8c6a30604986218ebc09f0e1",
+      "request_bytes": 9870,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8aQRo5SXt7VYcHmDE",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The BM25 length normalization in `lab/search/bm25.py` was inverted (`avg_length / lengths` instead of `lengths / avg_length`), so short documents were penalized and long ones favored; all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3562,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 78,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.798
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8dt2Xti791E5zDdvx",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_013cMfYuMuGKnPdwWR91w5ty",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01NRwBBt89nGNTUARG2wRd6b",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.683
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "1bce80ad3acd5c45708fb767f3a0147268ea4a563939ef150109dd768afca152",
+      "request_bytes": 2677,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8ixNc6A68c2UBFpLK",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01SE8biReXuCj1vyQCibgN1X",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/fusion.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1168,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 56,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.829
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "9e04155a43f75d324cda28a47decc454f69f4ad9fc8765ad39a0a7eb0c4eff99",
+      "request_bytes": 3919,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8nVTES91qq1PMFhri",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1072 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is on line 17: RRF should sum each item's contributions across rankings, but `max` keeps only the best single one, so agreement between rankings isn't rewarded."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01ByVw4zFnEkY4dJxmT8Lbpy",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/fusion.py",
+              "old": "            scores[item] = max(scores.get(item, 0.0), 1.0 / (k + rank))",
+              "new": "            scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01JnvGvVn7gCCA3DwRsHhULK",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1608,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 325,
+          "output_tokens_details": {
+            "thinking_tokens": 81
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.511
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "50f5fdc90695b840053146df75f91f1412c967898a6b7311d50b26fe6f14157d",
+      "request_bytes": 6022,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8twPo56EenjZ7rdKH",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Fixed the RRF bug in `lab/search/fusion.py`: the score was taking the `max` of each ranking's contribution instead of summing them, so items ranked by several lists weren't rewarded for agreement; all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2038,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 82,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.846
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru8xcf1HgM7iwGeF7vc",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01CeoGaL4RPMSMPpZWS44L2v",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01SkjHejqQJeMRrNGgTGUT6a",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.812
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "b33276e87026b6c4f043399600e89cd5abb7751b63aae92fa4ea95e6665af549",
+      "request_bytes": 3258,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru92BU5hCU6zHjyqj4w",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01SUt7fYVCg5Xg21N7dKNDpS",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01U38FL5x3HtR4t2dSC1kfcH",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1433,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.956
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "6225a6277737604fe2307ed30246d0c7078539a1a5c628684e71005624962229",
+      "request_bytes": 5894,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru96A5iSMaVVeGTPFBX",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1904 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The Wilson centre term is wrong: it uses `z²/n` where the Wilson formula needs `z²/(2n)`. I'll fix that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01XPC4nnmjySG4ipoWmAuxXR",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "    centre = (p + z * z / n) / (1 + z * z / n)",
+              "new": "    centre = (p + z * z / (2 * n)) / (1 + z * z / n)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_013EHgQJFKZ3vddu6Xj4JwQy",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2560,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 689,
+          "output_tokens_details": {
+            "thinking_tokens": 464
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 3.042
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "498a1fbc774332d2f0f87757b1a9c7612156456752c6cf32f2723044ebce8621",
+      "request_bytes": 8721,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9KBAom6du9kfmQhv4",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The Wilson interval's centre in `wilson()` in `lab/core/stats.py` used `z²/n` instead of `z²/(2n)`, and fixing that makes all five tests pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3353,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 65,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.702
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9NJBez2G4wwaoF8Du",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_017BBmnFgjheKXFboKsp4Eqo",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_011fHjrdWC8QW9SiSuLwtqeY",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.756
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "b14b90cc0202216615f1b3ed08591850a97cabffff217714ead45146d1176ea4",
+      "request_bytes": 2771,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9RYQ6JAaaD2h2CoxH",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01QYFiHBJ8nXPTk4dCf1KZMb",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Lsf4NiSkjtvX7efY2rH4wm",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1218,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.827
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "ceebf65bf20a66d6d22b86030315f637dd7bb472d0887ef678d0948b0e80535c",
+      "request_bytes": 5413,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9UzWyNCQoTjLyCinE",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The upper bound is formatted with one decimal (`.1f`) while the lower bound uses none, so the output is inconsistent. The test expects whole percentages for both ends, so I'll match the format."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01KN37gGBY1QafutLqTbYL1X",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "{lo * 100:.0f}-{hi * 100:.1f}%)\"",
+              "new": "{lo * 100:.0f}-{hi * 100:.0f}%)\""
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01YJKAk2XGNwGLmSxod4yfnF",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2350,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 238,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.328
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "c94e0721faaebc95f404c1c864230a47a0b581dc148010e5716d238ab2f4b517",
+      "request_bytes": 6336,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9aiYxdxKw3GMLr21k",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The bug was in `share()` in `lab/core/stats.py`: the upper bound of the Wilson interval was formatted with one decimal place (`.1f`) while the lower bound used none, so `share(69, 80)` produced `77-92.1%` instead of `77-92%`; I changed the upper bound to `.0f` and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2692,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 118,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.905
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9eaE5yntQJwQRVKxN",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_013xknpifEha9UYPtwySN1jB",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_017rERM935Jkk9DgeXwRwpCn",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.728
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "27753a68c7a3e18d3c5a58f81d7355ad62033f1ee7b8809a66b38356b16e6006",
+      "request_bytes": 2840,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9hhkJ6Zua9kWJXPmr",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01QrQdtR7TWFe1jAowBRvZMN",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_017jebUfHGiTpT2641UECCSa",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1250,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 105,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.865
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "32e1f46e7b9d0a7b0e92dbd61a8bd8d4a85a5949b6bb2791ef350d8772ecc5fb",
+      "request_bytes": 5227,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9mVCqohS9h6QVQvVG",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1488 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The tokenizer regex only joins segments with dots, so `E-417` splits at the hyphen. The module docstring says codes like `E-417` should stay whole, so I'll allow hyphens as joiners too."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01GdWR8wq3mfpKiVfVyRiJqd",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/text.py",
+              "old": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.][a-z0-9]+)*\")",
+              "new": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.-][a-z0-9]+)*\")"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01E5iVbSNd5i34FzwnruCsAC",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2187,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 467,
+          "output_tokens_details": {
+            "thinking_tokens": 198
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 2.411
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "f3cee2d2ec4cf41ec25dc6fef3a50d68767cd78ddcc8a197d5d6150950285940",
+      "request_bytes": 7724,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011Chru9wjbf7KeC8a5abzf8",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The tokenizer's regex in `lab/search/text.py` split hyphenated codes like `E-417` at the hyphen, so I changed the joiner pattern from `[.]` to `[.-]` so hyphens join alphanumeric segments; all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2757,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 92,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.902
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruA1cWoGQVDyHWNaBvY",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_016prsxgfjs8VAwVWp1hTDZK",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01PeihYkUkvLUgCsbgsePwWU",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.712
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "ff28055ccf19934409c3efcc4be55fe81250b37d7fddabbc56b46ab29be50c26",
+      "request_bytes": 2676,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruA4e5c11bpVY13vHrm",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01YNPfpkuDQrFwmCEVV2M6Vu",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_0137J5rkUssjHXFQiALSWc5a",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1174,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.744
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "db035171a6809970df46ab68a23d6397403a3ea813b707fb4cf9006727c5eb35",
+      "request_bytes": 6408,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruA7s3uj1w1Zhn3r8Qy",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1900 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in the BM25 term-frequency denominator: it uses `1 + norm` instead of `tf + norm`, so term frequency never dampens the score. I'll fix that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01W5Kg34Z3zSJycohxA5WMwz",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (1 + norm[i])",
+              "new": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (tf + norm[i])"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01RuS83YwQuUcg3WHKvNshLA",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2620,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 713,
+          "output_tokens_details": {
+            "thinking_tokens": 456
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 3.199
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "1ad4dc7b06a5cbb75ec082a1d6657c2b561d2348f42b55012292dd2843f4c2d7",
+      "request_bytes": 9335,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAMYpUwELcCYBzZ6ae",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The BM25 score in `lab/search/bm25.py` divided by `1 + norm` instead of `tf + norm`, so term frequency never dampened the score; I changed the denominator to `tf + norm[i]` and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3438,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 83,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.73
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAQi5HEekTMK3xqnc4",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01TwucSirhhZfSi5F1AdKi9a",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_014qT3SQg8VgETP8FVxYuHHV",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.594
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "a4a9635ff2a14f02553f44dafec3f208da2ebd2889040b03501d44d00916fa6e",
+      "request_bytes": 2757,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruATBuCCJpwziPM8trQ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Swgjdb2TnTbuEiUoqptFNy",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_017mshYmuuATNAyDDC2PKtGH",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_019QkMiRg9AjyHq9UDLUZ3qQ",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1225,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 158,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.86
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "bd83c0337768281dea74affcadb785861e811f972f99769aab528ed93856f035",
+      "request_bytes": 7535,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAWw83TxmnSJT39roo",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1748 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in `BM25.scores`: the length normalisation is inverted. It uses `avg_length / lengths` where the standard formula uses `lengths / avg_length`, so long documents are penalised less and short ones more than they should be. Fixing that now."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_012SqJcAZ8emkoML6KGvVkUp",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "self.b * self.avg_length / self.lengths)",
+              "new": "self.b * self.lengths / self.avg_length)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01A2fNgqEwv4fTqib7kgYAB2",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3079,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 651,
+          "output_tokens_details": {
+            "thinking_tokens": 410
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 3.074
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "cf1f4ede12d72dd0b0d298b66376e315f3dca013b09af3394023eaf95805d3fd",
+      "request_bytes": 10332,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAk6PWAGADrcqYRsbR",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The BM25 length normalisation in `lab/search/bm25.py` had `avg_length / lengths` instead of `lengths / avg_length`, so short documents were over-penalised and long ones under-penalised; I inverted the ratio and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3835,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 89,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.738
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAoDQz7n3kMA956f56",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01XrpfLgMGnfYAeTyVsqFjYs",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01XPHnfZKXUpLbtEG8okBQdC",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.638
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "4b3d130aeed714874568d547404fe879d165b3d477ea74a33c5c31167a29aa5c",
+      "request_bytes": 2677,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAqwNVdLyVLcsz9z7i",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_013RsaPZVHrJxF9Gjs48KJdS",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/fusion.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1168,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 56,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.627
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "8d2ca9fa58283418d5b7b2aad4452cec81dc54a5d335cf79a4722c7ebb561c4b",
+      "request_bytes": 3919,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruAtdMMMGEKxbHP8wcS",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1076 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is on line 17: RRF should sum each item's `1/(k+rank)` contributions across rankings, but `max` keeps only the best single one, so agreement between rankings isn't rewarded. Fixing that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_018dTgJZsnZnwk9yXnYLCeyc",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/fusion.py",
+              "old": "            scores[item] = max(scores.get(item, 0.0), 1.0 / (k + rank))",
+              "new": "            scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01T89o66kVJdtLKML6xom1ft",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1608,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 315,
+          "output_tokens_details": {
+            "thinking_tokens": 55
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.507
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "c2b8e9219e5527567964511ffe42be01ea58766ad8f5dff15f1ec38ee4eb0a55",
+      "request_bytes": 6052,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruB14Jgdyr62oqWXQJX",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The bug was in `rrf` in `lab/search/fusion.py`, which used `max` instead of summing each item's `1/(k+rank)` contributions across rankings, so items appearing in several rankings got no credit for agreement; I changed it to accumulate with `+=`, and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2028,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 102,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.886
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruB4uyWhq9jwqaTbX3c",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01GXYanvr9Hm3uHCf8B45pF9",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01CKhCRGYpSJc6kqPuG44cEa",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.727
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "53ebc0ed03f039f7d1ecba61d8e6e30fad9dac9fcf026d1a8f536115647d59db",
+      "request_bytes": 3258,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruB8BgFHasyTDer38nz",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01QpjYV5939xQ6yHNEv9qcwb",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01VQZCmsTMM7JAZZBWnZuopL",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1433,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.991
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "21071d64280dc4eb895923bb7b5e9e7d3d83dd806cba4a3add28220240edf526",
+      "request_bytes": 5894,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBCFkPyMe7CeqnkE75",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1536 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The Wilson centre term uses `z²/n` where the formula needs `z²/(2n)`. The half-width is already correct. I'll fix the centre."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01966mUdYcBKa4rBC3fypQFB",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "    centre = (p + z * z / n) / (1 + z * z / n)",
+              "new": "    centre = (p + z * z / (2 * n)) / (1 + z * z / n)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01TxXZ5c4Gz81w9tB5b4Pk4V",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2560,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 508,
+          "output_tokens_details": {
+            "thinking_tokens": 282
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 2.392
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "a2e570a7a9c3181bd6be362dd7be91557c1a30cb10bea9919e82efb05c84b699",
+      "request_bytes": 8374,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBNcqgh1pEhVbmEgEB",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Fixed the Wilson score interval in `lab/core/stats.py` by changing the centre term's numerator from `z²/n` to `z²/(2n)`, which makes all 5 tests pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3172,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 67,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.644
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBRTkBAJEnDWRByxjA",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01XYmrXdZwst4gF5Y167ox5m",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Jeq85AmrqMytj9NMVsEKMV",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.773
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "d46453411771ecf4fe75735e51968c24f54800f9ddd42a2d16d49db23e59ee9c",
+      "request_bytes": 2771,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBUdzJCVJr1ghmHM89",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Q2J8hLagdEqXdCyY38ysCM",
+            "name": "read_file",
+            "input": {
+              "path": "lab/core/stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01BH81N6bzTLPL46wJKvxuX4",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_stats.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1218,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.783
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "6403841fcba3fdd0edd86cd484a9351bbf1b76be63973599f45dd4b6a9a5b6b0",
+      "request_bytes": 5413,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBXwvHgi3zpN2ycvoD",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The bug is in `share`: the upper bound is formatted with `.1f`, while the lower bound uses `.0f`, so the output reads `77-92.1%` instead of `77-92%`. I'll make both bounds use the same whole-percent format."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_012X4VWg9p2ZpfTPteZVfzQa",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/core/stats.py",
+              "old": "{lo * 100:.0f}-{hi * 100:.1f}%)\"",
+              "new": "{lo * 100:.0f}-{hi * 100:.0f}%)\""
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01ToqAz8DUn8VvKdM4DFknVp",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2350,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 255,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.418
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "ccc4bef109f1e38764127f37107ff59ad966f4a81bc68db76f3041b4b1c68217",
+      "request_bytes": 6349,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBe4n6FdN5GJ638WH1",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The bug was in `share()` in `lab/core/stats.py`, where the upper interval bound was formatted with one decimal (`.1f`) while the lower bound used whole percent (`.0f`), so it printed `77-92.1%`; I changed the upper bound to `.0f` and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2709,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 104,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.862
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBhk2mFvPWipeS3sPW",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_016KYjbEsqqVGKi7VHYdpjGH",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01DY9qSGoCXLhbhnoF9G25kT",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.596
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "5e5bfdbe36f77e64f3b4f9c227ad36e55298efd4431ce34a7539e1a4aa63774e",
+      "request_bytes": 2840,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBkS1aPJbCJ5hcrp5N",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01Jd78rwqBjkj8zwykCqAcSU",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Cm6HZG5XSjcDbqYfEVS4Cy",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1250,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 105,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.903
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "6222f8dc70fb5fe7b821af7065b006cf7041fbf22ad4e1e5e63019f5f314a05b",
+      "request_bytes": 5227,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBp91NAVjjernCvapD",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1356 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The tokenizer regex has no hyphen in its join pattern, so `E-417` splits into `e` and `417`. I'll allow hyphens to join alphanumeric segments, the same way dots already do."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_018TziUJNMD3RoaU5hi3Up8J",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/text.py",
+              "old": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.][a-z0-9]+)*\")",
+              "new": "TOKEN = re.compile(r\"[a-z0-9]+(?:[.-][a-z0-9]+)*\")"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01PWMbSy1xHiftwKHv5rUh54",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2187,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 439,
+          "output_tokens_details": {
+            "thinking_tokens": 172
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.839
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "630140f156e3ad3d1f5b5b62dc809845584e54ced7b1740a38de3eaa886113ad",
+      "request_bytes": 7579,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruBx3kfwiUZFenGxmxT",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The tokenizer split hyphenated codes like `E-417` into `e` and `417` because its regex only joined alphanumeric runs with dots; I fixed it in `lab/search/text.py` by allowing hyphens in that join pattern, and all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2729,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 91,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.731
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruC1C2CAERfYt2uvzZp",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_016TrFVFKyDu4QBT9R4fnBwg",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01VcH84S3ihWaftGqsyAmtPb",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.605
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "07caf82296e772d2c02dd30a8266a68cd7925f2e453b7b9dff5bfb5e1bef7230",
+      "request_bytes": 2676,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruC3kocEDu3WgYJMmCf",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01MsK1BbmkbzEMNoThy6v77m",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01YZBMtnZ5R7p8J9xsQXXd4T",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1174,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 107,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.721
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "9938dbcfa8bb6c8319b8cdc4774def2786ce43cd7a58884336e637aeb654ff94",
+      "request_bytes": 6408,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruC6qbPNjqne475QjmZ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 2216 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in the BM25 term-frequency saturation: the denominator uses `1 + norm` where the standard formula uses `tf + norm`. That means repeated occurrences never saturate, so a 30-occurrence term scores far too high. I'll fix that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Q6LP6Ejspwikc7G1D1U6Xi",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (1 + norm[i])",
+              "new": "                out[i] += self.idf[term] * tf * (self.k1 + 1) / (tf + norm[i])"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01Kd7SK9ejdcZup9KsZAqAqF",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2620,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 842,
+          "output_tokens_details": {
+            "thinking_tokens": 559
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 3.942
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "b272356bca1827d25eb3355b82006ae7e0fd59bdf23f08dff9d2bd2b864d1098",
+      "request_bytes": 9734,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruCPkahPJEAMHgrFrNv",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The BM25 scoring in `lab/search/bm25.py` used `1 + norm` in the denominator instead of `tf + norm`, so term-frequency saturation was broken and long, repetitive documents scored too high; I corrected it and all 5 tests pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3567,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 88,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.736
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruCSzJKz3C1dyGJgUoB",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_014BuQuBeYKcUywRubsSWK2G",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01C6bKgvFi8ecsutQTr6wjLn",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.594
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "0edf725392bb7be7a5e7fa7418849f9622d29a6e58f40f0ff20196fc908d0d95",
+      "request_bytes": 2757,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruCVX6gfYDaiaJpaagQ",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01DR7YGpssgdmgeAin2tmFSM",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/bm25.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_019U9DFMPpiQPVF6Qhijf336",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/text.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01U3dCYH6BznFmTzXBxDB6Zq",
+            "name": "read_file",
+            "input": {
+              "path": "tests/test_search.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1225,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 158,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.83
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "c9a46f7341081bcee17fe525ecd555f5556a84f246db9e25efa9ee7936a2d7f2",
+      "request_bytes": 7535,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruCZF5yZkyjmbMBw6Fm",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 3704 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The failure is in BM25 ranking: the rare-term, short document `b` loses to `c`. The scoring formula in `bm25.py` looks right on a first read, so I'll check the package exports and the remaining modules before deciding."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01BzjfkAJmB9474bdbirEPex",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/__init__.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_017PK1HduwhGBjbwsxY4TLmk",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/fusion.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01SsYBm6vqAggi7xstnF2MSQ",
+            "name": "read_file",
+            "input": {
+              "path": "lab/__init__.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 3079,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 1277,
+          "output_tokens_details": {
+            "thinking_tokens": 1042
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 6.207
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "0539e809f71c94af35ebcace680ade90a387973263b8d23feb113736bf47b615",
+      "request_bytes": 13286,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruD1mmZxFQKKpN4p5C2",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 6128 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in the length normalisation in `bm25.py`. Standard BM25 uses `len / avg_len` inside the `b` term, but the code has `avg_len / len`. That inverts the length penalty, so short documents are penalised and long ones are rewarded, which is why the long document `c` wins. I'll fix the ratio."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01GU5aehnzksvNAu6XjczEZY",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/bm25.py",
+              "old": "self.b * self.avg_length / self.lengths)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "max_tokens",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 4859,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 2048,
+          "output_tokens_details": {
+            "thinking_tokens": 1809
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 8.814
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "3b5473ea6a16e2119f42aad3201aca0f275c9122d3a96e90e04c3cc1e6d48165",
+      "request_bytes": 1430,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruDfTRXaqJRqb7cGskW",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01N3mThktfH2MxnSWWUB19Dh",
+            "name": "list_files",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01FA9qnLoK9D888bNGLLgG7V",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 765,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.874
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "5a1a8c7673627b9ff438a57030affa17a2f95c14f16ebe764216f05f1469327e",
+      "request_bytes": 2677,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruDjCeTbiVrZ74ab2iv",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01R1RNjqmz9vvEwTP66wMTDT",
+            "name": "read_file",
+            "input": {
+              "path": "lab/search/fusion.py"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1168,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 56,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.578
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "d28b63f4ffea9b53d9b117d9bbc86f1fe15a17f5f50ac733cea150813c2e093e",
+      "request_bytes": 3919,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruDmWJvUXbwkDNASZre",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "<omitted: 1064 chars>"
+          },
+          {
+            "type": "text",
+            "text": "The bug is in `rrf`: it takes the `max` of an item's per-ranking contributions instead of summing them, so agreement across rankings is never rewarded. Fixing that."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_013dwkd6yddWEU2sYj6PsN8X",
+            "name": "replace_in_file",
+            "input": {
+              "path": "lab/search/fusion.py",
+              "old": "            scores[item] = max(scores.get(item, 0.0), 1.0 / (k + rank))",
+              "new": "            scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)"
+            },
+            "caller": {
+              "type": "direct"
+            }
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01NN9m2EXVppvfCd5W1VcW32",
+            "name": "run_tests",
+            "input": {},
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "container": null,
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 1608,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 327,
+          "output_tokens_details": {
+            "thinking_tokens": 80
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 1.499
+    },
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request_sha256": "b1dc590ff608b5bbb064f2cf7bdeb8bcc090f017a78ff447ee0c0c1e07e28cb0",
+      "request_bytes": 6010,
+      "response": {
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChruDt1iyDxgsxJJqgXdc",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Fixed `rrf` in `lab/search/fusion.py`, which took the max of an item's reciprocal-rank contributions instead of summing them, so items ranked well in several lists were not rewarded; all 5 tests now pass."
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2040,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 78,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      },
+      "latency_s": 0.985
+    }
+  ]
+}

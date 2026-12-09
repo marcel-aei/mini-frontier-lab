@@ -4,7 +4,8 @@ name: Record fixtures
 # request with them. Started by hand: Actions tab, "Record fixtures", "Run workflow".
 # Needs the repository secrets ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY and the
 # setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
-# Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each.
+# Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each, chapter 04:
+# under 5 dollars.
 
 on:
   workflow_dispatch:
@@ -26,7 +27,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 75 # chapter 03 sends about 1,200 requests one after another
+    timeout-minutes: 180 # chapter 04 sends about 5,000 requests, six cassettes at a time
     env:
       CHAPTER: ${{ inputs.chapter }}
     steps:
