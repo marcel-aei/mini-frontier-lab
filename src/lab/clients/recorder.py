@@ -74,9 +74,12 @@ class ReplayTransport:
     strict: bool = True
     position: int = 0
     interactions: list[dict[str, Any]] = field(default_factory=list)
+    meta: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.interactions = load_cassette(self.path)["interactions"]
+        data = load_cassette(self.path)
+        self.interactions = data["interactions"]
+        self.meta = data.get("meta", {})
 
     def _next(self, req: HttpRequest) -> dict[str, Any]:
         if self.position >= len(self.interactions):

@@ -25,6 +25,7 @@ from lab.chat.layout import AnthropicChatClient, PromptLayout
 from lab.clients import CLIENTS, make_client
 from lab.clients.base import HttpClient, Response, Transport
 from lab.clients.examples import PROVIDERS
+from lab.clients.recorder import RecordingTransport, ReplayTransport
 from lab.clients.streaming import StreamResult, collect, stream
 from lab.core.cost import DEFAULT_MODELS
 from lab.core.mode import Mode
@@ -129,10 +130,27 @@ def fixed_clock(start: dt.datetime = LAYOUT_START, step_s: int = 47):
     return lambda: start + dt.timedelta(seconds=step_s * next(ticks))
 
 
+def clock_start(client: HttpClient) -> dt.datetime:
+    """Where the test clock starts: a recording starts at the real time and notes it in the
+    cassette, a replay reads it from there, everything else starts at ``LAYOUT_START``.
+
+    A fixed start would make every recording send byte-identical requests, and OpenAI keeps
+    a prompt cache for up to 24 hours: the second recording would read the first one's cache
+    and hide the effect the layout scenario measures."""
+    transport = client.transport
+    if isinstance(transport, RecordingTransport):
+        start = dt.datetime.now(dt.UTC).replace(microsecond=0, tzinfo=None)
+        transport.meta["clock_start"] = start.isoformat()
+        return start
+    if isinstance(transport, ReplayTransport) and "clock_start" in transport.meta:
+        return dt.datetime.fromisoformat(transport.meta["clock_start"])
+    return LAYOUT_START
+
+
 def run_layout(client: HttpClient, time_position: str) -> list[Response]:
     """Eight turns about the handbook, with the current time at the ``head`` or the ``tail``."""
     layout = PromptLayout(INSTRUCTIONS, KNOWLEDGE, time_position=time_position)  # type: ignore[arg-type]
-    app = ChatApp(client, layout=layout, clock=fixed_clock())
+    app = ChatApp(client, layout=layout, clock=fixed_clock(clock_start(client)))
     for question in LAYOUT_QUESTIONS:
         app.send(question)
     return app.responses

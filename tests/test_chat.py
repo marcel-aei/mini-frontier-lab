@@ -278,3 +278,16 @@ def test_errors_name_the_kind_of_mistake():
     assert conv.errors(json.dumps({key: fact.distractor}))[changed] == "distractor"
     assert conv.errors(json.dumps({key: "unknown"}))[changed] == "unknown"
     assert conv.errors(json.dumps({key: fact.value}))[changed] == "correct"
+
+
+def test_layout_clock_starts_at_the_recording_time_and_replays_it(tmp_path):
+    path = tmp_path / "layout.json"
+    rec = RecordingTransport(lambda r: ({}, 0.0), path)
+    start = ex.clock_start(ex.chat_client("openai", "unused", transport=rec))
+    assert start != ex.LAYOUT_START and rec.meta["clock_start"] == start.isoformat()
+    rec.save()
+    replay = ex.chat_client("openai", "unused", transport=ReplayTransport(path))
+    assert ex.clock_start(replay) == start
+    assert ex.clock_start(ex.chat_client("openai", "unused", transport=lambda r: ({}, 0))) == (
+        ex.LAYOUT_START
+    )
