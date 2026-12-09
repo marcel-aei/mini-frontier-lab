@@ -291,3 +291,19 @@ def test_layout_clock_starts_at_the_recording_time_and_replays_it(tmp_path):
     assert ex.clock_start(ex.chat_client("openai", "unused", transport=lambda r: ({}, 0))) == (
         ex.LAYOUT_START
     )
+
+
+@pytest.mark.parametrize("digest", [True, False])
+def test_signatures_sent_back_replay_after_scrubbing(tmp_path, digest):
+    signature = "EqQB" + "y" * 20 + "AIza" + "B" * 30
+    first = {"content": [{"type": "thinking", "thinking": "", "signature": signature}]}
+    path = tmp_path / "c.json"
+    rec = RecordingTransport(lambda r: (first, 0.1), path, digest=digest)
+    live = rec(HttpRequest("https://x", {}, {"messages": []}))[0]
+    rec(HttpRequest("https://x", {}, {"messages": [live]}))  # the loop sends the signature back
+    assert signature not in path.read_text()
+
+    replay = ReplayTransport(path)
+    replayed = replay(HttpRequest("https://x", {}, {"messages": []}))[0]
+    assert replayed["content"][0]["signature"] == f"<omitted: {len(signature)} chars>"
+    replay(HttpRequest("https://x", {}, {"messages": [replayed]}))  # no mismatch

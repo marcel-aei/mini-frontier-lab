@@ -59,6 +59,9 @@ PRICES: dict[str, Price] = {
         "gemini", 0.75, 3.75, 0.075, 0.75, note="price valid until 2026-12-31, doubles from 2027"
     ),
     "gemini-3.5-flash-lite": Price("gemini", 0.30, 2.50, 0.03, 0.30),
+    # Embedding models bill input tokens only.
+    "text-embedding-3-small": Price("openai", 0.02, 0.0, 0.0, 0.02, note="embeddings, no cache"),
+    "gemini-embedding-001": Price("gemini", 0.15, 0.0, 0.0, 0.15, note="embeddings, no cache"),
     # Local models and the fake LLM cost nothing but electricity.
     "fake": Price("fake", 0.0, 0.0, 0.0, 0.0),
     "local": Price("local", 0.0, 0.0, 0.0, 0.0),

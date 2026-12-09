@@ -29,4 +29,4 @@ def share(k: int, n: int) -> str:
 def error_bars(k: int, n: int) -> tuple[float, float]:
     """Distances from ``k/n`` down and up to the interval's ends, for ``yerr`` in matplotlib."""
     lo, hi = wilson(k, n)
-    return k / n - lo, hi - k / n
+    return max(0.0, k / n - lo), max(0.0, hi - k / n)  # rounding can push 100% a hair below 0

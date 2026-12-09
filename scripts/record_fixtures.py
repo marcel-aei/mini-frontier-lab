@@ -2,7 +2,8 @@
 
 Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY, from ``.env`` locally or from the
 repository secrets in the workflow "Record fixtures". Cost for chapter 01: under 5 cents, for
-chapter 02 (about 1.9 million tokens on the three small default models): under one dollar.
+chapter 02 (about 1.9 million tokens on the three small default models): under one dollar,
+chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -76,7 +77,29 @@ def record_chapter02(providers: list[str]) -> None:
         ex.run_stream(client(p, f"stream-{p}"))
 
 
-RECORDERS = {"01": record_chapter01, "02": record_chapter02}
+def record_chapter03(providers: list[str]) -> None:
+    """Contexts and reranking with Anthropic, embeddings with OpenAI and Gemini, answers with
+    all three. Order matters: the embeddings of the contextual chunks need the contexts."""
+    from lab.search import examples as ex
+
+    def note(cassette: str) -> str:
+        print(f"recording: 03/{cassette}.json", flush=True)
+        return cassette
+
+    ex.run_contexts(ex.llm_client("anthropic", note("context-anthropic"), mode=Mode.RECORD))
+    for provider in ex.EMBED_PROVIDERS:
+        for texts in (*ex.VARIANTS, "queries"):
+            client = ex.embedder(provider, texts, mode=Mode.RECORD)
+            note(f"embed-{texts}-{provider}")
+            ex.run_embeddings(client, texts)
+    ex.run_rerank(ex.llm_client("anthropic", note("rerank-anthropic"), mode=Mode.RECORD))
+    for provider in providers:
+        for mode in ("rag", "agent"):
+            client = ex.llm_client(provider, note(f"answer-{mode}-{provider}"), mode=Mode.RECORD)
+            ex.run_answers(client, mode)
+
+
+RECORDERS = {"01": record_chapter01, "02": record_chapter02, "03": record_chapter03}
 
 
 def main() -> int:

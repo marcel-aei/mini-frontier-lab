@@ -12,22 +12,31 @@ Long prompts make large cassettes. With ``digest=True`` the recorder stores the 
 canonical request body instead of the body; strict replay then compares digests. Streaming
 responses are stored as the list of server-sent events with their arrival times.
 
-Opaque provider blobs that the clients never send back are not stored either: OpenAI may
-return ``encrypted_content`` on reasoning items (an encrypted, base64url-coded copy of the
-model's reasoning, thousands of characters long). ``scrub`` replaces it with a short note.
-Such a blob is random text, so it can contain any substring, including ``sk-`` followed by
-twenty letters, which the key scanner rightly reports. Gemini's ``thoughtSignature`` and
-Anthropic's thinking ``signature`` are kept: the tool loop sends them back.
+Opaque provider blobs are not stored either: OpenAI's ``encrypted_content`` on reasoning items,
+Anthropic's thinking ``signature`` and Gemini's ``thoughtSignature``. Each is random base64 text,
+so it can contain any substring, including ``sk-`` or ``AIza`` followed by twenty letters, which
+the key scanner rightly reports. ``scrub`` replaces it with a note of its length, in responses and
+in requests. The tool loop sends a signature back in the next request, so requests are compared
+after scrubbing: the live request carries the real blob, the replayed one the note. Cassettes
+recorded before signatures were scrubbed still replay, because both digests are accepted.
+
+Embedding vectors are long lists of floats, about ten characters each in JSON. ``pack_floats``
+stores every list of at least 64 floats as base64 of its float32 bytes, a third of the size, and
+replay unpacks them. Embedding models compute in float32, so nothing is lost. A packed vector
+that happens to contain ``AIza``, the start of a Google key, stays a list for the key scanner.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from lab.clients.base import HttpRequest, Transport
 
@@ -92,12 +101,16 @@ class ReplayTransport:
             if rec["url"] != req.url:
                 raise CassetteMismatch(f"URL {req.url} != recorded {rec['url']}")
             if "request_sha256" in rec:
-                if rec["request_sha256"] != body_digest(req.body):
+                # Recorded before or after scrubbing: either digest identifies the request.
+                if rec["request_sha256"] not in (
+                    body_digest(req.body),
+                    body_digest(scrub(req.body)),
+                ):
                     raise CassetteMismatch(
                         f"{self.path.name}, request {self.position}: body digest differs"
                     )
             else:
-                diff = _first_diff(rec["request"], req.body)
+                diff = _first_diff(scrub(rec["request"]), scrub(req.body))
                 if diff:
                     raise CassetteMismatch(
                         f"{self.path.name}, request {self.position}: body differs at {diff}"
@@ -108,7 +121,7 @@ class ReplayTransport:
         rec = self._next(req)
         if "response" not in rec:
             raise CassetteMismatch(f"{self.path.name}, request {self.position} was a stream")
-        return rec["response"], rec.get("latency_s", 0.0)
+        return unpack_floats(rec["response"]), rec.get("latency_s", 0.0)
 
     def stream(self, req: HttpRequest) -> Iterator[tuple[float, str]]:
         rec = self._next(req)
@@ -117,7 +130,34 @@ class ReplayTransport:
         yield from ((t, data) for t, data in rec["events"])
 
 
-OPAQUE_KEYS = ("encrypted_content",)
+OPAQUE_KEYS = ("encrypted_content", "signature", "thoughtSignature")
+PACKED = "f32_base64"
+PACK_MIN = 64
+
+
+def pack_floats(obj: Any) -> Any:
+    """A copy of ``obj`` with every list of at least ``PACK_MIN`` floats stored as base64."""
+    if isinstance(obj, dict):
+        return {k: pack_floats(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        if len(obj) >= PACK_MIN and all(isinstance(v, float) for v in obj):
+            packed = base64.b64encode(np.asarray(obj, dtype="<f4").tobytes()).decode("ascii")
+            # Random base64 can spell the start of a Google key; the scanner would stop the run.
+            if "AIza" not in packed:
+                return {PACKED: packed}
+        return [pack_floats(v) for v in obj]
+    return obj
+
+
+def unpack_floats(obj: Any) -> Any:
+    """The inverse of ``pack_floats``: packed vectors become lists of floats again."""
+    if isinstance(obj, dict):
+        if set(obj) == {PACKED}:
+            return np.frombuffer(base64.b64decode(obj[PACKED]), dtype="<f4").tolist()
+        return {k: unpack_floats(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [unpack_floats(v) for v in obj]
+    return obj
 
 
 def scrub(obj: Any) -> Any:
@@ -153,13 +193,21 @@ class RecordingTransport:
     def _entry(self, req: HttpRequest) -> dict[str, Any]:
         if self.digest:
             size = len(json.dumps(req.body, ensure_ascii=False).encode("utf-8"))
-            return {"url": req.url, "request_sha256": body_digest(req.body), "request_bytes": size}
-        return {"url": req.url, "request": req.body}
+            return {
+                "url": req.url,
+                "request_sha256": body_digest(scrub(req.body)),
+                "request_bytes": size,
+            }
+        return {"url": req.url, "request": scrub(req.body)}
 
     def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
         data, latency = self.inner(req)
         self.interactions.append(
-            {**self._entry(req), "response": scrub(data), "latency_s": round(latency, 3)}
+            {
+                **self._entry(req),
+                "response": pack_floats(scrub(data)),
+                "latency_s": round(latency, 3),
+            }
         )
         self.save()
         return data, latency
