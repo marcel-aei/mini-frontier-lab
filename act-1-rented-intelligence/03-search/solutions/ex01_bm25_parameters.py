@@ -11,7 +11,7 @@ title puts the product's name, the rarest words of a symptom question, into ever
 product's manual and its bulletins. Those sections tie on the name, and length normalization
 decides between them: error sections are long (about 42 words), specification and bulletin
 sections short (about 24), so the answering error section falls behind the short sections of
-the same product. ``k1`` barely matters, because a term rarely occurs twice in a short section.
+the same product. ``k1`` barely matters, because a term rarely occurs twice in a section of 20 to 50 words.
 
 The script checks the mechanism with a control: every chunk is padded with a filler word to the
 same length, so that length normalization is neutral. Then b = 0.75 finds as many symptoms as
