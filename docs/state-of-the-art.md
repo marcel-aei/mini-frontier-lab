@@ -1,0 +1,22 @@
+# State of the Art
+
+Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own video. Every entry: what it is, where it stands today, a forecast, and when it moves into the adventure.
+
+**As of: 2026-12-09.** Next update: March 2027.
+
+## Relevant for Act I
+
+| Topic | State in December 2026 | Forecast | Where in the adventure |
+|---|---|---|---|
+| Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2, measured in 05 |
+| Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |
+| Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
+| MCP | The standard for tool integration in all major hosts, remote servers with OAuth | Registries and signed servers; supply-chain questions move to the front | 01.5, 03, 05 |
+
+## Watch list without a video
+
+| Topic | Why not yet | Criterion for a video |
+|---|---|---|
+| Diffusion LMs | Text quality below autoregressive models of the same size | An open model that matches on standard evals |
+| Titans, test-time training | Many variants, no consensus on the architecture | One variant in a major open model |
+| Agentic long-term memory | Product features change quickly | A stable API pattern at two or more providers |

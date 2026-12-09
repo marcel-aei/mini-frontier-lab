@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "stage/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXTERNAL_MODE: sample
+  LAB_SIZE: tiny
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Backbone tests
+        run: uv run pytest tests
+      - name: Boss quests
+        run: uv run pytest -m boss
+      - name: Lesson format
+        run: uv run python scripts/check_lesson.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/latex/package-lock.json
+      - name: LaTeX renders in KaTeX and MathJax
+        run: make latex
+      - name: Execute notebooks
+        run: uv run python scripts/run_notebooks.py
+      - name: Run build sessions
+        run: |
+          for f in act-*/*/lessons/*-build-*.py; do
+            echo "::group::$f"; uv run python "$f"; echo "::endgroup::"
+          done
