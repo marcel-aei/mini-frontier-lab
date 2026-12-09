@@ -18,6 +18,7 @@ from lab.clients import (
 )
 from lab.clients.recorder import CassetteMismatch, ReplayTransport
 from lab.core.config import FIXTURES_DIR
+from lab.core.cost import cost_usd
 
 NO_NET = lambda req: (_ for _ in ()).throw(AssertionError("no network in tests"))  # noqa: E731
 TOOL = Tool("weather", "Weather", {"type": "object", "properties": {"city": {"type": "string"}}})
@@ -168,6 +169,22 @@ def test_usage_is_normalized_to_uncached_input(provider):
     assert (usage.input_tokens, usage.cache_read_tokens) == (200, 800)
     assert usage.prompt_tokens == 1000
     assert (usage.output_tokens, usage.reasoning_tokens) == (50, 30)
+
+
+def test_openai_cache_writes_are_billed_as_writes():
+    """Newer OpenAI models report cache writes inside input_tokens and bill them at 1.25x."""
+    client = make_client("openai", cassette="01/tool-loop-openai.json")
+    raw = {
+        "usage": {
+            "input_tokens": 1333,
+            "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 1330},
+            "output_tokens": 47,
+        }
+    }
+    usage = client.parse_response(raw).usage
+    assert (usage.input_tokens, usage.cache_write_tokens, usage.prompt_tokens) == (3, 1330, 1333)
+    expected = (3 * 0.10 + 1330 * 0.10 * 1.25 + 47 * 0.50) / 1e6
+    assert cost_usd(usage, "gpt-6-luna") == pytest.approx(expected, abs=1e-12)
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])

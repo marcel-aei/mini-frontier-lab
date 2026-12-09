@@ -29,7 +29,7 @@ Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use pla
 | Act | Chapter | What the lab can do afterwards | Status |
 |---|---|---|---|
 | **I · Rented Intelligence** | [01 First Contact](act-1-rented-intelligence/01-first-contact/) | Every frontier model behind one client, with cost, structured output and a tool loop without an SDK | **ready** |
-| | 02 The Chat App | A Claude-like app with a conversation tree, streaming, cache layout, compaction and memory | planned |
+| | [02 The Chat App](act-1-rented-intelligence/02-the-chat-app/) | A Claude-like app with a conversation tree, streaming, cache layout, compaction and memory | **ready** |
 | | 03 Knowledge | Your own embeddings, hybrid search, reranking, contextual retrieval, agentic search as an MCP server | planned |
 | | 04 The Agent | Agent loop, tool design, context engineering, durable execution, subagents, skills, hooks | planned |
 | | 05 Evals and Safety | Error analysis, golden sets, a calibrated judge, tracing, injection defense, sandboxing | planned |
@@ -54,7 +54,7 @@ Season 1 is Act I. A chapter is done when its checkpoint is green in CI and all 
 ## Repository layout
 
 ```text
-src/lab/              the backbone, grows chapter by chapter (so far: core, clients)
+src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat)
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode
@@ -69,10 +69,6 @@ scripts/              execute notebooks, check lessons, record cassettes
 **Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step; each commit turns more tests green. Check one out with `make stage CHAPTER=NN`.
 
 **Sizes:** every experiment has three configurations: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full` (multi-GPU on GCP), selected via `LAB_SIZE`.
-
-## More routes
-
-This course is the first route. More routes (Probabilistic ML, Probabilistic Numerics, Deep Learning) will live in their own folders `route-<name>/` at the root, with the same lesson format. Shared code goes into `src/lab`, route-specific code into a subpackage `src/lab/<route>/`.
 
 ## License
 

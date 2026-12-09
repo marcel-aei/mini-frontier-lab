@@ -18,6 +18,7 @@ Give each key a name that says what it is for (for example `mini-frontier-lab`),
 cp .env.example .env      # .env is in .gitignore
 # fill in ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY
 make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
+make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```
@@ -26,13 +27,13 @@ make test
 
 1. **Secrets:** repository *Settings*, *Secrets and variables*, *Actions*, **New repository secret**. Create three secrets with exactly these names: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`.
 2. **Permission to open pull requests:** *Settings*, *Actions*, *General*, *Workflow permissions*: enable **Allow GitHub Actions to create and approve pull requests** and save.
-3. **Run:** *Actions* tab, workflow **Record fixtures**, **Run workflow**, chapter `01`.
+3. **Run:** *Actions* tab, workflow **Record fixtures**, **Run workflow**, chapter `01`. To record a chapter that is still on a branch, choose that branch under *Use workflow from*; the pull request with the cassettes then targets that branch.
 
 The workflow records the cassettes, executes the chapter's notebooks again, runs the tests and opens a pull request `Real cassettes for chapter 01`. Its CI is started by the workflow itself, because pull requests opened by `GITHUB_TOKEN` start no CI on their own. Before merging, check that the numbers in the notebook text still match the new outputs; plots and captions update themselves, prose does not.
 
 ## How keys stay out of the repository
 
-- Cassettes store the URL, the request body and the response, never request headers. Anthropic, OpenAI and Gemini all receive the key in a header (`x-api-key`, `Authorization`, `x-goog-api-key`), so it never reaches a cassette.
+- Cassettes store the URL, the request body (or, from chapter 02 on, its SHA-256 digest) and the response, never request headers. Anthropic, OpenAI and Gemini all receive the key in a header (`x-api-key`, `Authorization`, `x-goog-api-key`), so it never reaches a cassette.
 - `scripts/scan_secrets.py` runs after every recording in the workflow. It looks for the exact key values from the environment and for known key formats and header names in the cassettes, the executed notebooks and the test log, and stops the workflow before anything is committed. It prints file names only, never the secret.
 - GitHub masks secret values in workflow logs. The keys are passed only to the two steps that need them.
 - The checkpoint test `test_fixtures_contain_no_secrets` and the `gitleaks` pre-commit hook check the same again.

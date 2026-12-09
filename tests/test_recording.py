@@ -52,3 +52,16 @@ def test_scanner_finds_key_values_and_formats(tmp_path, monkeypatch, capsys):
 def test_scanner_finds_auth_headers(tmp_path):
     (tmp_path / "c.json").write_text(json.dumps({"headers": {"x-api-key": "redacted"}}))
     assert _scanner().main([str(tmp_path)]) == 1
+
+
+def test_scanner_reports_where_a_key_format_sits_but_not_the_key(tmp_path, monkeypatch, capsys):
+    scan = _scanner()
+    key = "sk-proj-" + "Ab1" * 10
+    monkeypatch.setenv("OPENAI_API_KEY", key)
+    data = {"interactions": [{"response": {"output": [{"text": "x " + key[:30] + "..."}]}}]}
+    (tmp_path / "c.json").write_text(json.dumps(data))
+    assert scan.main([str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "first 16 characters of OPENAI_API_KEY" in out
+    assert "OpenAI key format at .interactions[0].response.output[0].text" in out
+    assert key[:12] not in out

@@ -1,4 +1,4 @@
-"""Generates the synthetic cassettes for chapter 01.
+"""Generates the synthetic cassettes for chapters 01 and 02.
 
 Synthetic means: the responses have exactly the JSON format of the real APIs, but content, token
 counts and latencies are generated here, not measured. Every cassette carries ``meta.synthetic``.
@@ -7,7 +7,9 @@ counts and latencies are generated here, not measured. Every cassette carries ``
 It also writes ``data/fixtures/01/billing.csv``: the invoice as the provider would compute it
 from its *own* usage fields. It is the ground truth of the checkpoint.
 
-Usage: ``uv run python scripts/make_synthetic_fixtures.py``
+Chapter 02 lives in ``scripts/synthetic_chapter02.py``.
+
+Usage: ``uv run python scripts/make_synthetic_fixtures.py [--chapter 01|02] [--force]``
 """
 
 from __future__ import annotations
@@ -43,7 +45,7 @@ INVOICE = {
     "claude-haiku-5-5": {"in": 0.10, "out": 0.50, "cache_read": 0.01, "cache_write_factor": 1.25},
     "claude-sonnet-5-5": {"in": 2.00, "out": 10.00, "cache_read": 0.10, "cache_write_factor": 1.25},
     "claude-opus-5-5": {"in": 4.00, "out": 20.00, "cache_read": 0.20, "cache_write_factor": 1.25},
-    "gpt-6-luna": {"in": 0.10, "out": 0.50, "cache_read": 0.01},
+    "gpt-6-luna": {"in": 0.10, "out": 0.50, "cache_read": 0.01, "cache_write_factor": 1.25},
     "gemini-3.5-flash-lite": {"in": 0.30, "out": 2.50, "cache_read": 0.03},
 }
 
@@ -271,8 +273,10 @@ def billing_rows() -> list[dict]:
                 model = it["request"]["model"]
                 p, u = INVOICE[model], resp["usage"]
                 cached = u["input_tokens_details"]["cached_tokens"]
+                written = u["input_tokens_details"].get("cache_write_tokens", 0)
                 usd = (
-                    (u["input_tokens"] - cached) * p["in"]
+                    (u["input_tokens"] - cached - written) * p["in"]
+                    + written * p["in"] * p["cache_write_factor"]
                     + cached * p["cache_read"]
                     + u["output_tokens"] * p["out"]
                 ) / 1e6
@@ -301,6 +305,18 @@ def recorded_cassettes() -> list[str]:
 
 
 def main() -> None:
+    chapters = (
+        [sys.argv[sys.argv.index("--chapter") + 1]] if "--chapter" in sys.argv else ["01", "02"]
+    )
+    if "02" in chapters:
+        import synthetic_chapter02
+
+        synthetic_chapter02.main(force="--force" in sys.argv)
+    if "01" in chapters:
+        main_chapter01()
+
+
+def main_chapter01() -> None:
     real = recorded_cassettes()
     if real and "--force" not in sys.argv:
         sys.exit(

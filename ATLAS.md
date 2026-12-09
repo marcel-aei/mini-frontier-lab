@@ -4,6 +4,7 @@ The best external source for everything that does not get its own lesson, with o
 
 | Area | Chapter | Source | Why |
 |---|---|---|---|
+| Context rot, compaction, memory | 02, 04 | [Chroma: Context Rot](https://research.trychroma.com/context-rot), [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Measured degradation with input length, and the strategies that counter it |
 | Agent patterns, workflows | 04 | [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) | The clearest split between workflow and agent, with patterns you can build right away |
 | RAG techniques (HyDE, RAPTOR, CRAG, multi-query) | 03 | [RAG from Scratch](https://github.com/langchain-ai/rag-from-scratch) | Every technique as a short notebook, ideal as ablation variants |
 | Evals in practice | 05 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Error analysis before metrics, from real projects |
