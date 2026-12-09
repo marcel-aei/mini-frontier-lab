@@ -15,6 +15,7 @@ import json
 import random
 import re
 from dataclasses import dataclass, field
+from functools import cache
 
 from lab.clients.base import Message
 from lab.clients.fake import approx_tokens
@@ -30,10 +31,6 @@ class Slot:
     update: str | None
     distractor: str
     values: tuple[str, ...]
-
-
-def _codes(prefix: str, n: int, rng: random.Random) -> tuple[str, ...]:
-    return tuple(f"{prefix}{rng.randint(100, 999)}" for _ in range(n))
 
 
 _VALUES = random.Random(20261209)
@@ -433,7 +430,9 @@ def _patterns(slot: Slot) -> list[re.Pattern[str]]:
     return pats
 
 
-_PATTERNS = {key: _patterns(slot) for key, slot in SLOTS.items()}
+@cache
+def _all_patterns() -> dict[str, list[re.Pattern[str]]]:
+    return {key: _patterns(slot) for key, slot in SLOTS.items()}
 
 
 def oracle_facts(text: str) -> dict[str, str]:
@@ -443,7 +442,7 @@ def oracle_facts(text: str) -> dict[str, str]:
     use it to test context strategies without an API.
     """
     found: dict[str, tuple[int, str]] = {}
-    for key, pats in _PATTERNS.items():
+    for key, pats in _all_patterns().items():
         for pat in pats:
             for m in pat.finditer(text):
                 if key not in found or m.start() > found[key][0]:
