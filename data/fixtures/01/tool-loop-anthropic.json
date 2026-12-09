@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+    "synthetic": false,
+    "recorded_at": "2026-12-09"
   },
   "interactions": [
     {
@@ -67,43 +67,57 @@
         ]
       },
       "response": {
-        "id": "msg_0007",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQjPRk3W3iFZUx65VB",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
-            "type": "thinking",
-            "thinking": "",
-            "signature": "sig_0006"
-          },
-          {
             "type": "tool_use",
-            "id": "toolu_0003",
+            "id": "toolu_01ARFgcJHGaQpVm1aYafofzn",
             "name": "weather",
             "input": {
               "city": "Berlin"
+            },
+            "caller": {
+              "type": "direct"
             }
           },
           {
             "type": "tool_use",
-            "id": "toolu_0004",
+            "id": "toolu_017tTcEQgxA8Vf9G39kSyJeF",
             "name": "weather",
             "input": {
               "city": "Munich"
+            },
+            "caller": {
+              "type": "direct"
             }
           }
         ],
+        "container": null,
         "stop_reason": "tool_use",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 241,
-          "cache_creation_input_tokens": 1422,
-          "cache_read_input_tokens": 0,
-          "output_tokens": 123
-        }
+          "input_tokens": 102,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 2202,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 94,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 1.175
+      "latency_s": 0.937
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
@@ -124,13 +138,8 @@
             "role": "assistant",
             "content": [
               {
-                "type": "thinking",
-                "thinking": "",
-                "signature": "sig_0006"
-              },
-              {
                 "type": "tool_use",
-                "id": "toolu_0003",
+                "id": "toolu_01ARFgcJHGaQpVm1aYafofzn",
                 "name": "weather",
                 "input": {
                   "city": "Berlin"
@@ -138,7 +147,7 @@
               },
               {
                 "type": "tool_use",
-                "id": "toolu_0004",
+                "id": "toolu_017tTcEQgxA8Vf9G39kSyJeF",
                 "name": "weather",
                 "input": {
                   "city": "Munich"
@@ -151,12 +160,12 @@
             "content": [
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0003",
+                "tool_use_id": "toolu_01ARFgcJHGaQpVm1aYafofzn",
                 "content": "{\"city\": \"Berlin\", \"temperature_c\": 17, \"sky\": \"cloudy\"}"
               },
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0004",
+                "tool_use_id": "toolu_017tTcEQgxA8Vf9G39kSyJeF",
                 "content": "{\"city\": \"Munich\", \"temperature_c\": 21, \"sky\": \"sunny\"}"
               }
             ]
@@ -209,35 +218,46 @@
         ]
       },
       "response": {
-        "id": "msg_0009",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQnXC7JWbPHbrB2mG8",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
-            "type": "thinking",
-            "thinking": "",
-            "signature": "sig_0008"
-          },
-          {
             "type": "tool_use",
-            "id": "toolu_0005",
+            "id": "toolu_018DPBvrZA189A8e5bShWLUP",
             "name": "calculator",
             "input": {
               "expression": "21 - 17"
+            },
+            "caller": {
+              "type": "direct"
             }
           }
         ],
+        "container": null,
         "stop_reason": "tool_use",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 386,
+          "input_tokens": 310,
           "cache_creation_input_tokens": 0,
-          "cache_read_input_tokens": 1422,
-          "output_tokens": 56
-        }
+          "cache_read_input_tokens": 2202,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 52,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.806
+      "latency_s": 0.65
     },
     {
       "url": "https://api.anthropic.com/v1/messages",
@@ -258,13 +278,8 @@
             "role": "assistant",
             "content": [
               {
-                "type": "thinking",
-                "thinking": "",
-                "signature": "sig_0006"
-              },
-              {
                 "type": "tool_use",
-                "id": "toolu_0003",
+                "id": "toolu_01ARFgcJHGaQpVm1aYafofzn",
                 "name": "weather",
                 "input": {
                   "city": "Berlin"
@@ -272,7 +287,7 @@
               },
               {
                 "type": "tool_use",
-                "id": "toolu_0004",
+                "id": "toolu_017tTcEQgxA8Vf9G39kSyJeF",
                 "name": "weather",
                 "input": {
                   "city": "Munich"
@@ -285,12 +300,12 @@
             "content": [
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0003",
+                "tool_use_id": "toolu_01ARFgcJHGaQpVm1aYafofzn",
                 "content": "{\"city\": \"Berlin\", \"temperature_c\": 17, \"sky\": \"cloudy\"}"
               },
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0004",
+                "tool_use_id": "toolu_017tTcEQgxA8Vf9G39kSyJeF",
                 "content": "{\"city\": \"Munich\", \"temperature_c\": 21, \"sky\": \"sunny\"}"
               }
             ]
@@ -299,13 +314,8 @@
             "role": "assistant",
             "content": [
               {
-                "type": "thinking",
-                "thinking": "",
-                "signature": "sig_0008"
-              },
-              {
                 "type": "tool_use",
-                "id": "toolu_0005",
+                "id": "toolu_018DPBvrZA189A8e5bShWLUP",
                 "name": "calculator",
                 "input": {
                   "expression": "21 - 17"
@@ -318,7 +328,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "tool_use_id": "toolu_0005",
+                "tool_use_id": "toolu_018DPBvrZA189A8e5bShWLUP",
                 "content": "{\"expression\": \"21 - 17\", \"result\": 4}"
               }
             ]
@@ -371,26 +381,39 @@
         ]
       },
       "response": {
-        "id": "msg_0010",
+        "model": "claude-haiku-5-5",
+        "id": "msg_011ChrHQqJsaYbm3nc1Twfuz",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-5-5",
         "content": [
           {
             "type": "text",
-            "text": "Berlin is at 17 °C and cloudy, Munich at 21 °C and sunny. Munich is therefore 4 °C warmer."
+            "text": "Berlin is 17 °C and cloudy, while Munich is 21 °C and sunny. Munich is 4 °C warmer."
           }
         ],
+        "container": null,
         "stop_reason": "end_turn",
         "stop_sequence": null,
+        "stop_details": null,
         "usage": {
-          "input_tokens": 471,
+          "input_tokens": 385,
           "cache_creation_input_tokens": 0,
-          "cache_read_input_tokens": 1422,
-          "output_tokens": 47
-        }
+          "cache_read_input_tokens": 2202,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 46,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
       },
-      "latency_s": 0.758
+      "latency_s": 0.691
     }
   ]
 }
