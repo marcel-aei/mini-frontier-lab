@@ -86,7 +86,7 @@ make checkpoint CHAPTER=01
 
 ## Atlas
 
-Everything that does not get its own video. The links are starting points, check them before publishing.
+Everything that does not get its own lesson. The links are starting points, check them before publishing.
 
 - [Anthropic: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) and [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [OpenAI: Responses API and function calling](https://developers.openai.com/api/docs/guides/function-calling)

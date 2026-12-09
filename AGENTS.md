@@ -28,8 +28,8 @@ make record                # record real cassettes (needs keys, costs cents)
 
 - Tests always run in sample mode. No test may touch the network.
 - Changing a request format means regenerating the cassettes (`make fixtures`), otherwise strict replay fails. That is intended.
-- Prices live only in `src/lab/core/cost.py`, with a date (`AS_OF`) and sources. Check them before every video.
-- Notebooks: at most 80 code lines, at most 2 display formulas, formula symbols named as in the code, no speaker notes (the notebook is shown on screen), sections Motivation, Result, Key takeaways, Exercises. Every exercise has a solution in `solutions/exNN_slug.py` that runs without a key; `tests/test_solutions.py` executes them all. Details in `docs/lesson-format.md`.
+- Prices live only in `src/lab/core/cost.py`, with a date (`AS_OF`) and sources. Check them before publishing a lesson.
+- Notebooks: at most 80 code lines, at most 2 display formulas, formula symbols named as in the code, no speaker notes, no durations, no stage directions, sections Motivation, Result, Key takeaways, Exercises. Every exercise has a solution in `solutions/exNN_slug.py` that runs without a key; `tests/test_solutions.py` executes them all. Details in `docs/lesson-format.md`.
 - LaTeX must render in Colab, VS Code and on GitHub: only `$...$` and `$$...$$` with KaTeX/MathJax-safe macros (no `\newcommand`, `\bm`, `\mathbb{1}`, `align`). `make check` and `make latex` enforce this.
 - Notebooks are committed with outputs so plots are visible on GitHub; `nbstripout --keep-output` removes only metadata.
 - Plots go through `lab.core.viz`: `viz.set_style()` (Computer Modern via mathtext), fixed colors per provider, a synthetic-data note in `viz.caption`.

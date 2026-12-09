@@ -1,22 +1,24 @@
-"""01.6 · Build session: client and tool loop without an SDK (30 to 45 minutes).
+"""01.6 · Build session: client and tool loop without an SDK.
 
-In the video we build ``lab.clients`` step by step on the branch ``stage/01-first-contact``.
-This script is the acceptance test at the end: it runs all three providers through the same
-tool loop, prints the raw requests and checks the cost against the invoice.
+The branch ``stage/01-first-contact`` builds ``lab.clients`` in six commits. Check it out with
+``make stage CHAPTER=01``. Every commit turns another group of tests green:
+
+1. Start: shared types in ``base.py``, empty adapters, empty cost and loop functions. Red tests.
+2. Anthropic: ``build_request``, ``parse_response`` and ``HttpClient.complete``. The recorded
+   hello request replays.
+3. OpenAI, Gemini and local servers: the same two functions in three more dialects.
+4. Cost per response in ``core/cost.py``.
+5. The tool loop in ``tools.py``: all results in one message, errors as ``is_error``, step limit.
+6. Usage normalization: OpenAI and Gemini count cached tokens inside the input. Subtracting them
+   makes every cost match the invoice, and the checkpoint is green.
+
+This script is the acceptance run at the end: it sends all three providers through the same
+tool loop, prints the raw requests and compares the cost with the invoice.
 
     uv run python act-1-rented-intelligence/01-first-contact/lessons/06-build-client-and-tool-loop.py
 
 Without a key it runs against the cassettes in ``data/fixtures/01``. With ``EXTERNAL_MODE=live``
 and keys in ``.env`` it runs against the real APIs (cost: less than one cent).
-
-Plan for the video, one commit per step:
-
-1. ``base.py``: shared types (Message, Block, Tool, Response, Usage).
-2. ``anthropic.py``: build_request and parse_response, tested against a cassette.
-3. ``openai.py`` and ``gemini.py``: the same two functions, different dialects.
-4. ``recorder.py``: record cassettes and replay them strictly.
-5. ``tools.py``: the loop, errors as is_error, step limit.
-6. ``core/cost.py``: cost per response, checkpoint green.
 
 Exercise: add a fourth dialect, a local OpenAI-compatible server. Reference solution:
 ``solutions/ex05_local_server.py``.

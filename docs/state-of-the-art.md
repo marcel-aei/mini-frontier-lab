@@ -1,6 +1,6 @@
 # State of the Art
 
-Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own video. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
+Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own lesson. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
 
 **As of: 2026-12-09.** Next update: March 2027.
 
@@ -13,9 +13,9 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
 | MCP | The standard for tool integration in all major hosts, remote servers with OAuth | Registries and signed servers; supply-chain questions move to the front | 01.5, 03, 05 |
 
-## Watch list without a video
+## Watch list without a lesson
 
-| Topic | Why not yet | Criterion for a video |
+| Topic | Why not yet | Criterion for a lesson |
 |---|---|---|
 | Diffusion LMs | Text quality below autoregressive models of the same size | An open model that matches on standard evals |
 | Titans, test-time training | Many variants, no consensus on the architecture | One variant in a major open model |
