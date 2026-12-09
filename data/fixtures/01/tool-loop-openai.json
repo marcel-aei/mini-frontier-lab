@@ -1,0 +1,334 @@
+{
+  "meta": {
+    "synthetic": true,
+    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with 'make record'."
+  },
+  "interactions": [
+    {
+      "url": "https://api.openai.com/v1/responses",
+      "request": {
+        "model": "gpt-6-luna",
+        "input": [
+          {
+            "role": "user",
+            "content": "How warm is it in Berlin and in Munich right now, and how big is the difference?"
+          }
+        ],
+        "max_output_tokens": 1024,
+        "store": false,
+        "instructions": "You are the assistant of the Mini Frontier Lab. You answer concisely and precisely.\n\nRules for tools:\n1. Use the weather tool for every question about weather or temperature. Never make up weather data.\n2. Use the calculator tool for every calculation, even simple ones. Never do arithmetic in your head.\n3. If you need several independent values, call the tools in parallel in one step.\n4. If a tool reports an error, explain the error in one sentence and do not guess.\n5. In your answer, state the numbers you got from tools, with units.\n\nStyle:\n- At most three sentences, unless the user asks for more.\n- No openers like \"Great question\". Start with the answer.\n- Numbers with units, temperatures in degrees Celsius.\nBackground 1: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 2: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 3: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 4: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 5: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 6: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 7: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 8: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 9: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 10: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 11: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 12: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 13: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 14: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 15: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 16: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 17: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 18: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 19: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 20: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 21: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 22: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 23: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 24: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 25: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 26: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 27: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 28: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 29: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 30: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.",
+        "tools": [
+          {
+            "type": "function",
+            "name": "weather",
+            "description": "Current weather for a city in Germany, Austria or Switzerland. Returns temperature in degrees Celsius and sky.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name, e.g. Berlin"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "function",
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression exactly, e.g. '21 - 17' or '2**10'.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expression": {
+                  "type": "string",
+                  "description": "Arithmetic expression"
+                }
+              },
+              "required": [
+                "expression"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "response": {
+        "id": "resp_0024",
+        "object": "response",
+        "status": "completed",
+        "model": "gpt-6-luna-2026-11-18",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_0021",
+            "summary": []
+          },
+          {
+            "type": "function_call",
+            "id": "fc_0022",
+            "call_id": "call_0018",
+            "name": "weather",
+            "arguments": "{\"city\": \"Berlin\"}",
+            "status": "completed"
+          },
+          {
+            "type": "function_call",
+            "id": "fc_0023",
+            "call_id": "call_0019",
+            "name": "weather",
+            "arguments": "{\"city\": \"Munich\"}",
+            "status": "completed"
+          }
+        ],
+        "usage": {
+          "input_tokens": 1653,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 122,
+          "output_tokens_details": {
+            "reasoning_tokens": 96
+          },
+          "total_tokens": 1775
+        }
+      },
+      "latency_s": 0.946
+    },
+    {
+      "url": "https://api.openai.com/v1/responses",
+      "request": {
+        "model": "gpt-6-luna",
+        "input": [
+          {
+            "role": "user",
+            "content": "How warm is it in Berlin and in Munich right now, and how big is the difference?"
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_0018",
+            "name": "weather",
+            "arguments": "{\"city\": \"Berlin\"}"
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_0019",
+            "name": "weather",
+            "arguments": "{\"city\": \"Munich\"}"
+          },
+          {
+            "type": "function_call_output",
+            "call_id": "call_0018",
+            "output": "{\"city\": \"Berlin\", \"temperature_c\": 17, \"sky\": \"cloudy\"}"
+          },
+          {
+            "type": "function_call_output",
+            "call_id": "call_0019",
+            "output": "{\"city\": \"Munich\", \"temperature_c\": 21, \"sky\": \"sunny\"}"
+          }
+        ],
+        "max_output_tokens": 1024,
+        "store": false,
+        "instructions": "You are the assistant of the Mini Frontier Lab. You answer concisely and precisely.\n\nRules for tools:\n1. Use the weather tool for every question about weather or temperature. Never make up weather data.\n2. Use the calculator tool for every calculation, even simple ones. Never do arithmetic in your head.\n3. If you need several independent values, call the tools in parallel in one step.\n4. If a tool reports an error, explain the error in one sentence and do not guess.\n5. In your answer, state the numbers you got from tools, with units.\n\nStyle:\n- At most three sentences, unless the user asks for more.\n- No openers like \"Great question\". Start with the answer.\n- Numbers with units, temperatures in degrees Celsius.\nBackground 1: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 2: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 3: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 4: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 5: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 6: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 7: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 8: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 9: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 10: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 11: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 12: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 13: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 14: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 15: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 16: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 17: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 18: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 19: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 20: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 21: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 22: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 23: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 24: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 25: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 26: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 27: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 28: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 29: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 30: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.",
+        "tools": [
+          {
+            "type": "function",
+            "name": "weather",
+            "description": "Current weather for a city in Germany, Austria or Switzerland. Returns temperature in degrees Celsius and sky.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name, e.g. Berlin"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "function",
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression exactly, e.g. '21 - 17' or '2**10'.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expression": {
+                  "type": "string",
+                  "description": "Arithmetic expression"
+                }
+              },
+              "required": [
+                "expression"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "response": {
+        "id": "resp_0027",
+        "object": "response",
+        "status": "completed",
+        "model": "gpt-6-luna-2026-11-18",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_0025",
+            "summary": []
+          },
+          {
+            "type": "function_call",
+            "id": "fc_0026",
+            "call_id": "call_0020",
+            "name": "calculator",
+            "arguments": "{\"expression\": \"21 - 17\"}",
+            "status": "completed"
+          }
+        ],
+        "usage": {
+          "input_tokens": 1776,
+          "input_tokens_details": {
+            "cached_tokens": 1536
+          },
+          "output_tokens": 55,
+          "output_tokens_details": {
+            "reasoning_tokens": 40
+          },
+          "total_tokens": 1831
+        }
+      },
+      "latency_s": 0.644
+    },
+    {
+      "url": "https://api.openai.com/v1/responses",
+      "request": {
+        "model": "gpt-6-luna",
+        "input": [
+          {
+            "role": "user",
+            "content": "How warm is it in Berlin and in Munich right now, and how big is the difference?"
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_0018",
+            "name": "weather",
+            "arguments": "{\"city\": \"Berlin\"}"
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_0019",
+            "name": "weather",
+            "arguments": "{\"city\": \"Munich\"}"
+          },
+          {
+            "type": "function_call_output",
+            "call_id": "call_0018",
+            "output": "{\"city\": \"Berlin\", \"temperature_c\": 17, \"sky\": \"cloudy\"}"
+          },
+          {
+            "type": "function_call_output",
+            "call_id": "call_0019",
+            "output": "{\"city\": \"Munich\", \"temperature_c\": 21, \"sky\": \"sunny\"}"
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_0020",
+            "name": "calculator",
+            "arguments": "{\"expression\": \"21 - 17\"}"
+          },
+          {
+            "type": "function_call_output",
+            "call_id": "call_0020",
+            "output": "{\"expression\": \"21 - 17\", \"result\": 4}"
+          }
+        ],
+        "max_output_tokens": 1024,
+        "store": false,
+        "instructions": "You are the assistant of the Mini Frontier Lab. You answer concisely and precisely.\n\nRules for tools:\n1. Use the weather tool for every question about weather or temperature. Never make up weather data.\n2. Use the calculator tool for every calculation, even simple ones. Never do arithmetic in your head.\n3. If you need several independent values, call the tools in parallel in one step.\n4. If a tool reports an error, explain the error in one sentence and do not guess.\n5. In your answer, state the numbers you got from tools, with units.\n\nStyle:\n- At most three sentences, unless the user asks for more.\n- No openers like \"Great question\". Start with the answer.\n- Numbers with units, temperatures in degrees Celsius.\nBackground 1: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 2: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 3: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 4: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 5: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 6: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 7: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 8: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 9: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 10: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 11: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 12: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 13: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 14: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 15: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 16: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 17: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 18: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 19: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 20: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 21: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 22: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 23: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 24: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 25: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 26: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 27: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 28: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 29: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.\nBackground 30: The lab documents every decision with a measurement, its cost and its latency, so later chapters can build on it. Cost is reported per request in USD.",
+        "tools": [
+          {
+            "type": "function",
+            "name": "weather",
+            "description": "Current weather for a city in Germany, Austria or Switzerland. Returns temperature in degrees Celsius and sky.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name, e.g. Berlin"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "type": "function",
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression exactly, e.g. '21 - 17' or '2**10'.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expression": {
+                  "type": "string",
+                  "description": "Arithmetic expression"
+                }
+              },
+              "required": [
+                "expression"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "response": {
+        "id": "resp_0030",
+        "object": "response",
+        "status": "completed",
+        "model": "gpt-6-luna-2026-11-18",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_0028",
+            "summary": []
+          },
+          {
+            "type": "message",
+            "id": "msg_0029",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Berlin is at 17 °C and cloudy, Munich at 21 °C and sunny. Munich is therefore 4 °C warmer.",
+                "annotations": []
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 1835,
+          "input_tokens_details": {
+            "cached_tokens": 1664
+          },
+          "output_tokens": 47,
+          "output_tokens_details": {
+            "reasoning_tokens": 24
+          },
+          "total_tokens": 1882
+        }
+      },
+      "latency_s": 0.61
+    }
+  ]
+}
