@@ -1,13 +1,27 @@
 # Frontier Lab in Miniature
 
-A course in 20 chapters that builds the core of a frontier AI lab at small scale, from the first API request to a model of its own, its evaluation and its operation. A single system grows along the way. The chat app from chapter 02 gains knowledge, an agent, evals, then a model of its own, finally runs on GKE and gets improved by one of the lab's own agents.
+A course in 14 chapters that builds the core of a frontier AI lab at small scale: from the first API request to a model of its own, trained on an environment the lab built itself, and run in production. One system grows along the way. The chat app from chapter 02 gains search, an agent and evals, then a model of its own, runs on GKE and is finally improved by the lab itself.
 
-Every chapter has four parts:
+**The scenario.** You found a small lab, and from chapter 01 on you have a customer: a mid-sized company, synthetic and generated from a seed, with documents, support conversations, workflows and a ground truth. Every chapter starts with a problem of this customer that the previous chapter made visible. In Act I you serve the customer with rented frontier models. In Act II the customer has a high-volume workflow for which the frontier API is too expensive and whose data must not leave the EU: you learn how training works on a small model of your own, and deliver an open-weight model that you post-train with the same pipeline on the customer's environment. In Act III the system goes live, and in the end the lab improves it on its own.
+
+**The loop.** The course follows the loop that the work of AI labs revolves around in 2026:
+
+```text
+Eval  ->  Verifier  ->  Environment  ->  Training  ->  Eval
+```
+
+A customer workflow becomes an eval, the eval gets a verifier, task plus verifier plus sandbox make an RL environment, a model is trained on it, and the result is measured again. Act I builds the left half of the loop, Act II the right half, Act III makes it fast, cheap and autonomous. Chapter 10 closes it: the lab's model trains on the environment that Act I built from the customer's case.
+
+**Three numbers you can compare.** Every act ends with a measurement that can be put next to public references: Act I pass^k on the customer's agent suite against the frontier models, Act II CORE score per dollar against [nanochat](https://github.com/karpathy/nanochat), Act III cost per million tokens at a fixed SLO.
+
+Every chapter has six parts:
 
 - **Lessons**: a notebook, a whiteboard or a short program, each explaining one idea.
 - A **build session** that adds the chapter's code to `src/lab`, as a git branch with one commit per step.
 - **Exercises** with reference solutions that run without an API key and are tested in CI.
 - A **checkpoint**: a test suite with a measurable goal that shows the chapter's code works.
+- A **design doc** in [`design/`](design/): problem, options, decision, measurement, cost, with the chapter's own numbers.
+- An **interview exercise without AI**: solved without assistance, as in the coding and deep-dive rounds at the labs; the solution is in the repository for comparison afterwards.
 
 ## Quickstart
 
@@ -26,30 +40,24 @@ Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use pla
 
 ## The map
 
-| Act | Chapter | What the lab can do afterwards | Status |
-|---|---|---|---|
-| **I · Rented Intelligence** | [01 First Contact](act-1-rented-intelligence/01-first-contact/) | Every frontier model behind one client, with cost, structured output and a tool loop without an SDK | **ready** |
-| | [02 The Chat App](act-1-rented-intelligence/02-the-chat-app/) | A Claude-like app with a conversation tree, streaming, cache layout, compaction and memory | **ready** |
-| | 03 Knowledge | Your own embeddings, hybrid search, reranking, contextual retrieval, agentic search as an MCP server | planned |
-| | 04 The Agent | Agent loop, tool design, context engineering, durable execution, subagents, skills, hooks | planned |
-| | 05 Evals and Safety | Error analysis, golden sets, a calibrated judge, tracing, injection defense, sandboxing | planned |
-| | 06 The First Customer | An FDE engagement from discovery to deploy, in 8 ladder steps | planned |
-| **II · A Model of Our Own** | 07 Workbench | Autograd, backprop, tensors, FLOP and memory math, number formats | planned |
-| | 08 Data and Tokenizer | Crawl to text, quality filters, MinHash dedup, mixing, synthetic rephrasing, BPE | planned |
-| | 09 The Transformer | GPT from scratch with RoPE, RMSNorm, SwiGLU, KV cache and sampling | planned |
-| | 10 Pretraining Like a Lab | Muon, WSD, stability, your own scaling laws, data ablations, mid-training | planned |
-| | 11 Eval Infrastructure | Eval harness, confidence intervals, contamination, your own capability eval | planned |
-| | 12 Post-Training | SFT, LoRA, reward model, DPO, GRPO with verifiers, a small RL system, distillation | planned |
-| | 13 Alignment and Safety | Model spec, constitutional AI, red teaming, refusal evals, interpretability | planned |
-| **III · Scale and Operate** | 14 GPUs and Kernels | A mental model of the GPU, roofline, Triton, FlashAttention, profiling, TPUs | planned |
-| | 15 Distributed Training | Collectives, DDP, ZeRO/FSDP, tensor and pipeline parallelism, checkpoints | planned |
-| | 16 Architecture Upgrades | GQA, MLA, MoE, hybrid attention, multi-token prediction, vision encoder | planned |
-| | 17 Inference and Serving | Prefill/decode, quantization down to FP4, speculative decoding, batching, prefix caching | planned |
-| | 18 Platform on GKE | Kind, GKE via Terraform, vLLM behind Inference Gateway, autoscaling, SLOs, chaos | planned |
-| | 19 Lab Operations and System Design | Back-of-the-envelope, ChatGPT end to end, training and RL platform, SRE | planned |
-| | 20 Finale: Self-Improvement | Verifiers as the ceiling, GEPA, harness evolution, autoresearch, reward hacking audit | planned |
+| Act | Chapter | The customer's problem | What gets built and taught | Checkpoint | Status |
+|---|---|---|---|---|---|
+| **I · Rented Intelligence** | [01 First Contact](act-1-rented-intelligence/01-first-contact/) | What does a request cost, and which model? | One client for all providers without an SDK, tokens, cost, latency, chat templates, thinking, structured output, constrained decoding, tool loop, MCP | The tool loop passes the cassette suite, the cost matches the bill | **ready** |
+| | [02 The Chat App](act-1-rented-intelligence/02-the-chat-app/) | The staff want an assistant | Conversation tree, cache layout, context rot measured, compaction, memory, streaming with cancel and resume | Recall of planted facts at half the token budget | **ready** |
+| | 03 Search | The assistant does not know the documents | Embeddings (contrastive, two-tower), BM25 plus dense, reranking, contextual retrieval, search as a tool and as an MCP server | Ablation on questions with ground truth: recall@10 per technique, with interval | planned |
+| | 04 The Agent | The customer wants tasks done, not only answers | Agent loop, tool design, context engineering, durable state, subagents and skills, a coding agent on its own repo, computer use | pass@k and pass^k on sandbox tasks | planned |
+| | 05 Evals, Verifiers, Environments | How do we see that the agent improves, and that it is safe? | Error analysis, golden sets, a calibrated judge, tracing, prompt injection and sandboxing, then task plus verifier plus sandbox as an RL environment, first reward hacking | An environment with solve rates between 2 and 70 percent, judge agreement with humans, an injection suite without exfiltration | planned |
+| | 06 The First Customer | Pilot and go-live | An engagement from discovery to deploy, design doc, pilot report, a data flywheel from user feedback, Terraform | **Act number:** pass^k on the customer suite against frontier models | planned |
+| **II · A Model of Our Own** | 07 Transformer and Arithmetic | Before delivering a model, understand how one is made | GPT from scratch (RoPE, RMSNorm, SwiGLU), FLOP and memory math, number formats, KV cache, sampling, logprobs; interpretability on the own model: grokking, Fourier circuit, probes, activation patching | The memory forecast matches the measurement, the model solves modular addition, patching finds the circuit | planned |
+| | 08 Data | What does it learn from? | BPE tokenizer, quality filters, MinHash dedup, mixing, synthetic rephrasing (also of customer documents), contamination | Pipeline on a FineWeb sample; the contamination check finds deliberately planted test data | planned |
+| | 09 Pretraining | How much model for how much money? | Muon, WSD, stability, your own scaling-law fit, ablations at equal compute (dense against MoE, MHA against GQA and MLA), mid-training with context extension measured with the recall test from 02, evals during training | **Act number:** CORE score per dollar against nanochat; every ablation with interval | planned |
+| | 10 Post-Training and RL | The customer's workflow is too expensive over the API and must not leave the EU | One pipeline, two tracks: the own model on verifiable tasks, an open-weight model on the environment from 05. SFT as distillation from a frontier model, LoRA, GRPO, asynchronous rollouts via vLLM; model spec, preference data from a constitution and DPO, refusal and over-refusal evals, refusal direction and steering, SAE features, reward-hacking audit | Specialized model against frontier model on the customer environment: success rate with interval and cost per task; a router in the chat app sends the workflow to the own model, the rest to the API | planned |
+| **III · Scale and Operate** | 11 Hardware and Parallelism | Training is too slow and too expensive | GPU and TPU model, roofline, profiling, Triton, FlashAttention, collectives, DDP, FSDP, tensor parallelism, checkpoints on Spot | Own FlashAttention forward beats naive attention, the layout planner predicts memory | planned |
+| | 12 Inference and Serving | Answers are too slow and too expensive | Prefill and decode, KV cache size, GQA and MLA, quantization down to FP4, speculative decoding, continuous batching, prefix caching, disaggregation | The simulator predicts throughput, a vLLM benchmark confirms it | planned |
+| | 13 Platform on GKE | The customer goes live | GKE via Terraform, vLLM behind Inference Gateway, autoscaling, SLOs, preemption and chaos, cost | **Act number:** cost per million tokens at a held SLO | planned |
+| | 14 Finale: The Lab Improves Itself | How does the system get better without you? | The verifier as the ceiling, an experiment agent for training runs, prompt and harness optimization (e.g. GEPA), CoT monitoring, reward-hacking audit, the whole loop once autonomously | The experiment agent improves a run on a held-out split without seeing the eval | planned |
 
-Season 1 is Act I. A chapter is done when its checkpoint is green in CI and all its lessons are published; only then does the next one start. Anything that does not get its own lesson is listed in [ATLAS.md](ATLAS.md).
+A chapter is done when its checkpoint is green in CI and its interview exercise has been solved without AI; only then does the next one start. A new lesson needs a reason at the customer; a topic without one goes to [ATLAS.md](ATLAS.md). Volatile topics are tracked in [docs/state-of-the-art.md](docs/state-of-the-art.md) until they are stable enough for a lesson. System design has no chapter of its own: it grows with the design doc of each chapter and with the cases in [`design/cases/`](design/cases/).
 
 ## Repository layout
 
@@ -58,6 +66,7 @@ src/lab/              the backbone, grows chapter by chapter (so far: core, clie
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode
+design/               one design doc per chapter, plus system design cases without a chapter
 docs/                 lesson format, API keys, state of the art, GCP and costs
 templates/            templates for new lessons, chapters, checkpoints, design docs
 scripts/              execute notebooks, check lessons, record cassettes
