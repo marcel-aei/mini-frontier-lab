@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "synthetic": true,
+    "note": "Format wie die echte API, Inhalt, Tokens und Latenz synthetisch. Mit 'make record' echt aufnehmen."
+  },
+  "interactions": [
+    {
+      "url": "https://api.anthropic.com/v1/messages",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 1024,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Wie viele Primzahlen gibt es unter 100?"
+              }
+            ]
+          }
+        ],
+        "output_config": {
+          "effort": "low"
+        }
+      },
+      "response": {
+        "id": "msg_0039",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-5-5",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "sig_0038"
+          },
+          {
+            "type": "text",
+            "text": "Unter 100 gibt es 25 Primzahlen."
+          }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 49,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 189
+        }
+      },
+      "latency_s": 1.501
+    }
+  ]
+}

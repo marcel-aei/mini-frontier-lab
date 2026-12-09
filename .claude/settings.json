@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make test)",
+      "Bash(make lint)",
+      "Bash(make check)",
+      "Bash(make lessons)",
+      "Bash(make quest:*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run python scripts/check_lesson.py:*)",
+      "Bash(uv run python scripts/run_notebooks.py:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Bash(make record)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run python \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/post_edit.py"
+          }
+        ]
+      }
+    ]
+  }
+}
