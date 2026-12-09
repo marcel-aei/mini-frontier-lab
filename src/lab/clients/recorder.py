@@ -11,6 +11,13 @@ Headers are never stored, so no API key ends up in the repo.
 Long prompts make large cassettes. With ``digest=True`` the recorder stores the SHA-256 of the
 canonical request body instead of the body; strict replay then compares digests. Streaming
 responses are stored as the list of server-sent events with their arrival times.
+
+Opaque provider blobs that the clients never send back are not stored either: OpenAI may
+return ``encrypted_content`` on reasoning items (an encrypted, base64url-coded copy of the
+model's reasoning, thousands of characters long). ``scrub`` replaces it with a short note.
+Such a blob is random text, so it can contain any substring, including ``sk-`` followed by
+twenty letters, which the key scanner rightly reports. Gemini's ``thoughtSignature`` and
+Anthropic's thinking ``signature`` are kept: the tool loop sends them back.
 """
 
 from __future__ import annotations
@@ -107,6 +114,30 @@ class ReplayTransport:
         yield from ((t, data) for t, data in rec["events"])
 
 
+OPAQUE_KEYS = ("encrypted_content",)
+
+
+def scrub(obj: Any) -> Any:
+    """A copy of ``obj`` with every opaque blob replaced by a note of its length."""
+    if isinstance(obj, dict):
+        return {
+            k: f"<omitted: {len(v)} chars>" if k in OPAQUE_KEYS and isinstance(v, str) else scrub(v)
+            for k, v in obj.items()
+        }
+    if isinstance(obj, list):
+        return [scrub(v) for v in obj]
+    return obj
+
+
+def _scrub_event(data: str) -> str:
+    if not any(k in data for k in OPAQUE_KEYS):
+        return data
+    try:
+        return json.dumps(scrub(json.loads(data)), ensure_ascii=False)
+    except ValueError:
+        return data
+
+
 @dataclass
 class RecordingTransport:
     inner: Transport
@@ -125,7 +156,7 @@ class RecordingTransport:
     def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
         data, latency = self.inner(req)
         self.interactions.append(
-            {**self._entry(req), "response": data, "latency_s": round(latency, 3)}
+            {**self._entry(req), "response": scrub(data), "latency_s": round(latency, 3)}
         )
         self.save()
         return data, latency
@@ -137,7 +168,8 @@ class RecordingTransport:
 
             self.inner_stream = httpx_stream
         events = [(round(t, 4), data) for t, data in self.inner_stream(req)]
-        self.interactions.append({**self._entry(req), "events": events})
+        stored = [(t, _scrub_event(data)) for t, data in events]
+        self.interactions.append({**self._entry(req), "events": stored})
         self.save()
         yield from events
 

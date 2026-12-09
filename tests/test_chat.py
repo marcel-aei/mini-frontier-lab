@@ -192,6 +192,22 @@ def test_digest_replay_detects_a_changed_body(tmp_path):
         ReplayTransport(path)(HttpRequest("https://x", {}, {"a": 2, "b": [1, 2]}))
 
 
+def test_recorder_omits_opaque_reasoning_blobs(tmp_path):
+    blob = "gAAAAB" + "x" * 30 + "sk-" + "A" * 30
+    reasoning = {"type": "reasoning", "summary": [], "encrypted_content": blob}
+    response = {"output": [reasoning, {"type": "message", "content": []}]}
+    path = tmp_path / "c.json"
+    rec = RecordingTransport(lambda r: (response, 0.1), path, digest=True)
+    assert rec(HttpRequest("https://x", {}, {}))[0] == response  # the caller sees it all
+    events = [(0.0, json.dumps({"item": reasoning})), (0.1, "[DONE]")]
+    rec.inner_stream = lambda r: iter(events)
+    assert [d for _, d in rec.stream(HttpRequest("https://x", {}, {"s": 1}))] == [
+        d for _, d in events
+    ]
+    text = path.read_text()
+    assert blob not in text and text.count(f"<omitted: {len(blob)} chars>") == 2
+
+
 @pytest.mark.parametrize("provider", ex.PROVIDERS)
 def test_stream_replays_and_assembles_a_response(provider):
     result = ex.run_stream(ex.chat_client(provider, f"stream-{provider}"))
