@@ -59,6 +59,60 @@ def test_gemini_request_uses_model_role_and_parts():
     assert "functionResponse" in req.body["contents"][2]["parts"][0]
 
 
+def test_gemini_parameters_drop_fields_the_api_rejects():
+    # Gemini answers HTTP 400 "Unknown name additionalProperties" for strict schemas.
+    from lab.clients.examples import TOOLS
+    from lab.clients.gemini import SCHEMA_FIELDS, gemini_schema
+
+    c = GeminiClient("gemini-3.5-flash-lite", NO_NET, api_key="k")
+    req = c.build_request(CONVO, system="sys", tools=[t.tool for t in TOOLS], max_tokens=10)
+
+    def keys(schema):
+        yield from schema
+        for sub in schema.get("properties", {}).values():
+            yield from keys(sub)
+        if "items" in schema:
+            yield from keys(schema["items"])
+
+    for decl in req.body["tools"][0]["functionDeclarations"]:
+        assert set(keys(decl["parameters"])) <= SCHEMA_FIELDS
+        assert decl["parameters"]["required"]
+    assert gemini_schema(
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+                "unit": {"type": ["string", "null"], "const": "C"},
+                "days": {"type": "array", "items": {"type": "integer", "additionalProperties": 1}},
+            },
+            "additionalProperties": False,
+        }
+    ) == {
+        "type": "object",
+        "properties": {
+            "unit": {"type": "string", "nullable": True, "enum": ["C"]},
+            "days": {"type": "array", "items": {"type": "integer"}},
+        },
+    }
+
+
+def test_gemini_sends_the_thought_signature_back():
+    # Gemini 3 rejects a follow-up request whose function call lost its thoughtSignature.
+    c = GeminiClient("gemini-3.5-flash-lite", NO_NET, api_key="k")
+    part = {"functionCall": {"name": "weather", "args": {"city": "Berlin"}}}
+    data = {"candidates": [{"content": {"parts": [{**part, "thoughtSignature": "sig"}, part]}}]}
+    resp = c.parse_response(data)
+    req = c.build_request(
+        [Message.user("Weather?"), Message("assistant", resp.content)],
+        system=None,
+        tools=[TOOL],
+        max_tokens=10,
+    )
+    first, second = req.body["contents"][1]["parts"]
+    assert first["thoughtSignature"] == "sig"
+    assert "thoughtSignature" not in second
+
+
 def test_local_chat_completions_shape():
     c = LocalClient("qwen", NO_NET)
     req = c.build_request(CONVO, system="sys", tools=[TOOL], max_tokens=10)

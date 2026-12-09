@@ -30,10 +30,14 @@ class Text:
 
 @dataclass(frozen=True)
 class ToolCall:
+    """A tool call. ``signature`` is an opaque provider token (Gemini's ``thoughtSignature``)
+    that must be sent back unchanged with the call."""
+
     id: str
     name: str
     arguments: dict[str, Any]
     type: Literal["tool_call"] = "tool_call"
+    signature: str | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

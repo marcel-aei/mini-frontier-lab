@@ -31,6 +31,9 @@ from lab.core.cost import DEFAULT_MODELS  # noqa: E402
 OUT = FIXTURES_DIR / "01"
 
 # Synthetic latency parameters: time to first token (s) and tokens per second.
+SYNTHETIC_SIGNATURE = (
+    "c3ludGhldGljLXRob3VnaHQtc2lnbmF0dXJl"  # base64("synthetic-thought-signature")
+)
 LATENCY = {"anthropic": (0.45, 180.0), "openai": (0.35, 220.0), "gemini": (0.30, 250.0)}
 
 # Price sheet of the "invoice". Deliberately separate from lab.core.cost: the checkpoint checks that
@@ -156,7 +159,11 @@ class SyntheticServer:
             if isinstance(b, Text):
                 parts.append({"text": b.text})
             elif isinstance(b, ToolCall):
-                parts.append({"functionCall": {"name": b.name, "args": b.arguments}})
+                part = {"functionCall": {"name": b.name, "args": b.arguments}}
+                if not any("functionCall" in p for p in parts):
+                    # Gemini 3 signs the first call of a step; the client must send it back.
+                    part["thoughtSignature"] = SYNTHETIC_SIGNATURE
+                parts.append(part)
         cached = self._implicit_cached(prompt)
         usage = {
             "promptTokenCount": prompt,
