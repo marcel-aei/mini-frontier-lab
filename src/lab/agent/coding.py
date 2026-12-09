@@ -160,12 +160,12 @@ def run_tests(where: Path) -> tuple[bool, str]:
 
 
 def _run_tests(where: Path) -> tuple[bool, str]:
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.endswith("_API_KEY") and k not in ("PYTHONPATH",)
-    }
-    env |= {"PYTHONPATH": str(where), "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(where)}
+    # No keys; and no CI markers or terminal size, which change how pytest formats its output
+    # (under CI it does not shorten the summary), so a replay sees the recorded bytes anywhere.
+    dropped = ("PYTHONPATH", "CI", "BUILD_NUMBER", "COLUMNS", "LINES")
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY") and k not in dropped}
+    env |= {"PYTHONPATH": str(where), "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(where),
+            "COLUMNS": "80"}  # fmt: skip
     cmd = [sys.executable, "-m", "pytest", "-q", "--no-header", "--tb=short", "-p",
            "no:cacheprovider", "-o", "addopts=", "--rootdir", str(where), "tests"]  # fmt: skip
     try:
