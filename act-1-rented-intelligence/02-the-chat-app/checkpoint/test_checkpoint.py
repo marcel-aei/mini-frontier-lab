@@ -86,5 +86,10 @@ def test_every_strategy_was_recorded():
 
 def test_cassettes_contain_no_secrets():
     pattern = re.compile(r"(sk-[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|x-api-key)")
-    for path in (FIXTURES_DIR / "02").glob("*.json"):
-        assert not pattern.search(path.read_text("utf-8")), path.name
+    # Only file names in the failure message: pytest would otherwise print the match.
+    hits = [
+        path.name
+        for path in (FIXTURES_DIR / "02").glob("*.json")
+        if pattern.search(path.read_text("utf-8"))
+    ]
+    assert hits == []
