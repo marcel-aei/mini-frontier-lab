@@ -46,7 +46,7 @@ Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use pla
 | | [02 The Chat App](act-1-rented-intelligence/02-the-chat-app/) | The staff want an assistant | Conversation tree, cache layout, context rot measured, compaction, memory, streaming with cancel and resume | Recall of planted facts at half the token budget | **ready** |
 | | [03 Search](act-1-rented-intelligence/03-search/) | The assistant does not know the documents | The synthetic customer, embeddings (contrastive, two-tower), BM25 plus dense, reranking, contextual retrieval, search as a tool and as an MCP server | Ablation on questions with ground truth: recall@10 per technique, with interval | **ready** |
 | | [04 The Agent](act-1-rented-intelligence/04-the-agent/) | The customer wants tasks done, not only answers | Agent loop, tool design, context engineering, durable state, subagents and skills, a coding agent on its own repo, computer use | pass@k and pass^k on sandbox tasks | **ready** |
-| | 05 Evals, Verifiers, Environments | How do we see that the agent improves, and that it is safe? | Error analysis, golden sets, a calibrated judge, tracing, prompt injection and sandboxing, then task plus verifier plus sandbox as an RL environment, first reward hacking | An environment with solve rates between 2 and 70 percent, judge agreement with humans, an injection suite without exfiltration | planned |
+| | [05 Evals, Verifiers, Environments](act-1-rented-intelligence/05-evals-verifiers-environments/) | How do we see that the agent improves, and that it is safe? | Error analysis, golden sets, a calibrated judge, tracing, prompt injection and sandboxing, then task plus verifier plus sandbox as an RL environment, first reward hacking | An environment with solve rates between 2 and 70 percent, a judge measured against the verifier, an injection suite without exfiltration | **ready** |
 | | 06 The First Customer | Pilot and go-live | An engagement from discovery to deploy, design doc, pilot report, a data flywheel from user feedback, Terraform | **Act number:** pass^k on the customer suite against frontier models | planned |
 | **II · A Model of Our Own** | 07 Transformer and Arithmetic | Before delivering a model, understand how one is made | GPT from scratch (RoPE, RMSNorm, SwiGLU), FLOP and memory math, number formats, KV cache, sampling, logprobs; interpretability on the own model: grokking, Fourier circuit, probes, activation patching | The memory forecast matches the measurement, the model solves modular addition, patching finds the circuit | planned |
 | | 08 Data | What does it learn from? | BPE tokenizer, quality filters, MinHash dedup, mixing, synthetic rephrasing (also of customer documents), contamination | Pipeline on a FineWeb sample; the contamination check finds deliberately planted test data | planned |
@@ -62,7 +62,7 @@ A chapter is done when its checkpoint is green in CI and its interview exercise 
 ## Repository layout
 
 ```text
-src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent)
+src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals)
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode

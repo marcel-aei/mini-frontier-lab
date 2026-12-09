@@ -8,7 +8,8 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 | 02 | [The Chat App](02-the-chat-app.md) | Prompt layout for caching, and compaction for the token budget |
 | 03 | [Search](03-search.md) | Embeddings over chunks with context, BM25 for identifiers, served as a tool over MCP |
 | 04 | [The Agent](04-the-agent.md) | Designed tools, skills, a journal with idempotency keys; the agent proposes until the eval meets the customer's requirement |
+| 05 | [Evals, Verifiers, Environments](05-evals-verifiers-environments.md) | A generated environment with a verifier on state and scope, a judge measured against it, and a sandbox as the boundary against prompt injection |
 
-The design docs of chapters 05 to 14 are written with their chapters.
+The design docs of chapters 06 to 14 are written with their chapters.
 
 System design cases that have no chapter of their own live in [`cases/`](cases/).

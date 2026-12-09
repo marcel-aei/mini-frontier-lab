@@ -8,12 +8,14 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 
 | Topic | State in December 2026 | Forecast | Where in the course |
 |---|---|---|---|
-| Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2, measured in 05 |
+| Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2; effort against the solve rate of the environment of 05 is a task with own keys (checkpoint 05) |
 | Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |
 | Prompt caching | Explicit breakpoints (Anthropic) and implicit caching (OpenAI, Gemini); cache reads cost 2.5 to 10 % of the input price | A cache-friendly prompt layout becomes required knowledge for every app | 01.4, 02 |
 | MCP | The standard for tool integration in all major hosts, remote servers with OAuth; revision 2026-07-28 is stateless (no handshake, version in every request) | Registries and signed servers; supply-chain questions move to the front | 01.5, 03.6, 04 |
 | Embeddings and retrieval | Embedding APIs with variable output size (Matryoshka); hosted file search at every provider; contextual retrieval and rerankers as standard steps | Retrieval moves into the agent as a tool; fixed retrieve-then-answer pipelines shrink to a fallback | 03 |
 | Agent harnesses and skills | Skills (a name and description in the prompt, instructions loaded on demand) and subagents with their own context are common patterns in agent products and SDKs | A portable skill format across hosts; harness design matters as much as the model | 04.3 |
+| Model judges | Model-graded evals are common in products and benchmarks; validation is often a single accuracy on a small labelled set, rarely TPR, TNR and calibration | Judges are reported with both error rates and corrected rates, and re-validated with every model update | 05.3 |
+| Prompt-injection defenses | Prompt-level defenses (delimiters, spotlighting, classifiers) at all providers; capability-based designs that keep untrusted data away from tool arguments are published but not yet a product standard | Agent hosts enforce per-tool scopes and data-flow rules outside the model | 05.4 |
 | Computer use | Screenshot and accessibility-tree agents at the major providers; many more steps and lower reliability than API tools on the same task | Used where no API exists; browser agents and computer use converge | 04.6 |
 
 ## Relevant for Act II
