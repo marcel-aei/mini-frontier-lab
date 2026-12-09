@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, "stage/**"]
   pull_request:
+  # Started by "Record fixtures" on its branch: pull requests opened with GITHUB_TOKEN
+  # do not start CI on their own.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

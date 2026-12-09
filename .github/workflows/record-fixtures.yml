@@ -1,0 +1,131 @@
+name: Record fixtures
+
+# Replaces the synthetic cassettes of a chapter with real API responses and opens a pull
+# request with them. Started by hand: Actions tab, "Record fixtures", "Run workflow".
+# Needs the repository secrets ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY and the
+# setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
+# Cost for chapter 01: under 5 cents.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chapter:
+        description: "Chapter to record, two digits"
+        required: true
+        default: "01"
+
+permissions:
+  contents: write # push the branch with the new cassettes
+  pull-requests: write # open the pull request
+  actions: write # start CI on that branch
+
+concurrency:
+  group: record-fixtures
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CHAPTER: ${{ inputs.chapter }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0 # setup-uv publishes no floating major tags since v8
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Check chapter and secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if ! [[ "$CHAPTER" =~ ^[0-9]{2}$ ]]; then
+            echo "::error::chapter must be two digits, got '$CHAPTER'"; exit 1
+          fi
+          missing=0
+          for name in ANTHROPIC_API_KEY OPENAI_API_KEY GEMINI_API_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::repository secret $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      # The only step that calls the APIs and the only one besides the scan that sees the keys.
+      # Cassettes store URL, request body and response, never headers.
+      - name: Record cassettes (real API calls)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: make record CHAPTER="$CHAPTER"
+
+      - name: Execute the chapter's notebooks with the new cassettes
+        run: |
+          shopt -s nullglob
+          notebooks=(act-*/"$CHAPTER"-*/lessons/*.ipynb)
+          if [ ${#notebooks[@]} -gt 0 ]; then
+            uv run python scripts/run_notebooks.py --inplace "${notebooks[@]}"
+            uv run nbstripout --keep-output --extra-keys "cell.metadata.execution" "${notebooks[@]}"
+          fi
+
+      - name: Run the tests against the new cassettes
+        id: tests
+        run: |
+          set +e
+          uv run pytest -q -p no:cacheprovider > pytest.log 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          tail -n 40 pytest.log
+          exit 0
+
+      - name: Make sure no key is in any changed file
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          uv run python scripts/scan_secrets.py data/fixtures/"$CHAPTER" act-*/"$CHAPTER"-*/lessons pytest.log
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS_EXIT: ${{ steps.tests.outputs.exit }}
+        run: |
+          if git diff --quiet -- data/fixtures act-*; then
+            echo "::notice::Nothing changed, no pull request."; exit 0
+          fi
+          branch="fixtures/$CHAPTER-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/fixtures/"$CHAPTER" act-*/"$CHAPTER"-*/lessons
+          git commit -m "Record real cassettes for chapter $CHAPTER" -m "Recorded by the workflow Record fixtures (run $GITHUB_RUN_ID)."
+          git push origin "$branch"
+
+          if [ "$TESTS_EXIT" = "0" ]; then
+            verdict="All tests pass against the recorded responses."
+          else
+            verdict="Some tests fail against the recorded responses. Real models phrase answers differently from the synthetic cassettes; check which failures test the code and which only the wording."
+          fi
+          {
+            echo "Real API responses for chapter $CHAPTER, recorded by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "## Tests"
+            echo
+            echo "$verdict"
+            echo
+            echo '```text'
+            tail -n 25 pytest.log
+            echo '```'
+            echo
+            echo "## Before merging"
+            echo
+            echo "- [ ] Numbers in the notebook text match the new outputs (the plots and captions update themselves, the prose does not)."
+            echo "- [ ] \`make check\` and \`make checkpoint CHAPTER=$CHAPTER\` pass."
+            echo
+            echo "The cassettes contain URL, request body and response only. The secret scan in the run found no key."
+          } > pr-body.md
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "Real cassettes for chapter $CHAPTER" --body-file pr-body.md
+          # Pull requests opened with GITHUB_TOKEN start no CI by themselves; workflow_dispatch does.
+          gh workflow run ci.yml --ref "$branch"

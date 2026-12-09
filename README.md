@@ -20,7 +20,7 @@ make checkpoint CHAPTER=01
 make exercises CHAPTER=01
 ```
 
-Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`.
+Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`. How to create the keys, and how to record real cassettes with the GitHub workflow *Record fixtures*, is described in [docs/api-keys.md](docs/api-keys.md).
 
 Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use plain `$...$` and `$$...$$` math that KaTeX and MathJax both render, and plots use Computer Modern via matplotlib's mathtext, so no TeX installation is needed.
 
@@ -58,7 +58,7 @@ src/lab/              the backbone, grows chapter by chapter (so far: core, clie
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes) for sample mode
-docs/                 lesson format, state of the art, GCP and costs
+docs/                 lesson format, API keys, state of the art, GCP and costs
 templates/            templates for new lessons, chapters, checkpoints, design docs
 scripts/              execute notebooks, check lessons, record cassettes
 .claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
