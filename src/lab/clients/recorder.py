@@ -7,11 +7,17 @@ Headers are never stored, so no API key ends up in the repo.
   the recorded one exactly, otherwise the test fails. That is how we notice when the request
   format changes.
 * ``RecordingTransport`` forwards to a real transport and writes everything down.
+
+Long prompts make large cassettes. With ``digest=True`` the recorder stores the SHA-256 of the
+canonical request body instead of the body; strict replay then compares digests. Streaming
+responses are stored as the list of server-sent events with their arrival times.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -25,6 +31,12 @@ class CassetteMismatch(AssertionError):
 
 def load_cassette(path: Path) -> dict[str, Any]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def body_digest(body: dict[str, Any]) -> str:
+    """SHA-256 of the canonical JSON of a request body."""
+    canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _first_diff(a: Any, b: Any, path: str = "$") -> str:
@@ -59,7 +71,7 @@ class ReplayTransport:
     def __post_init__(self) -> None:
         self.interactions = load_cassette(self.path)["interactions"]
 
-    def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
+    def _next(self, req: HttpRequest) -> dict[str, Any]:
         if self.position >= len(self.interactions):
             raise CassetteMismatch(
                 f"{self.path.name}: no recording left for request {self.position + 1}"
@@ -69,12 +81,30 @@ class ReplayTransport:
         if self.strict:
             if rec["url"] != req.url:
                 raise CassetteMismatch(f"URL {req.url} != recorded {rec['url']}")
-            diff = _first_diff(rec["request"], req.body)
-            if diff:
-                raise CassetteMismatch(
-                    f"{self.path.name}, request {self.position}: body differs at {diff}"
-                )
+            if "request_sha256" in rec:
+                if rec["request_sha256"] != body_digest(req.body):
+                    raise CassetteMismatch(
+                        f"{self.path.name}, request {self.position}: body digest differs"
+                    )
+            else:
+                diff = _first_diff(rec["request"], req.body)
+                if diff:
+                    raise CassetteMismatch(
+                        f"{self.path.name}, request {self.position}: body differs at {diff}"
+                    )
+        return rec
+
+    def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
+        rec = self._next(req)
+        if "response" not in rec:
+            raise CassetteMismatch(f"{self.path.name}, request {self.position} was a stream")
         return rec["response"], rec.get("latency_s", 0.0)
+
+    def stream(self, req: HttpRequest) -> Iterator[tuple[float, str]]:
+        rec = self._next(req)
+        if "events" not in rec:
+            raise CassetteMismatch(f"{self.path.name}, request {self.position} was not a stream")
+        yield from ((t, data) for t, data in rec["events"])
 
 
 @dataclass
@@ -83,14 +113,33 @@ class RecordingTransport:
     path: Path
     meta: dict[str, Any] = field(default_factory=dict)
     interactions: list[dict[str, Any]] = field(default_factory=list)
+    digest: bool = False
+    inner_stream: Callable[[HttpRequest], Iterator[tuple[float, str]]] | None = None
+
+    def _entry(self, req: HttpRequest) -> dict[str, Any]:
+        if self.digest:
+            size = len(json.dumps(req.body, ensure_ascii=False).encode("utf-8"))
+            return {"url": req.url, "request_sha256": body_digest(req.body), "request_bytes": size}
+        return {"url": req.url, "request": req.body}
 
     def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
         data, latency = self.inner(req)
         self.interactions.append(
-            {"url": req.url, "request": req.body, "response": data, "latency_s": round(latency, 3)}
+            {**self._entry(req), "response": data, "latency_s": round(latency, 3)}
         )
         self.save()
         return data, latency
+
+    def stream(self, req: HttpRequest) -> Iterator[tuple[float, str]]:
+        """Consume the whole stream, store it, then replay it to the caller."""
+        if self.inner_stream is None:
+            from lab.clients.streaming import httpx_stream
+
+            self.inner_stream = httpx_stream
+        events = [(round(t, 4), data) for t, data in self.inner_stream(req)]
+        self.interactions.append({**self._entry(req), "events": events})
+        self.save()
+        yield from events
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

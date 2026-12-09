@@ -1,4 +1,4 @@
-"""Generates the synthetic cassettes for chapter 01.
+"""Generates the synthetic cassettes for chapters 01 and 02.
 
 Synthetic means: the responses have exactly the JSON format of the real APIs, but content, token
 counts and latencies are generated here, not measured. Every cassette carries ``meta.synthetic``.
@@ -7,7 +7,9 @@ counts and latencies are generated here, not measured. Every cassette carries ``
 It also writes ``data/fixtures/01/billing.csv``: the invoice as the provider would compute it
 from its *own* usage fields. It is the ground truth of the checkpoint.
 
-Usage: ``uv run python scripts/make_synthetic_fixtures.py``
+Chapter 02 lives in ``scripts/synthetic_chapter02.py``.
+
+Usage: ``uv run python scripts/make_synthetic_fixtures.py [--chapter 01|02] [--force]``
 """
 
 from __future__ import annotations
@@ -301,6 +303,18 @@ def recorded_cassettes() -> list[str]:
 
 
 def main() -> None:
+    chapters = (
+        [sys.argv[sys.argv.index("--chapter") + 1]] if "--chapter" in sys.argv else ["01", "02"]
+    )
+    if "02" in chapters:
+        import synthetic_chapter02
+
+        synthetic_chapter02.main(force="--force" in sys.argv)
+    if "01" in chapters:
+        main_chapter01()
+
+
+def main_chapter01() -> None:
     real = recorded_cassettes()
     if real and "--force" not in sys.argv:
         sys.exit(

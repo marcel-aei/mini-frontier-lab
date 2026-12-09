@@ -47,6 +47,7 @@ def make_client(
     cassette: str | Path | None = None,
     mode: Mode | None = None,
     strict: bool = True,
+    digest: bool = False,
     **kwargs,
 ) -> HttpClient:
     """Build a client for ``provider`` with the transport the mode asks for.
@@ -54,6 +55,8 @@ def make_client(
     * sample: replays ``data/fixtures/<cassette>`` (required).
     * live: real HTTP call.
     * record: real call, the response is written to ``data/fixtures/<cassette>``.
+
+    ``digest=True`` records a hash of each request body instead of the body (long prompts).
     """
     settings = get_settings()
     mode = mode or settings.mode
@@ -77,7 +80,7 @@ def make_client(
             if path is None:
                 raise ValueError("In record mode make_client needs a cassette.")
             meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
-            transport = RecordingTransport(transport, path, meta=meta)
+            transport = RecordingTransport(transport, path, meta=meta, digest=digest)
     return CLIENTS[provider](model, transport, api_key=api_key, **kwargs)
 
 

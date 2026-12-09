@@ -1,7 +1,8 @@
 """Re-records the cassettes of a chapter with real API calls.
 
 Needs ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY, from ``.env`` locally or from the
-repository secrets in the workflow "Record fixtures". Cost for chapter 01: under 5 cents.
+repository secrets in the workflow "Record fixtures". Cost for chapter 01: under 5 cents, for
+chapter 02 (about 1.9 million tokens on the three small default models): under one dollar.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -56,7 +57,26 @@ def record_chapter01(providers: list[str]) -> None:
     print(f"billing.csv recomputed ({len(rows)} rows)")
 
 
-RECORDERS = {"01": record_chapter01}
+def record_chapter02(providers: list[str]) -> None:
+    from lab.chat import examples as ex
+    from lab.chat.context import STRATEGIES
+
+    def client(provider: str, cassette: str):
+        print(f"recording: 02/{cassette}.json", flush=True)
+        return ex.chat_client(provider, cassette, mode=Mode.RECORD)
+
+    if "anthropic" in providers:
+        ex.run_tree(client("anthropic", "tree-anthropic"))
+    for p in providers:
+        for position in ("tail", "head"):
+            ex.run_layout(client(p, f"layout-{position}-{p}"), position)
+        ex.run_rot(client(p, f"rot-{p}"))
+        for strategy in STRATEGIES:
+            ex.run_recall(client(p, f"recall-{strategy}-{p}"), strategy)
+        ex.run_stream(client(p, f"stream-{p}"))
+
+
+RECORDERS = {"01": record_chapter01, "02": record_chapter02}
 
 
 def main() -> int:
