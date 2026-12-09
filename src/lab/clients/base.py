@@ -148,16 +148,37 @@ class HttpRequest:
 Transport = Callable[[HttpRequest], tuple[dict[str, Any], float]]
 
 
-def httpx_transport(timeout: float = 120.0) -> Transport:
-    """The real transport: one POST with httpx, nothing else."""
+RETRY_STATUS = (408, 429, 500, 502, 503, 504, 529)
+
+
+def httpx_transport(timeout: float = 120.0, retries: int = 5, backoff_s: float = 2.0) -> Transport:
+    """The real transport: one POST with httpx, repeated when the provider is overloaded.
+
+    Rate limits (429), overload (503, 529) and lost connections are temporary; a long recording
+    should not die of one. The wait doubles with every attempt, or follows ``retry-after``. The
+    latency returned is that of the successful attempt. Other errors are raised at once.
+    """
 
     def send(req: HttpRequest) -> tuple[dict[str, Any], float]:
-        t0 = time.perf_counter()
-        r = httpx.post(req.url, headers=req.headers, json=req.body, timeout=timeout)
-        latency = time.perf_counter() - t0
-        if r.status_code >= 400:
-            raise RuntimeError(f"HTTP {r.status_code} from {req.url}: {r.text[:500]}")
-        return r.json(), latency
+        for attempt in range(retries + 1):
+            wait = backoff_s * 2**attempt
+            t0 = time.perf_counter()
+            try:
+                r = httpx.post(req.url, headers=req.headers, json=req.body, timeout=timeout)
+            except httpx.TransportError:
+                if attempt == retries:
+                    raise
+                time.sleep(wait)
+                continue
+            latency = time.perf_counter() - t0
+            if r.status_code in RETRY_STATUS and attempt < retries:
+                after = r.headers.get("retry-after", "")
+                time.sleep(float(after) if after.replace(".", "", 1).isdigit() else wait)
+                continue
+            if r.status_code >= 400:
+                raise RuntimeError(f"HTTP {r.status_code} from {req.url}: {r.text[:500]}")
+            return r.json(), latency
+        raise AssertionError("unreachable")
 
     return send
 
