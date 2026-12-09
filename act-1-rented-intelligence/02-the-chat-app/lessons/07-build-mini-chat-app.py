@@ -75,7 +75,11 @@ def show_recall() -> None:
                 fresh = statistics.mean(sum(a.new_session) / len(a.new_session) for a in runs)
                 print(f"{'':<10} {'new chat':<8} {fresh:>6.0%}   (memory only, no history)")
     print("\nprompt: mean provider-reported prompt tokens of the question request;")
-    print("calls: model calls per conversation, including summaries and memory extraction.")
+    print("calls: model calls per conversation, including summaries and memory extraction;")
+    print("USD: the final question and the housekeeping calls of all 10 conversations, not every")
+    print(
+        "turn of a real chat (lesson 02.5 prices those). Recall: 80 questions per row, one = 1.25."
+    )
 
 
 def main() -> None:

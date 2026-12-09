@@ -48,7 +48,8 @@ def measure() -> dict:
         results[provider] = result
     print(
         "\nTTFT is what the user feels as waiting; everything after it arrives while they read."
-        "\nOutput tokens include thinking, if the model thought before answering.\n"
+        "\nOutput tokens include thinking, if the model thought before answering."
+        "\nOne stream per provider: single measurements that vary from request to request.\n"
     )
     return results
 
