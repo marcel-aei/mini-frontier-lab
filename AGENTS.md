@@ -15,6 +15,7 @@ make checkpoint CHAPTER=01 # only the checkpoint of one chapter
 make exercises CHAPTER=01  # run the reference solutions of one chapter
 make fixtures              # regenerate synthetic cassettes (refuses to overwrite recorded ones)
 make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
+make stages                # every build-session ladder ends at this commit
 ```
 
 ## Structure
@@ -36,3 +37,9 @@ make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
 - Always mark synthetic data as such, in the plot and in the cassette (`"synthetic": true`).
 - Tone: plain and technical, like a good textbook. No game vocabulary.
 - New routes outside this course go to the root as `route-<name>/`.
+
+## Build-session ladders
+
+- A branch `stage/NN-slug` builds a chapter's code in one commit per step, starting from stubs with red tests. Its last commit must equal the current code: `src/`, `tests/`, `data/fixtures/`, the chapter's `checkpoint/` and `solutions/`, `pyproject.toml` and `uv.lock`. Lesson text and notebooks may differ.
+- The CI job `test` checks this (`scripts/check_stages.py`). A pull request that changes any of these paths fails it until the ladder is rebuilt.
+- Rebuilding: put the step commits again on top of the pull request's head, so that the last step has exactly its tree (`git diff --stat HEAD stage/NN-slug -- src tests` is empty). Force-push `stage/NN-slug`, then re-run the CI job of the pull request. Never open a pull request from a ladder and never merge one.
