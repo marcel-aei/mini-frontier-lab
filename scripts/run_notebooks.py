@@ -43,7 +43,8 @@ def main() -> int:
     args = parser.parse_args()
     os.environ.setdefault("EXTERNAL_MODE", "sample")
     os.environ.setdefault("LAB_SIZE", "tiny")
-    paths = args.paths or sorted(ROOT.glob("act-*/*/lessons/*.ipynb"))
+    # Resolve, so relative paths (as passed by the workflow Record fixtures) print correctly.
+    paths = [p.resolve() for p in args.paths] or sorted(ROOT.glob("act-*/*/lessons/*.ipynb"))
     failed = 0
     for p in paths:
         try:
