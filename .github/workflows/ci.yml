@@ -30,6 +30,11 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      # Every stage/NN-* ladder must end at this commit (code, tests, cassettes).
+      - name: Build-session ladders end at this commit
+        run: |
+          git fetch --no-tags --depth=1 origin '+refs/heads/stage/*:refs/remotes/origin/stage/*'
+          uv run python scripts/check_stages.py --require
       - name: Backbone tests
         run: uv run pytest tests
       - name: Checkpoints

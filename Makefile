@@ -1,4 +1,4 @@
-.PHONY: setup test lint format lessons check latex checkpoint exercises fixtures record stage platform-up platform-down
+.PHONY: setup test lint format lessons check latex checkpoint exercises fixtures record stage stages platform-up platform-down
 
 CHAPTER ?= 01
 
@@ -44,6 +44,11 @@ record:
 stage:
 	git fetch origin 'refs/heads/stage/$(CHAPTER)-*:refs/remotes/origin/stage/$(CHAPTER)-*' || true
 	git checkout $$(git branch -r --list 'origin/stage/$(CHAPTER)-*' | head -1 | sed 's#origin/##')
+
+# Every build-session ladder must end at the current commit (code, tests, cassettes)
+stages:
+	git fetch --no-tags origin '+refs/heads/stage/*:refs/remotes/origin/stage/*'
+	uv run python scripts/check_stages.py --require
 
 platform-up platform-down:
 	@echo "Arrives with chapter 18 (platform/)."
