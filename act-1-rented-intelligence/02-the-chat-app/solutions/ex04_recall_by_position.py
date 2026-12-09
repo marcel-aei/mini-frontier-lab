@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from lab.chat import examples as ex
+from lab.core.stats import wilson
 
 
 def split(provider: str) -> dict[str, list[bool]]:
@@ -36,7 +37,15 @@ def main() -> None:
         assert len(g["changed"]) + len(g["stated once"]) == len(g["all"])
         assert len(g["first half"]) + len(g["second half"]) == len(g["all"])
         assert len(g["all"]) == len(ex.ROT_LENGTHS) * ex.ROT_N * ex.ROT_FACTS
+    print("n" + " " * 9 + "".join(f"{len(g[c]):>12} " for c in columns))
     print("\nCounts per group: same for every provider, because the conversations are seeded.")
+    # Neither split explains the errors at this n: the 95% intervals of each pair overlap.
+    for provider in ex.PROVIDERS:
+        g = split(provider)
+        for a, b in [("stated once", "changed"), ("first half", "second half")]:
+            (lo_a, hi_a), (lo_b, hi_b) = (wilson(sum(g[c]), len(g[c])) for c in (a, b))
+            assert lo_a <= hi_b and lo_b <= hi_a, (provider, a, b)
+    print("With so few wrong answers no split stands out: the 95% intervals of each pair overlap.")
 
 
 if __name__ == "__main__":

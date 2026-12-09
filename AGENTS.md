@@ -35,6 +35,7 @@ make stages                # every build-session ladder ends at this commit
 - Notebooks are committed with outputs so plots are visible on GitHub; `nbstripout --keep-output` removes only metadata.
 - Plots go through `lab.core.viz`: `viz.set_style()` (Computer Modern via mathtext), fixed colors per provider, a synthetic-data note in `viz.caption`.
 - Always mark synthetic data as such, in the plot and in the cassette (`"synthetic": true`).
+- Every measured share carries its n and a 95 percent interval (`lab.core.stats.share`, error bars from `error_bars`). Say when a number is a calculation and not a measurement, and do not draw conclusions from differences inside the intervals.
 - Tone: plain and technical, like a good textbook. No game vocabulary.
 
 ## Build-session ladders

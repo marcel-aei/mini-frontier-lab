@@ -16,18 +16,20 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
+import os
 from dataclasses import dataclass, field
 
 from lab.chat.app import INSTRUCTIONS, ChatApp
 from lab.chat.context import MemoryNotes, make_strategy
 from lab.chat.conversations import Conversation, make_conversation, make_conversations
-from lab.chat.layout import AnthropicChatClient, PromptLayout
+from lab.chat.layout import AnthropicChatClient, PromptLayout, render
 from lab.clients import CLIENTS, make_client
 from lab.clients.base import HttpClient, Response, Transport
 from lab.clients.examples import PROVIDERS
+from lab.clients.fake import approx_tokens
 from lab.clients.recorder import RecordingTransport, ReplayTransport
 from lab.clients.streaming import StreamResult, collect, stream
-from lab.core.cost import DEFAULT_MODELS
+from lab.core.cost import DEFAULT_MODELS, PRICES
 from lab.core.mode import Mode
 
 __all__ = ["PROVIDERS"]
@@ -198,6 +200,7 @@ class Answered:
     response: Response
     housekeeping: list[Response] = field(default_factory=list)
     new_session: list[bool] | None = None  # memory only: recall in a fresh conversation
+    app: ChatApp | None = None  # recall only: the app that answered, for turn_prompts
 
     @property
     def recall(self) -> float:
@@ -241,7 +244,7 @@ def run_recall(client: HttpClient, strategy_name: str) -> list[Answered]:
     for conv in recall_conversations():
         strategy = make_strategy(strategy_name, client, budget_for(conv))
         app, resp = ask(client, conv, strategy)
-        item = Answered(conv, conv.score(resp.text), resp)
+        item = Answered(conv, conv.score(resp.text), resp, app=app)
         if isinstance(strategy, MemoryNotes):
             store = strategy.flush(conv.messages())
             fresh = MemoryNotes(client, budget_for(conv), store=store)
@@ -251,6 +254,54 @@ def run_recall(client: HttpClient, strategy_name: str) -> list[Answered]:
         item.housekeeping = list(strategy.responses)
         out.append(item)
     return out
+
+
+def turn_prompts(app: ChatApp) -> list[str]:
+    """The prompt of every user turn as the app's strategy would send it, rendered as one string.
+
+    ``ask`` feeds the turns without model calls and asks once at the end. In a real chat every
+    user turn is a request; this replays them from the strategy's memo, without new calls.
+    """
+    messages = app.tree.messages()
+    out = []
+    for i, m in enumerate(messages):
+        if m.role == "user":
+            ctx = app.strategy.view(messages[: i + 1])
+            out.append(render(app.layout.system(ctx.notes), ctx.messages))
+    return out
+
+
+def counts(items: list[Answered]) -> tuple[int, int]:
+    """Correct answers and questions over ``items``: the k and n of a recall."""
+    return sum(sum(a.correct) for a in items), sum(len(a.correct) for a in items)
+
+
+def cents_per_conversation(items: list[Answered]) -> tuple[float, float, float]:
+    """Mean cost in cents of one conversation when every user turn is a request: input without
+    cache, input with a prefix cache, and the housekeeping calls (summaries, memories)."""
+    model = items[0].response.model
+    prompts = [turn_prompts(a.app) for a in items if a.app is not None]
+    turns = [sum(input_cost(p, model, cache) for p in prompts) for cache in (False, True)]
+    house = sum(r.cost_usd for a in items for r in a.housekeeping)
+    return turns[0] * 100 / len(items), turns[1] * 100 / len(items), house * 100 / len(items)
+
+
+def input_cost(prompts: list[str], model: str, cache: bool, min_tokens: int = 1024) -> float:
+    """Input cost in USD of sending ``prompts`` one after another, tokens estimated.
+
+    With ``cache``, a prompt reads the prefix it shares with the previous prompt from the cache
+    (if that prefix has at least ``min_tokens``) and writes the rest, as with Anthropic's
+    breakpoint after the last message. Without, every token is billed as input.
+    """
+    price, total, previous = PRICES[model], 0.0, ""
+    for prompt in prompts:
+        n = approx_tokens(prompt)
+        shared = approx_tokens(os.path.commonprefix([prompt, previous])) if previous else 0
+        shared = shared if cache and shared >= min_tokens else 0
+        rate_new = price.cache_write if cache else price.input
+        total += shared * price.cache_read + (n - shared) * rate_new
+        previous = prompt
+    return total / 1e6
 
 
 # --- Streaming ------------------------------------------------------------------------------
