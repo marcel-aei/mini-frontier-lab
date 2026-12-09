@@ -4,7 +4,7 @@
     uv run python scripts/check_lesson.py PATH [PATH ...]
 
 Rules for notebooks:
-* header cell with title "# NN.M · ..." and a table (Chapter, Format, Length, Goal)
+* header cell with title "# NN.M · ..." and a table (Chapter, Format, Goal)
 * sections Motivation, Result, Key takeaways, Exercises and an interview question
 * at most 2 display LaTeX formulas ($$ ... $$), each on its own lines with blank lines around
 * only LaTeX commands that render in KaTeX and MathJax (Colab, VS Code, GitHub)
@@ -12,6 +12,9 @@ Rules for notebooks:
 * no speaker notes: the notebook is what the viewer sees, the narration lives outside it
 Rules for .py lessons: docstring with title "NN.M · ..."
 Rules for .excalidraw: valid JSON with a title text "NN.M · ..."
+Rules for all chapter content (lessons, chapter and checkpoint READMEs, solutions): no durations
+such as "5 min" and no stage directions such as "in this video" or "next short". The text is what
+the reader sees; how long something takes and how it is presented do not belong in it.
 """
 
 from __future__ import annotations
@@ -32,6 +35,15 @@ UNSAFE_LATEX = re.compile(
     r"\\(?:mathbb\{\d|newcommand|def\b|DeclareMathOperator|usepackage|bm\{|mathds|textsc|"
     r"begin\{(?:align|eqnarray)\}|\\\[)"
 )
+# Durations ("5 min", "30 to 60 minutes") and stage directions do not belong in chapter content.
+DURATION = re.compile(
+    r"\b\d+\s*(?:(?:-|–|to)\s*\d+\s*)?(?:min|mins|minutes?)\b|\|\s*Length\s*\|", re.I
+)
+STAGE_DIRECTION = re.compile(
+    r"\b(?:in|for|of) (?:this|the|the next|a|each) (?:video|short|episode|recording)\b"
+    r"|\bnext (?:video|short|episode)\b|\bspeaker\b|\bvoice-?over\b",
+    re.I,
+)
 
 
 def check_notebook(path: Path) -> list[str]:
@@ -41,8 +53,8 @@ def check_notebook(path: Path) -> list[str]:
     first = nb.cells[0].source if nb.cells else ""
     if not (first.startswith("# ") and TITLE.search(first)):
         errors.append("header cell needs '# NN.M · Title'")
-    if "| Chapter | Format | Length | Goal |" not in first:
-        errors.append("header cell needs the table Chapter/Format/Length/Goal")
+    if "| Chapter | Format | Goal |" not in first:
+        errors.append("header cell needs the table Chapter/Format/Goal")
     for section in (
         "## Motivation",
         "## Result",
@@ -98,14 +110,48 @@ def check_excalidraw(path: Path) -> list[str]:
     return [] if any(TITLE.search(t) for t in texts) else ["title text 'NN.M · ...' missing"]
 
 
+def reader_text(path: Path) -> str:
+    """The text a reader sees: Markdown cells, whiteboard texts, or the whole file."""
+    if path.suffix == ".ipynb":
+        nb = nbformat.read(path, as_version=4)
+        return "\n".join(c.source for c in nb.cells if c.cell_type == "markdown")
+    if path.suffix == ".excalidraw":
+        doc = json.loads(path.read_text("utf-8"))
+        return "\n".join(e.get("text", "") for e in doc.get("elements", []))
+    return path.read_text("utf-8")
+
+
+def check_tone(path: Path) -> list[str]:
+    try:
+        text = reader_text(path)
+    except (json.JSONDecodeError, ValueError):
+        return []  # reported by the format check
+    errors = []
+    for rule, pattern in (("duration", DURATION), ("stage direction", STAGE_DIRECTION)):
+        for m in pattern.finditer(text):
+            errors.append(f"{rule} does not belong in chapter content: {m.group(0)!r}")
+    return errors
+
+
+def default_paths() -> list[Path]:
+    patterns = (
+        "act-*/*/lessons/*.*",
+        "act-*/*/README.md",
+        "act-*/*/checkpoint/README.md",
+        "act-*/*/solutions/*.py",
+    )
+    return sorted(p for pattern in patterns for p in ROOT.glob(pattern))
+
+
 def main(paths: list[Path]) -> int:
-    paths = paths or sorted(ROOT.glob("act-*/*/lessons/*.*"))
+    paths = paths or default_paths()
     checkers = {".ipynb": check_notebook, ".py": check_py, ".excalidraw": check_excalidraw}
     bad = 0
     for p in paths:
-        if p.suffix not in checkers:
+        if p.suffix not in (*checkers, ".md"):
             continue
-        errors = checkers[p.suffix](p)
+        is_lesson = p.parent.name == "lessons" and p.suffix in checkers
+        errors = (checkers[p.suffix](p) if is_lesson else []) + check_tone(p)
         rel = p.resolve().relative_to(ROOT)
         print(f"{'ok' if not errors else 'FAILED':>6}  {rel}")
         for e in errors:
