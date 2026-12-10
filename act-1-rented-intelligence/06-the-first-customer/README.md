@@ -21,7 +21,7 @@ flowchart LR
     suite -- "model and cost per run" --> gate{"gate per workflow<br/>fresh tickets · stop at first failure"}
     gate -- "Go" --> live["live<br/>agent writes alone"]
     gate -- "No-Go" --> assist["assist<br/>a person approves"]
-    rules --> pilot["shadow pilot<br/>500 real tickets"]
+    rules --> pilot["shadow pilot<br/>500 simulated tickets"]
     pilot -- "disagreements" --> review{"reviewer<br/>signed rules"}
     review -- "not covered" --> customer["customer decides<br/>D5, D6"]
     review -- "agent wrong" --> flywheel[("flywheel<br/>new cases in the suite")]
@@ -37,7 +37,7 @@ flowchart LR
 | 06.1 | [The Requirement as a Number](lessons/01-the-requirement-as-a-number.ipynb) | Concept | 2,995 runs without a failure; the operating characteristic of a plan; why fresh tasks beat repeated trials for a bound |
 | 06.2 | [Small Model or Frontier Model](lessons/02-small-model-or-frontier-model.ipynb) | Concept | Six models on the same hardened suite with the signed workflows: pass@1, pass^2, paired differences, cost per solved task |
 | 06.3 | [Go or No-Go per Workflow](lessons/03-go-or-no-go-per-workflow.ipynb) | Concept | The sequential gate per workflow, the failure that stopped it, and the scope cut with a person approving the rest |
-| 06.4 | [Shadow Pilot and Data Flywheel](lessons/04-shadow-pilot-and-data-flywheel.ipynb) | Concept | A week of real tickets beside the team, disagreements settled or sent to the customer, new cases measured before and after |
+| 06.4 | [Shadow Pilot and Data Flywheel](lessons/04-shadow-pilot-and-data-flywheel.ipynb) | Concept | A simulated week of the customer's tickets beside the team, disagreements settled or sent to the customer, new cases measured before and after |
 | 06.5 | [The Report and the Deployment](lessons/05-report-and-deployment.py) | Program | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
 | 06.6 | [Build: The Handover](lessons/06-build-the-handover.py) | Build session | `lab.handover` in five commits, accepted against the recorded scenarios |
 

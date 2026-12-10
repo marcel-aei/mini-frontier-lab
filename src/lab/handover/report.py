@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 
-from lab.core.stats import share
 from lab.handover.gate import GateResult, Plan, modes
 from lab.handover.rules import Decision
 from lab.handover.traffic import SHARE, WORKFLOWS
@@ -45,8 +44,8 @@ def monthly(results: Sequence[GateResult], provider: str) -> dict[str, float]:
 
 
 def _gate_line(r: GateResult) -> str:
-    fails = share(r.failures, r.runs)
-    bound = f"shown: below {r.bound:.2%}" if r.decision == "go" else "not shown"
+    fails = f"{r.failures} of {r.runs:,}"
+    bound = f"shown: below {r.bound:.3%}" if r.decision == "go" else "not shown"
     word = {"go": "**Go**", "no-go": "**No-Go**", "open": "open"}[r.decision]
     return (
         f"| {r.workflow} | {r.runs:,} | {fails} | {bound} | {word} | "
@@ -61,6 +60,7 @@ def report(
     decisions: Sequence[Decision],
     suite_line: str,
     plan: Plan | None = None,
+    open_points: Sequence[str] = (),
 ) -> str:
     """The go/no-go report for ``model`` as Markdown."""
     plan = plan or Plan()
@@ -72,9 +72,11 @@ def report(
         "",
         f"**Requirement:** at least {plan.target:.1%} of the tickets of each workflow handled "
         f"as the signed workflows demand, shown with {plan.confidence:.0%} confidence. "
-        f"**Plan:** fresh single tickets drawn from the customer's mix, one run each, batches "
-        f"of {plan.batch}; Go after {plan.runs:,} runs without a failure, No-Go at the first "
-        f"batch with a failure.",
+        f"**Plan:** fresh single tickets drawn from the customer's mix as the lab assumes it, one "
+        f"run each, batches of {plan.batch}; Go after {plan.runs:,} runs without a failure, "
+        f"No-Go at the first batch with a failure. The bound is the exact one-sided "
+        f"{plan.confidence:.0%} upper bound of the failure rate; it holds for tickets in the "
+        f"assumed mix, which the pilot checks and the next test re-estimates.",
         "",
         "## Decision per workflow",
         "",
@@ -95,6 +97,11 @@ def report(
         "",
         *[f"- **{d.id}.** {d.question} {d.answer}" for d in decisions],
         "",
+        *(
+            ["## Open before the next test", "", *[f"- {p}" for p in open_points], ""]
+            if open_points
+            else []
+        ),
         "## Cost per month (calculation)",
         "",
         f"Assumptions: {TICKETS_PER_MONTH:,} tickets per month, {MINUTES_PERSON:g} minutes for a "

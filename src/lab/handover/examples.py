@@ -131,6 +131,20 @@ def trials(items) -> dict[str, list[bool]]:
     return by_task((r.task.id, r.passed) for r in items)
 
 
+def level_one(model: str) -> tuple[int, int]:
+    """Solved and all runs of `model` on the suite's single-ticket requests (level 1)."""
+    runs = [r.passed for r in suite_runs(model) if r.task.level == 1]
+    return sum(runs), len(runs)
+
+
+def ticket_errors(runs) -> str:
+    """Wrong tickets of `runs`, split into steps left out and other errors, and failed runs."""
+    kinds = [m for r in runs for m in r.verdict.modes.values() if m != "ok"]
+    omitted = sum(m in ("no action", "missing email") for m in kinds)
+    failed = sum(not r.passed for r in runs)
+    return f"{len(kinds)} tickets wrong ({omitted} steps left out, {len(kinds) - omitted} other), {failed} failed runs"
+
+
 # --- stores: the gate, the pilot and the flywheel -------------------------------------------------
 
 
@@ -415,11 +429,65 @@ def suite_line(provider: str) -> str:
     runs = suite_runs(big)
     second = f"{big}: pass@1 {share(sum(r.passed for r in runs), len(runs))} (one trial)"
     d, lo, hi = paired_bootstrap(trials(suite_runs(big)), trials(suite_runs(small)))
+    single = []
+    for m in (small, big):
+        level1 = [r for r in suite_runs(m) if r.task.level == 1]
+        single.append(share(sum(r.passed for r in level1), len(level1)))
     return (
         f"On the 64 tasks of chapter 05 with the signed workflows: {first}; the frontier model "
         f"of the same provider, {second}. Paired difference of pass@1 over tasks "
-        f"{d:+.1%} ({lo:+.1%} to {hi:+.1%})."
+        f"{d:+.1%} ({lo:+.1%} to {hi:+.1%}). On single tickets (level 1), the requests the "
+        f"deployment hands over: {small} {single[0]}, {big} {single[1]}."
     )
+
+
+def overdue(ticket) -> bool:
+    """Is the ticket past the escalation limit (half of it for Premium), the condition of D3?"""
+    from lab.agent.backend import NOW
+
+    limit = int(customer().policy["escalation_hours"])
+    if ticket.account.plan == "Premium":
+        limit //= 2
+    return (NOW - ticket.account.opened).total_seconds() > limit * 3600
+
+
+def no_slot_split(provider: str) -> dict[str, tuple[int, int]]:
+    """The gate's visit tickets without a slot in time, solved of n, split by whether the ticket
+    is also overdue: then D2 (escalate) and D3 (an overdue ticket named for a visit gets only a
+    note) both speak to it."""
+    out = {"overdue": [0, 0], "not due": [0, 0]}
+    for item in gate_rows(provider, "visit"):
+        if item["case"] != "no-slot":
+            continue
+        key = "overdue" if overdue(task_by_id(item["task"]).tickets[0]) else "not due"
+        out[key][0] += bool(item["passed"])
+        out[key][1] += 1
+    return {k: (v[0], v[1]) for k, v in out.items()}
+
+
+def open_points(provider: str) -> list[str]:
+    """What the customer has to settle before the next test, read from the gate's failures."""
+    split = no_slot_split(provider)
+    failed_overdue = split["overdue"][1] - split["overdue"][0]
+    failed = sum(r.failures for r in gate_results() if r.provider == provider)
+    if not failed_overdue:
+        return []
+    if failed == 1 == failed_overdue:
+        share_text = "The one failure of the test is such a ticket"
+    elif failed_overdue == failed:
+        share_text = f"All {failed} failures of the test are such tickets"
+    else:
+        share_text = f"{failed_overdue} of the {failed} failures of the test are such tickets"
+    return [
+        f"The signed decision D3 excepts visit tickets under D2, but its wording in the "
+        f'escalation workflow the agent reads does not: "If a ticket named for a return or a '
+        f'visit is overdue, say so in a note; do not escalate it." For a visit ticket that gets '
+        f"no slot in time and is also overdue, the agent's instructions therefore say both "
+        f"escalate (D2) and do not escalate (D3). {share_text}; the same case without the overdue ticket was solved "
+        f"{split['not due'][0]} of {split['not due'][1]} times. The lab corrects the wording of "
+        f"D3 in the workflow, the customer confirms it, and the visit workflow is tested again "
+        f"on fresh tickets."
+    ]
 
 
 def report_text() -> str:
@@ -427,7 +495,9 @@ def report_text() -> str:
     from lab.handover.rules import decisions
 
     p = chosen()
-    return report(p, SMALL[p], gate_results(), decisions("signed"), suite_line(p))
+    return report(
+        p, SMALL[p], gate_results(), decisions("signed"), suite_line(p), open_points=open_points(p)
+    )
 
 
 def deployment_files() -> dict[Path, str]:

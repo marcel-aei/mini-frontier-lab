@@ -293,9 +293,22 @@ def test_the_report_and_the_deployment_follow_the_gate():
         gate_result(rows([True] * 100 + [False] + [True] * 149), "escalation", "openai"),
     ]
     text = report("openai", "gpt-6-luna", results, decisions("signed"), "Suite line.")
-    assert "| visit | 3,000 | 0% (0/3000, 0-0%) | shown: below 0.10% | **Go** | live |" in text
+    assert "| visit | 3,000 | 0 of 3,000 | shown: below 0.100% | **Go** | live |" in text
+    assert "| rma | 250 | 1 of 250 | not shown | **No-Go** | assist |" in text
+    assert "exact one-sided 95% upper bound" in text and "Open before" not in text
+    noted = report("openai", "gpt-6-luna", results, decisions("signed"), "", open_points=["X."])
+    assert "## Open before the next test\n\n- X." in noted
     assert text.count("**No-Go**") == 2 and "Signed for the customer" in text
     shadow = json.loads(tfvars(results, "openai", "gpt-6-luna", signed=False))
     assert set(shadow["workflow_modes"].values()) == {"shadow"}
     live = json.loads(tfvars(results, "openai", "gpt-6-luna", signed=True))
     assert live["workflow_modes"] == {"rma": "assist", "visit": "live", "escalation": "assist"}
+
+
+def test_level_one_and_ticket_errors_read_the_recorded_suite():
+    from lab.handover import examples as ex
+
+    k, n = ex.level_one(ex.SMALL["anthropic"])
+    assert n > 0 and 0 <= k <= n
+    text = ex.ticket_errors(ex.suite_runs(ex.SMALL["gemini"]))
+    assert "tickets wrong" in text and "failed runs" in text
