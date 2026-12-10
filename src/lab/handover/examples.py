@@ -76,9 +76,15 @@ def signed() -> dict[str, str]:
     return rules(customer(), "signed")
 
 
+# Gemini Carbon spends its thinking out of the output limit: at chapter 05's 4,096 tokens it
+# thought until the limit and answered nothing in 5 of its first 218 responses.
+MAX_TOKENS = {"gemini-4-carbon": 16384}
+
+
 def run(client: HttpClient, task: EnvTask, version: str = "signed") -> EnvRun:
     """One episode on the rules of ``version``."""
-    return rollout(client, task, customer(), rules=rules(customer(), version))
+    limit = MAX_TOKENS.get(getattr(client, "model", ""), 4096)
+    return rollout(client, task, customer(), rules=rules(customer(), version), max_tokens=limit)
 
 
 def replayed() -> Mode | None:

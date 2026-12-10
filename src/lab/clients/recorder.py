@@ -265,6 +265,10 @@ class ResumingRecorder(RecordingTransport):
     continuation of the same conversation would have to send back. A finished real recording
     sets ``done`` and is left alone, unless ``fresh``; a synthetic cassette is replaced.
     ``finish`` marks the cassette complete.
+
+    If already the first request differs from the recording, the request format was changed
+    after the stop (a larger ``max_tokens``, say): the old recording is dropped and the cassette
+    recorded again. A difference later on raises, because then the run itself is not repeatable.
     """
 
     replayed: int = 0
@@ -292,7 +296,16 @@ class ResumingRecorder(RecordingTransport):
             replay.path, replay.strict = Path(self.path), True
             replay.interactions, replay.position = self._prior, self._position
             replay.meta = {}
-            result = replay(req)
+            try:
+                result = replay(req)
+            except CassetteMismatch:
+                if self._position:  # the run differs half-way: a bug, not a changed request
+                    raise
+                # The very first request differs (the request format was changed since): the
+                # old recording cannot be continued, so this one starts again.
+                print(f"{Path(self.path).name}: request format changed, recording again")
+                self._prior, self.interactions, self.meta["episodes"] = [], [], []
+                return super().__call__(req)
             self._position += 1
             self.replayed += 1
             return result

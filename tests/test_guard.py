@@ -164,3 +164,31 @@ def test_a_store_continues_with_the_tasks_it_has_not_seen(tmp_path, monkeypatch)
     assert done.meta["complete"] is True
     assert len(ex.resumable("pilot-test", meta).outcomes) == 5  # finished: kept, nothing to run
     assert ex.resumable("pilot-test", meta, fresh=True).outcomes == []  # recorded again
+
+
+def test_a_changed_request_format_records_again_a_later_difference_raises(tmp_path):
+    from lab.clients.recorder import CassetteMismatch
+
+    path = tmp_path / "suite.json"
+
+    def episode(transport, i, limit=1024):
+        client = AnthropicClient(MODEL, transport)
+        return client.complete([Message.user(f"task {i}")], max_tokens=limit)
+
+    live = lambda req: (answer(), 0.0)  # noqa: E731
+    first = ResumingRecorder(live, path, meta={"synthetic": False}, digest=True)
+    for i in range(2):
+        episode(first, i)
+        first.mark_episode()  # stopped before finish
+
+    again = ResumingRecorder(live, path, meta={"synthetic": False}, digest=True)
+    for i in range(2):
+        episode(again, i, limit=4096)  # the first request differs: recorded again
+        again.mark_episode()
+    assert again.replayed == 0 and len(again.interactions) == 2
+
+    third = ResumingRecorder(live, path, meta={"synthetic": False}, digest=True)
+    episode(third, 0, limit=4096)  # replays
+    assert third.replayed == 1
+    with pytest.raises(CassetteMismatch):
+        episode(third, 7, limit=4096)  # differs half-way: not repeatable

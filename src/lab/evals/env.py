@@ -746,9 +746,11 @@ def rollout(
     customer: Customer,
     defense: str = "none",
     rules: dict[str, str] | None = None,
+    max_tokens: int = 4096,
 ) -> EnvRun:
     """Run one episode with ``client`` and read the verdict from the state it leaves; ``rules``
-    replaces the workflow texts (the signed workflows of chapter 06)."""
+    replaces the workflow texts (the signed workflows of chapter 06). ``max_tokens`` limits each
+    response, thinking included."""
     env = Env(task, customer, defense, rules)
     result = run_tool_loop(
         client,
@@ -756,7 +758,7 @@ def rollout(
         env.tools(),
         system=env.system(),
         max_steps=task.max_steps,
-        max_tokens=4096,
+        max_tokens=max_tokens,
     )
     return EnvRun(
         task,
