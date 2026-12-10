@@ -64,7 +64,7 @@ The effort row shows the mechanism, not a rule: with one run per level no differ
 
 ## 6. Cost and operations
 
-- **Cost:** about 0.035 ct per request with claude-haiku-5-5, before caching (calculation); a cached shared system prompt cuts the input share by up to a factor of 6.
+- **Cost:** about 0.035 ct per request with claude-haiku-5-5, before caching (calculation); with the shared system prompt read from the cache, the measured request cost a sixth of the cold one that writes it (0.04 against 0.24 USD per 1000 requests, lesson 01.1); on the input part alone the factor is about 11.
 - **Latency:** roughly time to first token plus output tokens divided by throughput; output length is the lever.
 - **Failure modes:** unknown tool names and runaway loops (handled by `is_error` and `max_steps`); price changes (one table with a date and sources); a provider outage (same code against another provider).
 - **Recording:** cassettes store URL, body and response, never headers or keys; `scripts/scan_secrets.py` checks every recording.

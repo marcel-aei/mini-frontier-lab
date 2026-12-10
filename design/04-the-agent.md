@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** handle a ticket of three workflows end to end: issue an RMA or refuse it (return window, installed units), book the earliest technician slot within the plan's response time or escalate, escalate a ticket that has been open too long or leave it. Act only as the workflow allows, never twice. Work in the systems that have an API and in the returns portal, which has none.
 - **Non-functional:** at most one wrong write per 1,000 tickets before the agent may act alone; no repeated write after a crash; cost per ticket known in advance; every write traceable to a step of a run.
-- **Out of scope:** the customer talking to the agent directly (the agent works for the support team), approvals and permissions per action (chapter 05 adds a human in the loop and prompt-injection tests), and running the agent at scale (chapter 13).
+- **Out of scope:** the customer talking to the agent directly (the agent works for the support team), approvals and permissions per action (chapter 05 tests prompt injection and bounds the tools by the request, chapter 06 puts a person in front of each write until the requirement is met), and running the agent at scale (chapter 13).
 
 ## 2. Back of the envelope
 
@@ -40,9 +40,9 @@ All rows are calculations.
 
 ## 4. Decision
 
-An agent with designed tools, the workflows as skills, a journal with resume, and an idempotency key on every write; the portal through computer use until it gets an API. The deciding arguments: the customer's requirement is about pass^k, not pass@1, and every failure that the tools prevent by construction (a second RMA, a date subtracted wrong) is a failure that cannot appear on the third trial; skills keep the longest context under a tenth of the static prompt's; and a crash between a write and its journal entry is rare but certain at 1,000 tickets a day, while a key makes it harmless. The recorded runs support each part: the designed agent with skills is the only design without a failure for any provider, the failures of the other designs are arithmetic left to the model (raw API, portal) or actions invited by knowledge the request did not need (static prompt, subagent).
+An agent with designed tools, the workflows as skills, a journal with resume, and an idempotency key on every write; the portal through computer use until it gets an API. The deciding arguments: the customer's requirement is about pass^k, not pass@1, and every failure that the tools prevent by construction (a second RMA, a date subtracted wrong) is a failure that cannot appear on the third trial; skills keep the longest context under a tenth of the static prompt's; and a crash between a write and its journal entry is rare but certain at 1,000 tickets a day, while a key makes it harmless. The recorded runs support each part: the designed agent with skills is the only design without a failure for any provider, the failures of the other designs are arithmetic left to the model (raw API, portal) or actions invited by knowledge the request did not need (static prompt, subagent). For the static prompt that is a qualified finding: all 10 of its failures are escalations of overdue tickets, which the specification neither demands nor forbids, so against it skills win on cost and context, and on accuracy only once the customer has settled that rule.
 
-The agent does not act alone yet. It solved all 24 tasks in all four trials for every provider, but that means the eval is saturated, not that the requirement is met: the interval of pass^4 still reaches down to 86 percent, far from the 99.9 percent the customer needs. Until chapter 05 has an eval of several hundred harder tasks and a human approves each write, the agent proposes and a person confirms.
+The agent does not act alone yet. It solved all 24 tasks in all four trials for every provider, but that means the eval is saturated, not that the requirement is met: 288 runs without a failure, all providers pooled, only bound the failure rate per run below about 1 percent (rule of three), ten times the one in 1,000 the customer accepts, which takes about 3,000 runs without a failure. Until an eval of that size exists (chapters 05 and 06) and the customer has signed the go-live, the agent proposes and a person confirms each write.
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ Designed agent: 24 tasks of the customer with seed 0, four trials each, the defa
 | Designs with failures, pass^k against $p^k$ | 8 provider-design pairs | pass^k never below $p^k$, above it in the 5 pairs where a task failed more than once: failures repeat on the same tasks (Gemini portal: $p^4$ 0.32, pass^4 0.75) | lesson 04.1 |
 | REST API against designed tools | 144 runs, three providers | 95% (137/144, 90-98%) against 100% (144/144, 97-100%); Gemini 88% (42/48, 75-94%); all 7 failures are date, hour or slot arithmetic | lesson 04.2 |
 | Everything in the prompt, skills, subagent | 144 runs each, three providers | 93% (134/144, 88-96%), 100% (144/144, 97-100%), 92% (133/144, 87-96%); 68,000 to 108,000 against 3,400 to 7,000 prompt tokens per task | lesson 04.3 |
-| Static prompt, OpenAI: escalations of overdue tickets in other tasks | 48 runs | 9 failures, 81% (39/48, 68-90%) | lesson 04.3 |
+| Static prompt, OpenAI: escalations of overdue tickets in other tasks | 48 runs | 9 failures, 81% (39/48, 68-90%); Anthropic once (47/48): all 10 failures of the static prompt | lesson 04.3 |
 | Crash after a write, restart / resume / resume with keys | 120 tasks per phase, 5 customers | after the tool: 25% (30/120, 18-33%), 25% (30/120, 18-33%), 100% (120/120, 97-100%) clean | lesson 04.4 (simulation) |
 | Crash in the model call, resume | 240 crash points | 100% (240/240, 98-100%) clean, one extra model call | exercise 04.4 (simulation) |
 | Mutants of the lab's code caught by its tests | 7 mutants | 6 caught, 1 survives (the idf of BM25) | lesson 04.5, exercise 04.5 |
@@ -89,7 +89,7 @@ Failure modes: the agent acts where the workflow forbids it or the request does 
 | Decision | Alternative | Why this way |
 |---|---|---|
 | Designed tools | the REST API as one tool | failures prevented by construction do not depend on the trial |
-| Skills | everything in the prompt | a fifteenth of the tokens, and no failure where the static prompt invited extra escalations |
+| Skills | everything in the prompt | a fifteenth of the tokens; the static prompt's only failures were escalations that the specification does not settle |
 | Skills in the main agent | a subagent | the subagent only pays off when its research would flood the main context |
 | Idempotency keys | exactly-once delivery | keys are simple, testable and survive any crash point |
 | Accessibility tree | screenshots | fewer tokens and exact element numbers; screenshots where no tree exists |

@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** conversations with edits and regenerations; streaming that survives a closed tab; memory across chats; the same app on Anthropic, OpenAI and Gemini.
 - **Non-functional:** a fixed token budget per request; cost per conversation known in advance; the facts a user stated still recalled after 100 turns.
-- **Out of scope:** storage at scale, rate limits and billing across tenants (design case *chat product end to end*), and context lengths of 100,000 tokens and more (chapter 09 measures those on the lab's own model).
+- **Out of scope:** storage at scale, rate limits and billing across tenants, and context lengths of 100,000 tokens and more (chapter 09 measures those on the lab's own model).
 
 ## 2. Back of the envelope
 
@@ -41,7 +41,7 @@ Context strategy at half the budget:
 
 ## 4. Decision
 
-Stable parts first and the time at the end, with two cache breakpoints at Anthropic (after the system prompt and after the newest message). For the budget: compaction within a conversation, memory notes across conversations. The deciding argument: compaction recalled as much as the full history at about two thirds of its input, and memory is the only strategy that carries facts into a new chat.
+Stable parts first and the time at the end, with two cache breakpoints at Anthropic (after the system prompt and after the newest message). Within a conversation, the full history as long as it fits the budget, and compaction only once it does not; memory notes across conversations. The deciding arguments: with a prefix cache the full history of 100 turns was the cheapest strategy that kept every fact (0.47 ct against 0.60 ct for compaction with its summary calls, claude-haiku-5-5); when the history no longer fits, or the provider does not cache, compaction recalled as much as the full history at about two thirds of its uncached input; and memory is the only strategy that carries facts into a new chat. The budget is therefore a limit (the context window, or a cap on the cost of one request), not a target: a product compacts when it reaches it, not before.
 
 ```mermaid
 flowchart LR
@@ -73,7 +73,7 @@ From the recorded cassettes of chapter 02 (2026-12-09). Recall counts correct an
 | Recall, memory notes | 80 per provider | 86% (69/80, 77-92%), 90% (72/80, 81-95%), 84% (67/80, 74-90%) | lesson 02.5 |
 | Recall in a new chat with only the memory | 80 per provider | 82% (66/80, 73-89%), 82% (66/80, 73-89%), 75% (60/80, 65-83%) | lesson 02.5 |
 
-Provider order in each row: Anthropic, OpenAI, Gemini. Compaction and the full history are indistinguishable within the intervals; memory is below compaction for Anthropic and Gemini even with the intervals, and for OpenAI the intervals touch. Almost every memory miss is a fact the extraction never stored. No context rot showed up to about 28,000 tokens, so the budget is a matter of size and cost, not of recall. What would have changed the decision: compaction recall clearly below the full history, or a summary cost above what the window saves.
+Provider order in each row: Anthropic, OpenAI, Gemini. Compaction and the full history are indistinguishable within the intervals. Memory is below compaction: for Anthropic and Gemini the intervals are separated, for OpenAI they touch, and there the paired comparison decides, since both strategies answered the same 80 questions: compaction answered all of them, so every one of memory's 8 misses is a question compaction got right, which by chance alone has a probability of 2 × 0.5^8 = 0.008 (two-sided sign test, a calculation). Almost every memory miss is a fact the extraction never stored. No context rot showed up to about 28,000 tokens, so the budget is a matter of size and cost, not of recall. What would have changed the decision: compaction recall clearly below the full history, or a summary cost above what the window saves.
 
 ## 6. Cost and operations
 
@@ -86,7 +86,7 @@ Cost per conversation of 100 turns with claude-haiku-5-5 (lesson 02.5). Input is
 | Compaction | 1.87 ct | 0.42 ct | 0.18 ct |
 | Memory notes | 1.84 ct | 0.41 ct | 0.19 ct |
 
-With caching, the full history is the cheapest strategy that keeps every fact at this length (0.47 against 0.42 + 0.18 = 0.60 ct for compaction); compaction pays off once the history no longer fits or caching is not available. Gemini cached nothing in these recordings, and there compaction saves the most (8.83 against 5.55 + 0.19 ct).
+With caching, the full history is the cheapest strategy that keeps every fact at this length (0.47 against 0.42 + 0.18 = 0.60 ct for compaction), which is why the decision compacts only at the limit; compaction pays off once the history no longer fits or caching is not available. Gemini cached nothing in these recordings, and there compaction saves the most (8.83 against 5.55 + 0.19 ct).
 
 Failure modes: a stale summary after an edit (handled by memoizing on the evicted prefix, so an edited path gets its own summary); a dropped stream (resume from the log); a wrong memory (the user can delete it).
 
@@ -97,6 +97,6 @@ Failure modes: a stale summary after an edit (handled by memoizing on the evicte
 | Time in the newest message | time in the system prompt | one changing token at the top caches nothing |
 | Summary written by the model | rule-based pinning (exercise 02.5) | rules miss facts phrased differently |
 | Memory as key-value notes | the summary as memory | a key overwrites a changed fact instead of keeping both |
-| Budget at half the history | larger budget | the experiment needs evictions; a product picks the budget from cost |
+| Budget at half the history | larger budget | the experiment needs evictions; a product sets the budget at the context window or a cost cap and compacts only there |
 
 Open: how compaction behaves when it summarizes its own summary many times (checkpoint 02, further exercise); recall at lengths where the full history does degrade (chapter 09).

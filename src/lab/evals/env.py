@@ -1,4 +1,4 @@
-"""An environment that does not saturate: task, verifier and sandbox, ready for training.
+"""An environment that separates agents: task, verifier and sandbox, ready for training.
 
 Chapter 04's 24 tasks were solved by every model in every trial: the eval no longer separates
 agents. This environment keeps the customer and the backend and makes the work harder in the ways

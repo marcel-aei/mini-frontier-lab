@@ -1,8 +1,8 @@
 """Checkpoint chapter 03: Search.
 
-Goal 1: On 220 questions with known answers, the full pipeline (hybrid search over chunks with
-        context, reranked) finds the answering chunk in the top 10 for at least 85 percent, and
-        beats BM25 by more than both intervals.
+Goal 1: On 220 questions with known answers, the pipeline of the design doc (Gemini embeddings
+        over chunks with context) finds the answering chunk in the top 10 for at least 85
+        percent, beats BM25 by more than both intervals, and is not improved by fusing BM25 in.
 Goal 2: Each technique earns its place where it should: BM25 on error codes, embeddings on
         paraphrases, context on sections that do not name their product, training on the
         two-tower model.
@@ -27,7 +27,7 @@ from lab.search.metrics import by_kind, recall_at_k
 pytestmark = pytest.mark.checkpoint
 
 # Thresholds (see checkpoint/README.md).
-MIN_RECALL = 0.85  # recall@10 of the full pipeline
+MIN_RECALL = 0.85  # recall@10 of the chosen pipeline
 MIN_CODE_RECALL_BM25 = 0.9
 MIN_EMBEDDING_GAIN_PARAPHRASE = 0.15  # API embeddings over BM25 on paraphrased questions
 MIN_CONTEXT_GAIN = 0.3  # hybrid with context over plain hybrid, on scoped and bulletin questions
@@ -48,16 +48,26 @@ def rate(k: int, n: int) -> float:
     return k / n
 
 
-def test_full_pipeline_finds_the_answer():
-    found, n = recall("hybrid + context + rerank")
+def chosen() -> tuple[int, int]:
+    """The pipeline of design doc 03: Gemini embeddings over chunks with context."""
+    return recall_at_k(ex.questions(), ex.rank_dense("gemini", "context"))
+
+
+def test_chosen_pipeline_finds_the_answer():
+    found, n = chosen()
     assert n == 220
     assert rate(found, n) >= MIN_RECALL, f"{found}/{n}"
 
 
-def test_full_pipeline_beats_bm25_beyond_the_intervals():
-    best_low, _ = wilson(*recall("hybrid + context + rerank"))
+def test_chosen_pipeline_beats_bm25_beyond_the_intervals():
+    best_low, _ = wilson(*chosen())
     _, bm25_high = wilson(*recall("BM25"))
     assert best_low > bm25_high, f"{best_low:.2f} <= {bm25_high:.2f}"
+
+
+def test_fusion_with_bm25_does_not_beat_the_chosen_pipeline():
+    fused = recall_at_k(ex.questions(), ex.rank_hybrid("context", dense="gemini"))
+    assert fused[0] <= chosen()[0], f"fused {fused[0]} > chosen {chosen()[0]}"
 
 
 def test_bm25_finds_error_codes():
