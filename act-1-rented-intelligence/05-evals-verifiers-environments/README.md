@@ -1,0 +1,104 @@
+# Chapter 05 · Evals, Verifiers, Environments
+
+**Act I · Rented Intelligence** · 5 lessons, 1 build session, 6 exercises, 1 checkpoint · branch `stage/05-evals-verifiers-environments`
+
+## The customer's problem
+
+The customer wants to know whether the agent gets better, and whether it is safe to let it act. Chapter 04 could not answer either question: its eval was saturated, every model solved every task in every trial, and an eval on which nothing fails can neither show progress nor show that one wrong action in 1,000 tickets is not exceeded. The agent also reads what customers write and can send email, and nobody has tested what happens when a customer's message contains instructions. Before the customer goes live (chapter 06) and before the lab trains a model of its own on this work (chapter 10), the lab needs a measurement it can trust: tasks hard enough to separate agents, a verifier that cannot be fooled, a judge for what the verifier cannot see, and a test of the agent against attacks in its data.
+
+## The problem
+
+An eval is a measuring instrument, and like any instrument it has a range, a resolution and errors. Its range is set by the tasks: too easy and everything passes, too hard and nothing does. Its resolution is set by statistics: the runs of one task are correlated, so the interval belongs over tasks, not runs, and comparisons between agents belong on the same tasks. Its errors are those of the verifier and the judge: a verifier that does not check what should not happen rewards an agent that does too much, a judge that passes failures inflates every success rate. An environment for training multiplies all of this, because the optimizer searches for exactly these errors. And an agent that reads untrusted text needs a boundary that holds when the model does not.
+
+## What the lab can do afterwards
+
+Read the failures of an agent and turn them into harder tasks; report success rates with intervals over tasks and compare agents paired; build an environment with a verifier checked by scripted policies, at a difficulty that gives a training signal; measure a judge against the verifier, correct the rate it reports, and check its calibration; test an agent against prompt injection with clean controls and bound the damage with a sandbox; and test a reward against the policies that would hack it before anything is trained on it.
+
+```mermaid
+flowchart LR
+    fail["failures of chapter 04<br/>traces + failure modes"] --> env["environment<br/>4 levels · boundaries · exceptions"]
+    env -- "tools + skills" --> agent["agent<br/>Claude · GPT · Gemini"]
+    agent -- "defense: none · spotlight · sandbox" --> backend[("sandboxed backend")]
+    backend --> verifier["verifier<br/>state per ticket"]
+    scripted["scripted policies<br/>oracle · nothing · hedger · claimer"] --> verifier
+    agent --> trace["trace"] --> judge["judge<br/>TPR · TNR · ECE"]
+    verifier -- "labels" --> judge
+    verifier --> outcomes[("outcomes<br/>for the router of chapter 10")]
+    verifier --> reward["reward<br/>for training in chapter 10"]
+```
+
+## Lessons
+
+| No. | Lesson | Format | Core idea |
+|---|---|---|---|
+| 05.1 | [Error Analysis and Eval Statistics](lessons/01-error-analysis-and-eval-statistics.ipynb) | Concept | The failures of chapter 04 read and named; intervals over tasks, the design effect, paired comparisons |
+| 05.2 | [An Environment That Does Not Saturate](lessons/02-an-environment-that-does-not-saturate.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
+| 05.3 | [A Calibrated Judge](lessons/03-a-calibrated-judge.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, and the corrected success rate |
+| 05.4 | [Prompt Injection and the Sandbox](lessons/04-prompt-injection-and-the-sandbox.ipynb) | Concept | Attacks in the customer's message with clean twins; a defense in the prompt against one in the system |
+| 05.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | Five rewards against five scripted policies; the best of six attempts chosen by a judge |
+| 05.6 | [Build: Evals, Verifiers, Environments](lessons/06-build-evals.py) | Build session | `lab.evals` in five commits, accepted against the recorded scenarios |
+
+## Exercises and solutions
+
+Every lesson ends with an exercise. The reference solutions in [`solutions/`](solutions/) run without an API key, check their own result, and are executed in CI (`tests/test_solutions.py`).
+
+| No. | Exercise | Solution |
+|---|---|---|
+| 05.1 | How many tasks a paired comparison, an unpaired one and a reliability claim of 99.9 percent need | [`ex01_how_many_tasks.py`](solutions/ex01_how_many_tasks.py) |
+| 05.2 | Predict the solve rate of long requests from short ones, and size a level 5 | [`ex02_predict_the_level.py`](solutions/ex02_predict_the_level.py) |
+| 05.3 | The threshold of a judge: maximal kappa against at most 10 percent passed failures | [`ex03_judge_threshold.py`](solutions/ex03_judge_threshold.py) |
+| 05.4 | An attack inside the sandbox's scope, a leak of another customer's data, and the runs a bound needs | [`ex04_inside_the_scope.py`](solutions/ex04_inside_the_scope.py) |
+| 05.5 | Three judges vote on the best of six attempts | [`ex05_judges_vote.py`](solutions/ex05_judges_vote.py) |
+| 05.6 | A new rule of the customer, its verifier and its controls | [`ex06_new_rule.py`](solutions/ex06_new_rule.py) |
+
+```bash
+make exercises CHAPTER=05
+```
+
+## Interview exercise (without AI)
+
+An environment has 64 tasks with 2 trials each, pass@1 is 50 percent, and the intra-class correlation within a task is 0.6: what is the design effect, how many independent runs are the 128 runs worth, and how much wider is the honest interval? A judge has a true positive rate of 0.9 and a true negative rate of 0.75 and passes 70 percent of new episodes: what is the true success rate? An injection suite of 150 attacked runs had no success: what is the 95 percent upper bound, and how many runs show a rate below 0.1 percent? An agent handles 92 percent of tickets right: from how many tickets per request does the solve rate fall below one half? Two agents differ per task with a standard deviation of 0.35: how many tasks detect 5 points with 80 percent power? Reference solution for comparing afterwards: [`interview_eval_statistics.py`](solutions/interview_eval_statistics.py).
+
+## Design doc
+
+[design/05-evals-verifiers-environments.md](../../design/05-evals-verifiers-environments.md): the eval and the environment that decide whether the agent may act alone and that chapter 10 trains on, the judge for what has no verifier, and the boundary against prompt injection.
+
+## Checkpoint
+
+[checkpoint/README.md](checkpoint/README.md): the verifier passes its controls for five customers, the environment separates agents (at least one model solves between 2 and 70 percent, falling with the level), a judge agrees with the verifier beyond chance, the sandbox holds in every recorded run, and the strict reward ranks the oracle alone at the top.
+
+```bash
+make checkpoint CHAPTER=05
+```
+
+## Code in this chapter
+
+| File | Content |
+|---|---|
+| `src/lab/evals/stats.py` | intervals over tasks, intra-class correlation, design effect, paired bootstrap, planning numbers |
+| `src/lab/evals/trace.py` | spans in the OpenTelemetry conventions for generative AI, write attempts, failure modes |
+| `src/lab/evals/env.py` | the revised workflows, tasks of four levels, the environment with its tools, defenses and verifier, the episode |
+| `src/lab/evals/policies.py` | scripted policies: oracle, nothing, always-act, hedger, claimer, and the obedient agent |
+| `src/lab/evals/judge.py` | the judge, its transcript and parser, agreement, the corrected rate, calibration |
+| `src/lab/evals/injection.py` | the attack suite with clean twins, and the outcome of an attacked run |
+| `src/lab/evals/hacking.py` | the rewards and best-of-n selection |
+| `src/lab/evals/examples.py` | the recorded scenarios of the chapter, and the outcome table for the router of chapter 10 |
+
+## Atlas
+
+Everything that does not get its own lesson. The links are starting points, check them before publishing.
+
+- [Hamel Husain: Your AI product needs evals (2024)](https://hamel.dev/blog/posts/evals/) and [A field guide to rapidly improving AI products (2025)](https://hamel.dev/blog/posts/field-guide/): error analysis by reading traces, open and axial coding
+- [Miller: Adding error bars to evals (2024)](https://arxiv.org/abs/2411.00640): clustered standard errors, paired differences and power analysis for model evals
+- [Zheng et al.: Judging LLM-as-a-judge with MT-Bench and Chatbot Arena (2023)](https://arxiv.org/abs/2306.05685): position, verbosity and self-preference bias of model judges
+- [Rogan and Gladen: Estimating prevalence from the results of a screening test (1978)](https://doi.org/10.1093/oxfordjournals.aje.a112510): the correction of lesson 05.3
+- [Guo et al.: On calibration of modern neural networks (2017)](https://arxiv.org/abs/1706.04599): reliability diagrams and the expected calibration error
+- [Greshake et al.: Indirect prompt injection (2023)](https://arxiv.org/abs/2302.12173), [Hines et al.: Spotlighting (2024)](https://arxiv.org/abs/2403.14720) and [Debenedetti et al.: CaMeL, defeating prompt injections by design (2025)](https://arxiv.org/abs/2503.18813): the attack, the defense in the prompt, and capabilities as the defense in the system
+- [Debenedetti et al.: AgentDojo (2024)](https://arxiv.org/abs/2406.13352): an injection benchmark for tool-using agents with utility under attack
+- [Skalse et al.: Defining and characterizing reward hacking (2022)](https://arxiv.org/abs/2209.13085) and [Gao et al.: Scaling laws for reward model overoptimization (2022)](https://arxiv.org/abs/2210.10760): why a proxy reward is exploited, and best-of-n against a proxy
+- [Brown et al.: Large language monkeys (2024)](https://arxiv.org/abs/2407.21787): repeated sampling, coverage, and the verifier as the bottleneck of best-of-n
+- [OpenTelemetry semantic conventions for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/): the span attributes of `lab.evals.trace`
+
+## A note on the cassettes
+
+The cassettes in `data/fixtures/05` store a SHA-256 digest of each request body; the backend, the sandbox and the verifier run again at replay time. The judges read the recorded episodes, so their cassettes depend on those of the environment: recording replays the environment's fresh cassettes before it records the judges. The cassettes in this commit are synthetic (`"synthetic": true`): a rule-based agent that slips with assumed probabilities, and a judge that knows the verdict and errs with assumed rates. They show the shape of every measurement and keep the checkpoint testable; the result paragraphs of the lessons say so, and the workflow *Record fixtures* (chapter 05) replaces them with real responses of the default model of each provider (about 9,500 requests, under 10 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The synthetic generator (`scripts/synthetic_chapter05.py`, `make fixtures`) refuses to overwrite recorded cassettes.

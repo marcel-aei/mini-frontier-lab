@@ -5,7 +5,8 @@ repository secrets in the workflow "Record fixtures". Cost for chapter 01: under
 chapter 02 (about 1.9 million tokens on the three small default models): under one dollar,
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
-prompt): under 5 dollars.
+prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
+judges of its episodes): under 5 dollars.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -128,11 +129,44 @@ def record_chapter04(providers: list[str]) -> None:
             print(future.result(), flush=True)
 
 
+def record_chapter05(providers: list[str]) -> None:
+    """The environment, the injection suite and the judges of the scripted policies run side by
+    side, six cassettes at a time. The judges of the recorded episodes come last: they read the
+    environment's cassettes, which are replayed for them."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.evals import examples as ex
+
+    def job(provider: str, scenario: str) -> str:
+        cassette = f"{scenario}-{provider}"
+        client = ex.llm_client(provider, cassette, mode=Mode.RECORD)
+        if scenario == "env":
+            ex.run_env(client)
+        elif scenario == "judge":
+            ex.run_judge(client)
+        elif scenario == "judge-policies":
+            ex.run_policy_judge(client)
+        else:
+            ex.run_injection(client, scenario.removeprefix("injection-"))
+        return f"recorded: 05/{cassette}.json"
+
+    first = ["env", *(f"injection-{c}" for c in ex.CONFIGS), "judge-policies"]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(job, p, s) for s in first for p in providers]
+        for future in futures:
+            print(future.result(), flush=True)
+        ex.env_runs.cache_clear()
+        futures = [pool.submit(job, p, "judge") for p in providers]
+        for future in futures:
+            print(future.result(), flush=True)
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
     "03": record_chapter03,
     "04": record_chapter04,
+    "05": record_chapter05,
 }
 
 
