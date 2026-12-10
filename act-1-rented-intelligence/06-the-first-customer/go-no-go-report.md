@@ -6,15 +6,15 @@
 
 | Workflow | Runs | Failures | Requirement | Decision | Who writes | Test cost (USD) |
 |---|---|---|---|---|---|---|
-| rma | 250 | 14% (36/250, 11-19%) | not shown | **No-Go** | assist | 0.19 |
-| visit | 3,000 | 0% (0/3000, 0-0%) | shown: below 0.10% | **Go** | live | 2.03 |
-| escalation | 250 | 8% (21/250, 6-12%) | not shown | **No-Go** | assist | 0.13 |
+| rma | 3,000 | 0% (0/3000, 0-0%) | shown: below 0.10% | **Go** | live | 1.52 |
+| visit | 250 | 0% (1/250, 0-2%) | not shown | **No-Go** | assist | 0.11 |
+| escalation | 3,000 | 0% (0/3000, 0-0%) | shown: below 0.10% | **Go** | live | 1.39 |
 
-The agent writes alone in: visit. In every other workflow a person approves each of its proposals before anything is written (D4). Requests with several tickets are split into tickets; any other workflow goes to a person.
+The agent writes alone in: rma, escalation. In every other workflow a person approves each of its proposals before anything is written (D4). Requests with several tickets are split into tickets; any other workflow goes to a person.
 
 ## The suite
 
-On the 64 tasks of chapter 05 with the signed workflows: gpt-6-luna: pass@1 45% (58/128, 37-54%), pass^2 34% (22/64, 24-47%) (two trials); the frontier model of the same provider, gpt-6.2-astra: pass@1 83% (53/64, 72-90%) (one trial). Paired difference of pass@1 over tasks +37.5% (+26.6% to +48.4%).
+On the 64 tasks of chapter 05 with the signed workflows: gpt-6-luna: pass@1 97% (124/128, 92-99%), pass^2 94% (60/64, 85-98%) (two trials); the frontier model of the same provider, gpt-6.2-astra: pass@1 100% (64/64, 94-100%) (one trial). Paired difference of pass@1 over tasks +3.1% (+0.8% to +6.2%).
 
 ## Decisions of the customer
 
@@ -30,8 +30,8 @@ Assumptions: 2,200 tickets per month, 6 minutes for a person alone, 1.5 minutes 
 | | USD per month |
 |---|---|
 | Support team today | 9,900 |
-| Model calls | 1.45 |
-| People checking proposals | 1,856 |
+| Model calls | 1.06 |
+| People checking proposals | 619 |
 
 ## Conditions
 
