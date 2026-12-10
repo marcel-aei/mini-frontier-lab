@@ -21,6 +21,9 @@ make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 make record CHAPTER=04    # about 5,000 requests, under 5 dollars, six cassettes at a time
+make record CHAPTER=05    # about 7,000 requests, under 5 dollars
+make record CHAPTER=06 RECORD_ARGS=--smoke    # trial run, under one dollar, writes to build/
+make record CHAPTER=06 RECORD_ARGS="--budget 60 --fresh"  # up to about 40,000 requests, about 25 to 60 dollars
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```
@@ -30,6 +33,8 @@ make test
 1. **Secrets:** repository *Settings*, *Secrets and variables*, *Actions*, **New repository secret**. Create three secrets with exactly these names: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`.
 2. **Permission to open pull requests:** *Settings*, *Actions*, *General*, *Workflow permissions*: enable **Allow GitHub Actions to create and approve pull requests** and save.
 3. **Run:** *Actions* tab, workflow **Record fixtures**, **Run workflow**, chapter `01`. To record a chapter that is still on a branch, choose that branch under *Use workflow from*; the pull request with the cassettes then targets that branch.
+
+Chapter 06 is long and costs real money, so its recording has safeguards. Run the workflow with **smoke** first: a few episodes of every scenario on every model, under one dollar, written to an artifact instead of the repository, then replayed and audited the way the tests will, with a projection of what the full recording costs. The full run stops itself at **budget** and at signs of a broken run: answers cut off at `max_tokens` or refused, a client error (HTTP 4xx), repeated server errors, a job that raises. Everything recorded until then is pushed to a branch `fixtures/06-partial-<run>`; running the workflow again from the original branch with **continue_from** set to that branch continues where it stopped, with the current code, and pays nothing twice.
 
 The workflow records the cassettes, executes the chapter's notebooks again, runs the tests and opens a pull request `Real cassettes for chapter 01`. Its CI is started by the workflow itself, because pull requests opened by `GITHUB_TOKEN` start no CI on their own. Before merging, check that the numbers in the notebook text still match the new outputs; plots and captions update themselves, prose does not.
 

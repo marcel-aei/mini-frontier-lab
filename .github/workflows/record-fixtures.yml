@@ -5,7 +5,13 @@ name: Record fixtures
 # Needs the repository secrets ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY and the
 # setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
 # Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each, chapter 04:
-# under 5 dollars, chapter 05: under 5 dollars.
+# under 5 dollars, chapter 05: under 5 dollars, chapter 06: about 25 to 60 dollars (run it with
+# "smoke" first: under one dollar, nothing is committed).
+#
+# Chapter 06 is long. It stops itself at the budget and at signs of a broken run (cut-off
+# answers, client errors, a job that raises). Whatever it recorded until then is pushed to a
+# branch fixtures/06-partial-<run>; start the workflow again from the original branch with
+# "continue_from" set to that branch, and it continues where it stopped, with the current code.
 
 on:
   workflow_dispatch:
@@ -14,6 +20,16 @@ on:
         description: "Chapter to record, two digits"
         required: true
         default: "01"
+      smoke:
+        description: "Chapter 06: trial run with a few episodes per model, nothing committed"
+        type: boolean
+        default: false
+      budget:
+        description: "Chapter 06: stop this run above this many USD (spending of this run only)"
+        default: "60"
+      continue_from:
+        description: "Chapter 06: a fixtures/06-partial-... branch whose recording to continue"
+        default: ""
 
 permissions:
   contents: write # push the branch with the new cassettes
@@ -27,9 +43,12 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 180 # chapter 05 sends about 7,000 requests, six cassettes at a time
+    timeout-minutes: 340 # chapter 06 sends up to about 40,000 requests, 16 episodes at a time per model
     env:
       CHAPTER: ${{ inputs.chapter }}
+      SMOKE: ${{ inputs.smoke }}
+      BUDGET: ${{ inputs.budget }}
+      CONTINUE_FROM: ${{ inputs.continue_from }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0 # setup-uv publishes no floating major tags since v8
@@ -54,14 +73,72 @@ jobs:
 
       # The only step that calls the APIs and the only one besides the scan that sees the keys.
       # Cassettes store URL, request body and response, never headers.
+      - name: Take over a partial recording
+        if: inputs.continue_from != ''
+        env:
+          FROM: ${{ inputs.continue_from }}
+        run: |
+          if ! [[ "$FROM" =~ ^fixtures/[0-9]{2}-partial-[0-9]+$ ]]; then
+            echo "::error::continue_from must be a fixtures/NN-partial-<run> branch"; exit 1
+          fi
+          git fetch --depth=1 origin "$FROM"
+          git checkout FETCH_HEAD -- data/fixtures/"$CHAPTER"
+
       - name: Record cassettes (real API calls)
+        id: record
+        timeout-minutes: 300 # a step timeout still runs the steps that save a partial recording
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: make record CHAPTER="$CHAPTER"
+        run: |
+          set -o pipefail
+          args=""
+          if [ "$CHAPTER" = "06" ]; then
+            if ! [[ "$BUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::budget must be a number"; exit 1; fi
+            args="--budget $BUDGET"
+            if [ "$SMOKE" = "true" ]; then args="$args --smoke"; fi
+            # Without continue_from every real recording starts again.
+            if [ -z "$CONTINUE_FROM" ]; then args="$args --fresh"; fi
+          elif [ "$SMOKE" = "true" ]; then
+            echo "::error::smoke exists for chapter 06 only"; exit 1
+          fi
+          make record CHAPTER="$CHAPTER" RECORD_ARGS="$args" 2>&1 | tee record.log
+          { echo '```text'; tail -n 30 record.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the smoke run for inspection
+        if: always() && inputs.smoke
+        uses: actions/upload-artifact@v6
+        with:
+          name: smoke-${{ inputs.chapter }}
+          path: |
+            record.log
+            build/smoke-fixtures
+          retention-days: 7
+
+      - name: Save a partial recording
+        if: failure() && !inputs.smoke && steps.record.outcome == 'failure'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          { echo '```text'; tail -n 30 record.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet HEAD -- data/fixtures/"$CHAPTER" && [ -z "$(git ls-files --others --exclude-standard data/fixtures/"$CHAPTER")" ]; then
+            echo "::notice::Nothing was recorded."; exit 0
+          fi
+          uv run python scripts/scan_secrets.py data/fixtures/"$CHAPTER"
+          branch="fixtures/$CHAPTER-partial-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/fixtures/"$CHAPTER"
+          git commit -m "Partial recording of chapter $CHAPTER" -m "Run $GITHUB_RUN_ID stopped; start the workflow from this branch to continue."
+          git push origin "$branch"
+          echo "::notice::Saved to $branch. To continue: run this workflow from $GITHUB_REF_NAME with continue_from=$branch."
 
       - name: Execute the chapter's notebooks with the new cassettes
+        if: ${{ !inputs.smoke }}
         run: |
           shopt -s nullglob
           notebooks=(act-*/"$CHAPTER"-*/lessons/*.ipynb)
@@ -71,6 +148,7 @@ jobs:
           fi
 
       - name: Run the tests against the new cassettes
+        if: ${{ !inputs.smoke }}
         id: tests
         run: |
           set +e
@@ -80,6 +158,7 @@ jobs:
           exit 0
 
       - name: Make sure no key is in any changed file
+        if: ${{ !inputs.smoke }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -88,11 +167,12 @@ jobs:
           uv run python scripts/scan_secrets.py data/fixtures/"$CHAPTER" act-*/"$CHAPTER"-*/lessons pytest.log
 
       - name: Open the pull request
+        if: ${{ !inputs.smoke }}
         env:
           GH_TOKEN: ${{ github.token }}
           TESTS_EXIT: ${{ steps.tests.outputs.exit }}
         run: |
-          if git diff --quiet -- data/fixtures act-*; then
+          if git diff --quiet HEAD -- data/fixtures act-*; then
             echo "::notice::Nothing changed, no pull request."; exit 0
           fi
           branch="fixtures/$CHAPTER-$(date -u +%Y%m%d-%H%M%S)"
@@ -126,7 +206,7 @@ jobs:
             echo
             echo "The cassettes contain URL, request body and response only. The secret scan in the run found no key."
           } > pr-body.md
-          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
             --title "Real cassettes for chapter $CHAPTER" --body-file pr-body.md
           # Pull requests opened with GITHUB_TOKEN start no CI by themselves; workflow_dispatch does.
           gh workflow run ci.yml --ref "$branch"

@@ -50,6 +50,8 @@ def get_settings() -> Settings:
     return Settings(
         mode=get_mode(),
         size=size,
+        # A trial recording (scripts/record_fixtures.py --smoke) writes elsewhere.
+        fixtures_dir=Path(os.environ.get("LAB_FIXTURES_DIR") or FIXTURES_DIR),
         api_keys=keys,
         local_base_url=os.environ.get("LOCAL_BASE_URL", "http://localhost:8000/v1"),
         local_model=os.environ.get("LOCAL_MODEL", "Qwen/Qwen3-0.6B"),

@@ -251,3 +251,74 @@ def cassette_note(chapter: str, fixtures_dir: Path | None = None) -> str:
     if any(synthetic):
         return f"partly recorded API responses{when}, partly synthetic cassettes"
     return f"API responses recorded{when}"
+
+
+@dataclass
+class ResumingRecorder(RecordingTransport):
+    """A ``RecordingTransport`` that continues a recording which stopped half-way.
+
+    The recording marks the end of every episode (``mark_episode``). If ``path`` holds a real
+    recording marked ``"complete": false``, the interactions of its finished episodes are
+    replayed first, strictly, so the run reaches the point where it stopped without a request to
+    the provider; from there on it records. An episode that was cut off is recorded again from
+    its start: a replayed response lacks the provider's opaque blobs (``scrub``), which a live
+    continuation of the same conversation would have to send back. A finished real recording
+    sets ``done`` and is left alone, unless ``fresh``; a synthetic cassette is replaced.
+    ``finish`` marks the cassette complete.
+
+    If already the first request differs from the recording, the request format was changed
+    after the stop (a larger ``max_tokens``, say): the old recording is dropped and the cassette
+    recorded again. A difference later on raises, because then the run itself is not repeatable.
+    """
+
+    replayed: int = 0
+    fresh: bool = False  # start again even over a real recording
+    done: bool = False  # a finished real recording is there: nothing to do
+
+    def __post_init__(self) -> None:
+        self.meta = {**self.meta, "complete": False, "episodes": []}
+        self._prior: list[dict[str, Any]] = []
+        self._position = 0
+        if Path(self.path).exists() and not self.fresh:
+            old = load_cassette(self.path)
+            meta = old.get("meta", {})
+            self.done = meta.get("synthetic") is False and meta.get("complete") is True
+            if meta.get("synthetic") is False and meta.get("complete") is False:
+                ends = meta.get("episodes", [])
+                cut = ends[-1] if ends else 0
+                self._prior = old["interactions"][:cut]
+                self.interactions = list(self._prior)
+                self.meta["episodes"] = list(ends)
+
+    def __call__(self, req: HttpRequest) -> tuple[dict[str, Any], float]:
+        if self._position < len(self._prior):
+            replay = ReplayTransport.__new__(ReplayTransport)
+            replay.path, replay.strict = Path(self.path), True
+            replay.interactions, replay.position = self._prior, self._position
+            replay.meta = {}
+            try:
+                result = replay(req)
+            except CassetteMismatch:
+                if self._position:  # the run differs half-way: a bug, not a changed request
+                    raise
+                # The very first request differs (the request format was changed since): the
+                # old recording cannot be continued, so this one starts again.
+                print(f"{Path(self.path).name}: request format changed, recording again")
+                self._prior, self.interactions, self.meta["episodes"] = [], [], []
+                return super().__call__(req)
+            self._position += 1
+            self.replayed += 1
+            return result
+        return super().__call__(req)
+
+    def mark_episode(self) -> None:
+        """Called after every finished episode; replayed episodes are marked already."""
+        ends = self.meta["episodes"]
+        if len(self.interactions) > (ends[-1] if ends else 0):
+            ends.append(len(self.interactions))
+            self.save()
+
+    def finish(self) -> None:
+        self.meta.pop("episodes", None)
+        self.meta["complete"] = True
+        self.save()
