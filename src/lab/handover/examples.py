@@ -2,7 +2,7 @@
 
 | Scenario | File | What it measures |
 |---|---|---|
-| ``run_suite`` | ``06/suite-<model>.json`` (cassette) | the 64 tasks of chapter 05 on the signed rules, two trials, six models |
+| ``run_suite`` | ``06/suite-<model>.json`` (cassette) | the 64 tasks of chapter 05 on the signed rules, six models (two trials small, one frontier) |
 | ``record_gate`` | ``06/gate-<provider>.json`` (store) | the handover test per workflow: fresh single tickets until Go or No-Go |
 | ``record_pilot`` | ``06/pilot-<provider>.json`` (store) | a week of the customer's tickets in shadow mode |
 | ``record_flywheel`` | ``06/flywheel-<version>-<provider>.json`` (store) | the pilot's new cases, before and after the rules that the pilot forced |
@@ -49,7 +49,9 @@ from lab.handover.traffic import (
 __all__ = ["PROVIDERS", "WORKFLOWS"]
 
 CUSTOMER_SEED = 0
-TRIALS = 2
+# Two trials on the small models give pass^2; the frontier models get one, which is enough for
+# the paired comparison of pass@1 and halves the largest cost of the recording.
+TRIALS = {"small": 2, "frontier": 1}
 SMALL = dict(DEFAULT_MODELS)  # provider -> the small default model of chapter 01
 FRONTIER = {  # provider -> its large frontier model (prices in lab.core.cost)
     "anthropic": "claude-opus-5-5",
@@ -97,9 +99,20 @@ def suite_client(
     )
 
 
-def run_suite(client: HttpClient, n: int = TRIALS) -> list[EnvRun]:
-    """The 64 tasks of chapter 05, ``n`` trials each, on the signed rules."""
-    return [run(client, task) for _ in range(n) for task in ex05.tasks()]
+def size_of(model: str) -> str:
+    return next(s for _, m, s in MODELS if m == model)
+
+
+def suite_tasks() -> list[EnvTask]:
+    return ex05.tasks()
+
+
+def run_suite(client: HttpClient, n: int | None = None, tasks=None) -> list[EnvRun]:
+    """The 64 tasks of chapter 05 on the signed rules, ``n`` trials each (by default the trials
+    of the model's size)."""
+    n = TRIALS[size_of(client.model)] if n is None else n
+    tasks = suite_tasks() if tasks is None else tasks
+    return [run(client, task) for _ in range(n) for task in tasks]
 
 
 @cache
@@ -164,6 +177,65 @@ def episode_runner(
     return go
 
 
+def resumable(name: str, meta: dict, fresh: bool = False) -> Store:
+    """The store ``name``: a real recording is continued where it stopped (a finished one has
+    nothing left to run); synthetic data, or any data when ``fresh``, is replaced."""
+    path = store_path(name)
+    if path.exists() and not fresh:
+        old = Store.load(path)
+        if old.meta.get("synthetic") is False:
+            return old
+    return Store(path, {**meta, "complete": False})
+
+
+def finish(store: Store) -> Store:
+    store.meta["complete"] = True
+    store.save()
+    return store
+
+
+SAVE_EVERY = 50  # episodes between two saves of a pilot or flywheel store
+
+
+def record_tasks(
+    store: Store,
+    tasks: list[EnvTask],
+    go: Runner,
+    keep: Callable[[EnvTask, dict], bool],
+    workers: int,
+) -> Store:
+    """Run the tasks not yet in ``store``, saving every ``SAVE_EVERY`` episodes."""
+    kept: dict[str, list[dict]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        run_new(store, tasks, go, keep, pool, kept)
+    store.keep_sample(kept)
+    return finish(store)
+
+
+def run_new(
+    store: Store,
+    tasks: list[EnvTask],
+    go: Runner,
+    keep: Callable[[EnvTask, dict], bool],
+    pool: ThreadPoolExecutor,
+    kept: dict[str, list[dict]],
+) -> None:
+    """Run the tasks not yet in ``store``; save every ``SAVE_EVERY`` episodes, and keep what
+    finished when an episode raises."""
+    done = {r["task"] for r in store.outcomes}
+    todo = [t for t in tasks if t.id not in done]
+    try:
+        for i in range(0, len(todo), SAVE_EVERY):
+            chunk = todo[i : i + SAVE_EVERY]
+            for task, (result, interactions) in zip(chunk, pool.map(go, chunk)):
+                outcome = row(result)
+                store.add(outcome, interactions, keep=keep(task, outcome))
+                kept[task.id] = interactions
+            store.save()
+    finally:
+        store.save()
+
+
 def record_gate(
     provider: str,
     inner: Transport,
@@ -171,69 +243,74 @@ def record_gate(
     meta: dict,
     workers: int = 1,
     plan: Plan | None = None,
+    max_batches: int | None = None,
+    fresh: bool = False,
 ) -> Store:
-    """The handover test of every workflow, batch by batch, until the gate decides."""
+    """The handover test of every workflow, batch by batch, until the gate decides. The store is
+    saved as it grows; a recording that stopped continues with the tasks it has not run."""
     plan = plan or Plan()
-    store = Store(
-        store_path(f"gate-{provider}"), {**meta, "model": SMALL[provider], "rules": "signed"}
+    batches = plan.batches() if max_batches is None else min(max_batches, plan.batches())
+    store = resumable(
+        f"gate-{provider}", {**meta, "model": SMALL[provider], "rules": "signed"}, fresh
     )
     go = episode_runner(provider, inner, api_key, "signed", meta)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for workflow in WORKFLOWS:
             kept: dict[str, list[dict]] = {}
-            for b in range(plan.batches()):
+            for b in range(batches):
+                rows = [r for r in store.outcomes if r["workflow"] == workflow]
+                if any(not r["passed"] for r in rows[: b * plan.batch]):
+                    break  # No-Go after a whole batch (a stopped one is finished first)
                 batch = [
                     handover_task(customer(), workflow, i)
                     for i in range(b * plan.batch, (b + 1) * plan.batch)
-                ]
-                for task, (result, interactions) in zip(batch, pool.map(go, batch)):
-                    store.add(row(result), interactions, keep=not result.passed)
-                    kept[task.id] = interactions
-                if any(not r["passed"] for r in store.outcomes if r["workflow"] == workflow):
-                    break
+                ]  # tasks recorded before a stop are skipped
+                run_new(store, batch, go, lambda _t, o: not o["passed"], pool, kept)
             store.keep_sample(kept)
-    store.save()
-    return store
+    return finish(store)
 
 
 def record_pilot(
-    provider: str, inner: Transport, api_key: str, meta: dict, workers: int = 1
+    provider: str,
+    inner: Transport,
+    api_key: str,
+    meta: dict,
+    workers: int = 1,
+    limit: int | None = None,
+    fresh: bool = False,
 ) -> Store:
     """The pilot week in shadow mode; every disagreement with the team and every failed run is
     kept for review."""
-    store = Store(
-        store_path(f"pilot-{provider}"), {**meta, "model": SMALL[provider], "rules": "signed"}
+    store = resumable(
+        f"pilot-{provider}", {**meta, "model": SMALL[provider], "rules": "signed"}, fresh
     )
     go = episode_runner(provider, inner, api_key, "signed", meta)
-    tasks = pilot_tasks(customer())
-    kept = {}
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for task, (result, interactions) in zip(tasks, pool.map(go, tasks)):
-            outcome = row(result)
-            disagree = compare(task, outcome).verdict != "agree"
-            store.add(outcome, interactions, keep=disagree or not outcome["passed"])
-            kept[task.id] = interactions
-    store.keep_sample(kept)
-    store.save()
-    return store
+
+    def keep(task: EnvTask, outcome: dict) -> bool:
+        return compare(task, outcome).verdict != "agree" or not outcome["passed"]
+
+    return record_tasks(store, pilot_tasks(customer())[:limit], go, keep, workers)
 
 
 def record_flywheel(
-    provider: str, version: str, inner: Transport, api_key: str, meta: dict, workers: int = 1
+    provider: str,
+    version: str,
+    inner: Transport,
+    api_key: str,
+    meta: dict,
+    workers: int = 1,
+    per_case: int = FLYWHEEL_TASKS,
+    fresh: bool = False,
 ) -> Store:
     """The new cases of the pilot on the rules of ``version``."""
-    name = f"flywheel-{version}-{provider}"
-    store = Store(store_path(name), {**meta, "model": SMALL[provider], "rules": version})
+    store = resumable(
+        f"flywheel-{version}-{provider}",
+        {**meta, "model": SMALL[provider], "rules": version},
+        fresh,
+    )
     go = episode_runner(provider, inner, api_key, version, meta)
-    tasks = flywheel_tasks()
-    kept = {}
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for task, (result, interactions) in zip(tasks, pool.map(go, tasks)):
-            store.add(row(result), interactions, keep=not result.passed)
-            kept[task.id] = interactions
-    store.keep_sample(kept)
-    store.save()
-    return store
+    tasks = [flywheel_task(c, i) for c in NEW_CASES for i in range(per_case)]
+    return record_tasks(store, tasks, go, lambda _t, o: not o["passed"], workers)
 
 
 def live_inner(provider: str) -> tuple[Transport, str]:
@@ -323,18 +400,18 @@ def suite_line(provider: str) -> str:
     from lab.evals.stats import paired_bootstrap
 
     small, big = SMALL[provider], FRONTIER[provider]
-    parts = []
-    for model in (small, big):
-        runs = suite_runs(model)
-        both, tasks = always(trials(runs))
-        parts.append(
-            f"{model}: pass@1 {share(sum(r.passed for r in runs), len(runs))}, "
-            f"pass^2 {share(both, tasks)}"
-        )
+    runs = suite_runs(small)
+    both, tasks = always(trials(runs))
+    first = (
+        f"{small}: pass@1 {share(sum(r.passed for r in runs), len(runs))}, "
+        f"pass^2 {share(both, tasks)} (two trials)"
+    )
+    runs = suite_runs(big)
+    second = f"{big}: pass@1 {share(sum(r.passed for r in runs), len(runs))} (one trial)"
     d, lo, hi = paired_bootstrap(trials(suite_runs(big)), trials(suite_runs(small)))
     return (
-        f"On the 64 tasks of chapter 05 with the signed workflows, two trials each: {parts[0]}; "
-        f"the frontier model of the same provider, {parts[1]}. Paired difference over tasks "
+        f"On the 64 tasks of chapter 05 with the signed workflows: {first}; the frontier model "
+        f"of the same provider, {second}. Paired difference of pass@1 over tasks "
         f"{d:+.1%} ({lo:+.1%} to {hi:+.1%})."
     )
 

@@ -77,9 +77,9 @@ def test_the_signed_workflows_keep_the_verifier_sound(seed):
 def test_the_act_number_is_measured_for_six_models():
     ids = {t.id for t in ex05.tasks()}
     assert len(ex.MODELS) == 6 and {s for _, _, s in ex.MODELS} == {"small", "frontier"}
-    for _, model, _ in ex.MODELS:
+    for _, model, size in ex.MODELS:
         runs = ex.suite_runs(model)
-        assert len(runs) == len(ids) * ex.TRIALS
+        assert len(runs) == len(ids) * ex.TRIALS[size]
         assert set(ex.trials(runs)) == ids
     for p in ex.PROVIDERS:
         small, big = ex.trials(ex.suite_runs(ex.SMALL[p])), ex.trials(ex.suite_runs(ex.FRONTIER[p]))

@@ -53,13 +53,14 @@ def show_plan() -> None:
 
 
 def show_suite() -> None:
-    print("Step 2: the suite, 64 tasks x 2 trials, signed workflows\n")
+    print("Step 2: the suite, 64 tasks, signed workflows (small: 2 trials, frontier: 1)\n")
     for _, model, size in ex.MODELS:
         runs = ex.suite_runs(model)
         both, tasks = always(ex.trials(runs))
+        twice = share(both, tasks) if size == "small" else "-"
         cost = sum(r.cost_usd for r in runs) / len(runs)
         print(
-            f"  {size:<9}{model:<22} pass@1 {share(sum(r.passed for r in runs), len(runs)):<22} pass^2 {share(both, tasks):<22} USD/task {cost:.4f}"
+            f"  {size:<9}{model:<22} pass@1 {share(sum(r.passed for r in runs), len(runs)):<22} pass^2 {twice:<22} USD/task {cost:.4f}"
         )
     print()
 

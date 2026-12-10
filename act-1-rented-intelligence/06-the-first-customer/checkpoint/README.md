@@ -6,7 +6,7 @@
 |---|---|---|
 | Plan | 99.9 percent with 95 percent confidence takes 2,995 runs without a failure; the gate's plan meets it in whole batches | the binomial distribution |
 | Verifier | on the signed workflows the oracle passes all 64 tasks, the agent that does nothing exactly the tasks without a write, the hedger exactly the tasks where every ticket is to be escalated, for seeds 0 to 4; the oracle passes the handover tasks and the new cases | the workflows and the seeded backend |
-| Act number | six models, three small and three frontier, each on the same 64 tasks with two trials, with a paired difference per provider | the verifier |
+| Act number | six models, three small and three frontier, each on the same 64 tasks (two trials on the small models, one on the frontier models), with a paired difference per provider | the verifier |
 | Gate | every workflow of every small model decided; a Go only with zero failures in at least 2,995 runs, a No-Go only after a batch with a failure and only then; tasks fresh and in the generator's order | the plan |
 | Audit | every kept episode of every store replays to its row; every failed run is kept | the recordings |
 | Pilot | 500 tickets per model; every disagreement kept; only cases the rules do not cover sent to the customer; the simulated team wrong on at most 3 percent | the signed rules |

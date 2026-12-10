@@ -22,7 +22,7 @@ All rows are calculations.
 | Cost of a No-Go | failure rate 1 percent, test stops at the first failure | (1 - 0.99^3000) / 0.01 | about 100 runs |
 | Cost of a full test, three workflows | cost per single-ticket run from chapter 05: Haiku 0.00116, GPT 0.00045, Gemini Flash-Lite 0.00218 USD | 9,000 x cost per run | 10.4, 4.1 and 19.6 USD |
 | The same with the frontier models | the same token counts at the prices of Opus, Astra, Carbon | 9,000 x 0.046, 0.036, 0.027 USD | about 420, 320 and 240 USD |
-| The suite on six models | 128 episodes each, chapter 05's token counts | prices of `lab.core.cost` | about 1.3 USD for the small models, 36 USD for the frontier models |
+| The suite on six models | 128 episodes per small model (two trials), 64 per frontier model (one trial), chapter 05's token counts | prices of `lab.core.cost` | about 1.3 USD for the small models, 18 USD for the frontier models |
 | Tickets per month | 100 per working day in the three workflows | 100 x 22 | 2,200 |
 | Cost of the support team | 6 minutes per ticket, 45 USD per hour | 2,200 x 0.1 h x 45 | 9,900 USD per month |
 | Model cost in operation | 2,200 tickets at the small model's cost per run | 2,200 x 0.001 | about 2 USD per month; a frontier model about 100 USD |
@@ -35,7 +35,7 @@ The money is not where the model choice is decided: in operation every model cos
 
 | Option | How it works | Expected cost | Risk |
 |---|---|---|---|
-| Hand over all workflows on the suite's result | 64 tasks x 2 trials as the evidence | the suite only | a clean suite shows at most about 95 percent; the requirement is not shown |
+| Hand over all workflows on the suite's result | 64 tasks x 2 trials on the small model as the evidence | the suite only | a clean suite shows at most about 95 percent; the requirement is not shown |
 | A fixed suite with many trials | 1,900 tasks x 4 trials | 7,600 runs per workflow | correlated trials: the bound depends on an assumption and misses the target at the measured correlation |
 | Fresh tasks, one run each, full plan | 3,000 tickets per workflow | 9,000 runs per model | pays the full price for an agent that fails early |
 | Fresh tasks, sequential, per workflow | batches of 250, stop at the first batch with a failure, Go after 3,000 clean runs | a No-Go costs one batch, a Go the plan | a Go only for this configuration; any change needs a new test |
@@ -76,8 +76,8 @@ flowchart LR
 | Tickets right in chapter 05's environment, Haiku / GPT / Gemini Flash-Lite | 640 tickets each (128 runs) | 99% (634/640, 98-100%), 99% (634/640, 98-100%), 81% (517/640, 78-84%) | lesson 06.1 (recorded in chapter 05) |
 | Intra-class correlation of chapter 05's runs | 64 tasks x 2 trials each | Haiku 0.85, GPT 0.31, Gemini Flash-Lite 0.59 | lesson 06.1 (recorded in chapter 05) |
 | Suite, small models, signed workflows | 128 runs each | Haiku 52% (67/128), GPT 45% (58/128), Gemini Flash-Lite 30% (38/128); pass^2 34%, 34%, 20% of 64 tasks | lesson 06.2 (**synthetic**) |
-| Suite, frontier models | 128 runs each | Opus 83% (106/128, 75-88%), Astra 88% (112/128, 81-92%), Carbon 81% (104/128, 74-87%) | lesson 06.2 (**synthetic**) |
-| Frontier minus small, paired over tasks | 64 tasks | +31 (23 to 38), +42 (32 to 52), +52 (42 to 61) points | lesson 06.2 (**synthetic**) |
+| Suite, frontier models | 64 runs each (one trial) | Opus 83% (53/64, 72-90%), Astra 83% (53/64, 72-90%), Carbon 86% (55/64, 75-92%) | lesson 06.2 (**synthetic**) |
+| Frontier minus small, paired over tasks | 64 tasks | +31 (21 to 41), +38 (27 to 48), +56 (45 to 67) points | lesson 06.2 (**synthetic**) |
 | Gate, decisions | 9 workflows x model | 8 No-Go after 250 runs (10 to 53 failures), 1 Go after 3,000 clean runs | lesson 06.3 (**synthetic**) |
 | Gate, cost of all nine tests | 5,000 runs | about 4 USD, against about 30 for the full plan everywhere | lesson 06.3 (**synthetic**) |
 | Pilot, disagreements with the team | 500 tickets per model | agent wrong 36, 49, 64; team wrong 6, 6, 5; not covered 8, 7, 7 | lesson 06.4 (**synthetic**) |

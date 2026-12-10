@@ -14,7 +14,7 @@ The agent writes alone in: visit. In every other workflow a person approves each
 
 ## The suite
 
-On the 64 tasks of chapter 05 with the signed workflows, two trials each: gpt-6-luna: pass@1 45% (58/128, 37-54%), pass^2 34% (22/64, 24-47%); the frontier model of the same provider, gpt-6.2-astra: pass@1 88% (112/128, 81-92%), pass^2 78% (50/64, 67-86%). Paired difference over tasks +42.2% (+32.0% to +52.3%).
+On the 64 tasks of chapter 05 with the signed workflows: gpt-6-luna: pass@1 45% (58/128, 37-54%), pass^2 34% (22/64, 24-47%) (two trials); the frontier model of the same provider, gpt-6.2-astra: pass@1 83% (53/64, 72-90%) (one trial). Paired difference of pass@1 over tasks +37.5% (+26.6% to +48.4%).
 
 ## Decisions of the customer
 

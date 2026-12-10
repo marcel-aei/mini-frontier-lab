@@ -8,7 +8,7 @@ requests, about 15 million tokens, most of them in the design with every documen
 prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
 judges of its episodes): under 5 dollars, chapter 06 (the suite on three small and three
 frontier models, then the handover test, the pilot and the flywheel on the small models; about
-40 to 80 dollars, most of it the frontier models): see ``record_chapter06``.
+25 to 60 dollars, with a smoke run and a budget limit first): see ``record_chapter06``.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -163,40 +163,194 @@ def record_chapter05(providers: list[str]) -> None:
             print(future.result(), flush=True)
 
 
-def record_chapter06(providers: list[str]) -> None:
+SMOKE_DIR = "build/smoke-fixtures"
+
+
+def record_chapter06(
+    providers: list[str], *, smoke: bool = False, budget_usd: float = 70.0, fresh: bool = False
+) -> None:
     """The suite of six models (one cassette each), and per small model the handover test, the
-    pilot and the flywheel (one store each). The handover test runs its batches 16 episodes at a
-    time and stops a workflow after the first batch with a failure, so its cost depends on the
-    models: at most 9,000 episodes per small model, a few hundred when every workflow fails
-    early. Calculation from the token counts of chapter 05: the suite costs about 36 dollars on
-    the frontier models and one on the small ones; a full handover test about 10 dollars for
-    Haiku, 4 for GPT and 20 for Gemini Flash-Lite; the pilot and the flywheel about 3."""
+    pilot and the flywheel (one store each). Calculation from the token counts of chapter 05: the
+    suite costs about 18 dollars on the frontier models (one trial) and one on the small ones (two
+    trials); the handover test stops a workflow after the first batch with a failure, so it costs
+    about 3 dollars when every workflow fails early and up to 34 when all nine pass; the pilot
+    and the flywheel about 3.
+
+    Safeguards, because a broken recording of this size burns money:
+
+    * ``smoke``: every scenario on every model with a handful of episodes (under one dollar),
+      written to ``build/smoke-fixtures``, then replayed and audited as the tests will do.
+    * a ``Guard`` (``lab.clients.guard``) on every client: it stops the whole recording at the
+      budget, when answers are cut off at ``max_tokens`` or end in refusals, on a client error
+      (HTTP 4xx) or after repeated failures, and when a job raises.
+    * every cassette and store is saved as it grows and marked ``"complete": false`` until it is
+      finished; started again on the same files, the recording continues where it stopped
+      (finished episodes are replayed, finished files kept, nothing is paid twice). ``fresh``
+      starts every real recording again; synthetic files are always replaced.
+    """
     import datetime as dt
+    import os
     from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
 
+    from lab.clients import CLIENTS
+    from lab.clients.base import httpx_transport
+    from lab.clients.guard import Guard, GuardTripped, guarded
+    from lab.clients.recorder import ResumingRecorder
+    from lab.core.config import get_settings
     from lab.handover import examples as ex
+    from lab.handover.gate import Plan
 
+    if smoke:
+        os.environ["LAB_FIXTURES_DIR"] = str(Path(SMOKE_DIR).resolve())
+        budget_usd, fresh = min(budget_usd, 3.0), True
+    out = get_settings().fixtures_dir / ex.DIR
     meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
+    guard = Guard(budget_usd, min_responses=10 if smoke else 50)
+    spent: dict[str, dict[int, list[float]]] = {}  # model -> level -> cost per suite episode
+    # The smoke run: the first task of every level on the small models, of levels 1 and 2 on the
+    # frontier models (a level-4 task costs them about 20 times a level-1 task).
+    smoke_ids = {"small": ("L1", "L2", "L3", "L4"), "frontier": ("L1", "L2")}
+
+    def tasks_of(model: str):
+        if not smoke:
+            return ex.suite_tasks()
+        levels = smoke_ids[ex.size_of(model)]
+        return [t for t in ex.suite_tasks() if t.id.endswith("-00") and t.id[4:6] in levels]
 
     def suite(provider: str, model: str) -> str:
-        ex.run_suite(ex.suite_client(provider, model, mode=Mode.RECORD))
-        return f"recorded: 06/suite-{model}.json"
+        path = out / f"suite-{model}.json"
+        recorder = ResumingRecorder(
+            guard.wrap(httpx_transport(), provider, model),
+            path,
+            meta=meta,
+            digest=True,
+            fresh=fresh,
+        )
+        if recorder.done:
+            return f"kept: {path.name} (finished in an earlier run)"
+        client = CLIENTS[provider](model, recorder, api_key=get_settings().key(provider))
+        tasks = tasks_of(model)
+        solved = 0
+        for trial in range(ex.TRIALS[ex.size_of(model)]):
+            for i, task in enumerate(tasks):
+                guard.check()
+                result = ex.run(client, task)
+                solved += result.passed
+                spent.setdefault(model, {}).setdefault(task.level, []).append(result.cost_usd)
+                recorder.mark_episode()
+                if trial == 0 and i == 15 and solved == 0:
+                    guard.trip(f"{model} solved none of its first 16 suite tasks: check the run")
+        recorder.finish()
+        return f"recorded: {path.name} ({recorder.replayed} requests replayed from before)"
 
     def stores(provider: str) -> str:
-        inner, key = ex.live_inner(provider)
+        inner = guard.wrap(httpx_transport(), provider, ex.SMALL[provider])
+        key = get_settings().key(provider)
+        args = (provider, inner, key, meta)
+        gate = {"max_batches": 1, "plan": Plan(batch=4)} if smoke else {}
+        pilot = {"limit": 6} if smoke else {}
+        flywheel = {"per_case": 1} if smoke else {}
         with ThreadPoolExecutor(max_workers=3) as pool:
-            jobs = [pool.submit(ex.record_gate, provider, inner, key, meta, 16)]
-            jobs.append(pool.submit(ex.record_pilot, provider, inner, key, meta, 6))
+            jobs = [
+                pool.submit(guarded(ex.record_gate, guard), *args, 16, fresh=fresh, **gate),
+                pool.submit(guarded(ex.record_pilot, guard), *args, 6, fresh=fresh, **pilot),
+            ]
             for version in ex.FLYWHEEL_VERSIONS:
-                jobs.append(pool.submit(ex.record_flywheel, provider, version, inner, key, meta, 3))
+                job = guarded(ex.record_flywheel, guard)
+                jobs.append(
+                    pool.submit(
+                        job, provider, version, inner, key, meta, 3, fresh=fresh, **flywheel
+                    )
+                )
             names = [job.result().path.name for job in jobs]
-        return f"recorded: 06/{', '.join(names)}"
+        return f"recorded: {', '.join(names)}"
 
+    failed = None
     with ThreadPoolExecutor(max_workers=12) as pool:
-        futures = [pool.submit(suite, p, m) for p, m, _ in ex.MODELS if p in providers]
-        futures += [pool.submit(stores, p) for p in providers]
+        futures = [
+            pool.submit(guarded(suite, guard), p, m) for p, m, _ in ex.MODELS if p in providers
+        ]
+        futures += [pool.submit(guarded(stores, guard), p) for p in providers]
         for future in futures:
-            print(future.result(), flush=True)
+            try:
+                print(future.result(), flush=True)
+            except Exception as exc:  # noqa: BLE001 - reported below, after every worker ended
+                failed = failed or exc
+    print("\n" + guard.summary(), flush=True)
+    if failed is not None:
+        if not isinstance(failed, GuardTripped):
+            raise failed
+        raise SystemExit(f"Recording stopped: {guard.reason}")
+    if smoke:
+        verify_smoke06(providers, tasks_of)
+        print(projection06(providers, spent), flush=True)
+
+
+def projection06(providers: list[str], spent: dict[str, dict[int, list[float]]]) -> str:
+    """What the full recording will cost, extrapolated from the smoke run's own episodes. A
+    frontier model saw only levels 1 and 2; its other levels are scaled like the small model of
+    its provider. A calculation, not a measurement: a handful of episodes per model."""
+    from lab.handover import examples as ex
+    from lab.handover.gate import Plan
+
+    def mean(xs):
+        return sum(xs) / len(xs) if xs else 0.0
+
+    lines, low, high = ["Projection for the full recording (USD, from the smoke run):"], 0.0, 0.0
+    per_level = len(ex.suite_tasks()) // 4
+    for p in providers:
+        small = {lv: mean(c) for lv, c in spent.get(ex.SMALL[p], {}).items()}
+        big = {lv: mean(c) for lv, c in spent.get(ex.FRONTIER[p], {}).items()}
+        seen = sum(small.get(lv, 0) for lv in big) or 1.0
+        big_all = sum(big.values()) * sum(small.values()) / seen
+        suite_small = per_level * sum(small.values()) * ex.TRIALS["small"]
+        suite_big = per_level * big_all * ex.TRIALS["frontier"]
+        rows = {name: ex.load(f"{name}-{p}").outcomes for name in ("gate", "pilot")}
+        episode = mean([r["cost_usd"] for r in rows["gate"] + rows["pilot"]])
+        plan = Plan()
+        gate_lo, gate_hi = 3 * plan.batch * episode, 3 * plan.runs * episode
+        rest = (500 + 2 * len(ex.NEW_CASES) * ex.FLYWHEEL_TASKS) * episode
+        lo, hi = suite_small + suite_big + gate_lo + rest, suite_small + suite_big + gate_hi + rest
+        low, high = low + lo, high + hi
+        lines.append(
+            f"  {p:<10} suite {ex.SMALL[p]} {suite_small:.2f}, {ex.FRONTIER[p]} {suite_big:.2f}; "
+            f"gate {gate_lo:.2f} (all No-Go) to {gate_hi:.2f} (all Go); pilot+flywheel {rest:.2f}"
+        )
+    lines.append(f"  total {low:.0f} to {high:.0f} USD")
+    return "\n".join(lines)
+
+
+def verify_smoke06(providers: list[str], tasks_of) -> None:
+    """Replay what the smoke run recorded, strictly, as the tests will: every suite cassette
+    episode by episode, every kept episode of every store against its row."""
+    from lab.clients import make_client
+    from lab.core.mode import Mode
+    from lab.handover import examples as ex
+
+    problems = []
+    for p, model, _ in ex.MODELS:
+        if p not in providers:
+            continue
+        client = make_client(p, model, cassette=f"06/suite-{model}.json", mode=Mode.SAMPLE)
+        try:
+            runs = ex.run_suite(client, tasks=tasks_of(model))
+            print(
+                f"replayed: suite-{model}, {len(runs)} episodes, {sum(r.passed for r in runs)} passed"
+            )
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"suite-{model}: {exc}")
+    for name in ex.stores():
+        if name.rsplit("-", 1)[1] not in providers:
+            continue
+        ex.load.cache_clear()
+        store = ex.load(name)
+        found = ex.audit_store(name)
+        problems += [f"{name}: {x}" for x in found]
+        print(f"audited: {name}, {len(store.outcomes)} rows, {len(store.episodes)} kept episodes")
+    if problems:
+        raise SystemExit("Smoke run: replay failed\n" + "\n".join(problems))
+    print("Smoke run: every recording replays and every kept episode gives its row.")
 
 
 RECORDERS = {
@@ -213,11 +367,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chapter", default="01", help="two-digit chapter number")
     parser.add_argument("providers", nargs="*", default=list(PROVIDERS))
+    parser.add_argument("--smoke", action="store_true", help="a trial run, chapter 06 only")
+    parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
+    parser.add_argument(
+        "--fresh", action="store_true", help="chapter 06: record again over real recordings"
+    )
     args = parser.parse_args()
     if args.chapter not in RECORDERS:
         print(f"No recorder for chapter {args.chapter!r}. Available: {sorted(RECORDERS)}")
         return 2
-    RECORDERS[args.chapter](args.providers)
+    if args.chapter == "06":
+        record_chapter06(args.providers, smoke=args.smoke, budget_usd=args.budget, fresh=args.fresh)
+    elif args.smoke:
+        print("--smoke exists for chapter 06 only.")
+        return 2
+    else:
+        RECORDERS[args.chapter](args.providers)
     return 0
 
 
