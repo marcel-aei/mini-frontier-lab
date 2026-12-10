@@ -18,7 +18,6 @@ The best external source for everything that does not get its own lesson, with o
 | GPU programming | 11 | [GPU MODE Lectures](https://github.com/gpu-mode/lectures) | Kernels from people who write them in production |
 | Parallelism and scaling | 11, 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
 | Background on architectures and RL | 09, 10 | [Lil'Log](https://lilianweng.github.io/) | Dense overviews with complete references |
-| Classic system design | design docs | [ByteByteGo](https://bytebytego.com/) | The basic patterns that the ML cases in `design/` build on |
 
 ## Topics without a lesson
 

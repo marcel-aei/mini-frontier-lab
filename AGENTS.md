@@ -23,7 +23,7 @@ make stages                # every build-session ladder ends at this commit
 ## Structure
 
 - `src/lab/` is the only package. New functionality belongs there, not in notebooks.
-- A chapter is `act-N-.../NN-slug/` with `README.md`, `lessons/`, `solutions/` and `checkpoint/`, plus a design doc `design/NN-slug.md` (template `templates/design-doc.md`). System design cases without a chapter live in `design/cases/`.
+- A chapter is `act-N-.../NN-slug/` with `README.md`, `lessons/`, `solutions/` and `checkpoint/`, plus a design doc `design/NN-slug.md` (template `templates/design-doc.md`).
 - Lessons: `NN-slug.ipynb` (concept), `NN-slug.excalidraw` (whiteboard), `NN-slug.py` (program), `NN-build-slug.py` (build session).
 - Cassettes live in `data/fixtures/<chapter>/`. Headers and keys are never stored; `scripts/scan_secrets.py` checks it. The workflow *Record fixtures* records them on GitHub from the repository secrets.
 

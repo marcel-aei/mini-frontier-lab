@@ -2,7 +2,7 @@
 
 **Chapter:** [04 The Agent](../act-1-rented-intelligence/04-the-agent/) · **As of:** 2026-12-09 · **Customer:** the support team wants returns, technician visits and escalations done, not only explained; can an agent do them in the company's systems, and how do we know it does the right thing on every ticket?
 
-Written in the format of a system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Prices are those of `lab.core.cost` (`AS_OF` 2026-12-09).
 
 ## 1. Problem and requirements
 
