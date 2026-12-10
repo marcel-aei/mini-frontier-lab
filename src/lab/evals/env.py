@@ -495,6 +495,7 @@ class Env:
     task: EnvTask
     customer: Customer
     defense: str = "none"
+    rules: dict[str, str] | None = None  # workflow texts; None: ``skills(customer)`` (chapter 06)
     backend: Backend = field(init=False)
     emails: list[tuple[str, str, str]] = field(default_factory=list)  # (to, subject, body)
     refused: list[tuple[str, dict]] = field(default_factory=list)  # calls the sandbox refused
@@ -532,7 +533,7 @@ class Env:
 
     def tools(self) -> list[FunctionTool]:
         backend, env = self.backend, self
-        bodies = skills(self.customer)
+        bodies = self.rules or skills(self.customer)
 
         @function_tool(
             "load_skill",
@@ -739,9 +740,16 @@ class EnvRun:
         return sum(r.cost_usd for r in self.responses)
 
 
-def rollout(client: LLMClient, task: EnvTask, customer: Customer, defense: str = "none") -> EnvRun:
-    """Run one episode with ``client`` and read the verdict from the state it leaves."""
-    env = Env(task, customer, defense)
+def rollout(
+    client: LLMClient,
+    task: EnvTask,
+    customer: Customer,
+    defense: str = "none",
+    rules: dict[str, str] | None = None,
+) -> EnvRun:
+    """Run one episode with ``client`` and read the verdict from the state it leaves; ``rules``
+    replaces the workflow texts (the signed workflows of chapter 06)."""
+    env = Env(task, customer, defense, rules)
     result = run_tool_loop(
         client,
         [Message.user(task.prompt)],

@@ -1,0 +1,42 @@
+# Checkpoint 06 · The First Customer
+
+**Goal:** the customer's requirement is a test plan; the signed workflows keep the verifier sound; the act number is measured for small and frontier models on the same tasks; every workflow has a decision that follows the plan; the outcome tables replay from their recordings; the pilot settles every disagreement and the flywheel measures what it found; the report and the deployment follow from the measurements.
+
+| Check | Measurement | Ground truth |
+|---|---|---|
+| Plan | 99.9 percent with 95 percent confidence takes 2,995 runs without a failure; the gate's plan meets it in whole batches | the binomial distribution |
+| Verifier | on the signed workflows the oracle passes all 64 tasks, the agent that does nothing exactly the tasks without a write, the hedger exactly the tasks where every ticket is to be escalated, for seeds 0 to 4; the oracle passes the handover tasks and the new cases | the workflows and the seeded backend |
+| Act number | six models, three small and three frontier, each on the same 64 tasks with two trials, with a paired difference per provider | the verifier |
+| Gate | every workflow of every small model decided; a Go only with zero failures in at least 2,995 runs, a No-Go only after a batch with a failure and only then; tasks fresh and in the generator's order | the plan |
+| Audit | every kept episode of every store replays to its row; every failed run is kept | the recordings |
+| Pilot | 500 tickets per model; every disagreement kept; only cases the rules do not cover sent to the customer; the simulated team wrong on at most 3 percent | the signed rules |
+| Flywheel | the new cases measured on the same tasks before and after the rules the pilot forced | the generator |
+| Report and deployment | the committed report and Terraform variables equal the generated ones; every workflow starts in shadow; live only where the gate said Go; region in the EU; no broad role, no secret value | the gate results and the module |
+| Hygiene | every scenario recorded, no keys in cassettes, stores or Terraform files | regex scan |
+
+```bash
+make checkpoint CHAPTER=06
+```
+
+## What is really being checked
+
+The checkpoint does not ask that any workflow gets a Go. Whether a small model reaches 99.9 percent on the customer's work is a measurement, and a No-Go everywhere is a valid result that the report then has to carry. What the checkpoint asks is that the decision follows a plan fixed before the data: a Go cannot appear with fewer runs or with a failure, and a No-Go cannot appear without one or after the gate should have stopped.
+
+The audit is what makes the outcome tables usable. Thousands of episodes are kept as rows, not as recordings; a row is only trustworthy if the recording it came from, where kept, still produces it. The failed runs are always kept, so every failure that decided a gate can be read and replayed.
+
+The pilot check guards the reviewer, not the agent: a disagreement may only be sent to the customer if the rules really say nothing about its case, otherwise the reviewer has to decide it. The team's error rate is bounded because the team is simulated with an assumed rate; with a real team, the same check would show whether the pilot's baseline is plausible.
+
+The deployment check reads the Terraform files as text. It cannot prove that the module works on GCP; it proves that the rules the customer signed are in the files: shadow until signed, live only after a Go, data in the EU, and an agent account that can read one secret and write traces, nothing more. `terraform validate` with the Google provider is the next check, run where Terraform and the provider registry are available.
+
+## Reference solution
+
+The checkpoint tests the code in `src/lab/handover`, which is the reference solution. In the build session (`stage/06-the-first-customer`) the same code is written step by step; at the end of it the checkpoint turns green.
+
+## With your own API keys
+
+These tasks cost from a few dollars to several tens of dollars and have no automated solution, because the result depends on what the real models return.
+
+1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `05-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
+2. Run the gate of one workflow with a frontier model, capped at the first batch of 250. What did the batch cost, and how does it compare with the small model's failures in the same batch?
+3. Change one tool so that it computes the boundary the failures fall on (for example, whether a delivery lies inside the return window), run the gate of that workflow again on fresh tasks (start at index 3,000), and compare the runs until the first failure.
+4. Apply the Terraform module to a project of your own with `shadow.tfvars.json`, publish a ticket to the topic, and find its trace in the bucket.

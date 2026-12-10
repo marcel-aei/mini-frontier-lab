@@ -1,0 +1,104 @@
+# Design Doc 06 · Handing the Support Workflows to the Agent
+
+**Chapter:** [06 The First Customer](../act-1-rented-intelligence/06-the-first-customer/) · **As of:** 2026-12-10 · **Customer:** the agent takes over a support workflow only if it handles at least 99.9 percent of its tickets right: go or no-go, per workflow?
+
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements of chapter 06 in this version are **synthetic** (a scripted agent with assumed error rates, marked in every row); the recording with the workflow *Record fixtures* replaces them, and the decision in section 4 is written so that it holds for any outcome of the measurement. Chapter 05's numbers are recorded (2026-12-10).
+
+## 1. Problem and requirements
+
+- **Functional:** a decision per workflow (returns, technician visits, escalations): the agent writes alone, a person approves its proposals, or a person handles the ticket; the customer's answers to the questions chapters 04 and 05 left open, written into the workflows the test runs on; a choice of model, small or frontier, with its cost; a pilot on real tickets before anything goes live; a path for every failure back into the suite; a deployment that enforces the decision.
+- **Non-functional:** at least 99.9 percent of a live workflow's tickets handled as the signed workflows demand, shown with 95 percent confidence on tickets drawn in the customer's mix; nothing written by the agent before the report is signed; every live write traceable to an episode with its trace; the customer's data in an EU region; a workflow returns to assist mode on the first wrong write found in production.
+- **Out of scope:** a model of the lab's own (chapters 07 to 10), the customer's ticket system and its integration beyond a queue, a fourth workflow, and human labels beyond the pilot's review.
+
+## 2. Back of the envelope
+
+All rows are calculations.
+
+| Quantity | Assumption | Calculation | Result |
+|---|---|---|---|
+| Runs for a Go | zero failures, 95 percent confidence, target 0.001 | ln(0.05) / ln(0.999) | 2,995 runs; with one failure allowed 4,742, with two 6,294 |
+| What a Go demands of the agent | 80 percent chance to pass the zero-failure plan | solve (1 - q)^2995 = 0.8 | true failure rate near 0.0075 percent, thirteen times below the target |
+| A suite of 1,900 tasks x 4 trials | intra-class correlation 0.85 (Haiku, chapter 05) | 7,600 / (1 + 3 x 0.85) = 2,141 effective runs | bound 0.14 percent: not enough, in 2.5 times the runs of 2,995 fresh tasks |
+| Cost of a No-Go | failure rate 1 percent, test stops at the first failure | (1 - 0.99^3000) / 0.01 | about 100 runs |
+| Cost of a full test, three workflows | cost per single-ticket run from chapter 05: Haiku 0.00116, GPT 0.00045, Gemini Flash-Lite 0.00218 USD | 9,000 x cost per run | 10.4, 4.1 and 19.6 USD |
+| The same with the frontier models | the same token counts at the prices of Opus, Astra, Carbon | 9,000 x 0.046, 0.036, 0.027 USD | about 420, 320 and 240 USD |
+| The suite on six models | 128 episodes each, chapter 05's token counts | prices of `lab.core.cost` | about 1.3 USD for the small models, 36 USD for the frontier models |
+| Tickets per month | 100 per working day in the three workflows | 100 x 22 | 2,200 |
+| Cost of the support team | 6 minutes per ticket, 45 USD per hour | 2,200 x 0.1 h x 45 | 9,900 USD per month |
+| Model cost in operation | 2,200 tickets at the small model's cost per run | 2,200 x 0.001 | about 2 USD per month; a frontier model about 100 USD |
+| Pilot size for a case of 2 percent | at least 5 occurrences with 95 percent | smallest n with P(X >= 5) >= 0.95 | 456 tickets of its workflow; 1,829 for a case of 0.5 percent |
+| Detection in production | 50 re-checks per workflow and week, failure rate risen to 0.5 percent | 1 - 0.995^(50 w) >= 0.95 | 12 weeks; 299 re-checks per week for two weeks |
+
+The money is not where the model choice is decided: in operation every model costs a rounding error against the support team. It is decided by the test, whose price is the price per run times thousands, and by the reliability, which decides how much of the team's work goes away.
+
+## 3. Options
+
+| Option | How it works | Expected cost | Risk |
+|---|---|---|---|
+| Hand over all workflows on the suite's result | 64 tasks x 2 trials as the evidence | the suite only | a clean suite shows at most about 95 percent; the requirement is not shown |
+| A fixed suite with many trials | 1,900 tasks x 4 trials | 7,600 runs per workflow | correlated trials: the bound depends on an assumption and misses the target at the measured correlation |
+| Fresh tasks, one run each, full plan | 3,000 tickets per workflow | 9,000 runs per model | pays the full price for an agent that fails early |
+| Fresh tasks, sequential, per workflow | batches of 250, stop at the first batch with a failure, Go after 3,000 clean runs | a No-Go costs one batch, a Go the plan | a Go only for this configuration; any change needs a new test |
+| A frontier model for the test | the same gate on Opus, Astra or Carbon | 240 to 420 USD for a full test | ten to forty times the test cost for a gain the suite has to show first |
+| No handover, assist mode everywhere | the agent proposes, a person approves every write | 1.5 minutes per ticket instead of 6 | no autonomous workflow, but no risk from the agent's writes |
+| Pilot by sampling, not shadow | the agent writes on a small share of live tickets | cheaper than a full shadow | real writes before the requirement is shown |
+
+## 4. Decision
+
+The customer's open questions are decided before any test runs (D1 to D4 in the report), and the workflows carry the decisions. The model is chosen on the suite: the small model of a provider, unless its provider's frontier model is better by more than the paired interval over the 64 tasks; the gate then runs on the chosen small models only, because a full test on a frontier model costs more than a year of operation. Each workflow gets its own sequential test: fresh single tickets drawn in the customer's mix, one run each, batches of 250, Go after 3,000 clean runs, No-Go at the first batch with a failure. A workflow with a Go goes live; every other workflow runs in assist mode, where a person approves each proposal. Before anything is live, a shadow pilot runs the agent beside the team for a week, and every case it finds that the rules do not cover goes to the customer and into the suite. The deciding argument: the requirement can only be shown on fresh tickets in the customer's mix, a sequential test makes the expensive part of the test happen only when the agent is good enough to deserve it, and a No-Go per workflow still leaves the agent doing most of the work as proposals.
+
+```mermaid
+flowchart LR
+    ticket["ticket system"] --> topic[("Pub/Sub<br/>support-tickets")]
+    topic -- "push, OIDC" --> agent["agent<br/>Cloud Run, europe-west3"]
+    agent --> mode{"mode of the workflow<br/>shadow · assist · live"}
+    mode -- "live" --> systems[("customer systems")]
+    mode -- "assist" --> person["person approves"] --> systems
+    mode -- "shadow" --> nothing["proposal only"]
+    agent --> traces[("traces bucket")]
+    traces --> flywheel["pilot review<br/>flywheel · audits"]
+    topic -- "5 failed deliveries" --> dead[("dead letters<br/>for the team")]
+    secret[("Secret Manager<br/>model API key")] --> agent
+```
+
+**Queue.** The ticket system publishes each ticket to a topic; a push subscription delivers it to the agent and retries with backoff. After five failed deliveries the ticket lands on a dead-letter topic that the team reads, so no ticket is lost when the agent or the provider is down.
+
+**Agent.** One Cloud Run service in an EU region, internal ingress only. It reads the mode of the ticket's workflow from its configuration (`workflow_modes`): in shadow it writes nothing, in assist it sends its proposal to a person, in live it writes. Every workflow starts in shadow; live is a reviewed change of one variable, generated from the signed report (`handover.tfvars.json`).
+
+**Identity and secrets.** The agent's service account can read one secret (the model provider's key, added outside Terraform) and create objects in the trace bucket, nothing else. Pub/Sub invokes the service with its own account.
+
+**Traces.** Every episode's trace goes to a bucket in the same region with a retention of 180 days: the material of the pilot review, the weekly re-checks and the flywheel.
+
+## 5. Measurement
+
+| Measurement | n | Result | Source |
+|---|---|---|---|
+| Tickets right in chapter 05's environment, Haiku / GPT / Gemini Flash-Lite | 640 tickets each (128 runs) | 99% (634/640, 98-100%), 99% (634/640, 98-100%), 81% (517/640, 78-84%) | lesson 06.1 (recorded in chapter 05) |
+| Intra-class correlation of chapter 05's runs | 64 tasks x 2 trials each | Haiku 0.85, GPT 0.31, Gemini Flash-Lite 0.59 | lesson 06.1 (recorded in chapter 05) |
+| Suite, small models, signed workflows | 128 runs each | Haiku 52% (67/128), GPT 45% (58/128), Gemini Flash-Lite 30% (38/128); pass^2 34%, 34%, 20% of 64 tasks | lesson 06.2 (**synthetic**) |
+| Suite, frontier models | 128 runs each | Opus 83% (106/128, 75-88%), Astra 88% (112/128, 81-92%), Carbon 81% (104/128, 74-87%) | lesson 06.2 (**synthetic**) |
+| Frontier minus small, paired over tasks | 64 tasks | +31 (23 to 38), +42 (32 to 52), +52 (42 to 61) points | lesson 06.2 (**synthetic**) |
+| Gate, decisions | 9 workflows x model | 8 No-Go after 250 runs (10 to 53 failures), 1 Go after 3,000 clean runs | lesson 06.3 (**synthetic**) |
+| Gate, cost of all nine tests | 5,000 runs | about 4 USD, against about 30 for the full plan everywhere | lesson 06.3 (**synthetic**) |
+| Pilot, disagreements with the team | 500 tickets per model | agent wrong 36, 49, 64; team wrong 6, 6, 5; not covered 8, 7, 7 | lesson 06.4 (**synthetic**) |
+| Flywheel, new cases before and after D5 and D6 | 24 tasks x 3 models per case | reopened 14% to 99%; the two history cases about 68% to 94%; the Premium boundary unchanged | lesson 06.4 (**synthetic**) |
+
+What would change the decision: a frontier model better than its small model by more than the paired interval on the suite (then the test runs on it, at its price, or chapter 10 closes the gap with a trained model); a gate whose failures fall on a case the rules do not cover (then the customer decides first and the test starts again on fresh tasks); a pilot whose agent error rate on the suite's cases is clearly above the gate's (then the generator's mix does not match the customer's tickets, and the mix is re-estimated from the pilot before the next test).
+
+## 6. Cost and operations
+
+The test of a workflow costs one batch for a No-Go and 3,000 runs for a Go: a few cents to about 6 USD on a small model, by the calculation above. In operation the model costs about 2 USD per month; the work that remains with people is 1.5 minutes per ticket in assist workflows and the weekly re-check of 50 live tickets per workflow. Rollout: shadow for the pilot week; then, with the signed report, live for the workflows with a Go and assist for the rest. Failure modes: the provider changes the model behind the name (mitigation: the model version is pinned in the configuration, and a change needs a new test); a case appears that the rules do not cover (mitigation: the assist queue and the dead letters show it, and the flywheel turns it into a decision and tasks); the failure rate of a live workflow rises (mitigation: the weekly re-check, which finds a rise to 0.5 percent within 12 weeks at 50 checks, or within two at 299); an outage of the provider (mitigation: retries, then the dead-letter topic to the team).
+
+## 7. Trade-offs and open questions
+
+| Decision | Alternative | Why this way |
+|---|---|---|
+| Fresh tasks, one run each | a fixed suite with repeated trials | a bound without an assumption about correlation, in fewer runs |
+| Sequential with stop at the first failure | the full plan always | a No-Go costs one batch; a Go costs the same |
+| Zero failures allowed | one or two allowed | the cheapest Go; a plan with two allowed passes a good agent more often (lesson 06.1, exercise) at twice the runs |
+| Decision per workflow | one decision for all | what is ready goes live, the rest stays in assist |
+| Small models in the gate | frontier models in the gate | a full test costs 240 to 420 USD per frontier model; the suite decides whether that is worth it |
+| Shadow pilot | live sampling | nothing is written before the report is signed |
+| Report generated from the data | report written by hand | the report changes with the data, and CI checks that it is current |
+
+Open: the recorded numbers, which replace every synthetic row above and decide which workflows go live; the gate of a frontier model in a workflow where the small models fail, capped at one batch to learn its failure rate at a known price; a tool that computes the boundaries the failures fall on (dates, hours, slots), which chapter 04's error analysis already named, and a new test after it; the customer's mix estimated from the pilot instead of assumed; whether a person's approval in assist mode is as reliable as the review assumes, which the weekly re-check can measure; `terraform validate` with the Google provider, which needs the provider registry; the router of chapter 10, which replaces the decision per workflow with a decision per ticket, trained on the rows of this chapter's stores.

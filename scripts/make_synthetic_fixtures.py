@@ -7,7 +7,7 @@ counts and latencies are generated here, not measured. Every cassette carries ``
 It also writes ``data/fixtures/01/billing.csv``: the invoice as the provider would compute it
 from its *own* usage fields. It is the ground truth of the checkpoint.
 
-Chapters 02 to 05 live in ``scripts/synthetic_chapter02.py`` to ``scripts/synthetic_chapter05.py``.
+Chapters 02 to 06 live in ``scripts/synthetic_chapter02.py`` to ``scripts/synthetic_chapter06.py``.
 
 Usage: ``uv run python scripts/make_synthetic_fixtures.py [--chapter 01|02|03|04|05] [--force]``
 """
@@ -308,8 +308,12 @@ def main() -> None:
     chapters = (
         [sys.argv[sys.argv.index("--chapter") + 1]]
         if "--chapter" in sys.argv
-        else ["01", "02", "03", "04", "05"]
+        else ["01", "02", "03", "04", "05", "06"]
     )
+    if "06" in chapters:
+        import synthetic_chapter06
+
+        synthetic_chapter06.main(force="--force" in sys.argv)
     if "05" in chapters:
         import synthetic_chapter05
 

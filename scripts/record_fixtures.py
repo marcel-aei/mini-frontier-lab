@@ -6,7 +6,9 @@ chapter 02 (about 1.9 million tokens on the three small default models): under o
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
 prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
-judges of its episodes): under 5 dollars.
+judges of its episodes): under 5 dollars, chapter 06 (the suite on three small and three
+frontier models, then the handover test, the pilot and the flywheel on the small models; about
+40 to 80 dollars, most of it the frontier models): see ``record_chapter06``.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
@@ -161,12 +163,49 @@ def record_chapter05(providers: list[str]) -> None:
             print(future.result(), flush=True)
 
 
+def record_chapter06(providers: list[str]) -> None:
+    """The suite of six models (one cassette each), and per small model the handover test, the
+    pilot and the flywheel (one store each). The handover test runs its batches 16 episodes at a
+    time and stops a workflow after the first batch with a failure, so its cost depends on the
+    models: at most 9,000 episodes per small model, a few hundred when every workflow fails
+    early. Calculation from the token counts of chapter 05: the suite costs about 36 dollars on
+    the frontier models and one on the small ones; a full handover test about 10 dollars for
+    Haiku, 4 for GPT and 20 for Gemini Flash-Lite; the pilot and the flywheel about 3."""
+    import datetime as dt
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.handover import examples as ex
+
+    meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
+
+    def suite(provider: str, model: str) -> str:
+        ex.run_suite(ex.suite_client(provider, model, mode=Mode.RECORD))
+        return f"recorded: 06/suite-{model}.json"
+
+    def stores(provider: str) -> str:
+        inner, key = ex.live_inner(provider)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            jobs = [pool.submit(ex.record_gate, provider, inner, key, meta, 16)]
+            jobs.append(pool.submit(ex.record_pilot, provider, inner, key, meta, 6))
+            for version in ex.FLYWHEEL_VERSIONS:
+                jobs.append(pool.submit(ex.record_flywheel, provider, version, inner, key, meta, 3))
+            names = [job.result().path.name for job in jobs]
+        return f"recorded: 06/{', '.join(names)}"
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        futures = [pool.submit(suite, p, m) for p, m, _ in ex.MODELS if p in providers]
+        futures += [pool.submit(stores, p) for p in providers]
+        for future in futures:
+            print(future.result(), flush=True)
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
     "03": record_chapter03,
     "04": record_chapter04,
     "05": record_chapter05,
+    "06": record_chapter06,
 }
 
 

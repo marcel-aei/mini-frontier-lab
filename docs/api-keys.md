@@ -21,6 +21,8 @@ make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 make record CHAPTER=04    # about 5,000 requests, under 5 dollars, six cassettes at a time
+make record CHAPTER=05    # about 7,000 requests, under 5 dollars
+make record CHAPTER=06    # up to about 40,000 requests, about 40 to 80 dollars (frontier models)
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```

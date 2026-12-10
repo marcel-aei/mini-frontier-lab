@@ -1,0 +1,188 @@
+"""Checkpoint chapter 06: The First Customer.
+
+Goal 1: The requirement is a test plan: 99.9 percent with 95 percent confidence takes 2,995 runs
+        without a failure, and the gate's plan meets that in whole batches.
+Goal 2: The signed workflows keep the verifier sound: on five customers the oracle passes every
+        task of the suite, the agent that does nothing exactly the tasks without a write, the
+        hedger only the tasks where every ticket is to be escalated; the oracle also passes the
+        handover tasks and the pilot's new cases.
+Goal 3: The act number is measured: six models, small and frontier, on the same 64 tasks with two
+        trials, with pass@1, pass^2 and the paired difference per provider.
+Goal 4: Every workflow of every small model has a decision that follows the plan: a Go only after
+        2,995 runs or more without a failure, a No-Go only with a failure, each on fresh tasks.
+Goal 5: The outcome tables follow from their recordings: every kept episode replays to its row,
+        every failed run of the gate is kept, and every disagreement of the pilot is kept.
+Goal 6: The pilot and the flywheel are complete: 500 tickets per model, every disagreement
+        settled or sent to the customer, the new cases measured on the same tasks before and
+        after the rules they forced.
+Goal 7: The report and the deployment follow from the measurements: the committed files equal
+        the generated ones, every workflow starts in shadow, live only after a Go, the data stays
+        in the EU, and the agent's account holds no broad role and no secret value.
+Goal 8: Every scenario was recorded, and no file holds a key.
+
+Run: ``make checkpoint CHAPTER=06``
+"""
+
+import re
+
+import pytest
+
+from lab.core.config import FIXTURES_DIR
+from lab.customer import make_customer
+from lab.evals import examples as ex05
+from lab.evals.env import Env, make_env_tasks
+from lab.evals.policies import play
+from lab.evals.stats import paired_bootstrap
+from lab.handover import examples as ex
+from lab.handover.gate import Plan
+from lab.handover.pilot import tally
+from lab.handover.requirement import runs_needed, upper_bound
+from lab.handover.rules import rules
+from lab.handover.traffic import NEW_CASES, UNDECIDED, handover_task, make_case
+
+pytestmark = pytest.mark.checkpoint
+
+SEEDS = range(5)
+MAX_TEAM_ERROR = 0.03  # the simulated team errs on about 1 percent of the pilot's tickets
+DEPLOY = ex.CHAPTER_DIR / "deploy"
+
+
+def test_the_requirement_is_a_test_plan():
+    assert runs_needed(0.999) == 2995
+    assert upper_bound(0, 2995) <= 0.001 < upper_bound(0, 2994)
+    plan = Plan()
+    assert plan.runs >= 2995 and plan.runs % plan.batch == 0
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_signed_workflows_keep_the_verifier_sound(seed):
+    customer = make_customer(seed)
+    signed = rules(customer, "signed")
+    for task in make_env_tasks(customer):
+        assert play(Env(task, customer, rules=signed), "oracle").env.verdict().passed, task.id
+        nothing = play(Env(task, customer, rules=signed), "nothing").env.verdict().passed
+        assert nothing == (not task.expected), task.id
+        hedger = play(Env(task, customer, rules=signed), "hedger").env.verdict().passed
+        assert hedger == all(("escalation", t.ticket, "") in t.expected for t in task.tickets)
+    v2 = rules(customer, "v2")
+    for i in range(20):
+        for w in ex.WORKFLOWS:
+            task = handover_task(customer, w, i)
+            assert play(Env(task, customer, rules=signed), "oracle").env.verdict().passed
+        for case in NEW_CASES:
+            task = make_case(customer, case, i)
+            assert play(Env(task, customer, rules=v2), "oracle").env.verdict().passed
+
+
+def test_the_act_number_is_measured_for_six_models():
+    ids = {t.id for t in ex05.tasks()}
+    assert len(ex.MODELS) == 6 and {s for _, _, s in ex.MODELS} == {"small", "frontier"}
+    for _, model, _ in ex.MODELS:
+        runs = ex.suite_runs(model)
+        assert len(runs) == len(ids) * ex.TRIALS
+        assert set(ex.trials(runs)) == ids
+    for p in ex.PROVIDERS:
+        small, big = ex.trials(ex.suite_runs(ex.SMALL[p])), ex.trials(ex.suite_runs(ex.FRONTIER[p]))
+        d, lo, hi = paired_bootstrap(big, small)
+        assert lo <= d <= hi
+
+
+def test_every_workflow_has_a_decision_that_follows_the_plan():
+    plan = Plan()
+    results = ex.gate_results()
+    assert len(results) == len(ex.PROVIDERS) * len(ex.WORKFLOWS)
+    for r in results:
+        rows = ex.gate_rows(r.provider, r.workflow)
+        assert r.decision in ("go", "no-go"), (r.provider, r.workflow)
+        assert [row["task"] for row in rows] == [
+            f"gate-{r.workflow}-{i:04d}" for i in range(len(rows))
+        ]  # fresh tasks, in the order of the generator
+        if r.decision == "go":
+            assert r.failures == 0 and r.runs >= runs_needed(0.999) and r.bound <= 0.001
+        else:
+            assert r.failures >= 1 and r.runs % plan.batch == 0
+            assert all(row["passed"] for row in rows[: r.runs - plan.batch])  # stopped at once
+
+
+@pytest.mark.parametrize("name", ex.stores())
+def test_the_outcome_table_follows_from_its_recordings(name):
+    store = ex.load(name)
+    failed = {r["task"] for r in store.outcomes if not r["passed"]}
+    assert failed <= set(store.episodes), "every failed run is kept"
+    assert ex.audit_store(name) == []
+
+
+@pytest.mark.parametrize("provider", ex.PROVIDERS)
+def test_the_pilot_settles_every_disagreement(provider):
+    week = ex.pilot_week()
+    rows = ex.pilot_rows(provider)
+    assert [r["task"] for r in rows] == [t.id for t in week]
+    comparisons = ex.comparisons(provider)
+    kept = set(ex.load(f"pilot-{provider}").episodes)
+    for c in comparisons:
+        if c.verdict != "agree":
+            assert c.task in kept
+        if c.verdict == "not covered":
+            assert c.case in UNDECIDED
+    counts = tally(comparisons)
+    assert sum(counts.values()) == len(week)
+    team = counts["team wrong"] + counts["both wrong"]
+    assert team <= MAX_TEAM_ERROR * len(week)
+
+
+@pytest.mark.parametrize("provider", ex.PROVIDERS)
+def test_the_flywheel_measures_the_new_cases_before_and_after(provider):
+    before = [r["task"] for r in ex.flywheel_rows("signed", provider)]
+    after = [r["task"] for r in ex.flywheel_rows("v2", provider)]
+    assert before == after == [t.id for t in ex.flywheel_tasks()]
+    assert len(before) == len(NEW_CASES) * ex.FLYWHEEL_TASKS
+
+
+def test_the_report_and_the_deployment_follow_from_the_measurements():
+    for path, text in ex.deployment_files().items():
+        assert path.read_text(encoding="utf-8") == text, (
+            f"{path.name} is out of date: run 05-report-and-deployment.py --write"
+        )
+    import json
+
+    live = json.loads((DEPLOY / "handover.tfvars.json").read_text())
+    go = {
+        r.workflow
+        for r in ex.gate_results()
+        if r.provider == live["provider_name"] and r.decision == "go"
+    }
+    assert {w for w, m in live["workflow_modes"].items() if m == "live"} == go
+    shadow = json.loads((DEPLOY / "shadow.tfvars.json").read_text())
+    assert set(shadow["workflow_modes"].values()) == {"shadow"}
+
+
+def test_the_terraform_module_keeps_its_rules():
+    tf = "\n".join(p.read_text() for p in sorted(DEPLOY.glob("*.tf")))
+    default = re.search(r'variable "workflow_modes".*?default = \{(.*?)\}', tf, re.S).group(1)
+    assert set(re.findall(r'=\s*"(\w+)"', default)) == {"shadow"}
+    assert 'default     = "europe-west3"' in tf and 'startswith(var.region, "europe-")' in tf
+    assert not re.search(r"roles/(owner|editor|viewer)\b", tf)
+    assert "google_secret_manager_secret_version" not in tf and "secret_data" not in tf
+    roles = set(re.findall(r'role\s*=\s*"(roles/[\w.]+)"', tf))
+    assert roles <= {
+        "roles/secretmanager.secretAccessor",
+        "roles/storage.objectCreator",
+        "roles/run.invoker",
+        "roles/pubsub.publisher",
+        "roles/pubsub.subscriber",
+    }
+
+
+def test_every_scenario_was_recorded():
+    names = {p.stem for p in (FIXTURES_DIR / "06").glob("*.json")}
+    assert set(ex.cassettes()) | set(ex.stores()) <= names
+
+
+def test_no_file_contains_a_secret():
+    pattern = re.compile(r"(sk-[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|x-api-key)")
+    hits = [
+        path.name
+        for path in [*(FIXTURES_DIR / "06").glob("*.json"), *DEPLOY.iterdir()]
+        if pattern.search(path.read_text("utf-8"))
+    ]
+    assert hits == []
