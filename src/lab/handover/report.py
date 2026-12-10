@@ -16,7 +16,7 @@ spends, the cost of an hour), not measurements; the report says so.
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from lab.handover.gate import GateResult, Plan, modes
 from lab.handover.rules import Decision
@@ -27,6 +27,8 @@ MINUTES_PERSON = 6.0  # assumed: a person handles a ticket alone
 MINUTES_ASSIST = 1.5  # assumed: a person checks and approves the agent's proposal
 HOURLY_USD = 45.0  # assumed: cost of an hour of the support team
 MONITOR_PER_WEEK = 50  # live tickets per workflow that a person re-checks every week
+NEXT_REQUESTS_PER_MONTH = 30_000  # assumed: batches of service requests from installer partners
+OWN_DEPLOYMENT_USD = 1_000  # a reference amount per month, not a price: what the break-even counts
 
 
 def monthly(results: Sequence[GateResult], provider: str) -> dict[str, float]:
@@ -53,6 +55,43 @@ def _gate_line(r: GateResult) -> str:
     )
 
 
+def next_question(frontier_cost_per_task: Mapping[str, float]) -> list[str]:
+    """The customer's next question, with the API cost at its volume as a calculation.
+
+    ``frontier_cost_per_task`` maps each frontier model to its measured cost per task of the suite,
+    whose tasks hold one to ten tickets like the installers' batches.
+    """
+    rows = [
+        f"| {m} | {c:.4f} | {c * NEXT_REQUESTS_PER_MONTH:,.0f} | {OWN_DEPLOYMENT_USD / c:,.0f} |"
+        for m, c in frontier_cost_per_task.items()
+    ]
+    return [
+        "## The next question (calculation)",
+        "",
+        "With the workflows above live, the customer wants the agent on the batches of service "
+        "requests from its installer partners: long requests with several tickets each, assumed "
+        f"{NEXT_REQUESTS_PER_MONTH:,} a month. They carry the names and addresses of end "
+        "customers, which the customer's data protection agreement allows to be processed only on "
+        "systems it controls in the EU. This deployment does not meet that: the agent runs in an "
+        "EU region, but every ticket goes to the model provider's API. The long requests are "
+        "where the frontier models were ahead on the suite; at their measured cost per suite task "
+        "the batches would cost:",
+        "",
+        "| Frontier model | USD per request | USD per month | Requests per "
+        f"{OWN_DEPLOYMENT_USD:,} USD |",
+        "|---|---|---|---|",
+        *rows,
+        "",
+        "A model of a few billion parameters, post-trained by the lab on the customer's "
+        "environment and served on hardware in the EU, could meet both conditions if it reaches "
+        "the reliability shown above. The last column is the break-even: for every "
+        f"{OWN_DEPLOYMENT_USD:,} USD a month that a deployment of the lab's own costs, the "
+        "frontier requests that cost the same. "
+        "This question is not part of the signature below.",
+        "",
+    ]
+
+
 def report(
     provider: str,
     model: str,
@@ -61,6 +100,7 @@ def report(
     suite_line: str,
     plan: Plan | None = None,
     open_points: Sequence[str] = (),
+    next_costs: Mapping[str, float] | None = None,
 ) -> str:
     """The go/no-go report for ``model`` as Markdown."""
     plan = plan or Plan()
@@ -122,6 +162,7 @@ def report(
         "goes live; the results above belong to this configuration only.",
         "- Every failure, in the test, the pilot or production, becomes tasks of the suite.",
         "",
+        *(next_question(next_costs) if next_costs else []),
         "Signed for the customer: ______________________  Signed for the lab: ______________________",
         "",
     ]

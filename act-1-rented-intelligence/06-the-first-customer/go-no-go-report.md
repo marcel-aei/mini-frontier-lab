@@ -43,4 +43,16 @@ Assumptions: 2,200 tickets per month, 6 minutes for a person alone, 1.5 minutes 
 - Any change of model, prompt, tools or rules needs a new test on fresh tasks before it goes live; the results above belong to this configuration only.
 - Every failure, in the test, the pilot or production, becomes tasks of the suite.
 
+## The next question (calculation)
+
+With the workflows above live, the customer wants the agent on the batches of service requests from its installer partners: long requests with several tickets each, assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. This deployment does not meet that: the agent runs in an EU region, but every ticket goes to the model provider's API. The long requests are where the frontier models were ahead on the suite; at their measured cost per suite task the batches would cost:
+
+| Frontier model | USD per request | USD per month | Requests per 1,000 USD |
+|---|---|---|---|
+| gpt-6.2-astra | 0.0803 | 2,410 | 12,447 |
+| claude-opus-5-5 | 0.1253 | 3,759 | 7,981 |
+| gemini-4-carbon | 0.1391 | 4,174 | 7,187 |
+
+A model of a few billion parameters, post-trained by the lab on the customer's environment and served on hardware in the EU, could meet both conditions if it reaches the reliability shown above. The last column is the break-even: for every 1,000 USD a month that a deployment of the lab's own costs, the frontier requests that cost the same. This question is not part of the signature below.
+
 Signed for the customer: ______________________  Signed for the lab: ______________________

@@ -4,7 +4,7 @@
 
 ## The customer's problem
 
-The customer's staff want an assistant of their own, like the chat products they use at home: long conversations, edits, regenerated answers, and an assistant that remembers what they told it last week. The customer's question is what that costs per employee and whether the assistant still knows the facts after a hundred turns. The conversations of this chapter are generated from a seed with planted facts and their ground truth (`lab.chat.conversations`); chapter 03 grows the same generator into the whole synthetic company.
+The customer's staff want an assistant of their own, like the chat products they use at home: long conversations, edits, regenerated answers, and an assistant that remembers what they told it last week. The customer's question is what a conversation costs and whether the assistant still knows the facts after a hundred turns. The conversations of this chapter are generated from a seed with planted facts and their ground truth (`lab.chat.conversations`); chapter 03 grows the same generator into the whole synthetic company.
 
 ## The problem
 
