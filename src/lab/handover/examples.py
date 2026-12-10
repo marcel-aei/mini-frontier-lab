@@ -490,13 +490,28 @@ def open_points(provider: str) -> list[str]:
     ]
 
 
+def frontier_costs() -> dict[str, float]:
+    """Measured cost per suite task of each frontier model, for the report's next question."""
+    out = {}
+    for model in FRONTIER.values():
+        runs = suite_runs(model)
+        out[model] = sum(r.cost_usd for r in runs) / len(runs)
+    return dict(sorted(out.items(), key=lambda kv: kv[1]))
+
+
 def report_text() -> str:
     from lab.handover.report import report
     from lab.handover.rules import decisions
 
     p = chosen()
     return report(
-        p, SMALL[p], gate_results(), decisions("signed"), suite_line(p), open_points=open_points(p)
+        p,
+        SMALL[p],
+        gate_results(),
+        decisions("signed"),
+        suite_line(p),
+        open_points=open_points(p),
+        next_costs=frontier_costs(),
     )
 
 

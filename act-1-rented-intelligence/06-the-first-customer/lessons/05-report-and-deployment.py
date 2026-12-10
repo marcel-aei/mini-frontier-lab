@@ -7,7 +7,8 @@ it. Both come from the recorded measurements of this chapter (``lab.handover.exa
 * ``go-no-go-report.md``: per workflow the runs, the failures, the bound on the failure rate, the
   decision and who writes from now on; the suite comparison with the frontier model; the
   customer's decisions D1 to D4; the monthly cost as a calculation; the conditions under which a
-  workflow goes back to assist mode.
+  workflow goes back to assist mode; the customer's next question, with the API cost of the
+  installers' batches as a calculation.
 * ``deploy/shadow.tfvars.json``: every workflow in shadow mode, for the pilot.
 * ``deploy/handover.tfvars.json``: after the signature, ``live`` for the workflows with a Go and
   ``assist`` for the rest.
