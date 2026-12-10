@@ -109,9 +109,9 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The responses in `data/fixtures/01` start out **synthetic**: they have exactly the JSON format of the real APIs, but content, token counts and latencies are generated (`scripts/make_synthetic_fixtures.py`). Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it.
+The responses in `data/fixtures/01` are **recorded** from the real APIs. Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it. Synthetic cassettes have exactly the JSON format of the real APIs, but generated content, token counts and latencies (`scripts/make_synthetic_fixtures.py`); `make fixtures` writes them for a new chapter before its first recording, and refuses to overwrite recorded ones without `--force`.
 
-Real responses replace them in one of two ways:
+New recordings, after a change of the request format, are made in one of two ways:
 
 - **Locally:** keys in `.env`, then `make record CHAPTER=01`.
 - **On GitHub:** run the workflow *Record fixtures* (Actions tab, *Run workflow*, chapter `01`). It uses the repository secrets, records, executes the notebooks again and opens a pull request with the new cassettes. See [docs/api-keys.md](../../docs/api-keys.md).

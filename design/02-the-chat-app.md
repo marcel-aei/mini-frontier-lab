@@ -86,7 +86,7 @@ Cost per conversation of 100 turns with claude-haiku-5-5 (lesson 02.5). Input is
 | Compaction | 1.87 ct | 0.42 ct | 0.18 ct |
 | Memory notes | 1.84 ct | 0.41 ct | 0.19 ct |
 
-With caching, the full history is the cheapest strategy that keeps every fact at this length (0.47 against 0.42 + 0.18 = 0.60 ct for compaction), which is why the decision compacts only at the limit; compaction pays off once the history no longer fits or caching is not available. Gemini cached nothing in these recordings, and there compaction saves the most (8.83 against 5.55 + 0.19 ct).
+With caching, the full history is the cheapest strategy that keeps every fact at this length (0.47 against 0.42 + 0.18 = 0.60 ct for compaction), which is why the decision compacts only at the limit; an employee who has one such conversation every working day costs about 0.10 USD a month in input with caching (21 × 0.47 ct, a calculation); compaction pays off once the history no longer fits or caching is not available. Gemini cached nothing in these recordings, and there compaction saves the most (8.83 against 5.55 + 0.19 ct).
 
 Failure modes: a stale summary after an edit (handled by memoizing on the evicted prefix, so an edited path gets its own summary); a dropped stream (resume from the log); a wrong memory (the user can delete it).
 

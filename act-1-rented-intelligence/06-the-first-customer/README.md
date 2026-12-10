@@ -63,6 +63,10 @@ make exercises CHAPTER=06
 
 How many runs without a failure show 99.9 percent with 95 percent confidence, and what is the rule of thumb? What is the chance that an agent with a true failure rate of 0.05 percent passes that plan? A suite of 500 tasks with 6 trials each and an intra-class correlation of 0.3 passes cleanly: how many independent runs is that worth, and what does it bound? A test stops at its first failure; an agent fails 1 percent of tickets and a run costs 0.2 cents: what do a No-Go and a Go cost? In a pilot of 500 tickets the team errs on 1 percent and the agent on 2 percent: how many disagreements do you expect? What does a Go in a workflow with a quarter of 2,200 monthly tickets save at a tenth of an hour per ticket and 45 USD per hour? Reference solution for comparing afterwards: [`interview_handover_sizing.py`](solutions/interview_handover_sizing.py).
 
+## The next question
+
+With returns and escalations live, the customer wants the agent on a second channel: the batches of service requests from its installer partners, long requests with several tickets each, at an assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. The deployment of this chapter does not meet that: the agent runs in an EU region, but every ticket goes to the provider's API, and the recorded requests report `inference_geo: global`. The long requests are where the frontier models were ahead (lesson 06.2), and at their measured cost per suite task, 0.08 to 0.14 USD, the batches would cost 2,400 to 4,200 USD a month (a calculation). Lesson 06.4 ends with this question; Act II answers it with a model the lab post-trains on this environment and serves on hardware in the EU, starting in chapter 07 with how a model is made.
+
 ## Design doc
 
 [design/06-the-first-customer.md](../../design/06-the-first-customer.md): the handover of the support workflows, the choice between a small and a frontier model, the test plan and its cost, the scope cut, the pilot, and the deployment.

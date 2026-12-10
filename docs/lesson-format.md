@@ -28,7 +28,7 @@ A concept lesson explains one idea and stays short. Anything that gets built bel
 | Measurement | At most 80 lines of code in total, the logic comes from `lab` |
 | Result | Result plot and one paragraph with the number to remember |
 | Key takeaways | Three bullets: what the reader can do now |
-| Exercises | One or two tasks with a link to the reference solution, then one interview question |
+| Exercises | One or two tasks with a link to the reference solution, then one interview question: an open question for practice without a reference solution, unlike the chapter's interview exercise without AI |
 
 ## Tone
 
