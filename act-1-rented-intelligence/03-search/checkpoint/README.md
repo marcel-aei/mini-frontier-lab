@@ -1,10 +1,11 @@
 # Checkpoint 03 · Search
 
-**Goal:** on 220 questions with ground truth, the full pipeline (hybrid search over chunks with context, reranked) finds the answering chunk in the top 10 for at least 85 percent of the questions, more than BM25 beyond both intervals; every technique earns its place on the kind of question it is for; and search as a tool answers questions that need two lookups.
+**Goal:** on 220 questions with ground truth, the pipeline of the design doc (Gemini embeddings over chunks with context) finds the answering chunk in the top 10 for at least 85 percent of the questions, more than BM25 beyond both intervals, and fusing BM25 into it does not find more; every technique earns its place on the kind of question it is for; and search as a tool answers questions that need two lookups.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
-| Full pipeline | recall@10 of `hybrid + context + rerank`, at least 85 percent, lower end of its interval above the upper end of BM25's | the seeded customer in `lab.customer` |
+| Chosen pipeline | recall@10 of Gemini embeddings over chunks with context, at least 85 percent, lower end of its interval above the upper end of BM25's | the seeded customer in `lab.customer` |
+| Fusion | BM25 fused into the chosen pipeline with RRF finds no more answering chunks than the pipeline alone | the same customer |
 | Lexical search | BM25 finds at least 90 percent of the error-code questions | the same customer |
 | Embeddings | OpenAI and Gemini embeddings each beat BM25 by at least 15 points on paraphrased policy questions | the same customer |
 | Context | context lifts the hybrid search by at least 30 points on scoped and bulletin questions | the same customer |

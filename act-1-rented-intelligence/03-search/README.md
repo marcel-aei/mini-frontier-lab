@@ -72,7 +72,7 @@ A customer has 10 million chunks of about 300 tokens. How much memory does the v
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): an ablation on 220 questions with ground truth, recall@10 per technique with its interval; the full pipeline finds at least 85 percent and beats BM25 beyond the intervals, and search as a tool answers two-hop questions that one search cannot.
+[checkpoint/README.md](checkpoint/README.md): an ablation on 220 questions with ground truth, recall@10 per technique with its interval; the pipeline chosen in the design doc finds at least 85 percent and beats BM25 beyond the intervals, fusing BM25 into it finds no more, and search as a tool answers two-hop questions that one search cannot.
 
 ```bash
 make checkpoint CHAPTER=03

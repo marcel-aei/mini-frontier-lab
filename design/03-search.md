@@ -39,19 +39,19 @@ All rows are calculations.
 
 ## 4. Decision
 
-Embeddings over chunks with a model-written context, with Gemini's model, and BM25 as a fallback for identifiers; served as a tool over MCP, so that the assistant can search more than once. A reranker only where the reader needs the answer in the first places. The deciding arguments, from the measurement below: context is the only step that fixes sections that do not name their product (and symptoms turned out to be such sections); Gemini's embeddings with context found all 220 answering chunks, more than the hybrid of BM25 and OpenAI's embeddings (92 percent, intervals separated); and search as a tool is the only way to answer questions that need two lookups.
+Embeddings over chunks with a model-written context, with Gemini's model and without fusion; served as a tool over MCP, so that the assistant can search more than once. A reranker only where the reader needs the answer in the first places. BM25 stays as the search that runs without a model call, for the offline server and as a fallback when the embedding API is down. The deciding arguments, from the measurement below: context is the only step that fixes sections that do not name their product (and symptoms turned out to be such sections); Gemini's embeddings with context found all 220 answering chunks; fusing BM25 into them found fewer, 209 (95 percent, 91 to 97, intervals separated), because Gemini already finds every error code; and search as a tool is the only way to answer questions that need two lookups.
 
-The hybrid was the planned design. It was measured as planned and lost, so the decision changed and the measured pipeline stays in the chapter as it is. Gemini was not chosen in advance on these questions; before the customer's own questions confirm it, it is a hypothesis with strong support, not a proven choice. Without a model call at query time, the MCP server uses BM25 and the two-tower model over the recorded contexts.
+The hybrid of BM25 and OpenAI's embeddings was the planned design. Measured against its own parts it never lost (202 against 194 and 172 with contexts); it lost to a better embedding model, and fusion did not help that model. The decision changed, and the measured pipeline stays in the chapter as it is. Gemini was not chosen in advance on these questions; before the customer's own questions confirm it, it is a hypothesis with strong support, not a proven choice. Without a model call at query time, the MCP server uses BM25 and the two-tower model over the recorded contexts.
 
 ```mermaid
 flowchart LR
     docs[("documents")] --> ctx["context per chunk<br/>(indexing, once)"]
     ctx --> dense["Gemini embeddings"]
-    ctx --> bm25["BM25<br/>identifiers"]
+    ctx --> bm25["BM25<br/>fallback without a model call"]
     q["question"] --> dense
-    q --> bm25
+    q -.-> bm25
     dense --> tool["search_documents<br/>MCP server"]
-    bm25 --> tool
+    bm25 -.-> tool
     tool --> rerank["reranker (optional)"]
     rerank --> model["assistant"]
 ```
@@ -70,6 +70,9 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | hybrid + title | 80% (175/220, 74-84%) | 33/50 | 44/50 | 50/50 | 44/50 | 4/20 |
 | hybrid + context | 92% (202/220, 87-95%) | 48/50 | 42/50 | 50/50 | 42/50 | 20/20 |
 | hybrid + context + rerank | 94% (207/220, 90-97%) | 50/50 | 42/50 | 50/50 | 45/50 | 20/20 |
+| BM25 + Gemini (RRF) | 53% (117/220, 47-60%) | 50/50 | 5/50 | 14/50 | 43/50 | 5/20 |
+| BM25 + Gemini (RRF) + title | 89% (196/220, 84-93%) | 50/50 | 50/50 | 50/50 | 44/50 | 2/20 |
+| BM25 + Gemini (RRF) + context | 95% (209/220, 91-97%) | 50/50 | 45/50 | 50/50 | 44/50 | 20/20 |
 | Gemini embeddings + context | 100% (220/220, 98-100%) | | | | | |
 | OpenAI embeddings + context | 88% (194/220, 83-92%) | | | | | |
 | BM25 + context | 78% (172/220, 72-83%) | | | | | |
@@ -83,7 +86,7 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | Two-hop questions, one search against search as a tool | 20 per provider | 0% (0/20, 0-16%) for all three against 95%, 90%, 90% (19 or 18 of 20) | lesson 03.5 |
 | Single-hop questions, one search against search as a tool | 20 per provider | 60 to 65% against 75% (15/20, 53-89%), inside the intervals | lesson 03.5 |
 
-What would change the decision: Gemini with context below the hybrid on the customer's own questions, or identifiers that it misses and BM25 finds.
+What would change the decision: Gemini with context below a hybrid on the customer's own questions, or identifiers that it misses and BM25 finds, for example error codes typed as `E417` or `error 417`, which the test set does not contain (interview question of lesson 03.1).
 
 ## 6. Cost and operations
 
@@ -95,9 +98,9 @@ Failure modes: a document changes and its contexts and vectors are stale (re-ind
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| One dense retriever, BM25 as fallback | RRF of both | RRF with k = 60 lost to its best part here; exercise 03.4 shows how k moves the kinds |
+| One dense retriever, BM25 as fallback | RRF of both | fused with Gemini, RRF with k = 60 found fewer chunks than Gemini alone in every version of the chunks; fused with OpenAI it helped; exercise 03.4 shows how k moves the kinds |
 | Contexts written at indexing time | query rewriting (HyDE, multi-query) | paid once per chunk, not per question |
 | 256 dimensions | the full size of each model | brute force over 446 chunks is instant either way; at scale, size decides |
 | Own MCP server | the provider's hosted file search | the customer's documents stay where the customer runs the server |
 
-Open: the customer's own embedding model (chapter 10 trains on the environment of chapter 05); an eval of whole answers rather than retrieval (chapter 05).
+Open: identifiers in the users' own spellings, which the test set does not cover; an eval of whole answers rather than retrieval, for which chapter 05 builds the judge but does not yet apply it to search.

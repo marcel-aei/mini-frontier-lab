@@ -32,7 +32,7 @@ flowchart LR
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
 | 05.1 | [Error Analysis and Eval Statistics](lessons/01-error-analysis-and-eval-statistics.ipynb) | Concept | The failures of chapter 04 read and named; intervals over tasks, the design effect, paired comparisons |
-| 05.2 | [An Environment That Does Not Saturate](lessons/02-an-environment-that-does-not-saturate.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
+| 05.2 | [An Environment That Separates Agents](lessons/02-an-environment-that-separates-agents.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
 | 05.3 | [A Calibrated Judge](lessons/03-a-calibrated-judge.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, and the corrected success rate |
 | 05.4 | [Prompt Injection and the Sandbox](lessons/04-prompt-injection-and-the-sandbox.ipynb) | Concept | Attacks in the customer's message with clean twins; a defense in the prompt against one in the system |
 | 05.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | Five rewards against five scripted policies; the best of six attempts chosen by a judge |
