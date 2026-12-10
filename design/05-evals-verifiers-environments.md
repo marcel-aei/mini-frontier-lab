@@ -2,7 +2,7 @@
 
 **Chapter:** [05 Evals, Verifiers, Environments](../act-1-rented-intelligence/05-evals-verifiers-environments/) · **As of:** 2026-12-09 · **Customer:** how do we see that the agent gets better, and that it is safe to let it act?
 
-Written in the format of a system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Rows marked *synthetic* come from the synthetic cassettes in this commit and are replaced by the recorded ones; rows from chapter 04 are recorded.
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. Rows marked *synthetic* come from the synthetic cassettes in this commit and are replaced by the recorded ones; rows from chapter 04 are recorded.
 
 ## 1. Problem and requirements
 
@@ -20,10 +20,10 @@ All rows are calculations.
 | Tasks for that with 4 trials each | intra-class correlation 0.5 | 4 / (1 + 3 x 0.5) = 1.6 runs per task | about 1,900 tasks |
 | Tasks to see 5 points, paired | sd of per-task differences 0.23 (skills against static prompt, chapter 04) | ((1.96 + 0.84) x 0.23 / 0.05)^2 | 162 tasks |
 | The same, unpaired | success rate 0.93 | 2 x 0.93 x 0.07 x (2.8 / 0.05)^2 | 406 tasks per agent |
-| Solve rate of a request of m tickets | 0.9 per ticket, independent | 0.9^m for m = 1, 2, 4, 6 | 0.90, 0.81, 0.66, 0.53 |
+| Solve rate of a request of m tickets | 0.9 per ticket, independent | 0.9^m for m = 1, 3, 6, 10 | 0.90, 0.73, 0.53, 0.35 |
 | Upper bound after zero successful attacks | 144 runs with the sandbox | 1 - 0.05^(1/144) | 2.1 percent from the runs alone; the bound of the sandbox is by construction |
 | Judge correction | TPR 0.9, TNR 0.75, judge passes 70 percent | (0.70 + 0.75 - 1) / (0.9 + 0.75 - 1) | 69 percent |
-| Recording the chapter | 9,500 requests, measured on the synthetic run | synthetic token counts x prices of `lab.core.cost` | about 2.70 USD synthetic, under 10 USD expected with real responses |
+| Recording the chapter | first recording (1, 2, 4, 6 tickets per level): 7,800 requests; now 1, 3, 6, 10 tickets | recorded token counts x prices of `lab.core.cost` | 2.70 USD for the first recording; about 5 USD expected for the harder environment, a calculation |
 
 ## 3. Options
 

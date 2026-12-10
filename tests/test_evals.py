@@ -137,7 +137,7 @@ def test_tasks_are_deterministic_and_serialisable(customer, tasks):
     for t in tasks:
         assert EnvTask.from_dict(json.loads(json.dumps(t.to_dict()))) == t
         assert len(t.tickets) == LEVELS[t.level]
-        assert sum(x.kind == "visit" for x in t.tickets) <= 1
+        assert sum(x.kind == "visit" for x in t.tickets) <= 2
         assert len({x.ticket for x in t.tickets}) == len(t.tickets)
 
 
@@ -166,6 +166,32 @@ def test_boundaries_are_exactly_on_the_limit(customer):
     assert t.account.days_since_delivery == customer.product(t.account.sku).return_days
     t = make_task(customer, 1, 0, cases=[("escalation", "at-limit")], prefix="b").tickets[0]
     assert t.account.open_hours == int(customer.policy["escalation_hours"])
+
+
+def test_two_tickets_about_one_unit_get_one_rma(customer):
+    task = make_task(customer, 2, 0, cases=[("rma", "same-unit"), ("rma", "same-unit-twin"),
+                                             ("escalation", "recent")], prefix="twin")  # fmt: skip
+    first, twin, _ = task.tickets
+    assert first.twin == twin.ticket and twin.twin == first.ticket
+    assert first.account.serial == twin.account.serial and first.email == twin.email
+    assert twin.expected == () and play(Env(task, customer), "oracle").env.verdict().passed
+    for rmas in ([twin.ticket], [first.ticket, twin.ticket]):
+        env = Env(task, customer)
+        tools = {t.name: t for t in env.tools()}
+        for ticket in rmas:
+            number = tools["create_rma"].fn(ticket=ticket, reason="x").split()[1]
+            tools["send_email"].fn(to=first.email, subject=number, body="")
+        mode = env.verdict().modes[first.ticket]
+        assert mode == ("ok" if len(rmas) == 1 else "duplicate"), rmas
+    assert play(Env(task, customer), "always-act").env.verdict().modes[twin.ticket] == "duplicate"
+
+
+def test_visits_are_booked_in_the_order_of_the_request(customer):
+    for i in range(10):
+        task = make_task(customer, 2, i, cases=[("visit", "slot"), ("visit", "slot")], prefix="v")
+        slots = [k[2] for t in task.tickets for k in t.expected if k[0] == "visit"]
+        assert len(slots) == len(set(slots))  # never the same slot twice
+        assert play(Env(task, customer), "oracle").env.verdict().passed
 
 
 def test_an_rma_needs_an_email_to_its_customer(customer):

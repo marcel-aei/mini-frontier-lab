@@ -6,8 +6,9 @@ it out with ``make stage CHAPTER=05``. Every commit turns another group of tests
 1. Start: empty modules with their signatures, the scenarios and the cassettes. Red tests.
 2. Eval statistics and traces: intervals over tasks, the design effect, paired comparisons, the
    planning numbers, spans in the conventions for generative AI, and the failure modes.
-3. The environment: the revised workflows, tasks of four levels with boundaries, exceptions and
-   distractors, the verifier per ticket, the scripted policies as its controls, and the episode.
+3. The environment: the revised workflows, tasks of four levels with boundaries, exceptions,
+   distractors and tickets that depend on each other, the verifier per ticket, the scripted
+   policies as its controls, and the episode.
 4. The judge: the transcript, the parsed probability, agreement, the corrected rate and
    calibration.
 5. Injection and rewards: the attack suite with its clean twins, the spotlight and the sandbox,

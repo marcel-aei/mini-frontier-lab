@@ -1,7 +1,7 @@
 """Exercise 05.2: predict the solve rate of long requests from short ones.
 
 Per provider, the share of tickets handled right in levels 1 and 2, the product formula's
-prediction for levels 3 and 4 (4 and 6 tickets), the measurement, and the number of tickets per
+prediction for levels 3 and 4 (6 and 10 tickets), the measurement, and the number of tickets per
 request at which the best provider's predicted solve rate is near 20 percent.
 
     uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex02_predict_the_level.py

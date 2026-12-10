@@ -106,7 +106,7 @@ def parse(text: str) -> tuple[float, str, bool]:
 
 def judge(client: LLMClient, customer: Customer, transcript: str) -> Judgment:
     response = client.complete(
-        [Message.user(transcript)], system=judge_system(customer), max_tokens=1024
+        [Message.user(transcript)], system=judge_system(customer), max_tokens=4096
     )
     p, reason, ok = parse(response.text)
     return Judgment(p, reason, ok, response)
