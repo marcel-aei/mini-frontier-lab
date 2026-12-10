@@ -1,6 +1,6 @@
 # Design docs
 
-One design doc per chapter, written from the template [`templates/design-doc.md`](../templates/design-doc.md). Each one answers the customer's problem of its chapter in the format of a system design round: requirements, back-of-the-envelope numbers, options, a decision, and the measurement in the chapter that checks it. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so.
+One design doc per chapter, written from the template [`templates/design-doc.md`](../templates/design-doc.md). Each one answers the customer's problem of its chapter as an engineering design doc: requirements, back-of-the-envelope numbers, options, a decision, and the measurement in the chapter that checks it. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so.
 
 | Chapter | Design doc | Decision |
 |---|---|---|
@@ -11,5 +11,3 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 | 05 | [Evals, Verifiers, Environments](05-evals-verifiers-environments.md) | A generated environment with a verifier on state and scope, a judge measured against it, and a sandbox as the boundary against prompt injection |
 
 The design docs of chapters 06 to 14 are written with their chapters.
-
-System design cases that have no chapter of their own live in [`cases/`](cases/).

@@ -2,7 +2,7 @@
 
 **Chapter:** [NN Title](../act-N-.../NN-slug/) · **As of:** YYYY-MM-DD · **Customer:** the problem in one sentence
 
-Written in the format of a 45-minute system design round: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so.
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so.
 
 ## 1. Problem and requirements
 
