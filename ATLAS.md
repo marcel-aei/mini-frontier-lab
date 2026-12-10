@@ -7,7 +7,7 @@ The best external source for everything that does not get its own lesson, with o
 | Area | Chapter | Source | Why |
 |---|---|---|---|
 | AI engineering as a product discipline | 01–06 | [Chip Huyen: AI Engineering (O'Reilly)](https://www.oreilly.com/library/view/ai-engineering/9781098166298/) | The standard reference for Act I, from sampling to inference cost |
-| Context rot, compaction, memory | 02, 04 | [Chroma: Context Rot](https://research.trychroma.com/context-rot), [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Measured degradation with input length, and the strategies that counter it |
+| Context rot, compaction, memory | 02, 04 | [Chroma: Context Rot](https://www.trychroma.com/research/context-rot), [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Measured degradation with input length, and the strategies that counter it |
 | Agent patterns, workflows | 04 | [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) | The clearest split between workflow and agent, with patterns you can build right away |
 | Evals in practice | 05 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Error analysis before metrics, from real projects |
 | GPT foundations | 07 | [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch) | The path to a GPT in code you can type along |
@@ -26,7 +26,7 @@ The best external source for everything that does not get its own lesson, with o
 | RAG variants: HyDE, RAPTOR, CRAG, multi-query | 03 | [RAG from Scratch](https://github.com/langchain-ai/rag-from-scratch) | Search is a tool of the agent, not a fixed pipeline; every variant is a short notebook there |
 | Approximate nearest-neighbour indexes, vector quantization | 03, 12 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
 | Late interaction and learned sparse retrieval | 03 | [ColBERT](https://arxiv.org/abs/2004.12832), [SPLADE](https://arxiv.org/abs/2107.05720) | Between a two-tower model and a cross-encoder; chapter 03 measures the two ends |
-| Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://langchain-ai.github.io/langgraph/) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch |
+| Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch |
 | Multi-agent deep research | 04 | [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | A product architecture, built on the subagents of chapter 04 |
 | Agent benchmarks with state verifiers | 04 | [τ-bench (Yao et al., 2024)](https://arxiv.org/abs/2406.12045) | Simulated customer service with database checks and pass^k, the model of the tasks in chapter 04 |
 | Durable execution | 04 | [Temporal: Workflows](https://docs.temporal.io/workflows) | The journal and resume of lesson 04.4 as infrastructure, with retries and timers |

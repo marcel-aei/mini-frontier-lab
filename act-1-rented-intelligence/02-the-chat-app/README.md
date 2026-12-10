@@ -92,7 +92,7 @@ make checkpoint CHAPTER=02
 
 Everything that does not get its own lesson. The links are starting points, check them before publishing.
 
-- [Chroma: Context Rot](https://research.trychroma.com/context-rot): how 18 models degrade with input length, with distractors
+- [Chroma: Context Rot](https://www.trychroma.com/research/context-rot): how 18 models degrade with input length, with distractors
 - [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents): compaction, note-taking and sub-agents as context strategies
 - [OpenAI: Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) and [Anthropic: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [Anthropic: Streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming): the event types parsed in `lab.clients.streaming`

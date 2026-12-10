@@ -1,6 +1,6 @@
 """OpenAI Responses API, straight over HTTP.
 
-Docs: https://developers.openai.com/api/reference/responses
+Docs: https://developers.openai.com/api/reference/resources/responses
 Quirks: messages and tool calls are peer *items* in ``input``/``output``. A tool result is its
 own item ``function_call_output``, and arguments arrive as a JSON *string*.
 ``usage.input_tokens`` includes cached tokens and tokens written to the cache, so we subtract

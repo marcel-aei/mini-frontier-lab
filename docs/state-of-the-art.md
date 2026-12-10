@@ -2,11 +2,11 @@
 
 Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own lesson. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
 
-**As of: 2026-12-09.** Next update: March 2027.
+**As of: 2026-12-09.**
 
 ## Relevant for Act I
 
-| Topic | State in December 2026 | Forecast | Where in the course |
+| Topic | State today | Forecast | Where in the course |
 |---|---|---|---|
 | Thinking control | Fixed thinking budgets have been replaced by effort levels at the major providers; on several models thinking can no longer be switched off | Effort becomes the standard lever for cost versus quality | 01.2; effort against the solve rate of the environment of 05 is a task with own keys (checkpoint 05) |
 | Structured output | Native constrained decoding in all three major APIs; strict tool schemas | Free-form JSON plus a parser disappears from production code | 01.3 |
@@ -20,7 +20,7 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 
 ## Relevant for Act II
 
-| Topic | State in December 2026 | Forecast | Where in the course |
+| Topic | State today | Forecast | Where in the course |
 |---|---|---|---|
 | Decision models | Hosted models that return typed decisions with probabilities instead of text, in one forward pass (TypeSafe's Jev, closed API in early access); open encoder reproductions trained with proper scoring rules (Laya, Apache 2.0). Speed, cost and calibration claims are so far self-reported | Routing, triage and tool-call guards move from prompted LLMs to small calibrated scorers; the open question is calibration on the customer's own labels | 10 (router), 12 (prefill-only cost) |
 

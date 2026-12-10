@@ -28,7 +28,6 @@ MINUTES_ASSIST = 1.5  # assumed: a person checks and approves the agent's propos
 HOURLY_USD = 45.0  # assumed: cost of an hour of the support team
 MONITOR_PER_WEEK = 50  # live tickets per workflow that a person re-checks every week
 NEXT_REQUESTS_PER_MONTH = 30_000  # assumed: batches of service requests from installer partners
-OWN_DEPLOYMENT_USD = 1_000  # a reference amount per month, not a price: what the break-even counts
 
 
 def monthly(results: Sequence[GateResult], provider: str) -> dict[str, float]:
@@ -55,16 +54,19 @@ def _gate_line(r: GateResult) -> str:
     )
 
 
-def next_question(frontier_cost_per_task: Mapping[str, float]) -> list[str]:
+def next_question(small: Mapping[str, float], frontier: Mapping[str, float]) -> list[str]:
     """The customer's next question, with the API cost at its volume as a calculation.
 
-    ``frontier_cost_per_task`` maps each frontier model to its measured cost per task of the suite,
-    whose tasks hold one to ten tickets like the installers' batches.
+    ``small`` maps each small model handed over above, ``frontier`` each frontier model, to its
+    measured cost per task of the suite, whose tasks hold one to ten tickets like the installers'
+    batches. The condition that decides is the place, not the price: the table only bounds it.
     """
     rows = [
-        f"| {m} | {c:.4f} | {c * NEXT_REQUESTS_PER_MONTH:,.0f} | {OWN_DEPLOYMENT_USD / c:,.0f} |"
-        for m, c in frontier_cost_per_task.items()
+        f"| {m} | {kind} | {c:.4f} | {c * NEXT_REQUESTS_PER_MONTH:,.0f} |"
+        for kind, costs in (("small", small), ("frontier", frontier))
+        for m, c in costs.items()
     ]
+    monthly_small = [c * NEXT_REQUESTS_PER_MONTH for c in small.values()] or [0.0]
     return [
         "## The next question (calculation)",
         "",
@@ -72,22 +74,22 @@ def next_question(frontier_cost_per_task: Mapping[str, float]) -> list[str]:
         "requests from its installer partners: long requests with several tickets each, assumed "
         f"{NEXT_REQUESTS_PER_MONTH:,} a month. They carry the names and addresses of end "
         "customers, which the customer's data protection agreement allows to be processed only on "
-        "systems it controls in the EU. This deployment does not meet that: the agent runs in an "
-        "EU region, but every ticket goes to the model provider's API. The long requests are "
-        "where the frontier models were ahead on the suite; at their measured cost per suite task "
-        "the batches would cost:",
+        "systems it controls in the EU. That condition rules out this deployment, whatever the "
+        "model: the agent runs in an EU region, but every request goes to the model provider's "
+        "API. The price does not decide it. At the measured cost per suite task the batches "
+        "would cost:",
         "",
-        "| Frontier model | USD per request | USD per month | Requests per "
-        f"{OWN_DEPLOYMENT_USD:,} USD |",
+        "| Model | Kind | USD per request | USD per month |",
         "|---|---|---|---|",
         *rows,
         "",
-        "A model of a few billion parameters, post-trained by the lab on the customer's "
-        "environment and served on hardware in the EU, could meet both conditions if it reaches "
-        "the reliability shown above. The last column is the break-even: for every "
-        f"{OWN_DEPLOYMENT_USD:,} USD a month that a deployment of the lab's own costs, the "
-        "frontier requests that cost the same. "
-        "This question is not part of the signature below.",
+        "The small models handed over above, which the deployment runs on every ticket of a "
+        f"split request, would cost {min(monthly_small):,.0f} to {max(monthly_small):,.0f} USD a "
+        "month. The frontier models, which were ahead only on the long requests of the suite, "
+        "are the upper bound if the batches needed one. A model of a few billion parameters, "
+        "post-trained by the lab on the customer's environment and served on "
+        "hardware in the EU, meets the condition if it reaches the reliability shown above; the "
+        "table is the API cost it replaces. This question is not part of the signature below.",
         "",
     ]
 
@@ -100,7 +102,7 @@ def report(
     suite_line: str,
     plan: Plan | None = None,
     open_points: Sequence[str] = (),
-    next_costs: Mapping[str, float] | None = None,
+    next_costs: tuple[Mapping[str, float], Mapping[str, float]] | None = None,
 ) -> str:
     """The go/no-go report for ``model`` as Markdown."""
     plan = plan or Plan()
@@ -162,7 +164,7 @@ def report(
         "goes live; the results above belong to this configuration only.",
         "- Every failure, in the test, the pilot or production, becomes tasks of the suite.",
         "",
-        *(next_question(next_costs) if next_costs else []),
+        *(next_question(*next_costs) if next_costs else []),
         "Signed for the customer: ______________________  Signed for the lab: ______________________",
         "",
     ]

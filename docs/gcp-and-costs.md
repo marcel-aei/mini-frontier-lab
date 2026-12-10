@@ -1,6 +1,6 @@
 # GCP and Costs
 
-Act I runs entirely on a laptop and against APIs. GCP arrives with Act II (training) and in chapter 13 (GKE). This page is the checklist before the first GPU starts.
+Act I runs on a laptop and against APIs; the deployment of chapter 06 is a Terraform module for Cloud Run that you apply only with a GCP project of your own. GPUs arrive with Act II (training), GKE with chapter 13. This page is the checklist before the first GPU starts.
 
 ## API costs in Act I
 
@@ -8,7 +8,10 @@ Act I runs entirely on a laptop and against APIs. GCP arrives with Act II (train
 |---|---|
 | All lessons and tests in sample mode | 0 USD |
 | `make record` for chapter 01 | under 0.05 USD |
-| Playing through one chapter live with small models | under 1 USD |
+| `make record` for chapters 02 to 05 | under 5 USD per chapter |
+| `make record` for chapter 06 | about 25 to 60 USD, with a smoke run under 1 USD first; the recorded cassettes of this repository cost 42.70 USD |
+
+The requests per chapter and the safeguards of chapter 06 are listed in [api-keys.md](api-keys.md).
 
 Prices, with date and sources, live in `src/lab/core/cost.py`.
 
@@ -31,4 +34,4 @@ A calculation from the plan, not a measurement; check the prices in `src/lab/cor
 | 09 | Sweep of 10 to 15 models (5 to 150 M) for the scaling law and ablations, then one main run at about 0.5 B (GPT-2 level, the size of nanochat) | L4 Spot for the sweep, 8×H100 Spot for 2 to 3 hours | sweep 20 to 50 USD, main run 50 to 150 USD |
 | 10 | Own model: SFT and GRPO on verifiable tasks. Qwen3.5 2B or 4B: LoRA-SFT and GRPO on the customer environment | one A100 or H100 for a few hours | 30 to 100 USD plus API for traces |
 
-Together roughly 150 to 300 USD of GPU cost for Act II. Concrete commands arrive with chapter 09, Terraform with chapter 13.
+Together roughly 150 to 300 USD of GPU cost for Act II. Concrete commands arrive with chapter 09, the Terraform for the GPU platform with chapter 13.

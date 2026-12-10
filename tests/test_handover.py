@@ -299,8 +299,15 @@ def test_the_report_and_the_deployment_follow_the_gate():
     noted = report("openai", "gpt-6-luna", results, decisions("signed"), "", open_points=["X."])
     assert "## Open before the next test\n\n- X." in noted
     assert "The next question" not in text
-    nxt = report("openai", "gpt-6-luna", results, decisions("signed"), "", next_costs={"m": 0.1})
-    assert "| m | 0.1000 | 3,000 | 10,000 |" in nxt
+    nxt = report(
+        "openai",
+        "gpt-6-luna",
+        results,
+        decisions("signed"),
+        "",
+        next_costs=({"s": 0.001}, {"f": 0.1}),
+    )
+    assert "| s | small | 0.0010 | 30 |" in nxt and "| f | frontier | 0.1000 | 3,000 |" in nxt
     assert nxt.index("## The next question") < nxt.index("Signed for the customer")
     assert text.count("**No-Go**") == 2 and "Signed for the customer" in text
     shadow = json.loads(tfvars(results, "openai", "gpt-6-luna", signed=False))

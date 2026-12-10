@@ -1,6 +1,6 @@
 # API Keys and Real Cassettes
 
-Everything in this repository runs without an API key, against recorded responses (cassettes). Keys are only needed to record real responses, which costs a few cents per chapter, or to call the APIs live.
+Everything in this repository runs without an API key, against recorded responses (cassettes). Keys are only needed to record real responses, which costs from a few cents for chapter 01 to tens of dollars for chapter 06, or to call the APIs live.
 
 ## Create the keys
 
@@ -36,7 +36,7 @@ make test
 
 Chapter 06 is long and costs real money, so its recording has safeguards. Run the workflow with **smoke** first: a few episodes of every scenario on every model, under one dollar, written to an artifact instead of the repository, then replayed and audited the way the tests will, with a projection of what the full recording costs. The full run stops itself at **budget** and at signs of a broken run: answers cut off at `max_tokens` or refused, a client error (HTTP 4xx), repeated server errors, a job that raises. Everything recorded until then is pushed to a branch `fixtures/06-partial-<run>`; running the workflow again from the original branch with **continue_from** set to that branch continues where it stopped, with the current code, and pays nothing twice.
 
-The workflow records the cassettes, executes the chapter's notebooks again, runs the tests and opens a pull request `Real cassettes for chapter 01`. Its CI is started by the workflow itself, because pull requests opened by `GITHUB_TOKEN` start no CI on their own. Before merging, check that the numbers in the notebook text still match the new outputs; plots and captions update themselves, prose does not.
+The workflow records the cassettes, executes the chapter's notebooks again, runs the tests and opens a pull request `Real cassettes for chapter NN`. Its CI is started by the workflow itself, because pull requests opened by `GITHUB_TOKEN` start no CI on their own. Before merging, check that the numbers in the notebook text still match the new outputs; plots and captions update themselves, prose does not.
 
 ## How keys stay out of the repository
 
