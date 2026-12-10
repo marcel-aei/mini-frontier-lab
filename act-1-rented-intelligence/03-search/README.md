@@ -100,7 +100,7 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 - [Anthropic: Contextual Retrieval (2024)](https://www.anthropic.com/news/contextual-retrieval): the idea of lesson 03.3, with contextual BM25 and reranking
 - [Robertson and Zaragoza: The Probabilistic Relevance Framework: BM25 and Beyond (2009)](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)
-- [Cormack, Clarke and Büttcher: Reciprocal Rank Fusion (2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)
+- [Cormack, Clarke and Büttcher: Reciprocal Rank Fusion (2009)](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)
 - [van den Oord et al.: InfoNCE (2018)](https://arxiv.org/abs/1807.03748) and [Karpukhin et al.: Dense Passage Retrieval (2020)](https://arxiv.org/abs/2004.04906): the contrastive objective and the two-tower retriever
 - [Kusupati et al.: Matryoshka Representation Learning (2022)](https://arxiv.org/abs/2205.13147): why an embedding can be cut to 256 dimensions
 - [Khattab and Zaharia: ColBERT (2020)](https://arxiv.org/abs/2004.12832): late interaction, between a two-tower model and a cross-encoder

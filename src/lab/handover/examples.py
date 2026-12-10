@@ -490,13 +490,23 @@ def open_points(provider: str) -> list[str]:
     ]
 
 
-def frontier_costs() -> dict[str, float]:
-    """Measured cost per suite task of each frontier model, for the report's next question."""
-    out = {}
-    for model in FRONTIER.values():
-        runs = suite_runs(model)
-        out[model] = sum(r.cost_usd for r in runs) / len(runs)
-    return dict(sorted(out.items(), key=lambda kv: kv[1]))
+def suite_cost(model: str) -> float:
+    """Measured cost per suite task of one model, over all its recorded runs."""
+    runs = suite_runs(model)
+    return sum(r.cost_usd for r in runs) / len(runs)
+
+
+def next_costs() -> tuple[dict[str, float], dict[str, float]]:
+    """Cost per suite task of the small models with a Go in some workflow, and of every frontier
+    model, cheapest first: the table of the report's next question."""
+    live = {r.provider for r in gate_results() if r.decision == "go"}
+    small = {SMALL[p]: suite_cost(SMALL[p]) for p in SMALL if p in live}
+    frontier = {m: suite_cost(m) for m in FRONTIER.values()}
+
+    def by_cost(d: dict[str, float]) -> dict[str, float]:
+        return dict(sorted(d.items(), key=lambda kv: kv[1]))
+
+    return by_cost(small), by_cost(frontier)
 
 
 def report_text() -> str:
@@ -511,7 +521,7 @@ def report_text() -> str:
         decisions("signed"),
         suite_line(p),
         open_points=open_points(p),
-        next_costs=frontier_costs(),
+        next_costs=next_costs(),
     )
 
 

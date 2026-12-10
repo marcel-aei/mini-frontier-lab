@@ -45,14 +45,16 @@ Assumptions: 2,200 tickets per month, 6 minutes for a person alone, 1.5 minutes 
 
 ## The next question (calculation)
 
-With the workflows above live, the customer wants the agent on the batches of service requests from its installer partners: long requests with several tickets each, assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. This deployment does not meet that: the agent runs in an EU region, but every ticket goes to the model provider's API. The long requests are where the frontier models were ahead on the suite; at their measured cost per suite task the batches would cost:
+With the workflows above live, the customer wants the agent on the batches of service requests from its installer partners: long requests with several tickets each, assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. That condition rules out this deployment, whatever the model: the agent runs in an EU region, but every request goes to the model provider's API. The price does not decide it. At the measured cost per suite task the batches would cost:
 
-| Frontier model | USD per request | USD per month | Requests per 1,000 USD |
+| Model | Kind | USD per request | USD per month |
 |---|---|---|---|
-| gpt-6.2-astra | 0.0803 | 2,410 | 12,447 |
-| claude-opus-5-5 | 0.1253 | 3,759 | 7,981 |
-| gemini-4-carbon | 0.1391 | 4,174 | 7,187 |
+| gpt-6-luna | small | 0.0012 | 37 |
+| claude-haiku-5-5 | small | 0.0033 | 100 |
+| gpt-6.2-astra | frontier | 0.0803 | 2,410 |
+| claude-opus-5-5 | frontier | 0.1253 | 3,759 |
+| gemini-4-carbon | frontier | 0.1391 | 4,174 |
 
-A model of a few billion parameters, post-trained by the lab on the customer's environment and served on hardware in the EU, could meet both conditions if it reaches the reliability shown above. The last column is the break-even: for every 1,000 USD a month that a deployment of the lab's own costs, the frontier requests that cost the same. This question is not part of the signature below.
+The small models handed over above, which the deployment runs on every ticket of a split request, would cost 37 to 100 USD a month. The frontier models, which were ahead only on the long requests of the suite, are the upper bound if the batches needed one. A model of a few billion parameters, post-trained by the lab on the customer's environment and served on hardware in the EU, meets the condition if it reaches the reliability shown above; the table is the API cost it replaces. This question is not part of the signature below.
 
 Signed for the customer: ______________________  Signed for the lab: ______________________

@@ -104,7 +104,7 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Jimenez et al.: SWE-bench (2023)](https://arxiv.org/abs/2310.06770): coding agents on real repositories with their tests as verifier; mutation testing as a check of the verifier
 - [Xie et al.: OSWorld (2024)](https://arxiv.org/abs/2404.07972) and [Zhou et al.: WebArena (2023)](https://arxiv.org/abs/2307.13854): computer use on real applications, with screenshots or accessibility trees
 - [Greshake et al.: Indirect prompt injection (2023)](https://arxiv.org/abs/2302.12173): why a screen or a tool result is data, not an instruction; chapter 05 tests it
-- Agent frameworks change faster than a course: [LangGraph](https://langchain-ai.github.io/langgraph/) and the agent SDKs of the providers build the same loop, journal and subagents
+- Agent frameworks change faster than a course: [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) and the agent SDKs of the providers build the same loop, journal and subagents
 
 ## A note on the cassettes
 
