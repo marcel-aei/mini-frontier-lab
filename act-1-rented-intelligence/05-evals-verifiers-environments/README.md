@@ -65,7 +65,7 @@ An environment has 64 tasks with 2 trials each, pass@1 is 50 percent, and the in
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the verifier passes its controls for five customers, the environment's solve rate lies between 2 and 70 percent and falls with the level, a judge agrees with the verifier beyond chance, the sandbox holds in every recorded run, and the strict reward ranks the oracle alone at the top.
+[checkpoint/README.md](checkpoint/README.md): the verifier passes its controls for five customers, the environment separates agents (at least one model solves between 2 and 70 percent, falling with the level), a judge agrees with the verifier beyond chance, the sandbox holds in every recorded run, and the strict reward ranks the oracle alone at the top.
 
 ```bash
 make checkpoint CHAPTER=05

@@ -5,8 +5,8 @@ repository secrets in the workflow "Record fixtures". Cost for chapter 01: under
 chapter 02 (about 1.9 million tokens on the three small default models): under one dollar,
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
-prompt): under 5 dollars, chapter 05 (about 9,500 requests, the environment first, then the
-judges of its episodes): under 10 dollars.
+prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
+judges of its episodes): under 5 dollars.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
 goal (real models phrase things differently than the synthetic cassettes).
 
