@@ -90,7 +90,7 @@ Recording the chapter costs a few dollars (calculation above); a full eval run o
 | Decision | Alternative | Why this way |
 |---|---|---|
 | Generated environment | a fixed hand-written suite | unlimited tasks at a set difficulty, and the training interface of chapter 10 |
-| Difficulty by tickets per request | harder single tickets only | moves the solve rate as predicted for a model with independent errors per ticket (Gemini Flash-Lite), not for Haiku and GPT; the rules are what separates models |
+| Difficulty by tickets per request | harder single tickets only | moves the solve rate roughly as the product formula predicts for a model with independent errors per ticket (Gemini Flash-Lite, within the intervals), not for Haiku and GPT; the rules are what separates models |
 | Verifier on state with scope checks | judge as the reward | the judge passes failures; the verifier is exact where state exists |
 | Interval over tasks | Wilson over runs | runs of one task are correlated; Wilson claims precision the eval does not have |
 | Sandbox | spotlight only | a bound that does not depend on the model |
