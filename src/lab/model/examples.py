@@ -156,21 +156,26 @@ def ece(conf: torch.Tensor, right: torch.Tensor, bins: int = 10) -> float:
     return ((mean_p - rate).abs().sum() / len(conf)).item()
 
 
-def calibration_at(temperature: float, bins: int = 10, reps: int = 500) -> Calibration:
+def calibration_at(
+    temperature: float, bins: int = 10, reps: int = 500, digits: bool = False
+) -> Calibration:
     """Is the probability of the model's top byte the share of times it is right? Expected
-    calibration error over the held-out windows, with an interval from resampling windows."""
+    calibration error over the held-out windows, with an interval from resampling windows.
+
+    ``digits``: only the positions whose next byte is a digit, where the facts sit."""
     model = docs_model()[0]
     x, y = tiles(held_out(), model.cfg.max_seq, EVAL_TILES)
     with torch.no_grad():
         probs = (model(x).logits / temperature).softmax(-1)
     conf, pred = probs.max(-1)
     right = pred == y
-    error, table = calibration(conf.flatten().tolist(), right.flatten().tolist(), bins)
+    keep = (y >= ord("0")) & (y <= ord("9")) if digits else torch.ones_like(right)
+    error, table = calibration(conf[keep].tolist(), right[keep].tolist(), bins)
     gen = torch.Generator().manual_seed(0)
     picks = torch.randint(0, len(x), (reps, len(x)), generator=gen)
-    boot = sorted(ece(conf[p].flatten(), right[p].flatten(), bins) for p in picks)
+    boot = sorted(ece(conf[p][keep[p]], right[p][keep[p]], bins) for p in picks)
     lo, hi = boot[int(0.025 * reps)], boot[int(0.975 * reps) - 1]
-    return Calibration(temperature, error, lo, hi, right.float().mean().item(), table)
+    return Calibration(temperature, error, lo, hi, right[keep].float().mean().item(), table)
 
 
 # --- the model of modular addition ----------------------------------------------------------

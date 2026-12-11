@@ -1,4 +1,4 @@
-"""07.7 · Build session: the model and its arithmetic.
+"""07.8 · Build session: the model and its arithmetic.
 
 The branch ``stage/07-transformer-and-arithmetic`` builds ``lab.model`` in six commits. Check it
 out with ``make stage CHAPTER=07``. Every commit turns another group of tests green:
@@ -19,7 +19,7 @@ This script is the acceptance run at the end: the forecasts against their measur
 documents model against the model without context, generation with and without the cache, and
 the modular-addition model with its circuit.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/lessons/07-build-the-model.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/lessons/08-build-the-model.py
 
 Everything runs on a CPU from the recorded runs. Training them again takes about three and a half hours on four cores:
 ``uv run python scripts/train_chapter07.py``.

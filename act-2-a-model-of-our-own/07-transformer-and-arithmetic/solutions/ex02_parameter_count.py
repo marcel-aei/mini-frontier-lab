@@ -1,10 +1,10 @@
-"""Exercise 07.1: count the parameters of the documents model by hand, part by part.
+"""Exercise 07.2: count the parameters of the documents model by hand, part by part.
 
 Embedding, attention, MLP, norms and unembedding of the recorded documents model, each from its
 shapes, checked against the model itself. Then: what share of the parameters would sit in the
 embedding and the unembedding with a vocabulary of 50,000 tokens instead of 256 bytes?
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex01_parameter_count.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex02_parameter_count.py
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 GIB = 2**30
 
-# Bytes per parameter or value in each storage format (lesson 07.3).
+# Bytes per parameter or value in each storage format (lesson 07.4).
 BYTES = {"fp32": 4.0, "bf16": 2.0, "fp8": 1.0, "int4": 0.5}
 
 # Memory of accelerators that GCP offers in EU regions, as the driver reports it (MiB / 1024):

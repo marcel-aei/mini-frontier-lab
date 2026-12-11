@@ -50,7 +50,7 @@ def main() -> None:
     assert n == param_count(CFG) - (2 * layers + 1) * d  # norms left out
     assert matmul_params(CFG) == layers * (attn + mlp) + 32_000 * d
 
-    # N counts the weights of matrix multiplications, as in lesson 07.2: the input embedding
+    # N counts the weights of matrix multiplications, as in lesson 07.3: the input embedding
     # is a lookup and costs no FLOPs, the unembedding is a matrix multiplication
     n_mm = matmul_params(CFG)
     flops = 6 * n_mm * 30e9

@@ -1,10 +1,10 @@
-"""Exercise 07.2: the training memory of the documents model at a longer context.
+"""Exercise 07.3: the training memory of the documents model at a longer context.
 
 Forecast weights, gradients, AdamW state and activations for 8 sequences of 512 bytes, check the
 forecast against the measurement, and say which part dominates. Then double the context: by
 what factor do the activations grow, and why more than two?
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex02_training_memory.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex03_training_memory.py
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
-"""Exercise 07.4: how many installer batches one accelerator holds at once (a calculation).
+"""Exercise 07.5: how many installer batches one accelerator holds at once (a calculation).
 
 A batch of ten tickets reached up to the context measured in chapter 06. For both candidates,
 how many such requests fit next to the bf16 weights on each accelerator, keeping a tenth of the
 memory free? How many would fit if every layer kept a KV cache, as in a plain transformer, and how
 many if the runtime kept the linear-attention state in fp32 instead of bf16?
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex04_batches_per_accelerator.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex05_batches_per_accelerator.py
 """
 
 from __future__ import annotations

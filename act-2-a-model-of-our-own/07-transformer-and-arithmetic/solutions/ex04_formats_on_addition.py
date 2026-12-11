@@ -1,10 +1,10 @@
-"""Exercise 07.3: which formats keep the modular-addition model right, and what they save.
+"""Exercise 07.4: which formats keep the modular-addition model right, and what they save.
 
 Store the weights of the recorded modular-addition model in bf16, fp8, int8 and int4 and measure
 its accuracy on the pairs it never saw, with an interval. Then: in which formats do the weights
 of the larger candidate, Qwen3.5-4B, fit on an L4 with half its memory left for the cache?
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex03_formats_on_addition.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex04_formats_on_addition.py
 """
 
 from __future__ import annotations

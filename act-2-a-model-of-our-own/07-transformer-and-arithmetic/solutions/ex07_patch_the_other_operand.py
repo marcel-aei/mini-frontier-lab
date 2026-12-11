@@ -1,9 +1,9 @@
-"""Exercise 07.6: corrupt a instead of b. Does the same circuit carry it?
+"""Exercise 07.7: corrupt a instead of b. Does the same circuit carry it?
 
-Run the patching of lesson 07.6 with corrupted runs that change a, and compare the restored
+Run the patching of lesson 07.7 with corrupted runs that change a, and compare the restored
 shares with those for b, component by component.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex06_patch_the_other_operand.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex07_patch_the_other_operand.py
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Chapter 07 · Transformer and Arithmetic
 
-**Act II · A Model of Our Own** · 6 lessons, 1 build session, 6 exercises, 1 checkpoint · branch `stage/07-transformer-and-arithmetic`
+**Act II · A Model of Our Own** · 7 lessons, 1 build session, 7 exercises, 1 checkpoint · branch `stage/07-transformer-and-arithmetic`
 
 ## The customer's problem
 
@@ -29,19 +29,20 @@ flowchart LR
 
 ## Prerequisites
 
-Linear algebra (matrix products, a change of basis), the idea of backpropagation, and PyTorch at the level of a module with a forward pass and an optimizer step. The transformer itself is not assumed: lesson 07.1 builds it part by part and says why current models choose each part. Autograd by hand is in the [atlas](../../ATLAS.md) (micrograd).
+Linear algebra (matrix products, a change of basis), the idea of backpropagation, and PyTorch at the level of a module with a forward pass and an optimizer step. The transformer itself is not assumed: lesson 07.1 writes it part by part in the notebook and says why current models choose each part. Autograd by hand is in the [atlas](../../ATLAS.md) (micrograd).
 
 ## Lessons
 
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
-| 07.1 | [The Transformer from Scratch](lessons/01-the-transformer-from-scratch.ipynb) | Concept | Embedding, attention with RoPE, RMSNorm, SwiGLU, unembedding; the parameter count; a model of manuals measured on the customer's own |
-| 07.2 | [FLOPs and Memory, Forecast and Measured](lessons/02-flops-and-memory.ipynb) | Concept | 6 FLOPs per weight and token, 16 bytes per parameter, activations per op; every forecast equals PyTorch's count; the candidates sized for serving and fine-tuning |
-| 07.3 | [Number Formats](lessons/03-number-formats.ipynb) | Concept | fp32, bf16, fp16, fp8, int8, int4: range, precision, scales; the cost of each on held-out data, paired; why sums and norms stay wide |
-| 07.4 | [Generation: KV Cache, Sampling, Log-Probabilities](lessons/04-generation-kv-cache-and-logprobs.ipynb) | Concept | The same tokens with and without a cache at a fraction of the FLOPs; temperature, top-k, top-p; calibration of the model's probabilities |
-| 07.5 | [Grokking and the Fourier Circuit](lessons/05-grokking-and-the-fourier-circuit.ipynb) | Concept | Memorization first, generalization thousands of steps later, driven by weight decay; the embedding on a few frequencies |
-| 07.6 | [Probes and Activation Patching](lessons/06-probes-and-activation-patching.ipynb) | Concept | What can be read where, what the output depends on, and the circuit confirmed by keeping only its frequencies |
-| 07.7 | [Build: The Model and Its Arithmetic](lessons/07-build-the-model.py) | Build session | `lab.model` in six commits, accepted against the recorded runs |
+| 07.1 | [The Transformer from Scratch](lessons/01-the-transformer-from-scratch.ipynb) | Concept | Embedding, attention with RoPE, RMSNorm, SwiGLU, unembedding, written out in the notebook and equal to `lab.model` to rounding; a copying head; RoPE scores depend only on distance |
+| 07.2 | [A Model of the Customer's Documents](lessons/02-a-model-of-the-customers-documents.ipynb) | Concept | Next-byte loss in bits per byte; the parameter count from the shapes; a model of manuals measured on the customer's own: the template learned, the facts guessed |
+| 07.3 | [FLOPs and Memory, Forecast and Measured](lessons/03-flops-and-memory.ipynb) | Concept | 6 FLOPs per weight and token, time through utilization, 16 bytes per parameter, activations per op and what FlashAttention changes; every forecast equals PyTorch's count; the candidates sized for serving and fine-tuning |
+| 07.4 | [Number Formats](lessons/04-number-formats.ipynb) | Concept | fp32, bf16, fp16, fp8, int8, int4: range, precision, scales; the cost of each on held-out data, paired; why sums and norms stay wide |
+| 07.5 | [Generation: KV Cache, Sampling, Log-Probabilities](lessons/05-generation-kv-cache-and-logprobs.ipynb) | Concept | The same tokens with and without a cache at a fraction of the FLOPs; temperature, top-k, top-p; calibration of the model's probabilities, over all bytes and on the digits |
+| 07.6 | [Grokking and the Fourier Circuit](lessons/06-grokking-and-the-fourier-circuit.ipynb) | Concept | Memorization first, generalization thousands of steps later, driven by weight decay; the weights show the algorithm before the test accuracy does |
+| 07.7 | [Probes and Activation Patching](lessons/07-probes-and-activation-patching.ipynb) | Concept | What can be read where, what the output depends on, and the circuit confirmed by keeping only its frequencies |
+| 07.8 | [Build: The Model and Its Arithmetic](lessons/08-build-the-model.py) | Build session | `lab.model` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 
@@ -49,12 +50,13 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 
 | No. | Exercise | Solution |
 |---|---|---|
-| 07.1 | The parameters of the documents model by hand, part by part, and the share of a large vocabulary | [`ex01_parameter_count.py`](solutions/ex01_parameter_count.py) |
-| 07.2 | The training memory at a longer context, forecast and measured, and why the activations grow faster than the context | [`ex02_training_memory.py`](solutions/ex02_training_memory.py) |
-| 07.3 | Which formats keep the modular-addition model right, and which fit the larger candidate on an L4 | [`ex03_formats_on_addition.py`](solutions/ex03_formats_on_addition.py) |
-| 07.4 | How many installer requests fit on each accelerator at once, with the candidates' layer mix, with a cache in every layer, and with the linear-attention state in fp32 | [`ex04_batches_per_accelerator.py`](solutions/ex04_batches_per_accelerator.py) |
-| 07.5 | When each run memorized and when it generalized, and its weight norm at both points | [`ex05_grokking_steps.py`](solutions/ex05_grokking_steps.py) |
-| 07.6 | The same patching with a corrupted a instead of b | [`ex06_patch_the_other_operand.py`](solutions/ex06_patch_the_other_operand.py) |
+| 07.1 | Without the causal mask, which positions' logits change? Predicted, then measured | [`ex01_attention_mask.py`](solutions/ex01_attention_mask.py) |
+| 07.2 | The parameters of the documents model by hand, part by part, and the share of a large vocabulary | [`ex02_parameter_count.py`](solutions/ex02_parameter_count.py) |
+| 07.3 | The training memory at a longer context, forecast and measured, and why the activations grow faster than the context | [`ex03_training_memory.py`](solutions/ex03_training_memory.py) |
+| 07.4 | Which formats keep the modular-addition model right, and which fit the larger candidate on an L4 | [`ex04_formats_on_addition.py`](solutions/ex04_formats_on_addition.py) |
+| 07.5 | How many installer requests fit on each accelerator at once, with the candidates' layer mix, with a cache in every layer, and with the linear-attention state in fp32 | [`ex05_batches_per_accelerator.py`](solutions/ex05_batches_per_accelerator.py) |
+| 07.6 | In which order weight norm, frequency share and test accuracy move, predicted, then read from the logs | [`ex06_progress_measures.py`](solutions/ex06_progress_measures.py) |
+| 07.7 | The same patching with a corrupted a instead of b | [`ex07_patch_the_other_operand.py`](solutions/ex07_patch_the_other_operand.py) |
 
 ```bash
 make exercises CHAPTER=07
@@ -66,7 +68,7 @@ A dense transformer with d_model 2,048, 24 layers, 16 query heads and 4 key/valu
 
 ## The next question
 
-The documents model of this chapter read bytes and learned from the generator's manuals. A model of its own beyond that, which the lab trains in chapter 09, needs two things this chapter assumed: a tokenizer, which decides how many tokens a text costs (the candidates bring Qwen's fixed tokenizer, which counts an installer request differently from the providers' tokenizers of chapter 06, and every number of lesson 07.2 scales with that count), and data to learn from. Chapter 08 builds both: a BPE tokenizer and a data pipeline, cleaned, deduplicated and checked for contamination.
+The documents model of this chapter read bytes and learned from the generator's manuals. A model of its own beyond that, which the lab trains in chapter 09, needs two things this chapter assumed: a tokenizer, which decides how many tokens a text costs (the candidates bring Qwen's fixed tokenizer, which counts an installer request differently from the providers' tokenizers of chapter 06, and every number of lesson 07.3 scales with that count), and data to learn from. Chapter 08 builds both: a BPE tokenizer and a data pipeline, cleaned, deduplicated and checked for contamination.
 
 ## Design doc
 
@@ -104,15 +106,18 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Su et al.: RoFormer, rotary position embedding (2021)](https://arxiv.org/abs/2104.09864): RoPE
 - [Zhang and Sennrich: Root mean square layer normalization (2019)](https://arxiv.org/abs/1910.07467): RMSNorm
 - [Shazeer: GLU variants improve transformer (2020)](https://arxiv.org/abs/2002.05202): SwiGLU
+- [Olsson et al.: In-context learning and induction heads (2022)](https://arxiv.org/abs/2209.11895): the copying head of lesson 07.1
 - [Kaplan et al.: Scaling laws for neural language models (2020)](https://arxiv.org/abs/2001.08361): the 6 N D rule
-- [Korthikanti et al.: Reducing activation recomputation in large transformer models (2022)](https://arxiv.org/abs/2205.05198): activation memory per layer, counted the same way as lesson 07.2
+- [Korthikanti et al.: Reducing activation recomputation in large transformer models (2022)](https://arxiv.org/abs/2205.05198): activation memory per layer, counted the same way as lesson 07.3
 - [Rajbhandari et al.: ZeRO (2019)](https://arxiv.org/abs/1910.02054): 16 bytes per parameter for mixed-precision AdamW
 - [Ainslie et al.: GQA (2023)](https://arxiv.org/abs/2305.13245): grouped-query attention
 - [Micikevicius et al.: FP8 formats for deep learning (2022)](https://arxiv.org/abs/2209.05433): e4m3 and e5m2
+- [Dettmers et al.: LLM.int8() (2022)](https://arxiv.org/abs/2208.07339): outlier features and why int8 needs care in large models
+- [Dao et al.: FlashAttention (2022)](https://arxiv.org/abs/2205.14135): exact attention without storing the pattern
 - [Holtzman et al.: The curious case of neural text degeneration (2019)](https://arxiv.org/abs/1904.09751): top-p sampling
 - [Guo et al.: On calibration of modern neural networks (2017)](https://arxiv.org/abs/1706.04599): ECE and temperature scaling
 - [Power et al.: Grokking (2022)](https://arxiv.org/abs/2201.02177): generalization long after overfitting
-- [Nanda et al.: Progress measures for grokking via mechanistic interpretability (2023)](https://arxiv.org/abs/2301.05217): the Fourier circuit and the restricted loss; lesson 07.5 follows the setup of their [reference implementation](https://github.com/mechanistic-interpretability-grokking/progress-measures-paper)
+- [Nanda et al.: Progress measures for grokking via mechanistic interpretability (2023)](https://arxiv.org/abs/2301.05217): the Fourier circuit and the restricted loss; lesson 07.6 follows the setup of their [reference implementation](https://github.com/mechanistic-interpretability-grokking/progress-measures-paper)
 - [Belinkov: Probing classifiers (2021)](https://arxiv.org/abs/2102.12452): what probes can and cannot show
 - [Heimersheim and Nanda: How to use and interpret activation patching (2024)](https://arxiv.org/abs/2404.15255): clean, corrupted, and the metric
 - [Yang et al.: Gated Delta Networks (2024)](https://arxiv.org/abs/2412.06464): the linear attention of the candidates

@@ -8,7 +8,7 @@
 | KV cache | the same tokens and log-probabilities (to 1e-4) with and without a cache; the cache holds the forecast bytes; the FLOPs of both ways equal their forecasts, the cached ones under a fifth | the same model without a cache |
 | Documents model | the upper end of the interval of the held-out loss on the customer's documents lies below the loss of the byte frequencies | the customer's documents, never trained on |
 | Modular addition | at least 99 percent of the pairs never seen are right, by the lower end of the Wilson interval; all training pairs right; every seed with weight decay above 99 percent, the run without weight decay below 50 percent with its training pairs all right | all 12,769 pairs |
-| Circuit | patching attention at `=` restores at least 95 percent of the logit difference, the MLP at a and b at most 2 percent; the neurons of the key frequencies at least 90 percent, all other neurons at most 10 percent; two to eight key frequencies; the logits restricted to them keep the loss below 0.1, without them it is above 1 | clean and corrupted runs |
+| Circuit | the MLP at `=` restores at least 90 percent of the logit difference and no single head half of it; the neurons of the key frequencies at least 90 percent, all other neurons at most 10 percent; two to eight key frequencies; the logits restricted to them keep the loss below 0.01, without them the training pairs are worse than chance. As checks of the method, not findings: attention at `=` restores exactly 1 and the MLP at a and b exactly 0, as the one-layer architecture requires | clean and corrupted runs |
 | Replay | the first steps of both recorded runs reproduce their logs, to the rounding another CPU brings | the training code |
 
 ```bash
