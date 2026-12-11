@@ -2,7 +2,7 @@
 
 Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own lesson. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
 
-**As of: 2026-12-09.**
+**As of: 2026-12-11.**
 
 ## Relevant for Act I
 
@@ -24,6 +24,8 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 |---|---|---|---|
 | Hybrid attention | Several open-weight families mix linear-attention layers with a fixed state per sequence (Gated DeltaNet, state-space layers) and a few full-attention layers; Qwen3.5 keeps a KV cache in one layer of four | The KV cache per token, the number that sizes serving, depends on the layer mix, not on the parameter count; the formula stays, counted over the layers that keep a cache | 07.3, 07.5, 12 |
 | Low-precision formats | bf16 is the default for training; fp8 training with per-tensor or per-block scales is used for large runs; 4-bit floating-point formats with block scales (MXFP4, NVFP4) on the newest accelerators; int4 weight-only quantization common for serving | Fewer bits per weight with finer-grained scales; the measurement on held-out data, paired against full precision, stays the test | 07.4, 12 |
+| Matrix optimizers | Muon (orthogonalized momentum for the block matrices, AdamW for the rest) trains the speedrun references; nanochat replaces the fixed Newton-Schulz polynomial by per-step coefficients ([Polar Express](https://arxiv.org/abs/2505.16932)) and adds a per-neuron normalization of the update ([NorMuon](https://arxiv.org/abs/2510.05491)) | The orthogonalized update stays; the iteration and the normalization around it keep changing | 09.1 (Muon with the fixed quintic) |
+| Pretraining data for small runs | nanochat moved from FineWeb-Edu to a ClimbMix-based mixture ([karpathy/climbmix-400b-shuffle](https://huggingface.co/datasets/karpathy/climbmix-400b-shuffle)) and reports clear gains at equal compute, after FineWeb, DCLM and Olmo mixtures did not help | The best public mixture for small runs changes every few months; a comparison of results across mixtures needs the mixture named | 09.8 (the lab trains on FineWeb-Edu and compares with nanochat's FineWeb-Edu entries) |
 | Decision models | Hosted models that return typed decisions with probabilities instead of text, in one forward pass (TypeSafe's Jev, closed API in early access); open encoder reproductions trained with proper scoring rules (Laya, Apache 2.0). Speed, cost and calibration claims are so far self-reported | Routing, triage and tool-call guards move from prompted LLMs to small calibrated scorers; the open question is calibration on the customer's own labels | 10 (router), 12 (prefill-only cost) |
 
 ## Watch list without a lesson
