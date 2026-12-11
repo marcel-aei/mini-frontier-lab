@@ -26,6 +26,11 @@ on:
         type: choice
         options: [prep, smoke, sweep, main]
         default: smoke
+      machine:
+        description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
+        type: choice
+        options: [default, a3-highgpu-2g]
+        default: default
       max_usd:
         description: "launch: the most this run may cost, in USD (the VM's price times its time limit)"
         default: "2"
@@ -75,12 +80,14 @@ jobs:
         env:
           PLAN: ${{ inputs.plan }}
           MAX_USD: ${{ inputs.max_usd }}
+          MACHINE: ${{ inputs.machine }}
           ARGS: ${{ inputs.args }}
         run: |
           if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
           uv sync --locked
-          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --args "$ARGS"
+          if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
+          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --machine "$MACHINE" --args "$ARGS"
 
       - name: Stop every training VM
         if: inputs.action == 'stop'

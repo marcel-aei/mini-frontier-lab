@@ -107,8 +107,8 @@ def cost_per_million_requests(
 GPU_AS_OF = "2026-12-11"
 GPU_SOURCES = {
     "us-central1": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
-    "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html and "
-    "n2-standard-8.html "
+    "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html, "
+    "a3-highgpu-2g.html and n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
 }
 
@@ -130,6 +130,9 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
     for m in (
         MachinePrice("a3-highgpu-8g", 8, "H100 80GB", 88.49, 52.70, "us-central1"),
         MachinePrice("a3-highgpu-8g", 8, "H100 80GB", 112.54, 67.50, "europe-west4"),
+        # two H100: for a project whose quota allows two (gcloud-compute.com for both regions)
+        MachinePrice("a3-highgpu-2g", 2, "H100 80GB", 22.1225, 13.1751, "us-central1"),
+        MachinePrice("a3-highgpu-2g", 2, "H100 80GB", 28.1351, 16.8741, "europe-west4"),
         MachinePrice("a2-ultragpu-8g", 8, "A100 80GB", 40.55, 24.07, "us-central1"),
         MachinePrice("a2-ultragpu-1g", 1, "A100 80GB", 5.07, 3.01, "us-central1"),
         MachinePrice("g2-standard-8", 1, "L4", 0.85, 0.51, "us-central1"),

@@ -288,6 +288,11 @@ def test_gpu_plans_are_priced_and_capped():
     )
     with pytest.raises(KeyError):
         gpu.estimate(gpu.PLANS["main"], "asia-east1")
+    two = gpu.on_machine(gpu.PLANS["main"], "a3-highgpu-2g", "europe-west4")
+    assert two.hours == 4 * gpu.PLANS["main"].hours  # a quarter of the GPUs, four times as long
+    assert gpu.estimate(two, "europe-west4")["max_usd"] == pytest.approx(16.8741 * 10, abs=0.01)
+    with pytest.raises(ValueError):
+        gpu.on_machine(gpu.PLANS["main"], "g2-standard-8", "europe-west4")
     cfg = gpu.gpu_model(20)
     assert cfg.d_model == 1280 and cfg.n_heads == 10
 

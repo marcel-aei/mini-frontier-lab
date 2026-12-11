@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 try:
-    from lab.pretrain.gpu import PLANS, estimate, seconds_for
+    from lab.pretrain.gpu import PLANS, estimate, on_machine, seconds_for
 except ImportError:  # the plans arrive with chapter 09's code
     sys.exit("lab.pretrain.gpu is missing: start the workflow from the branch of chapter 09")
 
@@ -47,11 +47,16 @@ def main() -> None:
         "--repo", default=os.environ.get("GITHUB_REPOSITORY", "marcel-aei/mini-frontier-lab")
     )
     p.add_argument("--commit", default=os.environ.get("GITHUB_SHA"))
+    p.add_argument(
+        "--machine", default="", help="another machine of the plan's GPU, e.g. a3-highgpu-2g"
+    )
     p.add_argument("--args", default="", help="extra arguments for scripts/pretrain_gpu.py")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
 
     plan = PLANS[a.plan]
+    if a.machine:
+        plan = on_machine(plan, a.machine, a.region)
     est = estimate(plan, a.region)
     print(json.dumps(est, indent=1))
     if est["max_usd"] > a.max_usd:

@@ -35,7 +35,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from lab.core.cost import machine_price
+from lab.core.cost import MACHINES, machine_price
 from lab.model.gpt import GPT, GPTConfig
 from lab.pretrain.muon import make_optimizer
 from lab.pretrain.schedule import factor
@@ -116,6 +116,18 @@ def estimate(plan: Plan, region: str, spot: bool = True) -> dict:
         "max_hours": plan.hours,
         "max_usd": round(per_hour * plan.hours, 2),
     }
+
+
+def on_machine(plan: Plan, machine: str, region: str) -> Plan:
+    """The plan on another machine of the same GPU: the time limit scales with the GPUs, so
+    that the same work fits (two H100 instead of eight: four times as long, the same cost)."""
+    if machine == plan.machine:
+        return plan
+    machine_price(machine, region)  # refuses a machine without a price
+    have, want = MACHINES[(plan.machine, region)], MACHINES[(machine, region)]
+    if have.gpu != want.gpu:
+        raise ValueError(f"{machine} has {want.gpu}, the plan {plan.name} needs {have.gpu}")
+    return replace(plan, machine=machine, hours=plan.hours * have.gpus / want.gpus)
 
 
 def seconds_for(max_usd: float, plan: Plan, region: str, margin: float = 0.1) -> float:
