@@ -22,7 +22,9 @@ def stop_training(event) -> None:
         return
     project = os.environ["PROJECT"]
     client = compute_v1.InstancesClient()
-    request = compute_v1.AggregatedListInstancesRequest(project=project, filter="labels.lab = training")
+    request = compute_v1.AggregatedListInstancesRequest(
+        project=project, filter="labels.lab = training"
+    )
     for zone, scoped in client.aggregated_list(request=request):
         for vm in scoped.instances or []:
             print(f"budget spent: deleting {vm.name} in {zone}")
