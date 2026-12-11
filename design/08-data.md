@@ -72,7 +72,7 @@ What would have changed the decision: a tokenizer that differed from the referen
 
 ## 6. Cost and operations
 
-The pipeline of this chapter costs CPU time, not money: the sample, the filters and the check run in minutes; the four recorded runs took 42 minutes each, one per core. At chapter 09's scale the tokenizer is trained by rustbpe in minutes on a few billion characters, the contamination check is one pass over the mixture with an index of 11,232 distinct n-grams (the course's tests, measured), and MinHash runs only on the domain text. The web sample, the tokenizer and the runs are recordings in `data/fixtures/08`, so every number above is reproducible without the network.
+The pipeline of this chapter costs CPU time, not money: the sample, the filters and the check run in minutes; the four recorded runs took about 39 minutes each, one per core. At chapter 09's scale the tokenizer is trained by rustbpe in minutes on a few billion characters, the contamination check is one pass over the mixture with an index of 11,232 distinct n-grams (the course's tests, measured), and MinHash runs only on the domain text. The web sample, the tokenizer and the runs are recordings in `data/fixtures/08`, so every number above is reproducible without the network.
 
 ## 7. Trade-offs and open questions
 

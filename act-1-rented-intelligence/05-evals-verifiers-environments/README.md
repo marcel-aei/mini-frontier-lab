@@ -97,7 +97,7 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Debenedetti et al.: AgentDojo (2024)](https://arxiv.org/abs/2406.13352): an injection benchmark for tool-using agents with utility under attack
 - [Skalse et al.: Defining and characterizing reward hacking (2022)](https://arxiv.org/abs/2209.13085) and [Gao et al.: Scaling laws for reward model overoptimization (2022)](https://arxiv.org/abs/2210.10760): why a proxy reward is exploited, and best-of-n against a proxy
 - [Brown et al.: Large language monkeys (2024)](https://arxiv.org/abs/2407.21787): repeated sampling, coverage, and the verifier as the bottleneck of best-of-n
-- [OpenTelemetry semantic conventions for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/): the span attributes of `lab.evals.trace`
+- [OpenTelemetry semantic conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai): the span attributes of `lab.evals.trace`
 
 ## A note on the cassettes
 
