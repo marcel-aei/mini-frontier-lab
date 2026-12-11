@@ -65,7 +65,7 @@ def test_the_split_pattern_keeps_tokens_inside_chunks():
 
 
 def test_a_prefix_of_the_merges_is_a_smaller_tokenizer():
-    tok = mix.lab_tokenizer()
+    tok = bpe.Tokenizer.load(mix.TOKENIZER)  # the recorded one, without the rest of lab.data.mix
     assert tok.vocab_size == mix.VOCAB
     small = bpe.Tokenizer(tok.merges[:256], tok.pattern)
     text = "The warranty covers five years."
