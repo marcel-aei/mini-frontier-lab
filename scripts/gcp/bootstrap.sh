@@ -64,6 +64,11 @@ bind "$TRAINER" roles/logging.logWriter
 bind "$TRAINER" roles/compute.instanceAdmin.v1   # a VM deletes itself when its run ends
 bind "$LAUNCHER" roles/compute.instanceAdmin.v1  # GitHub Actions creates and deletes VMs
 bind "$KILLER" roles/compute.instanceAdmin.v1    # the kill switch deletes them all
+# the kill switch's trigger runs as its service account: it must use the project, receive
+# events and invoke the function
+bind "$KILLER" roles/serviceusage.serviceUsageConsumer
+bind "$KILLER" roles/eventarc.eventReceiver
+bind "$KILLER" roles/run.invoker
 gcloud iam service-accounts add-iam-policy-binding "$TRAINER" --member "serviceAccount:$LAUNCHER" \
   --role roles/iam.serviceAccountUser >/dev/null
 
@@ -102,9 +107,16 @@ else
 fi
 
 say "kill switch: delete every training VM when the budget is spent"
-gcloud functions deploy lab-killswitch --gen2 --runtime python312 --region "$REGION" \
-  --source scripts/gcp/killswitch --entry-point stop_training --trigger-topic budget-alerts \
-  --service-account "$KILLER" --set-env-vars "PROJECT=$PROJECT" --quiet >/dev/null
+# freshly granted roles and enabled APIs take a few minutes to reach every service: retry
+for attempt in 1 2 3 4 5; do
+  if gcloud functions deploy lab-killswitch --gen2 --runtime python312 --region "$REGION" \
+    --source scripts/gcp/killswitch --entry-point stop_training --trigger-topic budget-alerts \
+    --service-account "$KILLER" --set-env-vars "PROJECT=$PROJECT" --quiet >/dev/null; then
+    break
+  fi
+  [ "$attempt" = 5 ] && { echo "the kill switch could not be deployed; run this script again later"; exit 1; }
+  echo "retrying in 60 s ($attempt of 5)"; sleep 60
+done
 
 say "done. Set these repository variables (Settings, Secrets and variables, Actions, Variables):"
 cat <<OUT
