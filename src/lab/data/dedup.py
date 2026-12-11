@@ -7,6 +7,11 @@ similarity. LSH cuts the ``k`` minima into ``bands`` of ``rows`` and calls two p
 when all rows of at least one band agree, which happens with probability
 ``1 - (1 - s**rows)**bands``: an S-curve in the similarity ``s``. The defaults are FineWeb's:
 5-grams, 14 bands of 8 rows, 112 hash functions.
+
+LSH only proposes candidates. FineWeb removes every candidate cluster without a further check;
+here a candidate is removed only if its exact Jaccard similarity to a kept document reaches
+``THRESHOLD``, so that every removed document is a near copy of one that stays, not a link in a
+chain of candidates.
 """
 
 from __future__ import annotations
@@ -22,12 +27,18 @@ import numpy as np
 NGRAM = 5
 BANDS = 14
 ROWS = 8
+THRESHOLD = 0.75  # the similarity FineWeb aims at with 14 x 8; verified here, not assumed
 WORDS = re.compile(r"\w+")
+DIGIT = re.compile(r"\d")
 
 
-def normalize(text: str) -> list[str]:
-    """Lowercase words without punctuation: what the comparison sees."""
-    return WORDS.findall(text.lower())
+def normalize(text: str, numbers: bool = False) -> list[str]:
+    """Lowercase words without punctuation: what the comparison sees. With ``numbers=True``
+    every digit becomes 0, as in FineWeb's normalization (datatrove's ``norm_numbers``)."""
+    text = text.lower()
+    if numbers:
+        text = DIGIT.sub("0", text)
+    return WORDS.findall(text)
 
 
 def exact_key(text: str) -> str:
@@ -36,9 +47,9 @@ def exact_key(text: str) -> str:
     return hashlib.sha1(" ".join(normalize(text)).encode("utf-8")).hexdigest()
 
 
-def shingles(text: str, n: int = NGRAM) -> set[int]:
+def shingles(text: str, n: int = NGRAM, numbers: bool = False) -> set[int]:
     """The set of word n-grams, each as a 32-bit hash."""
-    w = normalize(text)
+    w = normalize(text, numbers)
     if len(w) < n:
         return {zlib.crc32(" ".join(w).encode("utf-8"))}
     return {zlib.crc32(" ".join(w[i : i + n]).encode("utf-8")) for i in range(len(w) - n + 1)}
@@ -109,12 +120,31 @@ def clusters(n: int, pairs: set[tuple[int, int]]) -> list[int]:
     return [find(i) for i in range(n)]
 
 
-def keep_one(texts: list[str], hasher: MinHasher | None = None) -> list[int]:
-    """Indices of the documents to keep: the first of every near-duplicate cluster."""
+def keep_one(
+    texts: list[str],
+    hasher: MinHasher | None = None,
+    threshold: float | None = THRESHOLD,
+    numbers: bool = False,
+) -> list[int]:
+    """Indices of the documents to keep, in order. A document is dropped if LSH pairs it with an
+    earlier kept one whose exact Jaccard similarity is at least ``threshold``. With
+    ``threshold=None`` every candidate cluster keeps only its first document, as FineWeb does."""
     hasher = hasher or MinHasher()
-    sigs = [hasher.signature(shingles(t)) for t in texts]
-    roots = clusters(len(texts), hasher.candidates(sigs))
-    return [i for i, r in enumerate(roots) if r == i]
+    sh = [shingles(t, numbers=numbers) for t in texts]
+    pairs = hasher.candidates([hasher.signature(x) for x in sh])
+    if threshold is None:
+        roots = clusters(len(texts), pairs)
+        return [i for i, r in enumerate(roots) if r == i]
+    earlier: dict[int, list[int]] = defaultdict(list)
+    for a, b in pairs:
+        earlier[max(a, b)].append(min(a, b))
+    kept: list[int] = []
+    is_kept = [False] * len(texts)
+    for i in range(len(texts)):
+        if not any(is_kept[j] and jaccard(sh[i], sh[j]) >= threshold for j in earlier[i]):
+            is_kept[i] = True
+            kept.append(i)
+    return kept
 
 
 def mutate(text: str, s: float, seed: int) -> str:

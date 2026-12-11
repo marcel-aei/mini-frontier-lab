@@ -1,8 +1,9 @@
-"""The mixture runs of lesson 08.7: web text plus the customer's domain, with planted canaries.
+"""The mixture runs of lessons 08.7 and 08.8: web text plus the customer's domain, with planted canaries.
 
 A small GPT (``lab.model``) is trained on the lab's tokenizer, once per share of domain text in
 the batches. Web text comes from the training split of the web sample, domain text from the
-documents of 40 other companies of the generator; the measurement is the loss on held-out web
+documents of 40 other companies of the generator, deduplicated, redacted and checked by
+``lab.data.pipeline``; the measurement is the loss on held-out web
 pages and on the customer's own documents, in bits per byte so that it does not depend on the
 tokenizer.
 
@@ -31,6 +32,7 @@ import torch.nn.functional as F
 
 from lab.data.bpe import Tokenizer, train
 from lab.data.pii import _digits, _person
+from lab.data.pipeline import domain_pipeline
 from lab.data.web import DATA_DIR, customer_texts, split, web_sample
 from lab.model.gpt import GPT, GPTConfig
 from lab.model.train import lr_at
@@ -123,7 +125,7 @@ class Streams:
 
         return cls(
             web=enc(web),
-            domain=enc(customer_texts(DOMAIN_SEEDS if n_web is None else range(1, 3))),
+            domain=enc(domain_pipeline(DOMAIN_SEEDS if n_web is None else range(1, 3)).texts),
             web_test=enc([d.text for d in web_test]),
             customer=enc(customer_texts()),
             token_bytes=torch.tensor([len(b) for b in tok.vocab]),

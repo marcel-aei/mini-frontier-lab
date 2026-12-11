@@ -32,6 +32,15 @@ LAST = (
     "Okonkwo", "Van den Berg", "Haddad", "Szabo", "Lindqvist", "Papadopoulos", "Ferreira",
     "Vasquez", "Yilmaz", "Mbeki", "Oyelaran", "Brennan", "Kovacs", "Nakamura",
 )  # fmt: skip
+# Names the generator never uses unless asked to: for measuring a list on names it does not hold.
+OTHER_FIRST = (
+    "Aiko", "Bjarne", "Cosima", "Dragan", "Esra", "Fintan", "Gwen", "Halvard", "Irina", "Jesper",
+    "Kofi", "Leonie", "Mateo", "Noor", "Ottilie", "Priya", "Quentin", "Rasmus", "Selin", "Timo",
+)  # fmt: skip
+OTHER_LAST = (
+    "Achterberg", "Bauer", "Castellano", "Dimitrov", "Eriksen", "Fontaine", "Gallo", "Hartmann",
+    "Ivanova", "Jovanovic", "Keller", "Lombardi", "Marchetti", "Nowak", "Olsen",
+)  # fmt: skip
 # The redactor's list of names: the first 20 first names and the first 16 last names, the
 # share of the generator's names a list could plausibly hold.
 GAZETTEER = frozenset(FIRST[:20] + LAST[:16])
@@ -95,9 +104,9 @@ def _phone(rng: random.Random, country: str) -> str:
     return f"0{rng.randrange(150, 180)} {_digits(rng, 7)}"
 
 
-def _person(rng: random.Random) -> dict[str, str]:
+def _person(rng: random.Random, names=(FIRST, LAST)) -> dict[str, str]:
     country, street_fmt, stems, post_fmt, cities = rng.choice(PLACES)
-    first, last = rng.choice(FIRST), rng.choice(LAST)
+    first, last = rng.choice(names[0]), rng.choice(names[1])
     post = post_fmt.format(
         d5=_digits(rng, 5), d4=str(rng.randrange(1000, 9999)), AB=rng.choice(("AB", "KL", "TR"))
     )
@@ -112,16 +121,17 @@ def _person(rng: random.Random) -> dict[str, str]:
     }
 
 
-def make_batch(seed: int, tickets: int = 6, customer_seed: int = 0) -> Batch:
+def make_batch(seed: int, tickets: int = 6, customer_seed: int = 0, names=(FIRST, LAST)) -> Batch:
     """One installer partner's batch: a header and ``tickets`` requests, each about one end
-    customer, written in one of four styles the partners use."""
+    customer, written in one of four styles the partners use. ``names`` are the lists of first
+    and last names to draw from."""
     rng = random.Random(seed)
     customer = make_customer(customer_seed)
     w = _Writer()
     w.add(f"Service batch B-{rng.randrange(1000, 9999)} from installer partner ")
     w.add(f"{rng.choice(('Nordwärme', 'Klimabau', 'Thermotec', 'Eco Install'))} GmbH\n\n")
     for i in range(tickets):
-        p = _person(rng)
+        p = _person(rng, names)
         product = rng.choice(customer.products)
         code = rng.choice(product.errors).code
         serial = f"SN-{product.sku}-{rng.randrange(10000, 99999)}"
@@ -177,6 +187,33 @@ PATTERNS = {
     "serial": r"\bSN-[A-Z0-9]+-[A-Z]+-\d+\b",
     "title": r"\b(?:Mr|Ms|Mrs|Dr) (" + _NAME + ")",
 }
+
+
+# The same kinds of personal data in formats the generator does not write: how real text differs.
+FORMAT_VARIANTS = (  # kind, sentence, the personal data in it
+    ("phone", "Call 0351/4412907 after five.", "0351/4412907"),
+    ("phone", "Reach me on +49 (0)351 4412907.", "+49 (0)351 4412907"),
+    ("phone", "Mobile: 0172-5539018.", "0172-5539018"),
+    ("phone", "Tel. 0043 1 5320 441.", "0043 1 5320 441"),
+    ("email", "Write to anna.becker(at)web.de please.", "anna.becker(at)web.de"),
+    ("email", "Mail ANNA.BECKER@WEB.DE today.", "ANNA.BECKER@WEB.DE"),
+    ("postcode", "Delivery to D-04109 Leipzig.", "D-04109 Leipzig"),
+    ("postcode", "She lives in 1010 WIEN.", "1010 WIEN"),
+    ("street", "Address: Lindenstr. 12, Leipzig.", "Lindenstr. 12"),
+    ("street", "Address: Am Mühlbach 3a.", "Am Mühlbach 3a"),
+    ("street", "Address: Hauptstraße 7-9.", "Hauptstraße 7-9"),
+    ("serial", "Unit serial sn-aurel-hp6-48211.", "sn-aurel-hp6-48211"),
+)
+
+
+def variant_caught(text: str, data: str) -> bool:
+    """Is every letter and digit of ``data`` in ``text`` redacted?"""
+    covered = [False] * len(text)
+    for sp in redact_spans(text):
+        for i in range(sp.start, sp.end):
+            covered[i] = True
+    start = text.index(data)
+    return _caught(text, covered, Span(start, start + len(data), "any"))
 
 
 def redact_spans(text: str) -> list[Span]:

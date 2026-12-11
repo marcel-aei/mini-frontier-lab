@@ -2,7 +2,7 @@
 
 Everything runs on a CPU in under a minute per lesson: the web sample is a recording
 (``data/fixtures/08``), the customer's text comes from the generator, and the training runs of
-lesson 08.7 are recorded.
+lessons 08.7 and 08.8 are recorded.
 """
 
 from __future__ import annotations
@@ -190,6 +190,37 @@ def near_duplicates(texts: list[str], hasher: dedup.MinHasher | None = None) -> 
     }
 
 
+def domain_dedup() -> dict:
+    """The domain text of the 40 companies under four ways of deduplicating: candidate clusters
+    keep one document, unverified, as FineWeb does, with its normalization of digits to 0 and
+    without; and verified at ``dedup.THRESHOLD``, with and without. Per way: kept documents by kind. For the
+    unverified way also the similarity of each removed document to the one its cluster keeps."""
+    from collections import Counter
+
+    from lab.customer import make_customer
+
+    docs = [d for seed in mix.DOMAIN_SEEDS for d in make_customer(seed).documents]
+    texts = [d.text for d in docs]
+    kinds = [d.kind for d in docs]
+    out = {"before": Counter(kinds)}
+    ways = {
+        "clusters, digits as 0": (None, True),
+        "clusters": (None, False),
+        "verified, digits as 0": (dedup.THRESHOLD, True),
+        "verified": (dedup.THRESHOLD, False),
+    }
+    for name, (threshold, numbers) in ways.items():
+        keep = dedup.keep_one(texts, threshold=threshold, numbers=numbers)
+        out[name] = Counter(kinds[i] for i in keep)
+    hasher = dedup.MinHasher()
+    sh = [dedup.shingles(t) for t in texts]
+    roots = dedup.clusters(len(texts), hasher.candidates([hasher.signature(x) for x in sh]))
+    out["removed_similarity"] = [
+        (kinds[i], dedup.jaccard(sh[i], sh[r])) for i, r in enumerate(roots) if r != i
+    ]
+    return out
+
+
 # --- 08.5: personal data --------------------------------------------------------------------
 
 
@@ -224,7 +255,7 @@ def planted(n: int = 13, short: bool = True) -> dict[str, dict[str, tuple[int, i
     return out
 
 
-# --- 08.7: the recorded runs ----------------------------------------------------------------
+# --- 08.7 and 08.8: the recorded runs ----------------------------------------------------------------
 
 
 def mix_records() -> list[mix.MixRecord]:
@@ -274,3 +305,19 @@ def draw_mixture(axes, records: list[mix.MixRecord]) -> None:
     axes[1].set(xticks=x, xlabel="domain share", ylabel="bits per byte", title="After 2,000 steps")
     axes[1].set_xticklabels([f"{r.domain_share:.0%}" for r in records])
     axes[1].legend()
+
+
+def draw_f1_curve(ax, curve: list[dict], ref: dict) -> None:
+    """F1 of the kept class against training pages, with the reference's F1 as a line."""
+    from lab.core import viz
+
+    n = [r["n"] for r in curve]
+    f1 = [r["f1"] for r in curve]
+    yerr = np.array([[r["f1"] - r["f1_ci"][0], r["f1_ci"][1] - r["f1"]] for r in curve]).T
+    ax.errorbar(n, f1, yerr=yerr, fmt="o-", capsize=3, color=viz.CATEGORICAL[0])
+    ax.axhline(ref["f1"], ls="--", color=viz.TEXT_MUTED)
+    label = f"FineWeb-Edu classifier, about 400,000 pages: {ref['f1']:.2f}"
+    ax.text(n[0], ref["f1"] + 0.015, label, color=viz.TEXT_MUTED)
+    ax.set(xscale="log", xticks=n, xlabel="training pages", ylabel="F1, kept class", ylim=(0, 0.8))
+    ax.set_xticklabels([f"{x:,}" for x in n])
+    ax.set_title("The distilled filter against its teacher")

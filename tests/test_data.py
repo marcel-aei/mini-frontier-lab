@@ -125,7 +125,27 @@ def test_candidates_and_clusters():
     texts.append(dedup.mutate(texts[0], 0.95, 0))
     keep = dedup.keep_one(texts)
     assert len(keep) == 30 and 30 not in keep
+    assert dedup.keep_one(texts, threshold=None) == keep  # a real copy goes either way
+    assert dedup.keep_one(texts, threshold=1.01) == list(range(31))  # only proposed, never removed
+    assert dedup.normalize("Error E-822 at 41 bar", numbers=True) == [
+        "error",
+        "e",
+        "000",
+        "at",
+        "00",
+        "bar",
+    ]
     assert dedup.collision_probability(0.0) == 0 and dedup.collision_probability(1.0) == 1
+
+
+def test_the_pipeline_keeps_the_facts_and_redacts_the_tickets():
+    from lab.data.pipeline import domain_pipeline
+
+    out = domain_pipeline(range(1, 4))
+    kept, before = out.report["by_kind"]["ticket"]
+    assert kept == before  # tickets differ in their facts, so none is a copy
+    assert all("[SERIAL]" in t for t, k in zip(out.texts, out.kinds) if k == "ticket")
+    assert out.report["by_kind"]["policy"][0] < out.report["by_kind"]["policy"][1]
 
 
 # --- personal data -----------------------------------------------------------------------------
@@ -138,6 +158,9 @@ def test_the_ground_truth_marks_the_personal_data():
         assert text.strip() == text and text
     assert len(batch.values("email")) == 6 and all("@" in e for e in batch.values("email"))
     assert pii.make_batch(3) == batch  # seeded
+    other = pii.make_batch(3, names=(pii.OTHER_FIRST, pii.OTHER_LAST))
+    assert not set(other.values("name")) & set(batch.values("name"))
+    assert all(d in t for _, t, d in pii.FORMAT_VARIANTS)
 
 
 def test_the_redactor_catches_formats_and_only_personal_data():

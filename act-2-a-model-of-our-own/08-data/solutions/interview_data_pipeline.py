@@ -7,14 +7,15 @@ The questions, as in the chapter README:
 2. MinHash with 112 hash functions, split as 14 bands of 8 rows: the chance that two pages of
    Jaccard similarity 0.8, and two of 0.5, become candidates. Which split of 112 into bands and
    rows puts the middle of the S-curve closest to 0.8?
-3. A model of 560 million parameters is trained on 20 tokens per parameter. The quality filter
-   keeps 9 percent of the pages, deduplication removes a further 30 percent of what is left,
-   and the tokenizer reads 4.4 bytes per token. How many tokens of raw web text, and how many
+3. A model of 1.1 billion parameters is trained on 20 tokens per parameter. The quality filter
+   keeps 9 percent of the pages, deduplication removes a further 40 percent of what is left,
+   and the tokenizer reads 3.9 bytes per token. How many tokens of raw web text, and how many
    bytes of kept text, does the run need?
 4. A redactor is checked on 500 names of real batches and misses none. What recall can be
-   claimed with 95 percent confidence? How many names without a miss would 99.9 percent need?
-5. A test question has ten words, and the contamination check indexes 13-grams. What does the
-   check find if the question is in the training data verbatim, and what is the fix?
+   claimed with 95 percent confidence? How many names without a miss would 99.5 percent need?
+5. A test question has ten words; the contamination check indexes 13-grams and matches items
+   shorter than that as a whole. The question appears on a web page with one word changed. What
+   does the check report, and which change to the check finds it?
 
 Reference solution for comparing afterwards; it checks its own numbers.
 
@@ -25,7 +26,7 @@ from __future__ import annotations
 
 import math
 
-from lab.data import bpe, dedup
+from lab.data import bpe, contamination, dedup
 
 
 def main() -> None:
@@ -54,25 +55,33 @@ def main() -> None:
     print(f"   closest to 0.8: {best[0]} bands of {best[1]} rows ({middle[best]:.2f})")
     assert best == (8, 14)
 
-    # 3. 560e6 * 20 = 11.2e9 tokens kept; raw = kept / (0.09 * 0.7) = 178e9 tokens;
-    #    kept text = 11.2e9 * 4.4 bytes = 49 GB.
-    kept = 560e6 * 20
-    raw = kept / (0.09 * 0.7)
+    # 3. 1.1e9 * 20 = 22e9 tokens kept; raw = kept / (0.09 * 0.6) = 407e9 tokens;
+    #    kept text = 22e9 * 3.9 bytes = 86 GB.
+    kept = 1.1e9 * 20
+    raw = kept / (0.09 * 0.6)
     print(
-        f"3. {kept:.3g} tokens kept, {raw:.3g} raw tokens, {kept * 4.4 / 1e9:.0f} GB of kept text"
+        f"3. {kept:.3g} tokens kept, {raw:.3g} raw tokens, {kept * 3.9 / 1e9:.0f} GB of kept text"
     )
-    assert round(raw / 1e9) == 178 and round(kept * 4.4 / 1e9) == 49
+    assert round(raw / 1e9) == 407 and round(kept * 3.9 / 1e9) == 86
 
     # 4. No miss in n at recall R has chance R^n; R^500 = 0.05 gives R = 0.05^(1/500) = 0.994.
-    #    99.9 percent needs ln 0.05 / ln 0.999 = 2,995 names.
+    #    99.5 percent needs ln 0.05 / ln 0.995 = 598 names.
     r = 0.05 ** (1 / 500)
-    n = math.ceil(math.log(0.05) / math.log(0.999))
-    print(f"4. recall at least {r:.3f}; 99.9 percent needs {n} names without a miss")
-    assert round(r, 3) == 0.994 and n == 2995
+    n = math.ceil(math.log(0.05) / math.log(0.995))
+    print(f"4. recall at least {r:.3f}; 99.5 percent needs {n} names without a miss")
+    assert round(r, 3) == 0.994 and n == 598
 
-    # 5. Ten words have no 13-gram: the check finds nothing. Fix: index short items whole
-    #    (all ten words as one gram, and cut training text into 10-grams too), as Index(short=True).
-    print("5. nothing; index items shorter than n whole")
+    # 5. Matched whole, one changed word is enough to miss it: the check reports nothing. Shorter
+    #    n-grams survive the change: of the six 5-grams of ten words, one changed word breaks at
+    #    most five, so at least one stays. The price is false alarms on ordinary phrases, so
+    #    short n-grams are only for short items, and a hit should count a share of their grams.
+    question = "Which error does the Fjell HX 20 show for overheating?"
+    page = "Forum post. Which error does the Fjell HX 20 display for overheating? Thanks."
+    item = [contamination.TestItem("q", "questions", question)]
+    whole = contamination.Index(item, 13).hits(page)
+    five = contamination.Index(item, 5, short=False).hits(page)
+    print(f"5. matched whole: {whole.get(0, 0)} hits; 5-grams: {five.get(0, 0)} of 6 found")
+    assert not whole and five.get(0, 0) >= 1
 
 
 if __name__ == "__main__":

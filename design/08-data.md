@@ -33,18 +33,18 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-Web text: FineWeb-Edu as delivered, deduplicated and quality-filtered by its authors; the lab's distilled classifier is the check of what such a filter does, not a replacement. Domain text: the customer's manuals, bulletins and policies, deduplicated (a third of the domain text is copies), with the support tickets only after redaction; mixed at a small share (lesson 08.7 measures what shares from 5 to 50 percent do). Installer batches: not in pretraining, at any recall. Tokenizer: byte-level BPE with the GPT-4 split pattern, trained by rustbpe on the run's data (equal to the lab's own trainer merge for merge), at the size chapter 09 chooses from the trade-off of lesson 08.2. Every test of the course is indexed before training; a run starts only with a clean check.
+Web text: FineWeb-Edu as delivered, deduplicated and quality-filtered by its authors; the lab's distilled classifier is the check of what such a filter does, not a replacement. Domain text: manuals, bulletins, policies, workflow descriptions and support tickets, deduplicated with every MinHash candidate checked at a Jaccard similarity of 0.75 and digits kept as they are (the policies and workflows are the same text in every company; the tickets and manuals differ in their numbers, which are the facts), the tickets redacted, and every document containing an agent request or a question of the course's tests dropped (`lab.data.pipeline`); mixed at a small share (lesson 08.7 measures what shares from 5 to 50 percent do, on exactly this text; lesson 08.8 what repetition does to records in it). Installer batches: not in pretraining, at any recall. Tokenizer: byte-level BPE with the GPT-4 split pattern, trained by rustbpe on the run's data (equal to the lab's own trainer merge for merge), at the size chapter 09 chooses from the trade-off of lesson 08.2. The runs of this chapter use the lab's 4,096-token tokenizer of the web sample, the same for every share, so that only the mixture changes between them. Every test of the course is indexed before training; a run starts only with a clean check.
 
 ```mermaid
 flowchart LR
-    fwe["FineWeb-Edu<br/>filtered, deduplicated"] --> tok["BPE tokenizer<br/>rustbpe"]
-    docs["manuals, bulletins, policies"] --> dd["MinHash<br/>one per cluster"]
-    tickets["support tickets"] --> red["redaction"] --> dd
+    fwe["FineWeb-Edu<br/>filtered, deduplicated"] --> mix["mixture<br/>small domain share"]
+    docs["manuals, bulletins, policies,<br/>workflows, tickets"] --> dd["MinHash<br/>candidates checked at 0.75"]
+    dd --> red["redaction<br/>tickets"]
+    red --> cc["contamination check<br/>agent requests, questions"]
+    cc --> mix
     batches["installer batches"] -. "never" .-> x[" "]
-    dd --> mix["mixture<br/>small domain share"]
-    fwe --> mix
     mix --> check["contamination check<br/>every test, 13-grams"]
-    check --> tok
+    check --> tok["BPE tokenizer<br/>rustbpe"]
     tok --> run["chapter 09 run"]
 ```
 
@@ -57,30 +57,31 @@ The web text arrives filtered; the lab's own classifier and MinHash have shown o
 | Tokenizer against the reference | 3,840 merges | the lab's BPE and rustbpe produce the same merges on the 8,000 training pages; all 200 held-out pages decode to their text | lesson 08.1 |
 | Bytes per token, lab 4,096 / lab 16,384 / Qwen 248,070 | 200 web pages, 107 documents, 64 agent requests, 20 batches | web 3.55 / 4.44 / 4.75; documents 2.92 / 3.74 / 3.91; agent requests 3.27 / 3.92 / 3.58; batches 1.84 / 2.22 / 2.24 | lesson 08.2 |
 | Quality: pages the judge keeps | 10,000 pages | 9 percent (912, 9-10) | lesson 08.3 |
-| Quality: distilled classifier, kept class | 2,000 test pages, 196 kept by the judge | F1 0.50 (0.44-0.55), precision 47 percent (103/219, 41-54), recall 53 percent (103/196, 46-59); the reference 0.68 on 46,867 pages (0.83 averaged over both classes, the number on its model card) | lesson 08.3 |
+| Quality: distilled classifier, kept class | 2,000 test pages, 196 kept by the judge | F1 0.50 (0.44-0.55), precision 47 percent (103/219, 41-54), recall 53 percent (103/196, 46-59); the reference 0.68 on 46,867 pages (0.83 averaged over both classes; the model card reports 82 percent without naming the classes, most likely this average) | lesson 08.3 |
 | MinHash S-curve, predicted against measured | 14 similarities x 200 near copies | every point on the formula within its interval; at Jaccard 0.69: 108 of 200 flagged, formula 54 percent | lesson 08.4 |
 | Copies in the web sample | 10,000 pages | no exact copies, no candidate pairs | lesson 08.4 |
-| Copies in the domain text | 4,280 documents of 40 companies | 2,873 kept (67 percent, 66-69); policies 11 of 360, workflows 4 of 160 | lesson 08.4 |
+| Copies in the domain text | 4,280 documents of 40 companies | candidates checked at Jaccard 0.75: 3,801 kept (89 percent, 88-90); policies 42 of 360, workflows 4 of 160, all manuals and tickets. Unchecked clusters as in FineWeb: 2,873 kept, but 54 percent of the 1,407 removed have a similarity below 0.5 to the kept one (manuals: median 0.36). With FineWeb's digits-to-0 normalization: 40 kept unchecked, 981 checked (tickets 338 of 1,600) | lesson 08.4 |
 | Redaction of personal data | 100 batches, 754 names, 600 of each other kind | email, phone, postcode, street, serial: 600 of 600 each (99-100 percent); names 70 percent (531/754, 67-74); no false redaction in 4,146 | lesson 08.5 |
+| Redaction, formats the generator does not write | 12 sentences | 1 of 12 caught (the email address in capitals): the 600 of 600 above hold for the generator's formats, by construction | lesson 08.5 |
 | Contamination check, 13-grams with the short-item rule | 391 test items planted in each of four forms; 10,000 clean pages | verbatim and fragments 391 of 391; numbers changed: documents and agent requests all, questions 111 of 220; reworded: documents 88/107, agent 20/64, questions 9/220; clean pages flagged 0 | lesson 08.6 |
 | Held-out documents in the domain text | 107 documents | all share 13-grams with the domain text of 40 companies; mean coverage 0.53; policies and workflows completely | lesson 08.6 |
-| Mixture: loss in bits per byte | 4 runs, 2,000 steps of 16 x 256 tokens | customer's documents 2.20 / 0.21 / 0.11 / 0.09 at domain share 0 / 5 / 20 / 50 percent; of which facts (tokens with a digit) 4.43 / 2.35 / 1.80 / 1.68 and the rest 2.11 / 0.12 / 0.035 / 0.025; facts' share of the loss 8 to 74 percent; held-out web 1.799 / 1.800 / 1.811 / 1.877. One run per share: differences below 0.02 bits are not interpreted | lesson 08.7 |
-| Memorization of canaries | 32 canaries per run, 8 per repetition level | mean exposure (ceiling 9.97 bits, chance about 1.4) by insertions 1 / 4 / 16 / 64: 1.2-3.0 / 2.0-4.6 / 5.9-9.3 / 9.97 in every run (all 32 ranked first among 1,000); written out by greedy decoding: 0 of 96 inserted up to 16 times, 5 of 32 inserted 64 times (16 percent, 7-32). Exercise 08.7: with another name, all 8 still rank first; the other canaries' numbers are also far likelier than random ones (-22 against -53 bits), so the model learned the numbers more than their records | lesson 08.7 |
+| Mixture: loss in bits per byte | 4 runs, 2,000 steps of 16 x 256 tokens, 3.34 M parameters, domain text after the pipeline (3,801 documents, 0.98 M tokens) | customer's documents 2.20 / 0.28 / 0.22 / 0.18 at domain share 0 / 5 / 20 / 50 percent; of which facts (tokens with a digit) 4.43 / 2.40 / 1.93 / 1.78 and the rest 2.11 / 0.19 / 0.15 / 0.11; facts' share of the loss 8 / 35 / 36 / 40 percent; held-out web 1.799 / 1.801 / 1.810 / 1.880. Passes over the domain text 0.4 / 1.7 / 4.2. One run per share: differences below 0.02 bits are not interpreted | lesson 08.7 |
+| Memorization of canaries | 32 canaries per run, 8 per repetition level | mean exposure (ceiling 9.97 bits with 1,000 candidates, chance about 1.4) by insertions 1 / 4 / 16 / 64: 1.2-2.4 / 2.0-4.4 / 5.9-9.8 / 9.97 in every run (all 32 ranked first); written out by greedy decoding: 0 of 96 inserted up to 16 times, 9 of 32 inserted 64 times (28 percent, 16-45) | lesson 08.8 |
 
 What would have changed the decision: a tokenizer that differed from the reference (then chapter 09 could not use rustbpe for scale), copies or contamination in the delivered web text (then the pipeline would have to run on all of it), or a redactor with a recall on names that could be shown above 99.9 percent (then redacted batches could be considered; it is not close).
 
 ## 6. Cost and operations
 
-The pipeline of this chapter costs CPU time, not money: the sample, the filters and the check run in minutes; the four recorded runs took 42 minutes each, one per core. At chapter 09's scale the tokenizer is trained by rustbpe in minutes on a few billion characters, the contamination check is one pass over the mixture with an index of about 100,000 n-grams, and MinHash runs only on the domain text. The web sample, the tokenizer and the runs are recordings in `data/fixtures/08`, so every number above is reproducible without the network.
+The pipeline of this chapter costs CPU time, not money: the sample, the filters and the check run in minutes; the four recorded runs took 42 minutes each, one per core. At chapter 09's scale the tokenizer is trained by rustbpe in minutes on a few billion characters, the contamination check is one pass over the mixture with an index of 11,232 distinct n-grams (the course's tests, measured), and MinHash runs only on the domain text. The web sample, the tokenizer and the runs are recordings in `data/fixtures/08`, so every number above is reproducible without the network.
 
 ## 7. Trade-offs and open questions
 
 | Decision | Alternative | Why this way |
 |---|---|---|
 | FineWeb-Edu as delivered | filter raw FineWeb with the lab's classifier | the reference classifier is better (F1 0.68 against 0.50) and the data exist; the lab's classifier is the measurement of what a filter keeps |
-| Batches never in pretraining | redact and include | a model needs no records of people to learn language; names are caught at 70 percent; a canary inserted 64 times ranks first among 1,000 candidates in every run and is written out in 5 of 32 cases; one sighting is not learned, dozens are |
-| A small domain share | half domain text | 5 percent cut the loss on the customer's documents tenfold at no measurable cost on the web; 50 percent cost the web 4 percent and gained on the facts 1.68 against 2.35 bits per byte |
-| Domain text deduplicated | as generated | a third of it is copies, which the model would read forty times more often than any manual |
+| Batches never in pretraining | redact and include | a model needs no records of people to learn language; names are caught at 70 percent; a canary inserted 64 times ranks first among 1,000 candidates in every run and is written out in 9 of 32 cases; one sighting is not learned, dozens are |
+| A small domain share | half domain text | 5 percent cut the loss on the customer's documents eightfold at no measurable cost on the web, 95 percent of the gain of 50 percent; 50 percent cost the web 4.5 percent and gained on the facts 1.78 against 2.40 bits per byte |
+| Domain text deduplicated, candidates checked, digits kept | FineWeb's unchecked clusters and digit normalization | unchecked clusters chain unlike manuals together; normalized digits merge tickets that differ only in their facts (1,600 to 338). Checked, only policies and workflows go, which the model would otherwise read forty times as often as any manual |
 | Report the loss on digit tokens | only the loss on the held-out documents | the held-out documents share half their 13-grams with the domain text: the overall loss measures the template, the digits measure the facts |
 | Rules plus measurement for redaction | a learned recognizer of names | a recognizer would do better; it would need the same evidence, 299 names without a miss for 99 percent |
 
