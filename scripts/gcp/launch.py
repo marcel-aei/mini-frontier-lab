@@ -32,7 +32,7 @@ ZONES = {
     "us-central1": ["us-central1-a", "us-central1-b", "us-central1-c", "us-central1-f"],
 }
 ACCELERATOR = {"g2-standard-8": "nvidia-l4", "g2-standard-4": "nvidia-l4"}  # a2/a3 include theirs
-DISK_GB = {"prep": 400, "smoke": 200, "sweep": 300, "main": 300}
+DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep writes about 25
 
 
 def main() -> None:

@@ -108,7 +108,7 @@ GPU_AS_OF = "2026-12-11"
 GPU_SOURCES = {
     "us-central1": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
     "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html and "
-    "n2-standard-16.html "
+    "n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
 }
 
@@ -136,8 +136,8 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         MachinePrice("g2-standard-8", 1, "L4", 0.90, 0.54, "europe-west4"),
         MachinePrice("g2-standard-4", 1, "L4", 0.71, 0.42, "us-central1"),
         # no GPU: data preparation (gcloud-compute.com for both regions)
-        MachinePrice("n2-standard-16", 0, "none", 0.7769, 0.466, "us-central1"),
-        MachinePrice("n2-standard-16", 0, "none", 0.8553, 0.3013, "europe-west4"),
+        MachinePrice("n2-standard-8", 0, "none", 0.3885, 0.233, "us-central1"),
+        MachinePrice("n2-standard-8", 0, "none", 0.4277, 0.1507, "europe-west4"),
     )
 }
 
