@@ -52,7 +52,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 07.1 | The parameters of the documents model by hand, part by part, and the share of a large vocabulary | [`ex01_parameter_count.py`](solutions/ex01_parameter_count.py) |
 | 07.2 | The training memory at a longer context, forecast and measured, and why the activations grow faster than the context | [`ex02_training_memory.py`](solutions/ex02_training_memory.py) |
 | 07.3 | Which formats keep the modular-addition model right, and which fit the larger candidate on an L4 | [`ex03_formats_on_addition.py`](solutions/ex03_formats_on_addition.py) |
-| 07.4 | How many installer requests fit on each accelerator at once, with the candidates' layer mix and with a cache in every layer | [`ex04_batches_per_accelerator.py`](solutions/ex04_batches_per_accelerator.py) |
+| 07.4 | How many installer requests fit on each accelerator at once, with the candidates' layer mix, with a cache in every layer, and with the linear-attention state in fp32 | [`ex04_batches_per_accelerator.py`](solutions/ex04_batches_per_accelerator.py) |
 | 07.5 | When each run memorized and when it generalized, and its weight norm at both points | [`ex05_grokking_steps.py`](solutions/ex05_grokking_steps.py) |
 | 07.6 | The same patching with a corrupted a instead of b | [`ex06_patch_the_other_operand.py`](solutions/ex06_patch_the_other_operand.py) |
 
@@ -66,7 +66,7 @@ A dense transformer with d_model 2,048, 24 layers, 16 query heads and 4 key/valu
 
 ## The next question
 
-The documents model of this chapter read bytes. A model of the customer's size reads tokens, and the tokenizer decides how many tokens an installer request costs, which every number of lesson 07.2 scales with. Chapter 08 builds the tokenizer and the data pipeline: what the model learns from, cleaned, deduplicated and checked for contamination.
+The documents model of this chapter read bytes and learned from the generator's manuals. A model of its own beyond that, which the lab trains in chapter 09, needs two things this chapter assumed: a tokenizer, which decides how many tokens a text costs (the candidates bring Qwen's fixed tokenizer, which counts an installer request differently from the providers' tokenizers of chapter 06, and every number of lesson 07.2 scales with that count), and data to learn from. Chapter 08 builds both: a BPE tokenizer and a data pipeline, cleaned, deduplicated and checked for contamination.
 
 ## Design doc
 
