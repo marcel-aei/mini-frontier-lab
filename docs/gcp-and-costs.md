@@ -30,7 +30,7 @@ A calculation from the plan, not a measurement; check the prices in `src/lab/cor
 | Chapter | What is trained | Hardware | Cost |
 |---|---|---|---|
 | 07 | GPT with 0.9 M parameters on the documents of the synthetic generator, and 0.2 M on modular addition (measured: the recorded runs took about three and a half hours on four CPU cores) | CPU | none |
-| 08 | BPE tokenizer and data pipeline, no model | CPU VM, an API for rephrasing | under 20 USD |
+| 08 | BPE tokenizer, data pipeline and four GPTs of 2 M parameters at different shares of domain text (measured: the recorded runs took about two hours on four CPU cores) | CPU | none |
 | 09 | Sweep of 10 to 15 models (5 to 150 M) for the scaling law and ablations, then one main run at about 0.5 B (GPT-2 level, the size of nanochat) | L4 Spot for the sweep, 8×H100 Spot for 2 to 3 hours | sweep 20 to 50 USD, main run 50 to 150 USD |
 | 10 | Own model: SFT and GRPO on verifiable tasks. Qwen3.5 2B or 4B: LoRA-SFT and GRPO on the customer environment | one A100 or H100 for a few hours | 30 to 100 USD plus API for traces |
 
