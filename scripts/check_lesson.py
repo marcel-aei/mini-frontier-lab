@@ -35,6 +35,9 @@ UNSAFE_LATEX = re.compile(
     r"\\(?:mathbb\{\d|newcommand|def\b|DeclareMathOperator|usepackage|bm\{|mathds|textsc|"
     r"begin\{(?:align|eqnarray)\}|\\\[)"
 )
+# A doubled backslash before a command (\\frac) is a line break followed by text in both
+# renderers, not the command: it comes from escaping a formula twice in generated notebooks.
+DOUBLED_BACKSLASH = re.compile(r"\\\\[A-Za-z,;!]")
 # Durations ("5 min", "30 to 60 minutes") and stage directions do not belong in chapter content.
 DURATION = re.compile(
     r"\b\d+\s*(?:(?:-|–|to)\s*\d+\s*)?(?:min|mins|minutes?)\b|\|\s*Length\s*\|", re.I
@@ -84,6 +87,9 @@ def check_notebook(path: Path) -> list[str]:
         bad = UNSAFE_LATEX.search(cell.source)
         if bad:
             errors.append(f"LaTeX command not portable to KaTeX/MathJax: {bad.group(0)}")
+        doubled = DOUBLED_BACKSLASH.search(cell.source)
+        if doubled:
+            errors.append(f"doubled backslash, escaped twice: {doubled.group(0)}")
     code_lines = sum(
         1
         for c in nb.cells
