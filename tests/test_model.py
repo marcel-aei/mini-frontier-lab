@@ -231,8 +231,10 @@ def test_training_lowers_the_loss():
 
 def test_the_recorded_runs_replay():
     """The code still trains what was recorded: the first steps reproduce the logs. The runs
-    used one thread; with more, sums are added in another order, and over 100 steps of a
-    memorizing model that rounding grows to a few tenths of a percent."""
+    used one thread on one CPU. Another thread count or another CPU's vector kernels add sums
+    in another order; the first step agrees to rounding, but over 100 steps of a memorizing
+    model the difference grows to a few tenths of a percent (0.4 percent between this machine
+    and the CI runner). A change to the model or the training loop moves it far more."""
     threads = torch.get_num_threads()
     torch.set_num_threads(1)
     try:
@@ -244,9 +246,9 @@ def test_the_recorded_runs_replay():
         _, log = train_grok(GROK_RUNS["full"], steps=100)
     finally:
         torch.set_num_threads(threads)
-    for mine, theirs in zip(log, rec.log[:2]):
+    for mine, theirs, rel in zip(log, rec.log[:2], (1e-4, 1e-2)):
         assert mine["step"] == theirs["step"]
-        assert mine["train_loss"] == pytest.approx(theirs["train_loss"], rel=1e-3)
+        assert mine["train_loss"] == pytest.approx(theirs["train_loss"], rel=rel)
 
 
 # --- the readout ----------------------------------------------------------------------------
