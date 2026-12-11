@@ -4,6 +4,12 @@ Store the weights of the recorded modular-addition model in bf16, fp8, int8 and 
 its accuracy on the pairs it never saw, with an interval. Then: in which formats do the weights
 of the larger candidate, Qwen3.5-4B, fit on an L4 with half its memory left for the cache?
 
+The exercise asks for a prediction first. The answer surprises most readers: every format keeps
+the model right on all 8,939 pairs, int4 included. The answer is the largest of 113 logits, and
+in fp32 the right answer's logit lies at least 11.7 above the next one on every pair (median
+17.3); rounding the weights by a tenth moves the logits, not their order. The documents model of this lesson paid for int4 in
+its loss, because its loss counts every probability, not only the top one.
+
     uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex04_formats_on_addition.py
 """
 

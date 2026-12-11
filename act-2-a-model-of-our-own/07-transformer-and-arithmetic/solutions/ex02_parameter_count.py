@@ -4,6 +4,11 @@ Embedding, attention, MLP, norms and unembedding of the recorded documents model
 shapes, checked against the model itself. Then: what share of the parameters would sit in the
 embedding and the unembedding with a vocabulary of 50,000 tokens instead of 256 bytes?
 
+The exercise asks for both guesses first. The answers: the MLPs hold the most, 62 percent (three
+matrices of d times 4d against four of d times d in attention); with 50,000 tokens, embedding and
+unembedding would hold 94 percent instead of 8: a small model with a large vocabulary is mostly
+lookup table, which is one reason small models tie the two matrices.
+
     uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex02_parameter_count.py
 """
 
