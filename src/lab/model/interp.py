@@ -255,16 +255,47 @@ def patching(
     return rows
 
 
-def restricted_loss(model: GPT, task: ModularAddition, keys: list[int], keep: bool = True) -> float:
-    """Loss on all pairs when the logits keep only the key frequencies of the answer (``keep``),
-    or lose exactly them: the restricted and the excluded loss of Nanda et al."""
+def _sum_directions(task: ModularAddition, keys: list[int]) -> torch.Tensor:
+    """Orthonormal directions over all pairs, one row each: cos and sin of w(a + b) for every
+    key frequency, as in the reference implementation of Nanda et al."""
+    x, _ = task.all_pairs()
+    s = (x[:, 0] + x[:, 1]).double()
+    rows = []
+    for k in keys:
+        w = 2 * math.pi * k / task.p
+        rows += [torch.cos(w * s), torch.sin(w * s)]
+    if not rows:
+        return torch.zeros(0, len(s), dtype=torch.float64)
+    d = torch.stack(rows)
+    return d / d.norm(dim=1, keepdim=True)
+
+
+def _pair_logits(model: GPT, task: ModularAddition) -> tuple[torch.Tensor, torch.Tensor]:
     x, y = task.all_pairs()
-    p = task.p
     with torch.no_grad():
-        logits = model(x).logits[:, -1, :p]
-    basis = fourier_basis(p)
-    coef = logits @ basis.T  # logits in the Fourier basis over the answer
-    f = torch.tensor([freq_of(i) for i in range(p)])
-    sel = torch.isin(f, torch.tensor(keys, dtype=torch.long)) | (f == 0)
-    mask = sel if keep else ~torch.isin(f, torch.tensor(keys, dtype=torch.long))
-    return F.cross_entropy((coef * mask) @ basis, y).item()
+        logits = model(x).logits[:, -1, : task.p].double()
+    return logits, y
+
+
+def restricted_loss(model: GPT, task: ModularAddition, keys: list[int]) -> float:
+    """Loss on all pairs when the logits keep only their components along cos and sin of
+    w(a + b) for the key frequencies, plus the average logit of each answer over all pairs
+    (the bias correction of the reference): the restricted loss of Nanda et al."""
+    logits, y = _pair_logits(model, task)
+    d = _sum_directions(task, keys)
+    kept = d.T @ (d @ logits)
+    kept = kept + (logits - kept).mean(0, keepdim=True)
+    return F.cross_entropy(kept, y).item()
+
+
+def excluded_loss(
+    model: GPT, task: ModularAddition, keys: list[int], split: str = "train"
+) -> float:
+    """Loss on the training (or test) pairs when exactly those components are removed from the
+    logits: the excluded loss of Nanda et al. If the training pairs were memorized, a lookup
+    table would survive this; an algorithm built on the key frequencies does not."""
+    logits, y = _pair_logits(model, task)
+    d = _sum_directions(task, keys)
+    rest = logits - d.T @ (d @ logits)
+    idx = task.split()[0 if split == "train" else 1]
+    return F.cross_entropy(rest[idx], y[idx]).item()

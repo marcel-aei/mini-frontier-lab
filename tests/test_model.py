@@ -20,6 +20,7 @@ from lab.model.generate import filter_logits, generate, generation_flops, token_
 from lab.model.gpt import GPT, GPTConfig, apply_rope, rope_tables
 from lab.model.grokking import GROK_RUNS, grok_step, train_grok
 from lab.model.interp import (
+    excluded_loss,
     fourier_basis,
     frequency_norms,
     neuron_frequencies,
@@ -280,8 +281,12 @@ def test_readout_on_a_tiny_run():
     m, log = train_grok(run, steps=50)
     freqs = neuron_frequencies(m, run.task, share=0.0)  # dead neurons have no frequency: 0
     assert freqs.shape == (run.d_ff,) and freqs.max() <= run.task.p // 2 and (freqs >= 1).any()
-    keys = list(range(1, run.task.p // 2 + 1))
-    assert restricted_loss(m, run.task, keys) == pytest.approx(
-        restricted_loss(m, run.task, keys[:0], keep=False), rel=1e-4
-    )
+    # removing nothing leaves the model's own loss on the training pairs
+    assert excluded_loss(m, run.task, []) == pytest.approx(log[-1]["train_loss"], rel=1e-3)
+    # keeping no frequency leaves only the bias correction: each answer's average logit
+    x, y = run.task.all_pairs()
+    with torch.no_grad():
+        mean = m(x).logits[:, -1, : run.task.p].double().mean(0, keepdim=True)
+    expected = torch.nn.functional.cross_entropy(mean.expand(len(y), -1), y).item()
+    assert restricted_loss(m, run.task, []) == pytest.approx(expected, rel=1e-6)
     assert grok_step(log, key="train_acc", threshold=2.0) is None

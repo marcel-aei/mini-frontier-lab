@@ -12,14 +12,17 @@ Goal 3: The documents model learned something the customer's own documents confi
 Goal 4: The model solves modular addition: the recorded run is right on at least 99 percent of the
         pairs it never saw, by the lower end of the interval, and every run with weight decay
         generalized while the run without stayed below half.
-Goal 5: Patching finds the circuit: the answer travels through attention at the position of ``=``
-        and through the MLP neurons of the key frequencies; the MLP at the positions of a and b and
-        the other neurons carry nothing, and the logits restricted to the key frequencies keep the
-        loss low while removing them destroys it.
+Goal 5: Patching finds the circuit: the answer travels through the MLP neurons of the key
+        frequencies and the other neurons carry next to nothing (attention at ``=`` carrying all
+        and the MLP at a and b nothing are checks of the method in a one-layer model); keeping
+        only cos and sin of w(a + b) for the key frequencies keeps the loss low, and removing
+        them makes the training pairs worse than chance (restricted and excluded loss).
 Goal 6: The recorded runs are the ones the code trains: their first steps replay.
 
 Run: ``make checkpoint CHAPTER=07``
 """
+
+import math
 
 import pytest
 import torch
@@ -30,7 +33,7 @@ from lab.model.count import compare, kv_cache_bytes
 from lab.model.generate import generate, generation_flops
 from lab.model.gpt import GPTConfig
 from lab.model.grokking import GROK_RUNS, train_grok
-from lab.model.interp import key_frequencies, patching, restricted_loss
+from lab.model.interp import excluded_loss, key_frequencies, patching, restricted_loss
 from lab.model.train import LM_RUNS, train_lm
 
 pytestmark = pytest.mark.checkpoint
@@ -103,20 +106,19 @@ def test_the_model_solves_modular_addition():
 def test_patching_finds_the_circuit():
     model, run, _ = ex.grok_model()
     rows = {p.component: p for p in patching(model, run.task)}
+    # two checks of the method, not findings: in a one-layer model everything reaches the
+    # answer through the attention output at =, and the MLP at a and b cannot reach it at all
     assert rows["attention output at ="].restored >= 0.95
     assert abs(rows["MLP output at a and b"].restored) <= 0.02
     assert rows["neurons of all key frequencies"].restored >= 0.9
     assert abs(rows["all other neurons"].restored) <= 0.1
     keys = key_frequencies(model)
     assert 2 <= len(keys) <= 8
-    full = restricted_loss(model, run.task, keys=list(range(1, run.task.p // 2 + 1)))
-    assert (
-        restricted_loss(model, run.task, keys)
-        < 0.1
-        < 1.0
-        < restricted_loss(model, run.task, keys, keep=False)
-    )
-    assert full < 0.01
+    # the restricted and the excluded loss of Nanda et al.: keep only cos and sin of w(a + b)
+    # for the key frequencies, or remove exactly them and score the training pairs
+    assert excluded_loss(model, run.task, []) < 0.01  # the model itself
+    assert restricted_loss(model, run.task, keys) < 0.01
+    assert excluded_loss(model, run.task, keys) > math.log(run.task.p)  # worse than chance
 
 
 def test_the_recorded_runs_replay():

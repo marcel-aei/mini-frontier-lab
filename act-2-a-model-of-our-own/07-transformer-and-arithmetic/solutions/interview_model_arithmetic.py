@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from lab.model.count import kv_cache_bytes, matmul_params, param_count
 from lab.model.gpt import GPTConfig
+from lab.model.sizing import ACCELERATORS_GIB, GIB
 
 CFG = GPTConfig(
     vocab=32_000,
@@ -34,7 +35,7 @@ CFG = GPTConfig(
     d_ff=5632,
     max_seq=8192,
 )
-GB = 1e9
+H100 = ACCELERATORS_GIB["H100 80GB"] * GIB  # what the driver reports, in bytes
 
 
 def main() -> None:
@@ -49,20 +50,25 @@ def main() -> None:
     assert n == param_count(CFG) - (2 * layers + 1) * d  # norms left out
     assert matmul_params(CFG) == layers * (attn + mlp) + 32_000 * d
 
-    flops = 6 * n * 30e9
+    # N counts the weights of matrix multiplications, as in lesson 07.2: the input embedding
+    # is a lookup and costs no FLOPs, the unembedding is a matrix multiplication
+    n_mm = matmul_params(CFG)
+    flops = 6 * n_mm * 30e9
     hours = flops / (0.4 * 989e12) / 3600
-    print(f"2. 6 N D = {flops:.2e} FLOPs; {hours:.0f} H100-hours at 40 percent")
-    assert 150 < hours < 200
-
-    full = 16 * n / GB
     print(
-        f"3. 2 (bf16 weights) + 2 (grads) + 4 (fp32 master) + 8 (two moments) = 16 bytes: {full:.1f} GB, fits on 80 GB before activations"
+        f"2. 6 N D with N = {n_mm / 1e9:.2f} B weights in matrix multiplications = {flops:.2e} FLOPs; {hours:.0f} H100-hours at 40 percent"
     )
-    assert full < 80
+    assert 140 < hours < 150
+
+    full = 16 * n
+    print(
+        f"3. 2 (bf16 weights) + 2 (grads) + 4 (fp32 master) + 8 (two moments) = 16 bytes: {full / GIB:.1f} GiB, fits in the {H100 / GIB:.1f} GiB of an H100 before activations"
+    )
+    assert full < H100
 
     per_token = 2 * layers * 4 * 128 * 2
     per_request = per_token * 8192
-    free = 80 * GB * 0.9 - 2 * n
+    free = H100 * 0.9 - 2 * n
     print(
         f"4. 2 x 24 layers x 4 heads x 128 x 2 bytes = {per_token:,} bytes per token; {per_request / 2**20:.0f} MiB per request; {int(free // per_request)} requests"
     )

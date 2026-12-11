@@ -141,7 +141,7 @@ def save_run(name: str, model: GPT | None, config: dict, log: list[dict], meta: 
         np.savez_compressed(RUNS_DIR / f"{name}.npz", **arrays)
     path = RUNS_DIR / f"{name}.json"
     body = {
-        "synthetic_data": True,
+        "synthetic": True,  # the data are generated; the training run itself was recorded
         "kind": "training run",
         "config": config,
         "meta": meta,

@@ -33,7 +33,7 @@ class GrokRun:
     weight_decay: float = 1.0
     log_every: int = 100
     seed: int = 0
-    init: str = "scaled"  # as in the reference implementation of Nanda et al.
+    init: str = "scaled"  # the initialization of the reference implementation of Nanda et al.
     bias: bool = True
     loss_dtype: str = "float64"
 
@@ -86,9 +86,9 @@ def evaluate(model: GPT, task: ModularAddition) -> dict:
 
 def train_grok(run: GrokRun, steps: int | None = None, report=None) -> tuple[GPT, list[dict]]:
     """Full-batch training from a fixed seed; returns the model and its log. The loss is
-    computed in float64, as in the reference implementation: in float32 the loss of a
-    memorized pair rounds to zero and its gradient vanishes before weight decay has done its
-    work. ``report`` is called with every log row."""
+    computed in float64, as the comment in the reference's loss function asks for (its code
+    casts to float32): in float32 the log-probability of a confidently memorized pair can only
+    take multiples of about 1e-7, which gives loss spikes and poor gradients. ``report`` is called with every log row."""
     task = run.task
     torch.manual_seed(run.seed)
     model = GPT(run.config())

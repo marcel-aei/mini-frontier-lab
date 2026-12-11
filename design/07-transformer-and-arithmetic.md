@@ -20,13 +20,13 @@ All rows are calculations, from the published configurations of [Qwen3.5-2B](htt
 | Context per request | ten tickets, longest in chapter 06's suite | measured, provider tokens | up to 11,637 tokens |
 | Weights in bf16 | 2.27 B and 4.66 B parameters (vision encoder included) | parameters x 2 bytes | 4.2 GiB and 8.7 GiB |
 | KV cache per token | full attention in one layer of four: 6 and 8 layers, 2 and 4 key/value heads of 256 | 2 x layers x heads x 256 x 2 bytes | 12 KiB and 32 KiB |
-| Fixed state per request | Gated DeltaNet in 18 and 24 layers, 16 and 32 value heads, 128 x 128 per head, bf16 | layers x heads x 128 x 128 x 2 bytes, plus the convolution | 9.8 MiB and 25.5 MiB |
+| Fixed state per request | Gated DeltaNet in 18 and 24 layers, 16 and 32 value heads, 128 x 128 per head, bf16 (some runtimes keep it in fp32, which doubles it) | layers x heads x 128 x 128 x 2 bytes, plus the convolution | 9.8 MiB and 25.5 MiB |
 | Memory per request | 11,637 tokens | tokens x KV per token + state | 146 MiB and 389 MiB |
-| Requests at once on an L4 | 23,034 MiB, a tenth kept free | (memory - weights) / per request | 112 and 30 |
+| Requests at once on an L4 | 23,034 MiB, a tenth kept free | (memory - weights) / per request | 112 and 30 (105 and 28 with the state in fp32) |
 | The same with a KV cache in every layer | a plain transformer of the same shape | four times the cache | 30 and 8 |
 | Full fine-tuning state | AdamW, mixed precision | 16 bytes per parameter | 33.9 GiB and 69.4 GiB, before activations |
 | LoRA, QLoRA state | adapters of 1 percent of the parameters | frozen weights in bf16 or 4 bits + 16 bytes per adapter parameter | 4.6 and 9.4 GiB; 1.4 and 2.9 GiB |
-| Compute per request | the 4B model, every agent turn prefilled again, Haiku's median in chapter 06 of 35,322 input and 4,277 output tokens per ten-ticket request | 2 x 4.66 B x 39,599 | 3.7 x 10^14 FLOPs; 1.1 x 10^19 per month |
+| Compute per request | the 4B model, every agent turn prefilled again, Haiku's median in chapter 06 of 35,322 input and 4,277 output tokens per ten-ticket request | 2 x 4.66 B x 39,599, a rough estimate: it counts the vision encoder and the embedding lookup as matrix multiplications (too high) and leaves out the attention over the context (too low) | 3.7 x 10^14 FLOPs; 1.1 x 10^19 per month |
 | The same in L4 time | 121 TFLOP/s dense bf16 ([NVIDIA](https://www.nvidia.com/en-us/data-center/l4/): 242 with sparsity) | 1.1 x 10^19 / 1.21 x 10^14 | about 25 hours a month at peak |
 
 Memory, not compute, binds the first decision. A month of requests is about a day of an L4's dense bf16 peak; whether it runs at that rate is a question of memory bandwidth during decoding, which chapter 11 bounds and chapter 12 measures.
@@ -70,7 +70,7 @@ The forecasts of section 2 rest on arithmetic that was checked on the lab's own 
 | Calibration of the documents model | 16,384 bytes in 64 windows | top byte right 97 percent; ECE 0.001 (0.001-0.003) at temperature 1, 0.006 at 0.5, 0.031 (0.029-0.033) at 2 | lesson 07.4 |
 | Modular addition, pairs never seen | 8,939 pairs | seed 0: 8,939 right, lower end of the interval 99.96 percent; seeds 1 and 2 also 100 percent at the end | lesson 07.5 |
 | Grokking with and without weight decay | 3 seeds, 1 control, 1 first recording | 99 percent on the test pairs at steps 9,300, 8,500 and 9,700 (training pairs at 200); without weight decay 1.9 percent after 25,000 steps; with the initialization of GPT-2, no biases and a float32 loss 86 percent at the end, never stable above 99 | lesson 07.5 |
-| The circuit by patching | 512 pairs | attention output at = 1.000; MLP output at = 0.965 (0.964-0.967); the 463 neurons of the four key frequencies 0.937 (0.934-0.940), the other 49 neurons 0.028 (0.026-0.031); loss on all 12,769 pairs with only the key frequencies 0.0000 nats, without them 5.15 (chance 4.73) | lesson 07.6 |
+| The circuit by patching | 512 pairs | attention output at = 1.000; MLP output at = 0.965 (0.964-0.967); the 463 neurons of the four key frequencies 0.937 (0.934-0.940), the other 49 neurons 0.028 (0.026-0.031); restricted loss (only cos and sin of w(a+b) for the key frequencies, all 12,769 pairs) 7 x 10^-8 nats; excluded loss (exactly those removed) 6.57 on the training pairs and 7.03 on the test pairs, guessing 4.73 | lesson 07.6 |
 
 What would have changed the decision: a forecast that missed its measurement (then every number of section 2 would be in doubt), or a candidate whose cache per token was that of a plain transformer (then the 4B model would hold 8 requests on an L4 and the 80 GB class would be the default).
 
