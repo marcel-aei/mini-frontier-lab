@@ -1,0 +1,113 @@
+name: Train on GCP
+
+# Starts one GPU run of chapter 09 on a Spot VM, collects the results of a finished run, or
+# deletes every training VM at once. Started by hand: Actions tab, "Train on GCP", "Run
+# workflow"; every start is a decision about money, so nothing here runs on a schedule or a push.
+#
+# Needs the one-time setup of scripts/gcp/bootstrap.sh and the repository variables it prints
+# (GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_WIF_PROVIDER, GCP_LAUNCHER_SA, GCP_TRAINER_SA).
+# No key is stored: GitHub proves the run's identity to GCP (Workload Identity Federation).
+#
+# Order of the runs: prep (tokenizer and token shards, an L4, about 1 USD), smoke (GPT-2's CORE
+# and a short run, an L4, under 1 USD), sweep (8 H100, one budget at a time), main (8 H100).
+# Every launch prints the worst case before the VM starts; max_usd caps the training loop and
+# the VM's lifetime. "collect" opens a pull request with the results of a run id.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "launch a plan, collect a finished run, or stop every training VM"
+        type: choice
+        options: [launch, collect, stop]
+        default: launch
+      plan:
+        description: "launch: the plan"
+        type: choice
+        options: [prep, smoke, sweep, main]
+        default: smoke
+      max_usd:
+        description: "launch: the most this run may cost, in USD (the VM's price times its time limit)"
+        default: "2"
+      args:
+        description: "launch: extra arguments for scripts/pretrain_gpu.py, e.g. --depth 20 --ratio 10"
+        default: ""
+      run_id:
+        description: "collect: the run id that launch printed, e.g. smoke-20261212-093000"
+        default: ""
+
+permissions:
+  contents: write # collect: push the branch with the results
+  pull-requests: write # collect: open the pull request
+  id-token: write # Workload Identity Federation
+
+concurrency:
+  group: train-gcp-${{ inputs.action }}
+  cancel-in-progress: false
+
+jobs:
+  gcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_BUCKET: ${{ vars.GCP_BUCKET }}
+      GCP_TRAINER_SA: ${{ vars.GCP_TRAINER_SA }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - name: Check the setup
+        run: |
+          for name in GCP_PROJECT GCP_REGION GCP_BUCKET GCP_TRAINER_SA; do
+            if [ -z "${!name}" ]; then echo "::error::repository variable $name is not set (scripts/gcp/bootstrap.sh prints it)"; exit 1; fi
+          done
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_LAUNCHER_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Launch
+        if: inputs.action == 'launch'
+        env:
+          PLAN: ${{ inputs.plan }}
+          MAX_USD: ${{ inputs.max_usd }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
+          if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
+          uv sync --locked
+          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --args "$ARGS"
+
+      - name: Stop every training VM
+        if: inputs.action == 'stop'
+        run: |
+          gcloud compute instances list --project "$GCP_PROJECT" --filter "labels.lab=training" \
+            --format "value(name,zone.basename())" | while read -r name zone; do
+            echo "deleting $name in $zone"
+            gcloud compute instances delete "$name" --zone "$zone" --project "$GCP_PROJECT" --quiet
+          done
+
+      - name: Collect a finished run
+        if: inputs.action == 'collect'
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          mkdir -p data/fixtures/09/gpu/"$RUN_ID"
+          gcloud storage cp "$GCP_BUCKET/runs/$RUN_ID/*.json" "$GCP_BUCKET/runs/$RUN_ID/vm.log" data/fixtures/09/gpu/"$RUN_ID"/ || true
+          if [ -z "$(ls data/fixtures/09/gpu/"$RUN_ID")" ]; then echo "::error::nothing in $GCP_BUCKET/runs/$RUN_ID"; exit 1; fi
+          tail -n 40 data/fixtures/09/gpu/"$RUN_ID"/vm.log >> "$GITHUB_STEP_SUMMARY" || true
+          branch="gpu/$RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/fixtures/09/gpu/"$RUN_ID"
+          git commit -m "Results of the GPU run $RUN_ID"
+          git push origin "$branch"
+          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "GPU run $RUN_ID" \
+            --body "Results of the GPU run \`$RUN_ID\` from $GCP_BUCKET/runs/$RUN_ID, collected by [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
