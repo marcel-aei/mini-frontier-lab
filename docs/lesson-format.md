@@ -13,7 +13,7 @@ A lesson is one file. The extension shows the medium.
 | Design doc | `design/NN-slug.md` from `templates/design-doc.md` | Problem, options, decision, measurement, cost, with the chapter's own numbers |
 | Interview exercise | `solutions/interview_slug.py`, marked "without AI" in the chapter README | Solved without assistance, as in the coding and deep-dive rounds at the labs; the solution is for comparing afterwards |
 
-A chapter has five to seven lessons, one build session and the other parts listed above. It starts from a problem of the course's customer, a synthetic mid-sized company generated from a seed; the chapter README states it under "The customer's problem". A lesson without a reason at the customer goes to `ATLAS.md` instead.
+A chapter has five to eight lessons, one build session and the other parts listed above. It starts from a problem of the course's customer, a synthetic mid-sized company generated from a seed; the chapter README states it under "The customer's problem". A lesson without a reason at the customer goes to `ATLAS.md` instead.
 
 A concept lesson explains one idea and stays short. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
 

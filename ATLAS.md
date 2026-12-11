@@ -11,7 +11,7 @@ The best external source for everything that does not get its own lesson, with o
 | Agent patterns, workflows | 04 | [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) | The clearest split between workflow and agent, with patterns you can build right away |
 | Evals in practice | 05 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Error analysis before metrics, from real projects |
 | GPT foundations | 07 | [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch) | The path to a GPT in code you can type along |
-| Full training stack, assignments | 07–10 | [Stanford CS336](https://stanford-cs336.github.io/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
+| Full training stack, assignments | 07–10 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
 | Pretraining decisions and ablations | 08, 09 | [Smol Training Playbook](https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook) | Honest ablations from a small lab, failed runs included |
 | Post-training, RLHF, DPO, PPO | 10 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
 | Interpretability and safety exercises | 07, 10 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
@@ -34,6 +34,7 @@ The best external source for everything that does not get its own lesson, with o
 | Autograd by hand | 07 | [micrograd](https://github.com/karpathy/micrograd) | A classic to type along; chapter 07 starts at the transformer |
 | Transcoders and attribution graphs | 07, 10 | [Circuit tracing: methods](https://transformer-circuits.pub/2025/attribution-graphs/methods.html) | Interpretability as a field of its own; the course practices patching, probes and SAE features on its own model |
 | Dangerous-capability evals and responsible scaling policies | 10, 14 | [Evaluating Frontier Models for Dangerous Capabilities](https://arxiv.org/abs/2403.13793), [Anthropic RSP](https://www.anthropic.com/responsible-scaling-policy) | Governance and evals at frontier scale, beyond what a small model can show |
+| Synthetic rephrasing of pretraining data | 08 | [Maini et al.: Rephrasing the web (2024)](https://arxiv.org/abs/2401.16380) | Rephrasing every domain document costs one model call each; chapter 08 measures what repeating the documents does instead |
 | Multi-token prediction | 09 | [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) | No reason at the customer; an ablation for those who want one |
 | Vision encoders and VLMs | 09 | [Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485) | The customer case is text; multimodality would need its own scenario |
 | Linear attention, state-space models | 09, 12 | [Mamba](https://arxiv.org/abs/2312.00752), [Gated Delta Networks](https://arxiv.org/abs/2412.06464) | Architecture only with a reason; the course ablates MoE, GQA and MLA, which training and serving cost motivate |
