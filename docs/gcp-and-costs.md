@@ -31,7 +31,7 @@ A calculation from the plan, not a measurement; check the prices in `src/lab/cor
 |---|---|---|---|
 | 07 | GPT with 0.9 M parameters on the documents of the synthetic generator, and 0.2 M on modular addition (measured: the recorded runs took about three and a half hours on four CPU cores) | CPU | none |
 | 08 | BPE tokenizer, data pipeline and four GPTs of 3.3 M parameters at different shares of domain text (measured: the recorded runs took about 40 minutes on four CPU cores, one run per core) | CPU | none |
-| 09 | Data preparation and a smoke test on one L4; an IsoFLOP sweep of 15 models (five depths at three budgets, one model per GPU); one main run at nanochat's size, about 0.5 B | one L4 Spot, then 8×H100 Spot for at most 0.75 and 2.5 hours | at most 2 USD on the L4, sweep at most 51 USD, main run at most 169 USD (time limits times the Spot price in europe-west4) |
+| 09 | Data preparation on a CPU machine and a smoke test on one L4; an IsoFLOP sweep of 15 models (five depths at three budgets, one model per GPU); one main run at nanochat's size, about 0.5 B | a CPU Spot machine, one L4 Spot, then 8×H100 Spot for at most 0.75 and 2.5 hours | under 1 USD each for preparation and smoke test, sweep at most 51 USD, main run at most 169 USD (time limits times the Spot price in europe-west4) |
 | 10 | Own model: SFT and GRPO on verifiable tasks. Qwen3.5 2B or 4B: LoRA-SFT and GRPO on the customer environment | one A100 or H100 for a few hours | 30 to 100 USD plus API for traces |
 
 Together roughly 150 to 300 USD of GPU cost for Act II. Concrete commands arrive with chapter 09, the Terraform for the GPU platform with chapter 13.

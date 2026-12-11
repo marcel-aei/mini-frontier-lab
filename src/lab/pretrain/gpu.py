@@ -75,9 +75,9 @@ class Plan:
 
 
 PLANS = {
-    "prep": Plan(
+    "prep": Plan(  # no GPU needed: a CPU machine, no GPU quota, no GPU stockout
         "prep",
-        "g2-standard-8",
+        "n2-standard-16",
         2.0,
         "download FineWeb-Edu shards, train the 32,768-token tokenizer, write token shards",
         shards=121,
