@@ -27,12 +27,14 @@ Every chapter has six parts:
 
 ```bash
 git clone https://github.com/marcel-aei/mini-frontier-lab && cd mini-frontier-lab
-make setup          # uv sync, pre-commit hooks
+make setup          # uv sync (PyTorch included), pre-commit hooks
 make test           # backbone tests, solutions and checkpoints
 make lessons        # execute all notebooks (CPU, under 5 minutes)
 make checkpoint CHAPTER=01
 make exercises CHAPTER=01
 ```
+
+`make setup` installs PyTorch with the rest: the CPU build from PyTorch's own index on Linux and Windows, the regular build from PyPI on macOS. Training on GPUs from chapter 09 on uses its own environment.
 
 Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`. How to create the keys, and how to record real cassettes with the GitHub workflow *Record fixtures*, is described in [docs/api-keys.md](docs/api-keys.md).
 
@@ -65,19 +67,19 @@ A chapter is done when its checkpoint is green in CI and its interview exercise 
 src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals, handover, model)
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
-data/fixtures/        recorded API responses (cassettes) for sample mode
+data/fixtures/        recorded API responses (cassettes) and, from chapter 07 on, recorded training runs, for sample mode
 design/               one design doc per chapter
 docs/                 lesson format, API keys, state of the art, GCP and costs
 templates/            templates for new lessons, chapters, checkpoints, design docs
-scripts/              execute notebooks, check lessons, record cassettes
+scripts/              execute notebooks, check lessons, record cassettes, train the recorded runs
 .claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
 ```
 
 **The file extension is the medium:** `.ipynb` is a concept lesson with formulas and plots, `.excalidraw` a whiteboard, `.py` a program or a build session. Notebooks import from `lab` and contain little logic. The format is described in [docs/lesson-format.md](docs/lesson-format.md).
 
-**Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` that starts from the state of the previous chapter, with one commit per step; each commit turns more tests green. Check one out with `make stage CHAPTER=NN`.
+**Branches:** `main` holds the final state. Every build session has a branch `stage/NN-slug` with one commit per step. Its first commit replaces the chapter's code with empty modules and red tests, the rest of the repository as it is; each further commit turns more tests green, and the last one equals `main`. CI checks that every ladder ends at the current code. Check one out with `make stage CHAPTER=NN`.
 
-**Sizes:** every experiment has three configurations: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full` (multi-GPU on GCP), selected via `LAB_SIZE`.
+**Sizes:** every experiment has three configurations, selected via `LAB_SIZE`: `tiny` (CPU, under 2 minutes, CI), `small` (one L4) and `full`, the size of the chapter's recorded runs. In chapter 07 `full` still runs on a CPU (about an hour per run); from chapter 09 on it means GPUs on GCP.
 
 ## License
 

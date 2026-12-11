@@ -25,5 +25,5 @@ The checkpoint tests the code in `src/lab/clients` and `src/lab/core/cost.py`, w
 
 These two tasks cost a few cents and have no automated solution, because the result depends on what the real models answer.
 
-1. Record real cassettes with `make record` (under 5 cents in total) and run `make checkpoint CHAPTER=01` again. Real models phrase answers differently from the synthetic cassettes: which checks fail, and which of them test the code rather than the wording? Keep the second kind, loosen the first.
+1. Record fresh cassettes with `make record` (under 5 cents in total) and run `make checkpoint CHAPTER=01` again. The models phrase their answers differently from one recording to the next: which checks fail, and which of them test the code rather than the wording? Keep the second kind, loosen the first.
 2. Start a local OpenAI-compatible server (vLLM or Ollama) and run [`solutions/ex05_local_server.py`](../solutions/ex05_local_server.py) with `httpx_transport()` instead of the fake server. Small models often skip tool calls: how many steps does the loop take, and does the answer still contain 4 °C?

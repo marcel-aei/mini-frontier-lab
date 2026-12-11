@@ -18,6 +18,8 @@ make exercises CHAPTER=01  # run the reference solutions of one chapter
 make fixtures              # regenerate synthetic cassettes (refuses to overwrite recorded ones)
 make record CHAPTER=01     # record real cassettes (needs keys, costs cents)
 make stages                # every build-session ladder ends at this commit
+make stage CHAPTER=01      # check out the build-session ladder of one chapter
+make format                # ruff format and ruff check --fix
 ```
 
 ## Structure
@@ -30,7 +32,7 @@ make stages                # every build-session ladder ends at this commit
 ## Rules
 
 - Tests always run in sample mode. No test may touch the network.
-- Changing a request format means new cassettes, otherwise strict replay fails. That is intended. Chapters with recorded cassettes (`"synthetic": false`, chapter 01) are re-recorded with the workflow *Record fixtures*; `make fixtures` only regenerates synthetic ones and needs `--force` to replace recorded ones.
+- Changing a request format means new cassettes, otherwise strict replay fails. That is intended. Chapters with recorded cassettes (`"synthetic": false`, chapters 01 to 06) are re-recorded with the workflow *Record fixtures*; `make fixtures` only regenerates synthetic ones and needs `--force` to replace recorded ones. Chapter 07 makes no API calls: its recordings are CPU training runs in `data/fixtures/07`, trained again with `scripts/train_chapter07.py`.
 - Prices live only in `src/lab/core/cost.py`, with a date (`AS_OF`) and sources. Check them before publishing a lesson.
 - Notebooks: at most 80 code lines, at most 2 display formulas, formula symbols named as in the code, no speaker notes, no durations, no stage directions, sections Motivation, Result, Key takeaways, Exercises. Every exercise has a solution in `solutions/exNN_slug.py` that runs without a key; `tests/test_solutions.py` executes them all. Details in `docs/lesson-format.md`.
 - LaTeX must render in Colab, VS Code and on GitHub: only `$...$` and `$$...$$` with KaTeX/MathJax-safe macros (no `\newcommand`, `\bm`, `\mathbb{1}`, `align`). `make check` and `make latex` enforce this.
