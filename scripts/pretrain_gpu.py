@@ -7,7 +7,7 @@ GPU build of PyTorch and calls this script. Every result goes to the bucket unde
 
     python scripts/pretrain_gpu.py prep  --data /data --remote gs://bucket/data
     python scripts/pretrain_gpu.py smoke --data /data --out /out
-    python scripts/pretrain_gpu.py sweep --data /data --out /out --max-seconds 4800
+    python scripts/pretrain_gpu.py sweep --data /data --out /out --max-seconds 2400
     torchrun --nproc_per_node 8 scripts/pretrain_gpu.py main --depth 20 --ratio 10 ...
 
 On a CPU, ``--tiny`` runs every step with a small model and data of its own (a test of the

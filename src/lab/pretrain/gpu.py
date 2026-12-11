@@ -92,13 +92,13 @@ PLANS = {
     "sweep": Plan(
         "sweep",
         "a3-highgpu-8g",
-        1.5,
+        0.75,
         "IsoFLOP sweep: five depths at three budgets, one run per GPU",
     ),
     "main": Plan(
         "main",
         "a3-highgpu-8g",
-        3.0,
+        2.5,
         "the main run on eight GPUs, size and tokens from the sweep's fit, CORE at the end",
     ),
 }
@@ -399,7 +399,7 @@ def save_checkpoint(out: Path, model, opt, train: ShardLoader, step: int, run: R
         upload(out / "checkpoint.pt", f"{remote.replace('/runs/', '/checkpoints/')}/checkpoint.pt")
 
 
-def sweep_runs(budgets=(1e17, 3e17, 1e18), depths=(6, 8, 10, 12, 14)) -> dict[str, Run]:
+def sweep_runs(budgets=(3e16, 1e17, 3e17), depths=(6, 8, 10, 12, 14)) -> dict[str, Run]:
     """The GPU IsoFLOP sweep: one run per GPU, global batch 128 rows of 2,048 tokens."""
     from lab.pretrain.scaling import flops_per_token
 

@@ -280,7 +280,9 @@ def test_core_prompts_follow_nanochat():
 
 def test_gpu_plans_are_priced_and_capped():
     est = gpu.estimate(gpu.PLANS["main"], "europe-west4")
-    assert est["max_usd"] == pytest.approx(67.50 * 3.0)
+    assert est["max_usd"] == pytest.approx(67.50 * 2.5)
+    worst = sum(gpu.estimate(p, "europe-west4")["max_usd"] for p in gpu.PLANS.values())
+    assert worst < 230  # the project's budget: every plan at its time limit still fits
     assert gpu.seconds_for(20.0, gpu.PLANS["main"], "europe-west4") == pytest.approx(
         0.9 * 20 / 67.5 * 3600
     )
