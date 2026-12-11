@@ -1,6 +1,6 @@
 # API Keys and Real Cassettes
 
-Everything in this repository runs without an API key, against recorded responses (cassettes). Keys are only needed to record real responses, which costs from a few cents for chapter 01 to tens of dollars for chapter 06, or to call the APIs live.
+Everything in this repository runs without an API key, against recorded responses (cassettes). Keys are only needed to record real responses, which costs from a few cents for chapter 01 to tens of dollars for chapter 06, or to call the APIs live. Chapter 07 makes no API calls and needs no key: its recordings are training runs on a CPU, trained again with `uv run python scripts/train_chapter07.py` (about an hour per run).
 
 ## Create the keys
 

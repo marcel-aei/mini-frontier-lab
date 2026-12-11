@@ -3,7 +3,7 @@
 A recorded run is the analogue of a cassette: the final weights in ``data/fixtures/07/*.npz``
 and the training log in ``*.json``, written once with ``LAB_SIZE=full`` by
 ``scripts/train_chapter07.py``. Lessons, tests and the checkpoint read them instead of training
-for half an hour; ``tests/test_model.py`` checks that the code still reproduces the first steps of
+for about an hour per run; ``tests/test_model.py`` checks that the code still reproduces the first steps of
 each log.
 """
 

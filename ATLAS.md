@@ -1,6 +1,6 @@
 # Atlas
 
-The best external source for everything that does not get its own lesson, with one sentence on why it matters. A topic lands here when it has no reason at the customer, or when it is a field of its own. The links are starting points from the planning state of 2026-12-09 and must be checked before each release. Chapter-specific links are also listed in each chapter's README.
+The best external source for everything that does not get its own lesson, with one sentence on why it matters. A topic lands here when it has no reason at the customer, or when it is a field of its own. The links are starting points and must be checked before each release. Chapter-specific links are also listed in each chapter's README.
 
 ## Background per chapter
 
