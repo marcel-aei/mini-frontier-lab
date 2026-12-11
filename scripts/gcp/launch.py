@@ -121,15 +121,14 @@ def main() -> None:
                     )
             return
         print(result.stderr.strip())
-        if (
-            "ZONE_RESOURCE_POOL_EXHAUSTED" not in result.stderr
-            and "STOCKOUT" not in result.stderr.upper()
-        ):
-            if (
-                "does not exist in zone" not in result.stderr
-                and "not available" not in result.stderr
-            ):
-                sys.exit("not started")
+        capacity = (
+            "ZONE_RESOURCE_POOL_EXHAUSTED",
+            "STOCKOUT",
+            "does not exist in zone",
+            "not available",
+        )
+        if not any(c.lower() in result.stderr.lower() for c in capacity):
+            sys.exit("not started")  # an error that another zone would not fix
     sys.exit("no zone of the region had capacity: try again later or in another region")
 
 
