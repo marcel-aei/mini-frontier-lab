@@ -11,5 +11,6 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 | 05 | [Evals, Verifiers, Environments](05-evals-verifiers-environments.md) | A generated environment with a verifier on state and scope, a judge measured against it, and a sandbox as the boundary against prompt injection |
 | 06 | [The First Customer](06-the-first-customer.md) | Signed workflows, a model chosen on the suite, a sequential test per workflow on fresh tickets, assist mode for the rest, a shadow pilot, and a deployment that starts in shadow |
 | 07 | [Transformer and Arithmetic](07-transformer-and-arithmetic.md) | One L4 per replica in the EU with bf16 weights for serving, LoRA on an L4 or a full fine-tune on one 80 GB accelerator, with the memory forecasts the lab's own model confirmed |
+| 08 | [Data](08-data.md) | FineWeb-Edu as delivered, the customer's documents deduplicated and its tickets redacted as a small domain share, installer batches never in pretraining, a tokenizer equal to rustbpe, and a contamination check before every run |
 
-The design docs of chapters 08 to 14 are written with their chapters.
+The design docs of chapters 09 to 14 are written with their chapters.
