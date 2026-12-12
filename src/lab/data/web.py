@@ -40,24 +40,35 @@ class WebDoc:
 
     @property
     def edu(self) -> bool:
-        raise NotImplementedError
+        return self.score >= EDU_THRESHOLD
 
 
 @cache
 def _load(n: int) -> tuple[WebDoc, ...]:
-    raise NotImplementedError
+    out = []
+    with gzip.open(DATA_DIR / "web-sample.jsonl.gz", "rt", encoding="utf-8") as f:
+        for line in f:
+            out.append(WebDoc(**json.loads(line)))
+            if len(out) == n:
+                break
+    return tuple(out)
 
 
 def web_sample(n: int | None = None) -> tuple[WebDoc, ...]:
     """The first ``n`` pages of the sample, all 10,000 by default."""
-    raise NotImplementedError
+    return _load(n if n is not None else SAMPLE_DOCS)
 
 
 def split(docs: tuple[WebDoc, ...], test_frac: float = 0.2, seed: int = 0):
     """A seeded split into training and test pages."""
-    raise NotImplementedError
+    order = np.random.default_rng(seed).permutation(len(docs))
+    n_test = int(len(docs) * test_frac)
+    test = tuple(docs[i] for i in sorted(order[:n_test]))
+    train = tuple(docs[i] for i in sorted(order[n_test:]))
+    return train, test
 
 
 def customer_texts(seeds: range | list[int] | None = None) -> list[str]:
     """The documents of the customers with these seeds; default: the customer itself."""
-    raise NotImplementedError
+    seeds = [CUSTOMER_SEED] if seeds is None else seeds
+    return [d.text for s in seeds for d in make_customer(s).documents]
