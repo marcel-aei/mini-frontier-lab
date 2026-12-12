@@ -232,7 +232,7 @@ def test_the_schedule_still_reaches_the_optimizer_after_loading_its_state():
 
 def test_every_planned_run_has_a_tiny_twin():
     full, tiny = plan("full"), plan("tiny")
-    assert full.keys() == tiny.keys() and len(full) == 53
+    assert full.keys() == tiny.keys() and len(full) == 55
     assert all(p.start in full for p in full.values() if p.start)
 
 

@@ -128,13 +128,14 @@ def plan(size: str = "full") -> dict[str, Planned]:
             run = replace(base, model=cfg, steps=steps, warmup=warmup)
             run = replace(run, eval_every=max(10, steps // 10))
             add(f"iso-{budget:.0e}-{layers}x{width}", run)
-    # 09.4 experts and 09.5 attention, two seeds each, at the best rate of the sweep
+    # 09.4 experts and 09.5 attention at the best rate of the sweep: two seeds each, a third
+    # for the dense model and the mixture, whose two seeds differ by more than the dense ones
     base = replace(base, lr=ABLATION_LR)
-    for seed in (0, 1):
+    moe = replace(base.model, n_experts=8, top_k=2)
+    for seed in (0, 1, 2):
         add(f"base-s{seed}", replace(base, seed=seed), weights=seed == 0)
-    for seed in (0, 1):
-        moe = replace(base.model, n_experts=8, top_k=2)
         add(f"moe-s{seed}", replace(base, model=moe, seed=seed), weights=seed == 0)
+    for seed in (0, 1):
         add(
             f"attn-gqa-s{seed}",
             replace(base, model=replace(base.model, n_kv_heads=1), seed=seed),

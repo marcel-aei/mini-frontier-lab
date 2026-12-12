@@ -2,7 +2,7 @@
 
 **Chapter:** [09 Pretraining](../act-2-a-model-of-our-own/09-pretraining/) · **As of:** 2026-12-12 · **Customer:** how much model does the customer get for how much money, which architecture is cheap to serve, and can the model read the long conversations of its support team?
 
-Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements are the chapter's own: 53 training runs on a CPU of a GPT with four blocks of width 128 and a vocabulary of 4,096 tokens, on FineWeb-Edu text with 5 percent of chapter 08's domain text, each scored on the same 256 held-out windows; the CORE scores of GPT-2 and of four of these models; and, on rented GPUs, the sweep and the main run of lesson 09.8.
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements are the chapter's own: 55 training runs on a CPU of a GPT with four blocks of width 128 and a vocabulary of 4,096 tokens, on FineWeb-Edu text with 5 percent of chapter 08's domain text, each scored on the same 256 held-out windows; the CORE scores of GPT-2 and of four of these models; and, on rented GPUs, the sweep and the main run of lesson 09.8.
 
 ## 1. Problem and requirements
 
@@ -15,7 +15,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Quantity | Assumption | Calculation | Result |
 |---|---|---|---|
 | Compute of a CPU run | 1.33 M scaling parameters, 4.1 M tokens, 6 FLOPs per parameter and token plus attention | `lab.pretrain.scaling.flops_per_token` x tokens | 3.9e13 FLOPs per run (calculation) |
-| All CPU runs | 53 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
+| All CPU runs | 55 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
 | Worst case of all GPU plans | prep 2 h at 0.15 USD, smoke 1.5 h at 0.54, sweep 0.75 h at 67.50, main 2.5 h at 67.50 (Spot, europe-west4) | hours x price per plan | 0.30 + 0.81 + 50.62 + 168.75 = 220.48 USD, below the budget of 230 (calculation; a test holds it) |
 | nanochat's entry at the lab's price | 2.76 h on eight H100, CORE 0.2602 (leaderboard entry 3, the last one on FineWeb-Edu; later entries train on a ClimbMix-based mixture) | 2.76 x 67.50 | 186.30 USD, 0.00140 CORE per USD (calculation) |
 | Cache per token and layer, width 128, 16-bit | 4 heads of 32 (full), 1 key-value head (GQA), latent 32 + rotary key 16 (MLA) | 2 x heads x 32 x 2 bytes; latent + key | 512 / 128 / 96 bytes per token and layer (calculation) |
@@ -42,7 +42,7 @@ Muon on the block matrices with AdamW on embeddings, unembedding and norms, at t
 
 ```mermaid
 flowchart LR
-    data["data of chapter 08"] --> cpu["53 CPU runs<br/>same windows, two seeds"]
+    data["data of chapter 08"] --> cpu["55 CPU runs<br/>same windows, two or three seeds"]
     cpu --> opt["optimizer, schedule,<br/>stability"]
     cpu --> arch["architecture<br/>at equal compute"]
     cpu --> ctx["mid-training<br/>loss by position"]
@@ -62,7 +62,7 @@ The CPU runs decide everything that can be decided at small scale with an interv
 | Newton-Schulz on the base model's gradient | one MLP matrix, 128 x 512 | effective rank 62 of 128 for the gradient, 94 for AdamW's first step, 124 for Muon's; Muon's smallest singular value 0.60 of the largest | lesson 09.1 |
 | Learning-rate sweep, 1,000 steps | 7 Muon and 5 AdamW rates, 256 windows | best Muon 0.005 (1.980 bits per byte, 0.0025 as good, 0.00125 and 0.01 worse by 0.034 and 0.037), best AdamW 0.001 (2.111, 0.002 as good, 0.0005 and 0.004 worse by 0.054 and 0.15), both bracketed; Muon - AdamW -0.131 (-0.136 to -0.127); Muon reaches AdamW's final loss at step 700 | lesson 09.1 |
 | Seed noise | base model, seeds 0 and 1, 256 windows | 0.009 (0.007 to 0.012) bits per byte; the window bootstrap of a single comparison is about a third as wide | lessons 09.1, 09.4 |
-| Stability, 600 steps without QK-norm | 4 AdamW rates | attention entropy collapses to 0 at 0.01 and above, loss 2.57 / 2.73 / 2.87; with QK-norm 2.44 to 2.48 and entropy about 2.8; at 0.003 plain attention is better (2.23 against 2.36); no run diverged | lesson 09.2 |
+| Stability, 600 steps without QK-norm | 4 AdamW rates | attention entropy falls from 6.7 bits to below 0.1 by step 200 at 0.01 and above, loss 2.57 / 2.73 / 2.87; with QK-norm 2.44 to 2.48 and entropy 3.9 to 4.2 bits; plain attention at 0.003 ends at 1.5 bits; at 0.003 plain attention is better (2.23 against 2.36); no run diverged | lesson 09.2 |
 | WSD against cosine | lengths 500 / 1,000 / 1,500, at Muon 0.02 | +0.001 (-0.001 to +0.003) / -0.013 (-0.015 to -0.011) / -0.015 (-0.017 to -0.013); WSD with branches 1,800 steps against 3,000 | lesson 09.2 |
 | IsoFLOP valleys | 3 budgets (1e13, 3e13, 1e14), 5 shapes each, at Muon 0.02 | best size 196k / 422k / 756k scaling parameters; exponent 0.58; parametric fit E 1.47, alpha 0.86, beta 0.34 | lesson 09.3 |
 | Mixture of experts against dense | seeds 0 and 1, Muon 0.005 | -0.028 (-0.031 to -0.025) and -0.017 (-0.019 to -0.014); seed noise of the mixture 0.021, of the dense model 0.009; customer's documents 0.35 against 0.38 / 0.39; facts 2.87 / 2.78 against 2.93 / 2.94; without balancing +0.008 (+0.006 to +0.010, inside the mixture's seed noise), three of eight experts below 2 percent of the tokens | lesson 09.4 |
@@ -79,7 +79,7 @@ What would have changed the decision: AdamW within the seed noise of Muon at its
 
 ## 6. Cost and operations
 
-The CPU runs cost no money: 53 runs of about 15 minutes each, four at a time on four cores, recorded with their logs and, for the models the lessons load, their weights. Every GPU run goes through the workflow *Train on GCP*, which the owner of the project starts by hand; starting it is the approval of the run's estimate. The VM is a Spot VM with a maximum run duration after which Google deletes it, the training loop stops itself at a time limit derived from the money the run may spend and on a loss that is not finite or jumps, checkpoints go to the bucket every few minutes so that a preemption loses at most that much, and when the project's budget alert reports the budget spent, a function deletes every training VM; billing data arrive hours late, so this is the last of the three safeguards, not the first. The worst case of all plans together is 220.48 USD (calculation in §2). Quotas are the operational risk: a new project receives two preemptible H100 and two L4 in europe-west4; the plans run on a machine with two GPUs at four times the hours and the same cost until the quota for eight is granted.
+The CPU runs cost no money: 55 runs of about 15 minutes each, four at a time on four cores, recorded with their logs and, for the models the lessons load, their weights. Every GPU run goes through the workflow *Train on GCP*, which the owner of the project starts by hand; starting it is the approval of the run's estimate. The VM is a Spot VM with a maximum run duration after which Google deletes it, the training loop stops itself at a time limit derived from the money the run may spend and on a loss that is not finite or jumps, checkpoints go to the bucket every few minutes so that a preemption loses at most that much, and when the project's budget alert reports the budget spent, a function deletes every training VM; billing data arrive hours late, so this is the last of the three safeguards, not the first. The worst case of all plans together is 220.48 USD (calculation in §2). Quotas are the operational risk: a new project receives two preemptible H100 and two L4 in europe-west4; the plans run on a machine with two GPUs at four times the hours and the same cost until the quota for eight is granted.
 
 ## 7. Trade-offs and open questions
 

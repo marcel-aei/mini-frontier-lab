@@ -8,7 +8,7 @@ says so, its weights in float16 (``<name>.npz``). Runs that already exist are sk
     uv run python scripts/train_chapter09.py --workers 4
     uv run python scripts/train_chapter09.py --only opt-muon --force
 
-The 53 runs need about 1.8e15 FLOPs, 17 hours of one CPU core; the IsoFLOP runs at 1e14 are
+The 55 runs need about 1.8e15 FLOPs, 17 hours of one CPU core; the IsoFLOP runs at 1e14 are
 the longest. ``--size tiny`` trains every run for a few steps (a smoke test, written nowhere).
 """
 

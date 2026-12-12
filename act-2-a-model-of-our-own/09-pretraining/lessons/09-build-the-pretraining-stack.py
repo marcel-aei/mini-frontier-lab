@@ -37,8 +37,7 @@ weights are restored), and in which of the logged numbers it shows first; then c
 tiny run of ``opt-muon-0.02`` from its snapshot both ways and compare the training losses with
 the uninterrupted run. The references are the tests ``test_snapshots_continue_exactly`` and
 ``test_the_schedule_still_reaches_the_optimizer_after_loading_its_state`` in
-``tests/test_pretrain.py``: the second one guards a bug of exactly this kind, which the logged
-learning rate did not show.
+``tests/test_pretrain.py``; read them after your prediction.
 """
 
 from __future__ import annotations
