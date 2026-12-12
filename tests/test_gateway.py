@@ -8,7 +8,7 @@ import json
 import pytest
 
 from lab.clients import ScriptedLLM, ToolCall
-from lab.clients.base import Message, Text, ToolResult
+from lab.clients.base import Message, Text, Thinking, ToolResult
 from lab.customer import make_customer
 from lab.evals.env import Env, make_env_tasks
 from lab.gateway import (
@@ -178,6 +178,16 @@ def test_a_credential_in_a_prompt_stops_the_request():
     with pytest.raises(RequestRefused):
         gw.complete([Message.user("my key is sk-ant-" + "a" * 40)])
     assert request_checks("plain text") == []
+
+
+def test_an_opaque_provider_block_is_not_read_as_a_credential():
+    """Encrypted reasoning and signatures are base64 and can contain "sk-" by chance."""
+    opaque = "sk-" + "Zx9" * 20
+    turn = Message("assistant", (Thinking("", raw={"encrypted_content": opaque}),
+                                 ToolCall("c1", "get_ticket", {"ticket": "T-1"}, signature=opaque)))  # fmt: skip
+    history = [Message.user("hello"), turn, Message("user", (ToolResult("c1", "{}"),))]
+    gw = Gateway(ScriptedLLM([[Text("done")]]), Tenant("t", 0), Vault(b"k"))
+    assert gw.complete(history).content[0].text == "done"
 
 
 # --- the write guard ------------------------------------------------------------------------------

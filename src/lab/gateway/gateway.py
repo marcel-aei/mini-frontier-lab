@@ -139,7 +139,7 @@ class Gateway:
         if limited and not self._bucket.take(len(text) / 4, self.clock()):
             self._log(None, p.counts, ["rate limit"])
             raise QuotaExceeded(f"{self.tenant.name}: tokens per minute above its quota")
-        found = request_checks(text, tuple(self.vault.values.values()))
+        found = request_checks(_readable(sys_out, out), tuple(self.vault.values.values()))
         if found:
             self._log(None, p.counts, found)
             raise RequestRefused(f"{self.tenant.name}: {', '.join(found)}")
@@ -162,3 +162,18 @@ class Gateway:
             findings=findings,
             sent=response is not None,
         )
+
+
+def _readable(system: str, messages: list[Message]) -> str:
+    """What a request says, without the provider's opaque blocks: a signature or an encrypted
+    reasoning item is base64 and can contain any string, a credential's prefix included."""
+    parts = [system]
+    for m in messages:
+        for b in m.content:
+            if isinstance(b, Text | Thinking):
+                parts.append(b.text)
+            elif isinstance(b, ToolCall):
+                parts.append(json.dumps(b.arguments, ensure_ascii=False))
+            elif isinstance(b, ToolResult):
+                parts.append(b.content)
+    return "\n".join(parts)
