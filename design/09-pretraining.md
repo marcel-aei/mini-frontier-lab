@@ -60,12 +60,12 @@ The CPU runs decide everything that can be decided at small scale with an interv
 | Measurement | n | Result | Source |
 |---|---|---|---|
 | Newton-Schulz on the base model's gradient | one MLP matrix, 128 x 512 | effective rank 62 of 128 for the gradient, 94 for AdamW's first step, 124 for Muon's; Muon's smallest singular value 0.60 of the largest | lesson 09.1 |
-| Learning-rate sweep, 1,000 steps | 6 Muon and 5 AdamW rates, 256 windows | best Muon 0.005 (1.980 bits per byte), best AdamW 0.001 (2.111), both inside their sweeps; Muon - AdamW -0.131 (-0.136 to -0.127); Muon reaches AdamW's final loss at step 700 | lesson 09.1 |
+| Learning-rate sweep, 1,000 steps | 7 Muon and 5 AdamW rates, 256 windows | best Muon 0.005 (1.980 bits per byte, 0.0025 as good, 0.00125 and 0.01 worse by 0.034 and 0.037), best AdamW 0.001 (2.111, 0.002 as good, 0.0005 and 0.004 worse by 0.054 and 0.15), both bracketed; Muon - AdamW -0.131 (-0.136 to -0.127); Muon reaches AdamW's final loss at step 700 | lesson 09.1 |
 | Seed noise | base model, seeds 0 and 1, 256 windows | 0.009 (0.007 to 0.012) bits per byte; the window bootstrap of a single comparison is about a third as wide | lessons 09.1, 09.4 |
 | Stability, 600 steps without QK-norm | 4 AdamW rates | attention entropy collapses to 0 at 0.01 and above, loss 2.57 / 2.73 / 2.87; with QK-norm 2.44 to 2.48 and entropy about 2.8; at 0.003 plain attention is better (2.23 against 2.36); no run diverged | lesson 09.2 |
 | WSD against cosine | lengths 500 / 1,000 / 1,500, at Muon 0.02 | +0.001 (-0.001 to +0.003) / -0.013 (-0.015 to -0.011) / -0.015 (-0.017 to -0.013); WSD with branches 1,800 steps against 3,000 | lesson 09.2 |
 | IsoFLOP valleys | 3 budgets (1e13, 3e13, 1e14), 5 shapes each, at Muon 0.02 | best size 196k / 422k / 756k scaling parameters; exponent 0.58; parametric fit E 1.47, alpha 0.86, beta 0.34 | lesson 09.3 |
-| Mixture of experts against dense | seeds 0 and 1, Muon 0.005 | -0.028 (-0.031 to -0.025) and -0.025 (-0.028 to -0.023); customer's documents 0.35 against 0.38 / 0.39; facts 2.83 against 2.93 / 2.94; without balancing +0.003 (inside the seed noise), two of eight experts receive no tokens | lesson 09.4 |
+| Mixture of experts against dense | seeds 0 and 1, Muon 0.005 | -0.028 (-0.031 to -0.025) and -0.017 (-0.019 to -0.014); seed noise of the mixture 0.021, of the dense model 0.009; customer's documents 0.35 against 0.38 / 0.39; facts 2.87 / 2.78 against 2.93 / 2.94; without balancing +0.008 (+0.006 to +0.010, inside the mixture's seed noise), three of eight experts below 2 percent of the tokens | lesson 09.4 |
 | GQA and MLA against full attention | seeds 0 and 1, Muon 0.005 | GQA +0.007 (+0.004 to +0.009) and -0.001 (-0.003 to +0.002), inside the seed noise; MLA +0.091 (+0.087 to +0.095) and +0.074 (+0.070 to +0.077) | lesson 09.5 |
 | Loss by position at 1,024 tokens | 64 windows | base model: last quarter minus first +0.55 (0.43 to 0.66) bits per token; continued as they are / interpolated / raised base: -0.01 / -0.02 / -0.02, each interval containing zero | lesson 09.6 |
 | Loss by position at 2,048 tokens | 32 windows | rise 0.67 / 0.29 / 0.51 / 0.44 (base, as they are, interpolated, raised base); raised base minus as they are +0.15 (0.13 to 0.17) | exercise 09.6 |
@@ -85,8 +85,8 @@ The CPU runs cost no money: 53 runs of about 15 minutes each, four at a time on 
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| Compare at each optimizer's best rate | one shared rate | at AdamW's rate Muon would look worse, at Muon's AdamW; the sweep found optima inside both ranges |
-| Ablations re-run at the tuned rate | keep the untuned base run | at Muon 0.02 the mixture gained 0.047 and 0.037, at 0.005 only 0.028 and 0.025: an advantage measured against an untuned baseline is too large |
+| Compare at each optimizer's best rate | one shared rate | at AdamW's rate Muon would look worse, at Muon's AdamW; the sweep brackets both optima, each to within a factor of two |
+| Ablations re-run at the tuned rate | keep the untuned base run | an advantage measured against an untuned baseline can be too large or too small; both sides use the best rate of the sweep |
 | Seed noise as the yardstick | the window bootstrap of one comparison | the bootstrap interval covers the evaluation windows only and is about a third of the seed noise |
 | Schedules and IsoFLOP runs at Muon 0.02 | re-run them at 0.005 | they compare runs at the same rate with each other; named in their lessons |
 | Dense main run | mixture of experts | comparable with nanochat's entry; the mixture is the first change for a second run |
