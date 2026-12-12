@@ -27,11 +27,17 @@ class TokenBucket:
     last: float = 0.0
 
     def __post_init__(self) -> None:
-        raise NotImplementedError("__post_init__")
+        if self.level < 0:
+            self.level = self.capacity
 
     def take(self, tokens: float, now: float) -> bool:
         """Take ``tokens`` at time ``now`` (seconds); False if the bucket holds too few."""
-        raise NotImplementedError("take")
+        self.level = min(self.capacity, self.level + (now - self.last) * self.rate)
+        self.last = now
+        if tokens > self.level:
+            return False
+        self.level -= tokens
+        return True
 
 
 @dataclass(frozen=True)
@@ -54,4 +60,13 @@ def share_minutes(
     ``quotas`` the gateway first refuses what a tenant asks above its quota, so only the rest
     reaches the provider.
     """
-    raise NotImplementedError("share_minutes")
+    minutes = len(next(iter(demand.values())))
+    served = {t: 0.0 for t in demand}
+    for m in range(minutes):
+        asked = {t: d[m] for t, d in demand.items()}
+        passed = {t: min(a, quotas[t]) if quotas and quotas.get(t) else a for t, a in asked.items()}
+        total = sum(passed.values())
+        scale = 1.0 if total <= capacity else capacity / total
+        for t in demand:
+            served[t] += passed[t] * scale
+    return {t: (served[t], sum(demand[t])) for t in demand}
