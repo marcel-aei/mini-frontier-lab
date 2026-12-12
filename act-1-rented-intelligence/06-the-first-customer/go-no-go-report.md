@@ -29,7 +29,7 @@ On the 64 tasks of chapter 05 with the signed workflows: gpt-6-luna: pass@1 97% 
 
 ## Data protection and run-time controls
 
-- Every request goes through the gateway in the EU region. In the suite behind it, 2,156 requests of gpt-6-luna held 0 names, email addresses or serial numbers of a ticket. The table of tokens and its key stay with the customer.
+- Every request goes through the gateway in the EU region. In the suite behind it, 781 requests of gpt-6-luna held 0 names, email addresses or serial numbers of a ticket. The table of tokens and its key stay with the customer.
 - Every write is checked against the signed invariants before it is executed; a refused write goes to a person. On the recorded episodes the guard refused a write in 0 of 14,970 episodes that passed (bound 0.020%) and stopped a wrong write in 27% (4/15, 11-52%) of gpt-6-luna's failed episodes; steps left out it cannot stop.
 - The support agent has its own quota of 60,000 tokens per minute; every request is logged with its tokens and cost in an audit log chained by hashes, without personal data.
 

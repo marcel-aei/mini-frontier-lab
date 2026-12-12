@@ -44,5 +44,5 @@ These tasks cost from a few dollars to several tens of dollars and have no autom
 1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `07-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
 2. Run the gate of one workflow with a frontier model, capped at the first batch of 250. What did the batch cost, and how does it compare with the small model's failures in the same batch?
 3. Change one tool so that it computes the boundary the failures fall on (for example, whether a delivery lies inside the return window), run the gate of that workflow again on fresh tasks (start at index 3,000), and compare the runs until the first failure.
-4. Record the suite behind the gateway (workflow *Record fixtures*, chapter 06, `only: gateway`, about 1.5 to 4 USD) and compare pass@1 and pass^2 with and without placeholders, paired over tasks.
+4. Record the suite behind the gateway again with your own keys (workflow *Record fixtures*, chapter 06, `only: gateway`, about 1.5 USD) and compare pass@1 and pass^2 with and without placeholders, paired over tasks, with the result of lesson 06.5.
 5. Apply the Terraform module to a project of your own with `shadow.tfvars.json`, publish a ticket to the topic, and find its trace in the bucket.
