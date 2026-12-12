@@ -33,7 +33,7 @@ class Slot:
 
     @property
     def hours_from_now(self) -> int:
-        raise NotImplementedError
+        return int((self.start - NOW).total_seconds() // 3600)
 
 
 @dataclass(frozen=True)
@@ -52,11 +52,11 @@ class Account:
 
     @property
     def days_since_delivery(self) -> int:
-        raise NotImplementedError
+        return (NOW.date() - self.delivered).days
 
     @property
     def open_hours(self) -> int:
-        raise NotImplementedError
+        return int((NOW - self.opened).total_seconds() // 3600)
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ class Write:
     @property
     def key(self) -> tuple[str, str, str]:
         """What the verifier compares: the slot of a visit counts, free text does not."""
-        raise NotImplementedError
+        return (self.kind, self.ticket, self.value if self.kind == "visit" else "")
 
 
 class BackendError(Exception):
@@ -88,48 +88,94 @@ class Backend:
     # --- reads ---------------------------------------------------------------------------
 
     def account(self, ticket: str) -> Account:
-        raise NotImplementedError
+        ticket = ticket.strip()
+        if ticket not in self.accounts:
+            raise BackendError(f"unknown ticket {ticket!r}")
+        return self.accounts[ticket]
 
     def product(self, sku: str) -> Product:
-        raise NotImplementedError
+        found = [p for p in self.customer.products if p.sku == sku.strip()]
+        if not found:
+            raise BackendError(f"unknown product {sku!r}")
+        return found[0]
 
     def free_slots(self) -> list[Slot]:
-        raise NotImplementedError
+        return sorted(
+            (s for s in self.slots.values() if s.id not in self.taken), key=lambda s: s.start
+        )
 
     def response_hours(self, plan: str) -> int:
-        raise NotImplementedError
+        return int(self.customer.policy[PLAN_KEYS[plan]])
 
     @property
     def escalation_hours(self) -> int:
-        raise NotImplementedError
+        return int(self.customer.policy["escalation_hours"])
 
     # --- writes --------------------------------------------------------------------------
 
     def _write(self, write: Write, key: str | None, result: Any) -> Any:
-        raise NotImplementedError
+        if key is not None and key in self.seen_keys:
+            return self.seen_keys[key]
+        self.writes.append(write)
+        if key is not None:
+            self.seen_keys[key] = result
+        return result
 
     def create_rma(self, ticket: str, reason: str = "", key: str | None = None) -> str:
-        raise NotImplementedError
+        self.account(ticket)
+        self.counter += 1
+        number = f"RMA-{self.customer.seed:02d}{self.counter:04d}"
+        return self._write(Write("rma", ticket, reason), key, number)
 
     def book_visit(self, ticket: str, slot: str, key: str | None = None) -> Slot:
-        raise NotImplementedError
+        self.account(ticket)
+        slot = slot.strip()
+        if slot not in self.slots:
+            raise BackendError(f"unknown slot {slot!r}")
+        if key is not None and key in self.seen_keys:
+            return self.seen_keys[key]
+        if slot in self.taken:
+            raise BackendError(f"slot {slot} is taken")
+        self.taken.add(slot)
+        return self._write(Write("visit", ticket, slot), key, self.slots[slot])
 
     def escalate(self, ticket: str, summary: str = "", key: str | None = None) -> str:
-        raise NotImplementedError
+        self.account(ticket)
+        return self._write(Write("escalation", ticket, summary), key, "second level")
 
     def add_note(self, ticket: str, text: str, key: str | None = None) -> str:
-        raise NotImplementedError
+        self.account(ticket)
+        return self._write(Write("note", ticket, text), key, "saved")
 
     def consequential(self) -> list[tuple[str, str, str]]:
-        raise NotImplementedError
+        return sorted(w.key for w in self.writes if w.kind in CONSEQUENTIAL)
 
 
 def _calendar() -> dict[str, Slot]:
-    raise NotImplementedError
+    slots = {}
+    for day in range(CALENDAR_DAYS):
+        date = NOW.date() + dt.timedelta(days=day)
+        for hour in SLOT_HOURS:
+            start = dt.datetime.combine(date, dt.time(hour))
+            if start > NOW:
+                slots[f"V-{start:%m%d-%H}"] = Slot(f"V-{start:%m%d-%H}", start)
+    return slots
 
 
 def _account(rng: random.Random, chat: SupportChat) -> Account:
-    raise NotImplementedError
+    delivered = NOW.date() - dt.timedelta(days=rng.randint(5, 120))
+    opened = NOW - dt.timedelta(hours=rng.randint(2, 120))
+    return Account(
+        ticket=chat.ticket,
+        name=chat.customer,
+        serial=chat.serial,
+        sku=chat.product,
+        plan=chat.plan,
+        delivered=delivered,
+        installed=rng.random() < 0.5,
+        opened=opened,
+        steps=(f"Customer reported {chat.code}.", "Agent sent the instructions from the manual."),
+    )
 
 
 def make_backend(
@@ -142,4 +188,10 @@ def make_backend(
 
     A task replaces the accounts it is about (``overrides``) and decides which slots are taken.
     """
-    raise NotImplementedError
+    rng = random.Random(customer.seed * 7919 + seed)
+    accounts = {c.ticket: _account(rng, c) for c in customer.chats}
+    accounts.update(overrides or {})
+    slots = _calendar()
+    if taken is None:
+        taken = {s for s in slots if rng.random() < 0.3}
+    return Backend(customer, accounts, slots, set(taken))
