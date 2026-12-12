@@ -2,7 +2,7 @@
 
 A short map for coding agents. Everything in this repo is in English: teaching text, comments, docstrings, identifiers, file and folder names.
 
-The course has 14 chapters in three acts around one scenario (a synthetic mid-sized customer, generated from a seed) and one loop: eval, verifier, environment, training, eval. The map is in `README.md`.
+The course has 15 chapters in three acts around one scenario (a synthetic mid-sized customer, generated from a seed) and one loop: eval, verifier, environment, training, eval. The map is in `README.md`.
 
 ## Commands
 

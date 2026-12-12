@@ -14,10 +14,10 @@ The best external source for everything that does not get its own lesson, with o
 | GPT foundations | 07 | [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch) | The path to a GPT in code you can type along |
 | Full training stack, assignments | 07–10 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
 | Pretraining decisions and ablations | 08, 09 | [Smol Training Playbook](https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook) | Honest ablations from a small lab, failed runs included |
-| Post-training, RLHF, DPO, PPO | 10 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
-| Interpretability and safety exercises | 07, 10 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
-| GPU programming | 11 | [GPU MODE Lectures](https://github.com/gpu-mode/lectures) | Kernels from people who write them in production |
-| Parallelism and scaling | 11, 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
+| Post-training, RLHF, DPO, PPO | 10, 11 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
+| Interpretability and safety exercises | 07, 11 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
+| GPU programming | 12 | [GPU MODE Lectures](https://github.com/gpu-mode/lectures) | Kernels from people who write them in production |
+| Parallelism and scaling | 12, 13 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
 | Background on architectures and RL | 09, 10 | [Lil'Log](https://lilianweng.github.io/) | Dense overviews with complete references |
 
 ## Topics without a lesson
@@ -40,8 +40,8 @@ The best external source for everything that does not get its own lesson, with o
 | Synthetic rephrasing of pretraining data | 08 | [Maini et al.: Rephrasing the web (2024)](https://arxiv.org/abs/2401.16380) | Rephrasing every domain document costs one model call each; chapter 08 measures what repeating the documents does instead |
 | Multi-token prediction | 09 | [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) | No reason at the customer; an ablation for those who want one |
 | Vision encoders and VLMs | 09 | [Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485) | The customer case is text; multimodality would need its own scenario |
-| Linear attention, state-space models | 09, 12 | [Mamba](https://arxiv.org/abs/2312.00752), [Gated Delta Networks](https://arxiv.org/abs/2412.06464) | Architecture only with a reason; the course ablates MoE, GQA and MLA, which training and serving cost motivate |
-| Pipeline and context parallelism | 11 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) | Needed only beyond the model sizes of this course |
-| Multi-LoRA serving | 12 | [S-LoRA](https://arxiv.org/abs/2311.03285) | One adapter per customer is a serving variant of chapter 10's LoRA |
+| Linear attention, state-space models | 09, 13 | [Mamba](https://arxiv.org/abs/2312.00752), [Gated Delta Networks](https://arxiv.org/abs/2412.06464) | Architecture only with a reason; the course ablates MoE, GQA and MLA, which training and serving cost motivate |
+| Pipeline and context parallelism | 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) | Needed only beyond the model sizes of this course |
+| Multi-LoRA serving | 13 | [S-LoRA](https://arxiv.org/abs/2311.03285) | One adapter per customer is a serving variant of chapter 10's LoRA |
 
 Volatile topics (diffusion LMs, Titans, test-time training) are listed with a forecast in [docs/state-of-the-art.md](docs/state-of-the-art.md) until one is stable enough for its own lesson.

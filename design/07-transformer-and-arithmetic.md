@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** a hardware class for serving an open-weight model of two to four billion parameters on the installer batches, and one for post-training it on the customer's environment (chapter 10); a number format; an answer to the data protection officer's question what the model computes, at the depth that is honest for each model size.
 - **Non-functional:** the batches and the model's inputs and outputs stay on accelerators in an EU region that the customer controls; a ten-ticket request of up to 11,637 tokens (the longest context in chapter 06's suite, measured in the provider's tokens) fits with room for concurrent requests; every memory number is a forecast that a measurement on the lab's own model confirmed in kind; the format costs no reliability beyond the interval of a paired measurement.
-- **Out of scope:** the choice between the two candidates (chapter 10 measures their success rate on the environment), throughput and latency at an SLO (chapters 11 and 12), prices and the platform (chapter 13), the tokenizer (chapter 08).
+- **Out of scope:** the choice between the two candidates (chapter 10 measures their success rate on the environment), throughput and latency at an SLO (chapters 12 and 13), prices and the platform (chapter 14), the tokenizer (chapter 08).
 
 ## 2. Back of the envelope
 
@@ -29,7 +29,7 @@ All rows are calculations, from the published configurations of [Qwen3.5-2B](htt
 | Compute per request | the 4B model, every agent turn prefilled again, Haiku's median in chapter 06 of 35,322 input and 4,277 output tokens per ten-ticket request | 2 x 4.66 B x 39,599, a rough estimate: it counts the vision encoder and the embedding lookup as matrix multiplications (too high) and leaves out the attention over the context (too low) | 3.7 x 10^14 FLOPs; 1.1 x 10^19 per month |
 | The same in L4 time | 121 TFLOP/s dense bf16 ([NVIDIA](https://www.nvidia.com/en-us/data-center/l4/): 242 with sparsity) | 1.1 x 10^19 / 1.21 x 10^14 | about 25 hours a month at peak |
 
-Memory, not compute, binds the first decision. A month of requests is about a day of an L4's dense bf16 peak; whether it runs at that rate is a question of memory bandwidth during decoding, which chapter 11 bounds and chapter 12 measures.
+Memory, not compute, binds the first decision. A month of requests is about a day of an L4's dense bf16 peak; whether it runs at that rate is a question of memory bandwidth during decoding, which chapter 12 bounds and chapter 13 measures.
 
 ## 3. Options
 
@@ -80,7 +80,7 @@ What would have changed the decision: a forecast that missed its measurement (th
 
 ## 6. Cost and operations
 
-The cost is accelerator hours, not tokens: one L4 per replica serves the volume with room to spare in memory; its price and the number of replicas for an SLO are chapter 13's calculation, after chapters 11 and 12 measure what one L4 serves per second. The recorded runs of this chapter cost no accelerator time: they ran on four CPU cores. In operation the inference server is sized by section 2; a request longer than the assumed context takes memory from the others, so the server caps the context and rejects what does not fit instead of evicting.
+The cost is accelerator hours, not tokens: one L4 per replica serves the volume with room to spare in memory; its price and the number of replicas for an SLO are chapter 14's calculation, after chapters 12 and 13 measure what one L4 serves per second. The recorded runs of this chapter cost no accelerator time: they ran on four CPU cores. In operation the inference server is sized by section 2; a request longer than the assumed context takes memory from the others, so the server caps the context and rejects what does not fit instead of evicting.
 
 ## 7. Trade-offs and open questions
 
