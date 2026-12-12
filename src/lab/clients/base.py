@@ -232,4 +232,6 @@ class HttpClient:
         tools: Sequence[Tool] = (),
         max_tokens: int = 1024,
     ) -> Response:
-        raise NotImplementedError("build the request, send it, parse the response")
+        req = self.build_request(messages, system=system, tools=tools, max_tokens=max_tokens)
+        data, latency = self.transport(req)
+        return self.parse_response(data, latency)
