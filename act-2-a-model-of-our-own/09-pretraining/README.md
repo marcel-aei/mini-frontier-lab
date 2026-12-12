@@ -39,8 +39,8 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 | 09.3 | [The Lab's Own Scaling Law](lessons/03-the-labs-own-scaling-law.ipynb) | Concept | Compute per token, IsoFLOP valleys at three budgets, the best size as a power of compute, the parametric law, and how far it may be extrapolated |
 | 09.4 | [Mixture of Experts](lessons/04-mixture-of-experts.ipynb) | Concept | A router with a balancing bias, eight experts of half width and two per token against the dense model at equal compute; what happens without balancing |
 | 09.5 | [Attention for the Cache: GQA and MLA](lessons/05-attention-for-the-cache.ipynb) | Concept | Shared key-value heads and a cached latent with absorption, each against full attention at equal steps, with the cache it saves |
-| 09.6 | [Mid-Training: A Longer Context](lessons/06-mid-training-a-longer-context.ipynb) | Concept | RoPE's slow pairs, three ways to continue at 1,024 tokens, measured with chapter 02's recall test |
-| 09.7 | [Evals During Training](lessons/07-evals-during-training.ipynb) | Concept | CORE with nanochat's prompts, checked against GPT-2; what bits per byte and accuracy show at which scale |
+| 09.6 | [Mid-Training: A Longer Context](lessons/06-mid-training-a-longer-context.ipynb) | Concept | RoPE's slow pairs, three ways to continue at 1,024 tokens, measured by the loss at each position; why chapter 02's recall test needs a model that copies |
+| 09.7 | [Evals During Training](lessons/07-evals-during-training.ipynb) | Concept | CORE with nanochat's prompts, checked task by task against GPT-2; why bits per byte ranks small models where CORE cannot |
 | 09.8 | [The Main Run](lessons/08-the-main-run.ipynb) | Concept | The run at nanochat's size on eight GPUs: the sweep that sized it, the guard, the cost, and the act number, CORE per dollar |
 | 09.9 | [Build: The Pretraining Stack](lessons/09-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
 
@@ -55,8 +55,8 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 09.3 | What dropping the smallest shape does to the best size and the exponent, predicted, then measured | [`ex03_fewer_points.py`](solutions/ex03_fewer_points.py) |
 | 09.4 | How many experts starve without balancing, and whether the loss shows it, predicted, then measured | [`ex04_starved_experts.py`](solutions/ex04_starved_experts.py) |
 | 09.5 | The trained latent attention's scores computed by absorption, without unpacking a key, predicted, then checked | [`ex05_absorbed_scores.py`](solutions/ex05_absorbed_scores.py) |
-| 09.6 | Whether the model continued at 1,024 tokens still recalls at 2,048, predicted, then measured | [`ex06_twice_as_long.py`](solutions/ex06_twice_as_long.py) |
-| 09.7 | to be written with lesson 09.7 | |
+| 09.6 | Whether the models continued at 1,024 tokens keep their loss flat to 2,048, and which rises least, predicted, then measured | [`ex06_twice_as_long.py`](solutions/ex06_twice_as_long.py) |
+| 09.7 | How wide CORE's interval is with 500 items per task, and how many items a difference of 0.01 needs, predicted, then measured | [`ex07_core_noise.py`](solutions/ex07_core_noise.py) |
 | 09.8 | to be written with lesson 09.8 | |
 
 ```bash
@@ -77,7 +77,7 @@ The lab now has a base model and knows what it cost. A base model continues text
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the optimizer orthogonalizes, every ablation is reported with its paired interval and the seed noise, the scaling fit has valleys and a sensible exponent, the mid-trained model recalls where the base model does not, and the act number is computed from the main run's recorded CORE and cost.
+[checkpoint/README.md](checkpoint/README.md): the optimizer orthogonalizes, every ablation is reported with its paired interval and the seed noise, the scaling fit has valleys and a sensible exponent, the continued models hold their loss beyond the base model's length, CORE equals nanochat's on GPT-2, and the act number is computed from the main run's recorded CORE and cost.
 
 ```bash
 make checkpoint CHAPTER=09
@@ -102,5 +102,22 @@ make checkpoint CHAPTER=09
 | `src/lab/pretrain/examples.py` | the measurements of the chapter |
 | `scripts/sample_chapter09.py` | downloads the FineWeb-Edu shard and tokenizes it |
 | `scripts/train_chapter09.py` | trains the recorded CPU runs again |
-| `scripts/record_chapter09.py` | records recall and CORE of the trained models |
+| `scripts/record_chapter09.py` | records recall, copying, the loss by position and CORE of the trained models |
+| `scripts/check_core_gpt2.py` | scores GPT-2 with the lab's CORE against nanochat's numbers |
 | `scripts/pretrain_gpu.py` | the GPU runs, started by the workflow *Train on GCP* |
+
+## Atlas
+
+Everything that does not get its own lesson. The links are starting points, check them before publishing.
+
+- [Keller Jordan: Muon, an optimizer for hidden layers](https://kellerjordan.github.io/posts/muon/) and [modded-nanogpt](https://github.com/KellerJordan/modded-nanogpt): the origin of lesson 09.1
+- [Liu et al.: Muon is scalable for LLM training](https://arxiv.org/abs/2502.16982): Muon at billions of parameters, weight decay and update scale
+- [Hu et al.: MiniCPM](https://arxiv.org/abs/2404.06395) and [Hägele et al.: Scaling laws and compute-optimal training beyond fixed training durations](https://arxiv.org/abs/2405.18392): warmup-stable-decay and its branches
+- [Wortsman et al.: Small-scale proxies for large-scale Transformer training instabilities](https://arxiv.org/abs/2309.14322): attention logit growth, QK-norm and the learning-rate sweep of lesson 09.2
+- [Kaplan et al.: Scaling laws for neural language models](https://arxiv.org/abs/2001.08361) and [Hoffmann et al.: Training compute-optimal large language models](https://arxiv.org/abs/2203.15556): power laws, IsoFLOP valleys and the parametric fit
+- [Fedus et al.: Switch Transformers](https://arxiv.org/abs/2101.03961), [Wang et al.: Auxiliary-loss-free load balancing](https://arxiv.org/abs/2408.15664) and [DeepSeek-V3](https://arxiv.org/abs/2412.19437): routing and balancing
+- [Shazeer: Fast transformer decoding](https://arxiv.org/abs/1911.02150), [Ainslie et al.: GQA](https://arxiv.org/abs/2305.13245) and [DeepSeek-V2](https://arxiv.org/abs/2405.04434): shared key-value heads and latent attention
+- [Su et al.: RoFormer](https://arxiv.org/abs/2104.09864), [Chen et al.: Position interpolation](https://arxiv.org/abs/2306.15595) and [Peng et al.: YaRN](https://arxiv.org/abs/2309.00071): rotary positions and their extension
+- [Olsson et al.: In-context learning and induction heads](https://arxiv.org/abs/2209.11895): the copying the CPU models of lesson 09.6 lack
+- [Li et al.: DataComp-LM](https://arxiv.org/abs/2406.11794): the CORE tasks; [Schaeffer et al.: Are emergent abilities a mirage?](https://arxiv.org/abs/2304.15004): thresholded metrics against continuous ones
+- [karpathy/nanochat](https://github.com/karpathy/nanochat): the reference run of the act number and its leaderboard

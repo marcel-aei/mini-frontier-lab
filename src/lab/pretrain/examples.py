@@ -190,3 +190,17 @@ def mean_interval(values, draws: int = 2000, seed: int = 0) -> tuple[float, floa
     rng = np.random.default_rng(seed)
     means = v[rng.integers(0, len(v), (draws, len(v)))].mean(1)
     return float(v.mean()), float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
+
+
+def core_gpt2() -> dict:
+    """The lab's CORE port on GPT-2 against nanochat's numbers (``scripts/check_core_gpt2.py``)."""
+    import json
+
+    return json.loads((T.RUNS_DIR / "core-gpt2.json").read_text())
+
+
+def core_cpu() -> dict[str, dict]:
+    """CORE of four CPU models on the same items (``scripts/record_chapter09.py``)."""
+    import json
+
+    return json.loads((T.RUNS_DIR / "core-cpu.json").read_text())["models"]

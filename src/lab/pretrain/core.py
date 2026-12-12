@@ -200,11 +200,12 @@ def evaluate(model, encode, max_seq: int, limit: int = -1, tasks=TASKS, report=N
     """Accuracy and centered accuracy per task and the CORE score. ``limit``: items per task
     (nanochat uses 500 during training and all of them at the end)."""
     model.eval()
-    out = {"accuracy": {}, "centered": {}, "n": {}}
+    out = {"accuracy": {}, "centered": {}, "n": {}, "hits": {}}
     for task in tasks:
         data = items(task, limit)
-        hits = sum(correct(model, encode, task, data, i, max_seq) for i in range(len(data)))
-        acc = hits / len(data)
+        right = [int(correct(model, encode, task, data, i, max_seq)) for i in range(len(data))]
+        out["hits"][task.label] = right
+        acc = sum(right) / len(data)
         out["accuracy"][task.label] = acc
         out["centered"][task.label] = centered(acc, chance(task.label))
         out["n"][task.label] = len(data)
@@ -212,3 +213,25 @@ def evaluate(model, encode, max_seq: int, limit: int = -1, tasks=TASKS, report=N
             report(task.label, acc)
     out["core"] = sum(out["centered"].values()) / len(out["centered"])
     return out
+
+
+def interval(
+    result: dict, other: dict | None = None, draws: int = 2000, seed: int = 0
+) -> tuple[float, float, float]:
+    """CORE (or CORE of ``result`` minus CORE of ``other`` on the same items) with a 95 percent
+    bootstrap interval: the items of every task are drawn again with replacement, the same draw
+    for both models."""
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    labels = list(result["hits"])
+    samples = np.zeros(draws)
+    for label in labels:
+        a = np.asarray(result["hits"][label], dtype=float)
+        b = np.asarray(other["hits"][label], dtype=float) if other else np.zeros_like(a)
+        c = chance(label) / 100
+        idx = rng.integers(0, len(a), (draws, len(a)))
+        samples += ((a[idx].mean(1) - c) - (b[idx].mean(1) - c if other else 0)) / (1 - c)
+    samples /= len(labels)
+    point = result["core"] - (other["core"] if other else 0.0)
+    return point, float(np.quantile(samples, 0.025)), float(np.quantile(samples, 0.975))

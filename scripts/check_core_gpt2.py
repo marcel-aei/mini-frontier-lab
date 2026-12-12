@@ -54,26 +54,36 @@ def main() -> None:
     def encode(text: str) -> list[int]:
         return [bos, *tok.encode(text)]
 
-    start = time.perf_counter()
-    with torch.no_grad():
-        result = core.evaluate(
-            model,
-            encode,
-            max_seq=1024,
-            limit=args.limit,
-            report=lambda label, acc: print(f"{label}: {acc:.3f}", flush=True),
-        )
+    path = RUNS_DIR / "core-gpt2.json"
+    done = json.loads(path.read_text()) if path.exists() else {}
+    if done.get("limit") != args.limit:
+        done = {"accuracy": {}, "centered": {}, "n": {}, "seconds": 0.0}
+    for task in core.TASKS:  # one task at a time, saved after each: the run can be resumed
+        if task.label in done["accuracy"]:
+            continue
+        start = time.perf_counter()
+        with torch.no_grad():
+            r = core.evaluate(model, encode, max_seq=1024, limit=args.limit, tasks=[task])
+        for key in ("accuracy", "centered", "n"):
+            done[key][task.label] = r[key][task.label]
+        done["seconds"] = round(done["seconds"] + time.perf_counter() - start, 1)
+        done["limit"] = args.limit
+        path.write_text(json.dumps(done, indent=1) + "\n")
+        print(f"{task.label}: {r['accuracy'][task.label]:.3f}", flush=True)
+    result = done
+    result["core"] = sum(result["centered"].values()) / len(result["centered"])
     result.update(
         model=MODEL,
         revision=REVISION,
         limit=args.limit,
         reference=reference(),
         reference_core=core.GPT2_SMALL_CORE,
-        seconds=round(time.perf_counter() - start, 1),
         synthetic=False,
     )
     (RUNS_DIR / "core-gpt2.json").write_text(json.dumps(result, indent=1) + "\n")
-    print(f"CORE {result['core']:.4f} on {args.limit} items per task; reference {core.GPT2_SMALL_CORE}")
+    print(
+        f"CORE {result['core']:.4f} on {args.limit} items per task; reference {core.GPT2_SMALL_CORE}"
+    )
 
 
 if __name__ == "__main__":

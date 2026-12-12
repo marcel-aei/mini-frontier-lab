@@ -1,0 +1,94 @@
+# Design Doc 09 · Pretraining the Lab's Own Model
+
+**Chapter:** [09 Pretraining](../act-2-a-model-of-our-own/09-pretraining/) · **As of:** 2026-12-12 · **Customer:** how much model does the customer get for how much money, which architecture is cheap to serve, and can the model read the long conversations of its support team?
+
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements are the chapter's own: 52 training runs on a CPU (recorded 2026-12-11 and 12) of a GPT with four blocks of width 128 and a vocabulary of 4,096 tokens, on FineWeb-Edu text with 5 percent of chapter 08's domain text, each scored on the same 256 held-out windows; the CORE scores of GPT-2 and of four of these models; and, on rented GPUs, the sweep and the main run of lesson 09.8.
+
+## 1. Problem and requirements
+
+- **Functional:** a base model trained on the data of chapter 08, with an optimizer, a schedule and a size chosen from measurements on the lab's own setup; an architecture chosen with its serving cost in view (parameters, cache per token); a context long enough for the support conversations; the act number, CORE per dollar of training, next to nanochat's.
+- **Non-functional:** every comparison at equal compute, on the same evaluation windows, with a paired interval and the noise of another seed next to it; every GPU run with a budget limit, an abort guard, a prior smoke test and a cost estimate approved by the owner of the project before it starts; the CPU runs reproducible from the recordings.
+- **Out of scope:** instruction tuning and reinforcement learning (chapter 10), quantization and serving (chapter 12), multi-node training (chapter 13).
+
+## 2. Back of the envelope
+
+| Quantity | Assumption | Calculation | Result |
+|---|---|---|---|
+| Compute of a CPU run | 1.33 M scaling parameters, 4.1 M tokens, 6 FLOPs per parameter and token plus attention | `lab.pretrain.scaling.flops_per_token` x tokens | 3.9e13 FLOPs per run (calculation) |
+| All CPU runs | 52 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
+| Worst case of all GPU plans | prep 2 h at 0.15 USD, smoke 1.5 h at 0.54, sweep 0.75 h at 67.50, main 2.5 h at 67.50 (Spot, europe-west4) | hours x price per plan | 0.30 + 0.81 + 50.62 + 168.75 = 220.48 USD, below the budget of 230 (calculation; a test holds it) |
+| nanochat's entry at the lab's price | 1.65 h on eight H100, CORE 0.2626 (leaderboard entry 6) | 1.65 x 67.50 | 111.38 USD, 0.00236 CORE per USD (calculation) |
+| Cache per token and layer, width 128, 16-bit | 4 heads of 32 (full), 1 key-value head (GQA), latent 32 + rotary key 16 (MLA) | 2 x heads x 32 x 2 bytes; latent + key | 512 / 128 / 96 bytes per token and layer (calculation) |
+| Seed noise in bits per token | 0.009 bits per byte, 3.4 bytes per token | 0.009 x 3.4 | about 0.03 bits per token (calculation) |
+
+## 3. Options
+
+| Option | How it works | Expected cost | Risk |
+|---|---|---|---|
+| AdamW | per-entry step scaled by the second moment | none | needs more steps for the same loss |
+| Muon on the block matrices | the orthogonalized momentum as the step, five Newton-Schulz iterations | five small matrix products per matrix and step | a new optimizer with its own learning rate |
+| Cosine schedule | decays over the whole run | one run per length | the length must be fixed in advance |
+| Warmup-stable-decay | constant rate, decay over the last 20 percent | branches give several lengths from one run | the decay phase has to be long enough |
+| Dense model | one MLP per block | baseline | none |
+| Mixture of experts, 8 of half width, 2 per token | a router with a balancing bias | twice the parameters at the same FLOPs; gathering tokens per expert | dead experts without balancing |
+| GQA, 1 key-value head | four queries share keys and values | a quarter of the cache | quality |
+| MLA, latent 32 | keys and values from a cached latent, absorption | under a fifth of the cache | quality at this size |
+| Pretraining at the long context | every step on long windows | attention cost grows with the window | most of what a model learns is local |
+| Mid-training at the long context | short continuation on long windows: positions as they are, interpolated, or a raised RoPE base | a small fraction of pretraining | the remedy may hold only to the length it was set for |
+
+## 4. Decision
+
+Muon on the block matrices with AdamW on embeddings, unembedding and norms, at the learning rate a sweep finds for each; QK-norm and a logit cap of 15; a warmup-stable-decay schedule, so that one run gives several lengths. The dense model with full attention is the main run's architecture, because the main run is compared with nanochat's dense model and its result is the act number; the mixture of experts is the first change to try at scale, because it is the one ablation that gained at equal compute in both seeds. GQA is the serving choice when the cache matters, because the lab could not measure a cost; MLA at this latent size is not, because it cost eight seed noises. The context is extended in mid-training, measured by the loss at each position, and recall is measured where the model can copy. The size and number of tokens of the main run come from the GPU sweep's IsoFLOP fit, not from the CPU fit, which spans three budgets four to six orders of magnitude below the main run.
+
+```mermaid
+flowchart LR
+    data["data of chapter 08"] --> cpu["52 CPU runs<br/>same windows, two seeds"]
+    cpu --> opt["optimizer, schedule,<br/>stability"]
+    cpu --> arch["architecture<br/>at equal compute"]
+    cpu --> ctx["mid-training<br/>loss by position"]
+    smoke["GPU smoke test<br/>guard, resume"] --> sweep["GPU sweep<br/>IsoFLOP fit"]
+    opt --> main
+    arch --> main
+    sweep --> main["main run<br/>8 x H100, guard"]
+    main --> act["CORE per dollar<br/>against nanochat"]
+```
+
+The CPU runs decide everything that can be decided at small scale with an interval: the optimizer and its rate, the schedule, stability, and the sign of each architecture change. The GPU smoke test checks that the code path survives a resume and stops on the guard before money is spent on the sweep. The sweep measures throughput and the IsoFLOP valleys on the GPU, at budgets close enough to the main run to size it. The main run spends the rest of the budget and records CORE, the customer's loss and its facts, and recall.
+
+## 5. Measurement
+
+| Measurement | n | Result | Source |
+|---|---|---|---|
+| Newton-Schulz on the base model's gradient | one MLP matrix, 128 x 512 | effective rank 62 of 128 for the gradient, 94 for AdamW's first step, 124 for Muon's; Muon's smallest singular value 0.60 of the largest | lesson 09.1 |
+| Learning-rate sweep, 1,000 steps | 6 Muon and 5 AdamW rates, 256 windows | best Muon 0.005 (1.980 bits per byte), best AdamW 0.001 (2.111), both inside their sweeps; Muon - AdamW -0.131 (-0.136 to -0.127); Muon reaches AdamW's final loss at step 700 | lesson 09.1 |
+| Seed noise | base model, seeds 0 and 1, 256 windows | 0.009 (0.007 to 0.012) bits per byte; the window bootstrap of a single comparison is about a third as wide | lessons 09.1, 09.4 |
+| Stability, 600 steps without QK-norm | 4 AdamW rates | attention entropy collapses to 0 at 0.01 and above, loss 2.57 / 2.73 / 2.87; with QK-norm 2.44 to 2.48 and entropy about 2.8; at 0.003 plain attention is better (2.23 against 2.36); no run diverged | lesson 09.2 |
+| WSD against cosine | lengths 500 / 1,000 / 1,500, at Muon 0.02 | +0.001 (-0.001 to +0.003) / -0.013 (-0.015 to -0.011) / -0.015 (-0.017 to -0.013); WSD with branches 1,800 steps against 3,000 | lesson 09.2 |
+| IsoFLOP valleys | 3 budgets (1e13, 3e13, 1e14), 5 shapes each, at Muon 0.02 | best size 196k / 422k / 756k scaling parameters; exponent 0.58; parametric fit E 1.47, alpha 0.86, beta 0.34 | lesson 09.3 |
+| Mixture of experts against dense | seeds 0 and 1, Muon 0.005 | -0.028 (-0.031 to -0.025) and -0.025 (-0.028 to -0.023); customer's documents 0.35 against 0.38 / 0.39; facts 2.83 against 2.93 / 2.94; without balancing +0.003 (inside the seed noise), two of eight experts receive no tokens | lesson 09.4 |
+| GQA and MLA against full attention | seeds 0 and 1, Muon 0.005 | GQA +0.007 (+0.004 to +0.009) and -0.001 (-0.003 to +0.002), inside the seed noise; MLA +0.091 (+0.087 to +0.095) and +0.074 (+0.070 to +0.077) | lesson 09.5 |
+| Loss by position at 1,024 tokens | 64 windows | base model: last quarter minus first +0.55 (0.43 to 0.66) bits per token; continued as they are / interpolated / raised base: -0.01 / -0.02 / -0.02, each interval containing zero | lesson 09.6 |
+| Loss by position at 2,048 tokens | 32 windows | rise 0.67 / 0.29 / 0.51 / 0.44 (base, as they are, interpolated, raised base); raised base minus as they are +0.15 (0.13 to 0.17) | exercise 09.6 |
+| Recall and copying | 64 trials per length, 5 lengths; 32 copy trials | 0 of 64 codes at every length for every model (0 to 6 percent); a repeated passage saves 0.01 to 0.09 bits per token of 6.7: the models do not copy | lesson 09.6 |
+| CORE of the base model on the CPU | 500 items per task | 0.018 | lesson 09.7 |
+| CORE port against nanochat on GPT-2 | 22 tasks, 500 items each | pending: recorded by `scripts/check_core_gpt2.py` | lesson 09.7 |
+| Main run | one run | pending: CORE, cost, customer's loss, recall | lesson 09.8 |
+
+What would have changed the decision: AdamW within the seed noise of Muon at its best rate (then the simpler optimizer), a mixture of experts inside the seed noise (then dense without discussion), GQA clearly worse (then full attention for serving as well), or a continuation whose loss still rose with the position (then a longer mid-training phase).
+
+## 6. Cost and operations
+
+The CPU runs cost no money: 52 runs of about 15 minutes each, four at a time on four cores, recorded with their logs and, for the models the lessons load, their weights. Every GPU run goes through the workflow *Train on GCP*, which the owner of the project starts by hand; starting it is the approval of the run's estimate. The VM is a Spot VM with a maximum run duration after which Google deletes it, the training loop stops itself at a time limit derived from the money the run may spend and on a loss that is not finite or jumps, checkpoints go to the bucket every few minutes so that a preemption loses at most that much, and when the project's budget alert reports the budget spent, a function deletes every training VM; billing data arrive hours late, so this is the last of the three safeguards, not the first. The worst case of all plans together is 220.48 USD (calculation in §2). Quotas are the operational risk: a new project receives two preemptible H100 and two L4 in europe-west4; the plans run on a machine with two GPUs at four times the hours and the same cost until the quota for eight is granted.
+
+## 7. Trade-offs and open questions
+
+| Decision | Alternative | Why this way |
+|---|---|---|
+| Compare at each optimizer's best rate | one shared rate | at AdamW's rate Muon would look worse, at Muon's AdamW; the sweep found optima inside both ranges |
+| Ablations re-run at the tuned rate | keep the untuned base run | at Muon 0.02 the mixture gained 0.047 and 0.037, at 0.005 only 0.028 and 0.025: an advantage measured against an untuned baseline is too large |
+| Seed noise as the yardstick | the window bootstrap of one comparison | the bootstrap interval covers the evaluation windows only and is about a third of the seed noise |
+| Schedules and IsoFLOP runs at Muon 0.02 | re-run them at 0.005 | they compare runs at the same rate with each other; named in their lessons |
+| Dense main run | mixture of experts | comparable with nanochat's entry; the mixture is the first change for a second run |
+| Loss by position for mid-training | the recall test | the CPU models cannot copy, so recall fails at every length; the main run measures recall on a model that can |
+
+Open: the size and length of the main run follow from the GPU sweep; whether the main run's model recalls a fact across 2,048 tokens; the mixture of experts at the main run's scale.

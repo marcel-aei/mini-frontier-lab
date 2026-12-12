@@ -1,5 +1,5 @@
 """Record chapter 09's measurements of trained models: recall, copying and the loss by position at
-long contexts (lesson 09.6) and the CORE score of the base model on the CPU (lesson 09.7).
+long contexts (lesson 09.6) and the CORE scores of four CPU models on the same items (lesson 09.7).
 
 Needs the recorded weights of ``base-s0`` and the three ``ctx-*`` runs
 (``scripts/train_chapter09.py``), the stored held-out tokens for the filler text
@@ -30,7 +30,13 @@ REPEAT_LENGTHS = (256, 1024)
 REPEAT_N = 32
 POSITION_LENGTHS = (1024, 2048)
 POSITION_TOKENS = 1 << 16  # all of the stored held-out tokens
-CORE_LIMIT = 500  # items per task, as nanochat evaluates during training
+CORE_LIMIT = 500
+CORE_MODELS = (
+    "base-s0",
+    "moe-s0",
+    "attn-mla-s0",
+    "opt-muon-0.02",
+)  # items per task, as nanochat evaluates during training
 
 
 def long_model(name: str, length: int = max(context.LENGTHS)) -> GPT:
@@ -81,27 +87,25 @@ def record_context() -> None:
 
 
 def record_core() -> None:
-    rec = T.load("base-s0")
-    model = rec.model()
-    tok = lab_tokenizer()
-    start = time.perf_counter()
-    torch.set_num_threads(4)
-    with torch.no_grad():
-        result = core.evaluate(
-            model,
-            tok.encode,
-            model.cfg.max_seq,
-            limit=CORE_LIMIT,
-            report=lambda label, acc: print(f"{label}: {acc:.3f}", flush=True),
-        )
-    result.update(
-        model="base-s0",
-        limit=CORE_LIMIT,
-        seconds=round(time.perf_counter() - start, 1),
-        synthetic=False,
+    """CORE of the recorded models with weights, on the same items: one file, resumable."""
+    path = RUNS_DIR / "core-cpu.json"
+    out = (
+        json.loads(path.read_text())
+        if path.exists()
+        else {"synthetic": False, "limit": CORE_LIMIT, "models": {}}
     )
-    (RUNS_DIR / "core-base.json").write_text(json.dumps(result, indent=1) + "\n")
-    print(f"CORE {result['core']:.4f}")
+    tok = lab_tokenizer()
+    for name in CORE_MODELS:
+        if name in out["models"]:
+            continue
+        model = T.load(name).model()
+        start = time.perf_counter()
+        with torch.no_grad():
+            result = core.evaluate(model, tok.encode, model.cfg.max_seq, limit=CORE_LIMIT)
+        result["seconds"] = round(time.perf_counter() - start, 1)
+        out["models"][name] = result
+        path.write_text(json.dumps(out) + "\n")
+        print(f"{name}: CORE {result['core']:.4f} in {result['seconds']:.0f} s", flush=True)
 
 
 def main() -> None:

@@ -426,3 +426,30 @@ def sweep_runs(budgets=(3e16, 1e17, 3e17), depths=(6, 8, 10, 12, 14)) -> dict[st
                 run, eval_every=max(25, steps // 8), eval_rows=256, domain_share=0.0
             )
     return out
+
+
+# --- the act number ------------------------------------------------------------------------------
+
+NANOCHAT = {
+    "core": 0.2626,
+    "hours": 1.65,
+    "machine": "a3-highgpu-8g",
+    "source": "nanochat README, time-to-GPT-2 leaderboard, entry 6 (commit a825e63)",
+}
+
+
+def act_number(core: float, hours: float, machine: str, region: str, spot: bool = True) -> dict:
+    """CORE per dollar of training: the machine hours of the training loop at the price of
+    ``lab.core.cost`` (a calculation from measured hours). nanochat's entry is priced the same
+    way, at the same machine and region, so that only the runs differ, not the prices."""
+    per_hour = machine_price(machine, region, spot)
+    ref = NANOCHAT["hours"] * machine_price(NANOCHAT["machine"], region, spot)
+    usd = hours * per_hour
+    return {
+        "core": core,
+        "usd": round(usd, 2),
+        "core_per_usd": core / usd,
+        "nanochat_usd": round(ref, 2),
+        "nanochat_core_per_usd": NANOCHAT["core"] / ref,
+        "ratio": (core / usd) / (NANOCHAT["core"] / ref),
+    }
