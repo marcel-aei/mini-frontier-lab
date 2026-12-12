@@ -110,8 +110,7 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
     just the queues and the sweeps of lesson 04.7 and the roles of lesson 04.8 are recorded, and
     of those only the cassettes that are still synthetic (queues and roles: about 12,000 requests,
-    about 3.40 dollars when recorded; the sweeps: an estimated 7,000 requests and 5 to 12
-    dollars)."""
+    about 3.40 dollars when recorded; the sweeps: about 5,700 requests and 2.90 dollars)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.agent import examples as ex
