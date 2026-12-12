@@ -35,7 +35,16 @@ TEAM_SLIPS = ("no action", "wrong decision")  # how a person goes wrong, by assu
 
 def team_writes(task: EnvTask) -> list[list[str]]:
     """What the support team wrote for the ticket of ``task`` (simulated, see the docstring)."""
-    raise NotImplementedError
+    t = task.tickets[0]
+    right = [list(w) for w in t.expected]
+    rng = random.Random(f"team:{task.id}")
+    if rng.random() >= TEAM_ERROR:
+        return right
+    if right:  # forgot the write
+        return []
+    if t.kind == "visit":
+        return right
+    return [["escalation" if t.kind == "escalation" else "rma", t.ticket, ""]]
 
 
 @dataclass(frozen=True)
@@ -49,20 +58,40 @@ class Comparison:
 
 
 def compare(task: EnvTask, outcome: dict[str, Any]) -> Comparison:
-    raise NotImplementedError
+    t = task.tickets[0]
+    agent = tuple(sorted(tuple(w) for w in outcome["writes"]))
+    team = tuple(sorted(tuple(w) for w in team_writes(task)))
+    agent_ok = outcome["passed"]
+    team_ok = team == tuple(sorted(tuple(w) for w in t.expected))
+    if agent == team and agent_ok == team_ok:
+        verdict = "agree"
+    elif t.case in UNDECIDED:
+        verdict = "not covered"
+    elif agent_ok and not team_ok:
+        verdict = "team wrong"
+    elif team_ok and not agent_ok:
+        verdict = "agent wrong"
+    elif agent_ok and team_ok:
+        verdict = "agree"  # the same writes, the agent's email differs: still right
+    else:
+        verdict = "both wrong"
+    return Comparison(task.id, t.kind, t.case, verdict, agent, team)
 
 
 def compare_all(tasks: Sequence[EnvTask], outcomes: Sequence[dict[str, Any]]) -> list[Comparison]:
-    raise NotImplementedError
+    by_id = {t.id: t for t in tasks}
+    return [compare(by_id[o["task"]], o) for o in outcomes]
 
 
 def needs_review(c: Comparison) -> bool:
-    raise NotImplementedError
+    return c.verdict != "agree"
 
 
 def tally(comparisons: Sequence[Comparison]) -> dict[str, int]:
-    raise NotImplementedError
+    order = ("agree", "agent wrong", "team wrong", "both wrong", "not covered")
+    counts = Counter(c.verdict for c in comparisons)
+    return {v: counts[v] for v in order}
 
 
 def agent_errors(comparisons: Sequence[Comparison]) -> list[Comparison]:
-    raise NotImplementedError
+    return [c for c in comparisons if c.verdict in ("agent wrong", "both wrong")]
