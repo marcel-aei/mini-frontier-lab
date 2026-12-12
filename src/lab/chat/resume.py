@@ -28,26 +28,15 @@ class StreamLog:
 
     def pump(self, events: Iterator[TextDelta | StreamEnd], cancel_at: int | None = None) -> None:
         """Server side: write the model's events into the log, or stop at event ``cancel_at``."""
-        for ev in events:
-            if isinstance(ev, StreamEnd):
-                self.response, self.status = ev.response, "done"
-                return
-            self.deltas.append(ev.text)
-            if cancel_at is not None and len(self.deltas) >= cancel_at:
-                close = getattr(events, "close", None)
-                if close:
-                    close()  # closes the HTTP stream to the provider
-                self.status = "cancelled"
-                return
+        raise NotImplementedError("built in the build session 02.7")
 
     def read(self, last_event_id: int = 0, limit: int | None = None) -> list[tuple[int, str]]:
         """Client side: events after ``last_event_id`` as (id, text), ids start at 1."""
-        end = len(self.deltas) if limit is None else min(len(self.deltas), last_event_id + limit)
-        return [(i + 1, self.deltas[i]) for i in range(last_event_id, end)]
+        raise NotImplementedError("built in the build session 02.7")
 
     @property
     def text(self) -> str:
-        return "".join(self.deltas)
+        raise NotImplementedError("built in the build session 02.7")
 
 
 def read_with_reconnects(log: StreamLog, drops: list[int]) -> tuple[str, int]:
@@ -55,13 +44,4 @@ def read_with_reconnects(log: StreamLog, drops: list[int]) -> tuple[str, int]:
 
     Returns the text it assembled and how many connections it needed.
     """
-    last, parts, connections = 0, [], 0
-    for limit in [*drops, None]:
-        connections += 1
-        events = log.read(last, limit)
-        parts += [text for _, text in events]
-        if events:
-            last = events[-1][0]
-        if last >= len(log.deltas):
-            break
-    return "".join(parts), connections
+    raise NotImplementedError("built in the build session 02.7")

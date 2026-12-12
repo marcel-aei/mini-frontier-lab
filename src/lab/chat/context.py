@@ -15,15 +15,12 @@ evicted prefix, so the same path never pays twice and a branch reuses the summar
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from lab.chat.memory import MemoryStore, extract_memories, transcript
+from lab.chat.memory import MemoryStore
 from lab.clients.base import LLMClient, Message, Response
-from lab.clients.fake import approx_tokens
 
 COMPACT_SYSTEM = (
     "You compact the history of a chat assistant. Write a summary that replaces the older "
@@ -40,16 +37,15 @@ class Context:
 
     @property
     def tokens(self) -> int:
-        return approx_tokens(self.notes) + sum(approx_tokens(m.text) for m in self.messages)
+        raise NotImplementedError("built in the build session 02.7")
 
 
 def message_tokens(messages: Sequence[Message]) -> int:
-    return sum(approx_tokens(m.text) for m in messages)
+    raise NotImplementedError("built in the build session 02.7")
 
 
 def _digest(messages: Sequence[Message]) -> str:
-    text = json.dumps([[m.role, m.text] for m in messages], ensure_ascii=False)
-    return hashlib.sha256(text.encode()).hexdigest()
+    raise NotImplementedError("built in the build session 02.7")
 
 
 @dataclass
@@ -61,120 +57,74 @@ class ContextStrategy:
     _memo: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def initial_state(self) -> Any:
-        return None
+        raise NotImplementedError("built in the build session 02.7")
 
     def evict(self, state: Any, evicted: Sequence[Message]) -> Any:
         """What happens to evicted messages. Returns the new state."""
-        return state
+        raise NotImplementedError("built in the build session 02.7")
 
     def notes(self, state: Any) -> str:
-        return ""
+        raise NotImplementedError("built in the build session 02.7")
 
     def view(self, messages: Sequence[Message]) -> Context:
         """The context for a request whose history is ``messages``."""
-        start, state = self.fit(messages)
-        return Context(list(messages[start:]), self.notes(state))
+        raise NotImplementedError("built in the build session 02.7")
 
     def fit(self, messages: Sequence[Message]) -> tuple[int, Any]:
         """Replay the growth of the history: where the window starts, and the state then."""
-        state, start = self.initial_state(), 0
-        if self.budget is None:
-            return start, state
-        for end in range(1, len(messages) + 1):
-            if (
-                approx_tokens(self.notes(state)) + message_tokens(messages[start:end])
-                <= self.budget
-            ):
-                continue
-            cut = self._cut(messages, start, end)
-            if cut <= start:
-                continue
-            key = _digest(messages[:cut])
-            if key not in self._memo:
-                self._memo[key] = self.evict(state, messages[start:cut])
-            state, start = self._memo[key], cut
-        return start, state
+        raise NotImplementedError("built in the build session 02.7")
 
     def _cut(self, messages: Sequence[Message], start: int, end: int) -> int:
         """First user message after ``start`` from which the tail fits into keep * budget."""
-        assert self.budget is not None
-        limit = self.keep * self.budget
-        candidates = [i for i in range(start + 1, end) if messages[i].role == "user"]
-        for i in candidates:
-            if message_tokens(messages[i:end]) <= limit:
-                return i
-        return candidates[-1] if candidates else start
+        raise NotImplementedError("built in the build session 02.7")
 
 
 class FullHistory(ContextStrategy):
     def __init__(self) -> None:
-        super().__init__(budget=None, name="full")
+        raise NotImplementedError("built in the build session 02.7")
 
 
 class Window(ContextStrategy):
     def __init__(self, budget: int, keep: float = 0.5) -> None:
-        super().__init__(budget=budget, keep=keep, name="window")
+        raise NotImplementedError("built in the build session 02.7")
 
 
 class Compaction(ContextStrategy):
     def __init__(self, client: LLMClient, budget: int, keep: float = 0.5) -> None:
-        super().__init__(budget=budget, keep=keep, name="compact")
-        self.client = client
+        raise NotImplementedError("built in the build session 02.7")
 
     def initial_state(self) -> str:
-        return ""
+        raise NotImplementedError("built in the build session 02.7")
 
     def evict(self, state: str, evicted: Sequence[Message]) -> str:
-        previous = state or "(none)"
-        prompt = f"Previous summary:\n{previous}\n\nMessages to compact:\n{transcript(evicted)}"
-        resp = self.client.complete([Message.user(prompt)], system=COMPACT_SYSTEM, max_tokens=1024)
-        self.responses.append(resp)
-        return resp.text.strip()
+        raise NotImplementedError("built in the build session 02.7")
 
     def notes(self, state: str) -> str:
-        return f"Summary of the earlier conversation:\n{state}" if state else ""
+        raise NotImplementedError("built in the build session 02.7")
 
 
 class MemoryNotes(ContextStrategy):
     def __init__(
         self, client: LLMClient, budget: int, keep: float = 0.5, store: MemoryStore | None = None
     ) -> None:
-        super().__init__(budget=budget, keep=keep, name="memory")
-        self.client = client
-        self.start_items = dict(store.items) if store else {}
+        raise NotImplementedError("built in the build session 02.7")
 
     def initial_state(self) -> dict[str, str]:
-        return dict(self.start_items)
+        raise NotImplementedError("built in the build session 02.7")
 
     def evict(self, state: dict[str, str], evicted: Sequence[Message]) -> dict[str, str]:
-        store = MemoryStore(state)
-        self.responses.append(extract_memories(self.client, store, evicted))
-        return store.items
+        raise NotImplementedError("built in the build session 02.7")
 
     def notes(self, state: dict[str, str]) -> str:
-        return MemoryStore(state).render()
+        raise NotImplementedError("built in the build session 02.7")
 
     def flush(self, messages: Sequence[Message]) -> MemoryStore:
         """End of a session: what is still in the window goes into memory too."""
-        start, state = self.fit(messages)
-        store = MemoryStore(state)
-        if messages[start:]:
-            self.responses.append(extract_memories(self.client, store, messages[start:]))
-        return store
+        raise NotImplementedError("built in the build session 02.7")
 
 
 STRATEGIES = ("full", "window", "compact", "memory")
 
 
 def make_strategy(name: str, client: LLMClient | None, budget: int | None) -> ContextStrategy:
-    if name == "full":
-        return FullHistory()
-    assert budget is not None
-    if name == "window":
-        return Window(budget)
-    assert client is not None
-    if name == "compact":
-        return Compaction(client, budget)
-    if name == "memory":
-        return MemoryNotes(client, budget)
-    raise ValueError(f"Unknown strategy {name!r}, allowed: {STRATEGIES}")
+    raise NotImplementedError("built in the build session 02.7")
