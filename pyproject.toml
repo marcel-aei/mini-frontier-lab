@@ -11,6 +11,9 @@ dependencies = [
     "numpy>=1.26",
     "matplotlib>=3.8",
     "python-dotenv>=1.0",
+    "torch>=2.9",
+    "regex>=2024.1",
+    "rustbpe>=0.1.0",
 ]
 
 [project.optional-dependencies]
@@ -33,6 +36,16 @@ dev = [
     "pre-commit>=3.8",
 ]
 
+# PyTorch from its CPU index on Linux and Windows (no CUDA packages in CI); PyPI on macOS.
+# Training on a GPU (chapter 09 on) installs the CUDA build in its own environment.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -42,7 +55,7 @@ packages = ["src/lab"]
 
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
-testpaths = ["tests", "act-1-rented-intelligence"]
+testpaths = ["tests", "act-1-rented-intelligence", "act-2-a-model-of-our-own"]
 python_files = ["test_*.py"]
 markers = ["checkpoint: checkpoint (graded assessment) of a chapter", "live: needs real API keys (EXTERNAL_MODE=live)"]
 
