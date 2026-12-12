@@ -238,3 +238,19 @@ def contamination() -> tuple[str, dict[str, tuple[int, int]]]:
     low, high = wilson(k, n)
     touched = {name: (t["any"], t["half"]) for name, t in tasks.items() if t["any"]}
     return f"{k / n:.2%} ({k}/{n}, {low:.2%} to {high:.2%})", touched
+
+
+T_975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}  # Student's t, two-sided 95 percent
+
+
+def across_seeds(a: str, b: str, seeds=(0, 1, 2), key: str = "val_bpb") -> tuple[float, ...]:
+    """``a`` minus ``b`` on the final ``key``, paired by seed: the mean over the seeds and its
+    95 percent t-interval. With three seeds the interval is wide; it is honest about that."""
+    diffs = np.array([_final(f"{a}-s{s}", key) - _final(f"{b}-s{s}", key) for s in seeds])
+    half = T_975[len(diffs) - 1] * diffs.std(ddof=1) / np.sqrt(len(diffs))
+    return float(diffs.mean()), float(diffs.mean() - half), float(diffs.mean() + half)
+
+
+def _final(name: str, key: str) -> float:
+    final = record(name).final
+    return final["customer_digits"]["digit_bpb"] if key == "digit_bpb" else final[key]
