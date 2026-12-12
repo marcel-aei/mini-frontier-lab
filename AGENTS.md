@@ -48,5 +48,5 @@ make format                # ruff format and ruff check --fix
 ## Build-session ladders
 
 - A branch `stage/NN-slug` builds a chapter's code in one commit per step, starting from stubs with red tests. Its last commit must equal the current code: `src/`, `tests/`, `data/fixtures/`, the chapter's `checkpoint/` and `solutions/`, `pyproject.toml` and `uv.lock`. Lesson text and notebooks may differ.
-- The CI job `test` checks this (`scripts/check_stages.py`). A pull request that changes any of these paths fails it until the ladder is rebuilt.
+- The CI job `test` checks this (`scripts/check_stages.py`). A pull request that changes any of these paths fails it until the ladder is rebuilt. A ladder whose chapter folder is not yet in the commit (the chapter is still in its own pull request) is skipped.
 - Rebuilding: put the step commits again on top of the pull request's head, so that the last step has exactly its tree (`git diff --stat HEAD stage/NN-slug -- src tests` is empty). Force-push `stage/NN-slug`, then re-run the CI job of the pull request. Never open a pull request from a ladder and never merge one.
