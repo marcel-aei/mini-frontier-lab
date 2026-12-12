@@ -64,7 +64,7 @@ def activations(model: GPT, cards, hook: str = HOOK, last_only: bool = False) ->
         ids = [T.encode(c)[0] for c in part]
         grabbed = {}
 
-        def grab(x):
+        def grab(x, grabbed=grabbed):
             grabbed["x"] = x
 
         b = T.P.batch(ids, [[] for _ in ids])
