@@ -204,3 +204,21 @@ def core_cpu() -> dict[str, dict]:
     import json
 
     return json.loads((T.RUNS_DIR / "core-cpu.json").read_text())["models"]
+
+
+def position_curve(name: str, length: int = 1024) -> np.ndarray:
+    """Bits per token at each eighth of the recorded windows: rows of mean, low, high."""
+    p = np.array(context_table()[name]["positions"][str(length)])
+    return np.array([mean_interval(p[:, j]) for j in range(p.shape[1])])
+
+
+def position_rise(
+    name: str, length: int = 1024, other: str | None = None
+) -> tuple[float, float, float]:
+    """Last quarter minus first quarter of the window, per window, with a bootstrap interval;
+    with ``other``, the difference of the two models' whole-window loss on the same windows."""
+    table = context_table()
+    p = np.array(table[name]["positions"][str(length)])
+    if other:
+        return mean_interval(p.mean(1) - np.array(table[other]["positions"][str(length)]).mean(1))
+    return mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))

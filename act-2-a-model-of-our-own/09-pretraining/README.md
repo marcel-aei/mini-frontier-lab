@@ -8,7 +8,7 @@ Chapter 08 gave the lab a tokenizer, a data pipeline and an answer to what of th
 
 ## The problem
 
-Every choice in pretraining is a trade between compute, loss and cost elsewhere, and most of them cannot be undone after the run. The optimizer and the schedule decide how much loss the compute buys. Stability decides whether the run finishes at all. The size of the model and the number of tokens have to be balanced for the budget, which needs a scaling law measured on the lab's own setup. The architecture decides what serving costs later: a mixture of experts stores more parameters at the same compute, grouped-query and latent attention shrink the cache. The context length is set in a short phase at the end. And each of these comparisons is only worth something at equal compute, on the same evaluation data, with the noise of another seed next to the difference.
+Every choice in pretraining is a trade between compute, loss and cost elsewhere, and most of them cannot be undone after the run. The optimizer and the schedule decide how much loss the compute buys. Stability decides whether the run finishes at all. The size of the model and the number of tokens have to be balanced for the budget, which needs a scaling law measured on the lab's own setup. The architecture decides what serving costs later: a mixture of experts stores more parameters at the same compute, grouped-query and latent attention shrink the cache. The context length is set in a brief phase at the end. And each of these comparisons is only worth something at equal compute, on the same evaluation data, with the noise of another seed next to the difference.
 
 ## What the lab can do afterwards
 
