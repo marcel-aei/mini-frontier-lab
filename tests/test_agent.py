@@ -381,17 +381,24 @@ def test_a_sweep_ranks_the_affected_tickets_by_plan_and_waiting_time():
     s = sweep.make_sweep(ex.customer(), 48, 0)
     assert s == sweep.make_sweep(ex.customer(), 48, 0)
     assert len(s.tickets) == 48 and len(set(s.tickets)) == 48
-    affected = [
-        t for t, a in s.accounts.items() if a.sku == s.sku and s.start <= a.delivered <= s.end
-    ]
-    assert sorted(affected) == sorted(s.expected)
     near = [t for t, a in s.accounts.items() if a.sku == s.sku and t not in s.expected]
-    assert near, "the sweep has near misses: the same product outside the window"
-    assert list(s.expected.values()).count("rma") == s.stock == len(affected) // 2
+    assert near, "the sweep has near misses: the same product with a board of another batch"
+    assert all(a.sku == s.sku for t, a in s.accounts.items() if t in s.expected)
+    assert list(s.expected.values()).count("rma") == s.stock == len(s.expected) // 2
     rank = [
         (sweep.PLAN_ORDER.index(s.accounts[t].plan), -s.accounts[t].open_hours) for t in s.expected
     ]
     assert rank == sorted(rank)
+
+
+def test_the_batch_is_only_in_the_history_and_a_search_for_it_is_not_enough():
+    s = sweep.make_sweep(ex.customer(), 96, 0)
+    assert all(str(s.batch) not in json.dumps(str(a)) for a in s.accounts.values())
+    assert all(str(s.batch) in " ".join(s.histories[t]) for t in s.expected)
+    fields = sweep.make_sweep(ex.customer(), 96, 0, "fields")
+    assert sweep.code_decisions(fields) == fields.expected
+    assert sweep.code_decisions(s) != s.expected  # a replaced board fools the search
+    assert len(sweep.code_summary(ex.customer())) == 2
 
 
 def test_the_sweep_verifier_accepts_the_oracle_and_rejects_a_swap():

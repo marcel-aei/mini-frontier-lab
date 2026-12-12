@@ -24,10 +24,11 @@ from __future__ import annotations
 
 import datetime as dt
 import random
+import re
 from dataclasses import dataclass, field
 
 from lab.agent.backend import NOW, Account, Backend, _calendar
-from lab.agent.deep import COMPACT_AT, KEEP_RESULTS, clear_old_results, wall_clock, workspace_tools
+from lab.agent.deep import KEEP_RESULTS, clear_old_results, wall_clock, workspace_tools
 from lab.agent.tools import now_line, support_tools
 from lab.clients.base import LLMClient, Message, Response, Usage
 from lab.clients.tools import FunctionTool, execute, function_tool, run_tool_loop
@@ -42,8 +43,8 @@ PAGE = 20  # tickets per page of list_open_tickets
 PLAN_ORDER = ("Premium", "Plus", "Basic")
 AFFECTED = 0.18  # share of the open tickets the notice applies to
 SAME_PRODUCT = 0.14  # share on the same product outside the window: the near misses
-MAX_TOKENS = 8192
-WORKER_TOKENS = 2048  # a worker may check many tickets and report on all of them
+MAX_TOKENS = 8192  # every model call of every design: the loop, each per-ticket loop, lead, worker
+COMPACT_AT = 32_000  # the lead's prompt tokens after which old tool results are cleared
 WORKER_STEPS = 24
 TICKET_STEPS = 6
 WORKER_TOOLS = ("get_ticket", "create_rma", "escalate_ticket", "add_note")
@@ -72,6 +73,19 @@ WORKER_SYSTEM = (
     "You are a support agent of {company}. {now} You do one piece of a larger job, exactly as "
     "your task says, with the tools. Reply with a short, precise report of what you found and "
     "what you did."
+)
+NOTICE_TEXT = (
+    "Field notice from the product team of {company}: units of the {product} (SKU {sku}) whose "
+    "control board comes from production batch {batch} carry a faulty board. The batch is not a "
+    "field of the ticket: it is printed on the board's label, and customers and technicians "
+    "report it in the ticket's history, not always in the same spelling. A board that has been "
+    "replaced since carries the batch of the new one. The open ticket of every affected unit "
+    "gets a replacement through an RMA, whatever the return window or the warranty says, as long "
+    "as replacement units last. There are {stock} replacement units. They go first to customers "
+    "on the Premium plan, then Plus, then Basic; within a plan, to the ticket that has been open "
+    "longest. An affected ticket that gets no unit is escalated to second-level support for a "
+    "backorder. Tickets of other products, and of this product with a board from another batch, "
+    "get nothing under this notice. Work through all {n} open tickets."
 )
 NOTICE = (
     "Field notice from the product team of {company}: units of the {product} (SKU {sku}) "
@@ -106,6 +120,17 @@ HISTORY = (
     "Agent checked the error log remotely: {code} three times in two days.",
 )
 
+BOARD = (
+    "Customer sent a photo of the board label; it reads batch {b}.",
+    "Technician note: control board from production lot {b}.",
+    "Remote diagnosis: the controller reports board batch {b}.",
+    "Customer read the sticker on the control board to the agent: {b}.",
+)
+REPLACED = (
+    "Technician replaced the control board; the new board is from batch {b}.",
+    "Spare control board fitted at the last service, label batch {b}.",
+)
+
 
 @dataclass
 class Sweep:
@@ -120,6 +145,8 @@ class Sweep:
     subjects: dict[str, str]
     histories: dict[str, tuple[str, ...]]
     expected: dict[str, str]  # affected ticket -> "rma" or "escalation"
+    criterion: str = "text"  # where the notice's criterion lives: "text" or "fields"
+    batch: int = 0  # the faulty batch of control boards (criterion "text")
 
     @property
     def tickets(self) -> list[str]:
@@ -130,14 +157,34 @@ class Sweep:
         return list(self.expected)
 
 
-def make_sweep(customer: Customer, size: int, seed: int) -> Sweep:
-    """A field notice on ``size`` open tickets, the expected state derived from the rules."""
+def _batch_text(rng: random.Random, number: int) -> str:
+    return rng.choice((f"B-{number}", f"{number}", f"B{number}"))
+
+
+def _near(rng: random.Random, number: int) -> int:
+    """A batch number that is easy to confuse with ``number``: two digits swapped, or one off."""
+    digits = list(str(number))
+    i = rng.randrange(len(digits) - 1)
+    digits[i], digits[i + 1] = digits[i + 1], digits[i]
+    swapped = int("".join(digits))
+    return swapped if swapped != number else number + rng.choice((-1, 1))
+
+
+def make_sweep(customer: Customer, size: int, seed: int, criterion: str = "text") -> Sweep:
+    """A field notice on ``size`` open tickets, the expected state derived from the rules.
+
+    With ``criterion="text"`` the notice names a batch of control boards, which only the free
+    text of a ticket's history reports, in several spellings, and a board may have been
+    replaced since. With ``criterion="fields"`` it names a delivery window instead, which a
+    query on the ticket fields can check: the variant that code solves without a model.
+    """
     rng = random.Random(customer.seed * 7919 + 1009 * size + seed)
     products = list(customer.products)
     target = rng.choice(products)
     others = [p for p in products if p.sku != target.sku]
     start = NOW.date() - dt.timedelta(days=rng.randint(60, 100))
     end = start + dt.timedelta(days=30)
+    batch = rng.randint(2000, 9899)
     n_aff = max(3, round(size * AFFECTED))
     n_near = max(2, round(size * SAME_PRODUCT))
     kinds = ["affected"] * n_aff + ["near"] * n_near + ["other"] * (size - n_aff - n_near)
@@ -147,16 +194,29 @@ def make_sweep(customer: Customer, size: int, seed: int) -> Sweep:
     names = [c.customer for c in customer.chats]
     codes = sorted({c.code for c in customer.chats})
     accounts, subjects, histories = {}, {}, {}
+    affected = []
     for kind, number, open_hours in zip(kinds, numbers, hours, strict=True):
         ticket = f"T-{number}"
         product = target if kind != "other" else rng.choice(others)
-        if kind == "affected" or (kind == "other" and rng.random() < 0.5):
+        if criterion == "fields" and (
+            kind == "affected" or (kind == "other" and rng.random() < 0.5)
+        ):
             delivered = start + dt.timedelta(days=rng.randint(0, 30))
-        elif kind == "near":
+        elif criterion == "fields" and kind == "near":
             gap = dt.timedelta(days=rng.randint(1, 40))
             delivered = start - gap if rng.random() < 0.5 else end + gap
         else:
             delivered = NOW.date() - dt.timedelta(days=rng.randint(5, 150))
+        # the board's batch as the history reports it: the first board, and a replacement
+        replaced = rng.random() < 0.35
+        if kind == "affected":
+            boards = [_near(rng, batch), batch] if replaced else [batch]
+        elif kind == "near":
+            boards = [batch, _near(rng, batch)] if replaced else [_near(rng, batch)]
+        else:
+            boards = [batch if rng.random() < 0.3 else rng.randint(2000, 9899)]
+        if kind == "affected":
+            affected.append(ticket)
         code = rng.choice(codes)
         accounts[ticket] = Account(
             ticket=ticket,
@@ -172,31 +232,36 @@ def make_sweep(customer: Customer, size: int, seed: int) -> Sweep:
         subjects[ticket] = rng.choice(SUBJECTS).format(code=code)
         other = rng.choice(others).name
         picked = sorted(rng.sample(range(len(HISTORY)), rng.randint(5, 8)))
-        step = dt.timedelta(hours=open_hours) / (len(picked) + 1)
+        lines = [HISTORY[j].format(code=code, other=other, target=target.name) for j in picked]
+        if criterion == "text":
+            first = rng.randrange(len(lines) + 1)
+            lines.insert(first, rng.choice(BOARD).format(b=_batch_text(rng, boards[0])))
+            if len(boards) == 2:
+                later = rng.randint(first + 1, len(lines))
+                lines.insert(later, rng.choice(REPLACED).format(b=_batch_text(rng, boards[1])))
+        step = dt.timedelta(hours=open_hours) / (len(lines) + 1)
         histories[ticket] = tuple(
-            f"{NOW - dt.timedelta(hours=open_hours) + step * (i + 1):%Y-%m-%d %H:%M} "
-            + HISTORY[j].format(code=code, other=other, target=target.name)
-            for i, j in enumerate(picked)
+            f"{NOW - dt.timedelta(hours=open_hours) + step * (i + 1):%Y-%m-%d %H:%M} {line}"
+            for i, line in enumerate(lines)
         )
-    affected = [
-        t for t, a in accounts.items() if a.sku == target.sku and start <= a.delivered <= end
-    ]
     affected.sort(key=lambda t: (PLAN_ORDER.index(accounts[t].plan), -accounts[t].open_hours))
     stock = max(1, len(affected) // 2)
     expected = {t: "rma" if i < stock else "escalation" for i, t in enumerate(affected)}
     return Sweep(
         size, seed, target.sku, target.name, start, end, stock,
-        accounts, subjects, histories, expected,
+        accounts, subjects, histories, expected, criterion, batch,
     )  # fmt: skip
 
 
 def notice(sweep: Sweep, customer: Customer) -> str:
-    return NOTICE.format(
+    template = NOTICE_TEXT if sweep.criterion == "text" else NOTICE
+    return template.format(
         company=customer.name,
         product=sweep.product,
         sku=sweep.sku,
         start=sweep.start.isoformat(),
         end=sweep.end.isoformat(),
+        batch=sweep.batch,
         stock=sweep.stock,
         n=sweep.size,
     )
@@ -238,6 +303,51 @@ def sweep_tools(backend: Backend, sweep: Sweep) -> list[FunctionTool]:
         return record
 
     return [list_open_tickets, get_ticket, *(base[n] for n in WORKER_TOOLS if n != "get_ticket")]
+
+
+# --- code without a model -------------------------------------------------------------------------
+
+
+def code_decisions(sweep: Sweep) -> dict[str, str]:
+    """What code decides without a model, then ranks by the notice's rule. For ``"fields"`` a
+    query on product and delivery date; for ``"text"`` the product and a search of the history
+    for the batch number, which a replaced board fools."""
+    accounts = sweep.accounts
+    if sweep.criterion == "fields":
+        hits = [
+            t
+            for t, a in accounts.items()
+            if a.sku == sweep.sku and sweep.start <= a.delivered <= sweep.end
+        ]
+    else:
+        number = re.compile(rf"(?<!\d){sweep.batch}(?!\d)")
+        hits = [
+            t
+            for t, a in accounts.items()
+            if a.sku == sweep.sku and any(number.search(line) for line in sweep.histories[t])
+        ]
+    hits.sort(key=lambda t: (PLAN_ORDER.index(accounts[t].plan), -accounts[t].open_hours))
+    return {t: "rma" if i < sweep.stock else "escalation" for i, t in enumerate(hits)}
+
+
+def code_summary(customer: Customer) -> list[str]:
+    """Code on every sweep of both kinds: sweeps and tickets in the expected state."""
+    lines = []
+    for criterion in ("fields", "text"):
+        sweeps = [
+            make_sweep(customer, n, seed, criterion) for n in SIZES for seed in range(NOTICES)
+        ]
+        decided = [code_decisions(s) for s in sweeps]
+        right = [
+            sum(d.get(t) == s.expected.get(t) for t in s.tickets) for s, d in zip(sweeps, decided)
+        ]
+        passed = sum(r == s.size for r, s in zip(right, sweeps))
+        tickets = sum(s.size for s in sweeps)
+        lines.append(
+            f"code, criterion in the {criterion:<7}sweeps {passed}/{len(sweeps)}  "
+            f"tickets {sum(right)}/{tickets}  0 tokens"
+        )
+    return lines
 
 
 # --- the run --------------------------------------------------------------------------------------
@@ -331,7 +441,12 @@ def run_per_ticket(client: LLMClient, sweep: Sweep, customer: Customer) -> Sweep
     for ticket in sweep.tickets:
         prompt = TICKET_PROMPT.format(notice=notice(sweep, customer), ticket=ticket)
         run = run_tool_loop(
-            client, [Message.user(prompt)], tools, system=system, max_steps=TICKET_STEPS
+            client,
+            [Message.user(prompt)],
+            tools,
+            system=system,
+            max_steps=TICKET_STEPS,
+            max_tokens=MAX_TOKENS,
         )
         loops.extend(run.responses)
         worker_runs.append((0, len(run.responses)))
@@ -372,7 +487,7 @@ def run_deep(
             worker_tools,
             system=worker_system,
             max_steps=WORKER_STEPS,
-            max_tokens=WORKER_TOKENS,
+            max_tokens=MAX_TOKENS,
         )
         workers.extend(run.responses)
         worker_runs.append((len(responses) - 1, len(run.responses)))
@@ -440,4 +555,29 @@ def summary(runs: list[SweepRun] | tuple[SweepRun, ...]) -> list[str]:
             f"{100 * sum(r.cost_usd for r in mine) / len(mine):5.2f} ct  "
             f"{sum(r.wall_clock_s for r in mine) / len(mine):4.0f} s"
         )
+    return lines
+
+
+def by_notice(a: list[SweepRun] | tuple[SweepRun, ...], b: list[SweepRun] | tuple[SweepRun, ...]):
+    """Per notice, the tickets in their expected state over its trials: (more, as many, fewer)
+    for ``a`` against ``b``. The trials of one notice are not independent, the notices are."""
+
+    def per(runs):
+        out: dict[tuple[int, int], int] = {}
+        for r in runs:
+            out[r.size, r.sweep.seed] = out.get((r.size, r.sweep.seed), 0) + r.solved
+        return out
+
+    pa, pb = per(a), per(b)
+    return tuple(sum(cmp(pa[k], pb[k]) for k in pa) for cmp in (int.__gt__, int.__eq__, int.__lt__))
+
+
+def report(runs: dict[str, list[SweepRun] | tuple[SweepRun, ...]]) -> list[str]:
+    """``summary`` for every design, then the deep agent against the loop notice by notice."""
+    lines = [f"{d:<11}{row}" for d in DESIGNS for row in summary(runs[d])]
+    more, same, fewer = by_notice(runs["deep"], runs["loop"])
+    lines.append(
+        f"deep against loop, notice by notice: more tickets right in {more}, "
+        f"as many in {same}, fewer in {fewer}"
+    )
     return lines
