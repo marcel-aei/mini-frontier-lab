@@ -39,7 +39,7 @@ BASE_MODEL = GPTConfig(
 BASE = Run(BASE_MODEL, steps=1000)  # Muon at 0.02: the schedules and IsoFLOP runs
 # The comparisons of architectures (09.4, 09.5) and the context runs (09.6) use the best Muon
 # rate of lesson 09.1's sweep, so that no variant is compared at a rate that handicaps it.
-ABLATION_LR = 0.02
+ABLATION_LR = 0.005
 TINY_MODEL = replace(BASE_MODEL, d_model=32, n_layers=1, n_heads=2, max_seq=64)
 TINY = Run(TINY_MODEL, steps=12, batch=4, seq=64, warmup=2, eval_every=4, eval_rows=4)
 
