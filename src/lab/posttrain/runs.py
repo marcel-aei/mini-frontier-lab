@@ -2,7 +2,8 @@
 
 - ``sft-*``: distillation from the frontier agents of chapter 05, with and without rejection
   sampling, against cards labeled by the verifier in growing numbers (10.1)
-- ``lora-*``: the same distillation with adapters of rank 1 to 64 (10.2)
+- ``lora-*``: the same distillation with adapters of rank 1 to 64, and rank 16 at two lower
+  learning rates (10.2)
 - ``grpo``, ``grpo-s*``: GRPO from the distilled model on fresh cards; ``ppo``: the same
   samples, one per card, with a learned critic instead of the group (10.3)
 - ``grpo-*``: one change to the recipe each (10.4)
@@ -33,6 +34,9 @@ def plan() -> dict[str, SFTRun | GRPORun]:
     for r in (1, 4, 16, 64):
         runs.append(SFTRun(f"lora-r{r}", "demos:anthropic", steps=SFT_STEPS, lr=2e-3,
                            lora_rank=r, lora_alpha=2.0 * r))  # fmt: skip
+    for lr in (3e-4, 1e-3):  # rank 16 at lower rates: how much of the forgetting is the rate
+        runs.append(SFTRun(f"lora-r16-lr{lr:g}", "demos:anthropic", steps=SFT_STEPS, lr=lr,
+                           lora_rank=16, lora_alpha=32.0))  # fmt: skip
     base = GRPORun("grpo", START, steps=GRPO_STEPS, save_weights=True)
     runs += [base, replace(base, name="grpo-s1", seed=1, save_weights=False),
              replace(base, name="grpo-s2", seed=2, save_weights=False)]  # fmt: skip
