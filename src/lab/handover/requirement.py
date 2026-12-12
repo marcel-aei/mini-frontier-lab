@@ -33,33 +33,72 @@ CONFIDENCE = 0.95
 
 def binom_cdf(c: int, n: int, q: float) -> float:
     """P(at most ``c`` failures in ``n`` runs) for a failure rate ``q``."""
-    raise NotImplementedError
+    if q <= 0:
+        return 1.0
+    if q >= 1:
+        return 1.0 if c >= n else 0.0
+    log_q, log_p = math.log(q), math.log1p(-q)
+    total = 0.0
+    for i in range(c + 1):
+        log_term = math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1)
+        total += math.exp(log_term + i * log_q + (n - i) * log_p)
+    return min(1.0, total)
 
 
 def upper_bound(failures: int, n: int, confidence: float = CONFIDENCE) -> float:
     """Exact one-sided upper bound of the failure rate after ``failures`` in ``n`` runs."""
-    raise NotImplementedError
+    if n <= 0:
+        return 1.0
+    if failures >= n:
+        return 1.0
+    if failures == 0:
+        return 1 - (1 - confidence) ** (1 / n)
+    lo, hi = failures / n, 1.0
+    for _ in range(100):  # bisection: the q at which seeing <= failures has probability 1 - conf
+        mid = (lo + hi) / 2
+        if binom_cdf(failures, n, mid) > 1 - confidence:
+            lo = mid
+        else:
+            hi = mid
+    return hi
 
 
 def runs_needed(target: float = TARGET, failures: int = 0, confidence: float = CONFIDENCE) -> int:
     """The smallest ``n`` whose upper bound after ``failures`` failures lies below ``1 - target``."""
-    raise NotImplementedError
+    q = 1 - target
+    if failures == 0:
+        return math.ceil(math.log(1 - confidence) / math.log(1 - q))
+    n = math.ceil((failures + 1) / q)  # a lower start: the bound is above c / n
+    while upper_bound(failures, n, confidence) > q:
+        n += max(1, n // 1000)
+    while n > 1 and upper_bound(failures, n - 1, confidence) <= q:
+        n -= 1
+    return n
 
 
 def go_probability(q: float, n: int, failures: int = 0) -> float:
     """The chance that an agent with true failure rate ``q`` passes a plan of ``n`` runs that
     allows ``failures``: the operating characteristic of the plan."""
-    raise NotImplementedError
+    return binom_cdf(failures, n, q)
 
 
 def true_rate_for(go: float, n: int, failures: int = 0) -> float:
     """The true failure rate at which the plan says Go with probability ``go``."""
-    raise NotImplementedError
+    lo, hi = 0.0, 1.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if go_probability(mid, n, failures) > go:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def expected_runs(q: float, n: int) -> float:
     """Expected runs of a zero-failure plan of ``n`` runs that stops at its first failure."""
-    raise NotImplementedError
+    if q <= 0:
+        return float(n)
+    return (1 - (1 - q) ** n) / q
 
 
 @dataclass(frozen=True)
@@ -73,7 +112,7 @@ class SuiteBounds:
 
     @property
     def runs(self) -> int:
-        raise NotImplementedError
+        return self.tasks * self.k
 
 
 def suite_bounds(
@@ -81,9 +120,17 @@ def suite_bounds(
 ) -> SuiteBounds:
     """Upper bounds on the per-ticket failure rate after a suite of ``tasks`` x ``k`` runs
     without a single failure, under three assumptions about how the runs depend on each other."""
-    raise NotImplementedError
+    effective = tasks * k / (1 + (k - 1) * icc)
+    return SuiteBounds(
+        tasks,
+        k,
+        icc,
+        upper_bound(0, tasks, confidence),
+        upper_bound(0, tasks * k, confidence),
+        1 - (1 - confidence) ** (1 / effective),
+    )
 
 
 def demonstration_cost(cost_per_run: float, runs: int, workflows: int = 1) -> float:
     """The price of showing the requirement: a calculation, runs times the measured cost."""
-    raise NotImplementedError
+    return cost_per_run * runs * workflows
