@@ -41,10 +41,11 @@ POOL = 32
 LENGTHS = (1, 2, 4, 8, 16, 32)
 STEPS_PER_TICKET = 6  # the step budget grows with the queue: nobody is cut off by the limit
 LEAD_STEPS_PER_TICKET = 4
-MAX_TOKENS = 2048  # the lead's closing report of a long queue has one line per ticket
-# The loop can act on many tickets in one response, and reasoning models count their thinking
-# against the limit; at 2048 a recorded response was cut off inside a tool call.
-LOOP_MAX_TOKENS = 8192
+# Output tokens per request of the loop and the lead. Both may act on many tickets in one response
+# (a plan of 32 lines and a batch of delegations, or many tool calls at once), and reasoning
+# models count their thinking against the limit; at 2048, recorded responses of both designs were
+# cut off inside a tool call.
+MAX_TOKENS = 8192
 COMPACT_AT = 6_000  # prompt tokens of the lead after which old tool results are cleared
 KEEP_RESULTS = 4
 PLAN = "plan.md"
@@ -244,7 +245,7 @@ def run_loop(client: LLMClient, queue: tuple[Task, ...], customer: Customer) -> 
         [*support_tools(backend), skill_tool(customer)],
         system=system_prompt(customer, "skills"),
         max_steps=STEPS_PER_TICKET * len(queue) + 4,
-        max_tokens=LOOP_MAX_TOKENS,
+        max_tokens=MAX_TOKENS,
     )
     verdicts, stray = verify_queue(queue, backend)
     return QueueRun(
