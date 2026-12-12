@@ -16,13 +16,13 @@ green:
    The model tests are green, and chapters 07 and 08 are unchanged.
 5. Scaling: parameters and FLOPs per token, IsoFLOP valleys, the power fit and the parametric
    law, and the plan of every recorded run.
-6. Context and CORE: chapter 02's recall test for a base model, and the CORE benchmark with
-   nanochat's prompts.
+6. Context and CORE: the loss by position, the copy test and chapter 02's recall test for a
+   base model, and the CORE benchmark with nanochat's prompts.
 7. The GPU path and the readout: tokenizer and shards for the GPU run, the distributed trainer
    with checkpoints, the measurements of the lessons. The checkpoint is green.
 
 This script is the acceptance run at the end: the optimizer on a matrix, the recorded runs of
-every lesson with their paired intervals, the scaling fit, recall at long contexts, and the
+every lesson with their paired intervals, the scaling fit, the loss by position at long contexts, and the
 GPU run's result if it has been recorded.
 
     uv run python act-2-a-model-of-our-own/09-pretraining/lessons/09-build-the-pretraining-stack.py
@@ -43,6 +43,7 @@ learning rate did not show.
 
 from __future__ import annotations
 
+import numpy as np
 import torch
 
 from lab.core.stats import share
@@ -94,10 +95,16 @@ def show_scaling() -> None:
 
 
 def show_context() -> None:
-    print("Step 6: recall at 1,024 tokens\n")
-    for name, rows in ex.recall_table().items():
-        last = rows[-1]
-        print(f"  {name:<14} {share(last['hits'], last['n'])}")
+    print("Step 6: the loss by position at 1,024 tokens, and recall\n")
+    recall = ex.recall_table()
+    for name, entry in ex.context_table().items():
+        p = np.array(entry["positions"]["1024"])
+        rise, low, high = ex.mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))
+        last = recall[name][-1]
+        print(
+            f"  {name:<14} last quarter - first {rise:+.2f} ({low:+.2f} to {high:+.2f}) bits per token;"
+            f" recall {share(last['hits'], last['n'])}"
+        )
     print()
 
 
