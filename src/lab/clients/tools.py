@@ -11,7 +11,6 @@ The loop is always the same:
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -75,14 +74,7 @@ class LoopResult:
 
 def execute(call, tools: dict[str, FunctionTool]) -> ToolResult:
     """Execute one call. Unknown tools and exceptions become error results."""
-    if call.name not in tools:
-        return ToolResult(call.id, f"Unknown tool {call.name!r}", call.name, is_error=True)
-    try:
-        value = tools[call.name].fn(**call.arguments)
-    except Exception as exc:  # noqa: BLE001 - the model should see the error and react
-        return ToolResult(call.id, f"{type(exc).__name__}: {exc}", call.name, is_error=True)
-    content = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return ToolResult(call.id, content, call.name)
+    raise NotImplementedError("run one tool call, turn errors into is_error results")
 
 
 def run_tool_loop(
@@ -94,17 +86,4 @@ def run_tool_loop(
     max_steps: int = 8,
     max_tokens: int = 1024,
 ) -> LoopResult:
-    registry = {t.name: t for t in tools}
-    schemas = [t.tool for t in tools]
-    result = LoopResult(messages=list(messages))
-    for _ in range(max_steps):
-        resp = client.complete(result.messages, system=system, tools=schemas, max_tokens=max_tokens)
-        result.responses.append(resp)
-        result.messages.append(resp.as_message())
-        if resp.stop_reason != "tool_use":
-            result.stopped_by = resp.stop_reason
-            return result
-        outputs = tuple(execute(c, registry) for c in resp.tool_calls)
-        result.messages.append(Message("user", outputs))
-    result.stopped_by = "max_steps"
-    return result
+    raise NotImplementedError("the tool loop")

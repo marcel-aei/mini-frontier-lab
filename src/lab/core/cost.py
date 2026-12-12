@@ -82,21 +82,11 @@ def price_for(model: str) -> Price:
 
 def cost_usd(usage: Usage, model: str) -> float:
     """Cost of a single response in USD."""
-    p = price_for(model)
-    total = (
-        usage.input_tokens * p.input
-        + usage.cache_write_tokens * p.cache_write
-        + usage.cache_read_tokens * p.cache_read
-        + usage.output_tokens * p.output
-    )
-    return total / 1_000_000
+    raise NotImplementedError("cost of one response from its usage and the price table")
 
 
 def cost_per_million_requests(
     model: str, n_in: int, n_out: int, cached_fraction: float = 0.0
 ) -> float:
     """Cost of one million identical requests, handy for back-of-the-envelope math."""
-    p = price_for(model)
-    n_cached = n_in * cached_fraction
-    per_request = ((n_in - n_cached) * p.input + n_cached * p.cache_read + n_out * p.output) / 1e6
-    return per_request * 1_000_000
+    raise NotImplementedError("cost of one million identical requests")
