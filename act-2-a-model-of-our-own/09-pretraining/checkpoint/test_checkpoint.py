@@ -81,6 +81,8 @@ def test_mid_training_holds_the_loss_where_the_base_model_fails():
 
 
 def test_core_is_computed_as_nanochat_computes_it():
+    if not (RUNS_DIR / "core-gpt2.json").exists():
+        pytest.skip("GPT-2's CORE is not recorded yet (scripts/check_core_gpt2.py)")
     check = ex.core_gpt2()
     assert len(check["accuracy"]) == len(core.TASKS)
     misses = 0
