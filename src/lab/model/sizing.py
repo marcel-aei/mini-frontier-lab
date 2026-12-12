@@ -50,12 +50,17 @@ class OpenModel:
 
     def kv_bytes_per_token(self, fmt: str = "bf16") -> float:
         """Keys and values of one token in every layer that keeps a cache."""
-        raise NotImplementedError
+        return 2 * self.full_attention_layers * self.kv_heads * self.head_dim * BYTES[fmt]
 
     def state_bytes_per_sequence(self, fmt: str = "bf16") -> float:
         """The fixed state of the linear-attention layers for one sequence: a matrix of
         ``k_dim x v_dim`` per head, and the last inputs of the convolution."""
-        raise NotImplementedError
+        linear = self.layers - self.full_attention_layers
+        matrix = self.linear_heads * self.linear_k_dim * self.linear_v_dim
+        conv_dim = (
+            2 * self.linear_key_heads * self.linear_k_dim + self.linear_heads * self.linear_v_dim
+        )
+        return linear * (matrix + conv_dim * self.linear_conv) * BYTES[fmt]
 
 
 # Published configurations, read from each model's config.json and model card on Hugging Face
@@ -94,7 +99,9 @@ CANDIDATES = (
 
 def serving_gib(m: OpenModel, context: int, sequences: int, fmt: str = "bf16") -> dict[str, float]:
     """Memory to serve ``sequences`` requests of ``context`` tokens at once."""
-    raise NotImplementedError
+    weights = m.params * BYTES[fmt]
+    cache = sequences * (context * m.kv_bytes_per_token() + m.state_bytes_per_sequence())
+    return {"weights": weights / GIB, "cache": cache / GIB, "total": (weights + cache) / GIB}
 
 
 def max_sequences(
@@ -102,7 +109,9 @@ def max_sequences(
 ) -> int:
     """How many requests of ``context`` tokens fit next to the weights, keeping ``reserve`` of the
     memory for activations and the runtime."""
-    raise NotImplementedError
+    free = memory_gib * GIB * (1 - reserve) - m.params * BYTES[fmt]
+    per = context * m.kv_bytes_per_token() + m.state_bytes_per_sequence()
+    return max(0, int(free // per))
 
 
 def finetune_gib(m: OpenModel, method: str, lora_share: float = 0.01) -> float:
@@ -112,4 +121,8 @@ def finetune_gib(m: OpenModel, method: str, lora_share: float = 0.01) -> float:
     bytes per parameter. ``lora``: frozen bf16 weights, and the 16 bytes only for the adapters,
     ``lora_share`` of the parameters. ``qlora``: the frozen weights in 4 bits.
     """
-    raise NotImplementedError
+    n = m.params
+    if method == "full":
+        return n * (2 + 2 + 4 + 4 + 4) / GIB
+    frozen = {"lora": BYTES["bf16"], "qlora": BYTES["int4"]}[method]
+    return (n * frozen + lora_share * n * 16) / GIB
