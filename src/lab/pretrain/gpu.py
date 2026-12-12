@@ -430,11 +430,13 @@ def sweep_runs(budgets=(3e16, 1e17, 3e17), depths=(6, 8, 10, 12, 14)) -> dict[st
 
 # --- the act number ------------------------------------------------------------------------------
 
+# The last leaderboard entry trained on FineWeb-Edu, the lab's data; later entries moved to a
+# ClimbMix-based mixture (docs/state-of-the-art.md), and data change CORE at equal compute.
 NANOCHAT = {
-    "core": 0.2626,
-    "hours": 1.65,
+    "core": 0.2602,
+    "hours": 2.76,
     "machine": "a3-highgpu-8g",
-    "source": "nanochat README, time-to-GPT-2 leaderboard, entry 6 (commit a825e63)",
+    "source": "nanochat README, time-to-GPT-2 leaderboard, entry 3 (commit 2c062aa), FineWeb-Edu",
 }
 
 

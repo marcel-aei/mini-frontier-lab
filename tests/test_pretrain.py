@@ -92,9 +92,9 @@ def test_one_expert_is_the_dense_mlp():
         m = block.mlp
         state.pop(f"blocks.{i}.mlp.gate.weight")
         with torch.no_grad():
-            m.gate.copy_(dense.blocks[i].mlp.gate.weight.T[None])
-            m.up.copy_(dense.blocks[i].mlp.up.weight.T[None])
-            m.down.copy_(dense.blocks[i].mlp.down.weight.T[None])
+            m.gate.copy_(dense.blocks[i].mlp.gate.weight[None])
+            m.up.copy_(dense.blocks[i].mlp.up.weight[None])
+            m.down.copy_(dense.blocks[i].mlp.down.weight[None])
         state.pop(f"blocks.{i}.mlp.up.weight")
         state.pop(f"blocks.{i}.mlp.down.weight")
     moe.load_state_dict(state, strict=False)
@@ -232,7 +232,7 @@ def test_the_schedule_still_reaches_the_optimizer_after_loading_its_state():
 
 def test_every_planned_run_has_a_tiny_twin():
     full, tiny = plan("full"), plan("tiny")
-    assert full.keys() == tiny.keys() and len(full) == 52
+    assert full.keys() == tiny.keys() and len(full) == 53
     assert all(p.start in full for p in full.values() if p.start)
 
 
@@ -305,3 +305,12 @@ def test_ranks_read_different_rows(tmp_path):
     xb, _ = b.batch(2)
     starts = {int(xa[0, 0]), int(xa[1, 0]), int(xb[0, 0]), int(xb[1, 0])}
     assert starts == {0, 9, 18, 27}
+
+
+def test_muon_scales_an_expert_like_the_dense_mlp():
+    """Experts are stored in nn.Linear's layout, so Muon's factor sqrt(max(1, rows / cols)) is
+    the same for an expert's matrices as for the dense MLP's of the same shape."""
+    cfg = replace(SMALL, n_experts=4, top_k=2)
+    m = GPT(cfg).blocks[0].mlp
+    assert m.gate.shape[1:] == (cfg.expert_size, cfg.d_model)
+    assert m.down.shape[1:] == (cfg.d_model, cfg.expert_size)

@@ -38,9 +38,11 @@ class MoE(nn.Module):
         e, d, h = cfg.n_experts, cfg.d_model, cfg.expert_size
         self.top_k = cfg.top_k
         self.router = nn.Linear(d, e, bias=False)
-        self.gate = nn.Parameter(torch.empty(e, d, h))
-        self.up = nn.Parameter(torch.empty(e, d, h))
-        self.down = nn.Parameter(torch.empty(e, h, d))
+        # each expert's matrices in nn.Linear's layout (out, in), so that Muon's
+        # sqrt(max(1, rows / cols)) treats them like the dense MLP's
+        self.gate = nn.Parameter(torch.empty(e, h, d))
+        self.up = nn.Parameter(torch.empty(e, h, d))
+        self.down = nn.Parameter(torch.empty(e, d, h))
         self.register_buffer("bias", torch.zeros(e))  # chooses, does not weight; no gradient
         self.register_buffer("load", torch.zeros(e))  # tokens per expert in the last forward
 
@@ -66,8 +68,8 @@ class MoE(nn.Module):
             if len(rows) == 0:
                 continue
             t = tokens[rows]
-            hidden = F.silu(t @ self.gate[e]) * (t @ self.up[e])
-            out.index_add_(0, rows, (hidden @ self.down[e]) * weights[rows, slot, None])
+            hidden = F.silu(t @ self.gate[e].T) * (t @ self.up[e].T)
+            out.index_add_(0, rows, (hidden @ self.down[e].T) * weights[rows, slot, None])
         return out.view(shape)
 
     @torch.no_grad()

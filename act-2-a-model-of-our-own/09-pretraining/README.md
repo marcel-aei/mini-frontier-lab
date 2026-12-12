@@ -12,7 +12,7 @@ Every choice in pretraining is a trade between compute, loss and cost elsewhere,
 
 ## What the lab can do afterwards
 
-Train a GPT with Muon and a warmup-stable-decay schedule, keep it stable at high learning rates, and branch one run into several lengths; fit its own scaling law from IsoFLOP runs and say how far it extrapolates; compare a mixture of experts and two cache-saving attention variants with the dense model at equal compute, each difference with a paired interval and the seed noise; extend the context in mid-training and measure it with chapter 02's recall test; evaluate a base model with CORE; and run all of it on rented GPUs with a budget limit, an abort guard and a cost estimate approved before every run.
+Train a GPT with Muon and a warmup-stable-decay schedule, keep it trainable over a wide range of learning rates, and branch one run into several lengths; fit its own scaling law from IsoFLOP runs and say how far it extrapolates; compare a mixture of experts and two cache-saving attention variants with the dense model at equal compute, each difference with a paired interval and the seed noise; extend the context in mid-training and measure it by the loss at each position, and say when chapter 02's recall test can measure it; evaluate a base model with CORE; and run all of it on rented GPUs with a budget limit, an abort guard and a cost estimate approved before every run.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,7 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
 | 09.1 | [Muon from Scratch](lessons/01-muon-from-scratch.ipynb) | Concept | Newton-Schulz in the notebook, the spectrum of a gradient and of the first step of AdamW and Muon, a learning-rate sweep of both at equal compute |
-| 09.2 | [Stability and Schedules](lessons/02-stability-and-schedules.ipynb) | Concept | Why attention scores grow, QK-norm and the logit cap measured as a learning-rate sweep; WSD branches give three run lengths for the price of one |
+| 09.2 | [Stability and Schedules](lessons/02-stability-and-schedules.ipynb) | Concept | Why attention scores grow, QK-norm measured as a learning-rate sweep; WSD branches give three run lengths for the price of one |
 | 09.3 | [The Lab's Own Scaling Law](lessons/03-the-labs-own-scaling-law.ipynb) | Concept | Compute per token, IsoFLOP valleys at three budgets, the best size as a power of compute, the parametric law, and how far it may be extrapolated |
 | 09.4 | [Mixture of Experts](lessons/04-mixture-of-experts.ipynb) | Concept | A router with a balancing bias, eight experts of half width and two per token against the dense model at equal compute; what happens without balancing |
 | 09.5 | [Attention for the Cache: GQA and MLA](lessons/05-attention-for-the-cache.ipynb) | Concept | Shared key-value heads and a cached latent with absorption, each against full attention at equal steps, with the cache it saves |
@@ -68,6 +68,8 @@ make exercises CHAPTER=09
 A model of 560 million parameters (the matrices that multiply a token) trains on 10.5 tokens per parameter: how many tokens and FLOPs, how many hours on eight H100 at 989 TFLOP/s and 40 percent utilization, and what does it cost at 67.50 USD per machine hour? One Newton-Schulz step with Muon's coefficients on diag(1, 0.1): the two singular values afterwards, and how much the ratio between them shrank. A layer of 64 experts of width 1,024 at model width 2,048, 8 per token: its parameters, the parameters a token passes through, and their share. The cache per token and layer in bfloat16 for 32 heads of 128, for 8 key-value heads, and for a latent of 512 with a rotary key of 64; for 60 layers and 32,768 tokens, how many GiB per sequence? Three runs of 2,500, 5,000 and 10,000 steps: with WSD and a decay over the last 20 percent, where do the short runs branch off, and how many steps do all three cost, against three cosine runs? Reference solution for comparing afterwards: [`interview_pretraining.py`](solutions/interview_pretraining.py).
 
 ## The next question
+
+The facts in the customer's documents stay the expensive part. In every model of this chapter the digits of error codes, values and serial numbers cost between 2.8 and 3.5 bits per byte, about eight times the customer's text as a whole; the optimizer moved them most (3.52 with AdamW, 2.93 with Muon), the mixture of experts a little (2.83), and no choice made them cheap. A fact read a few times in pretraining is not a fact the model can state reliably, so the customer's numbers will come from the documents at answer time, as in chapter 03, and not from the weights.
 
 The lab now has a base model and knows what it cost. A base model continues text; it does not answer the customer's questions, call the tools of chapter 04 or stop when it should. Chapter 10 turns it into an assistant with supervised fine-tuning and reinforcement learning against the verifiers of chapter 05, and asks how much of what the customer needs comes from post-training rather than from more pretraining.
 

@@ -108,14 +108,60 @@ def record_core() -> None:
         print(f"{name}: CORE {result['core']:.4f} in {result['seconds']:.0f} s", flush=True)
 
 
+def core_texts() -> list:
+    """Every CORE item as one text: the question with its correct answer."""
+    from lab.data.contamination import TestItem
+
+    out = []
+    for task in core.TASKS:
+        for i, it in enumerate(core.items(task)):
+            if task.kind == core.MC:
+                text = f"{it['query']} {it['choices'][it['gold']]}"
+            elif task.kind == core.SCHEMA:
+                text = f"{it['context_options'][it['gold']]} {it['continuation']}"
+            else:
+                text = f"{it['context']} {it['continuation']}"
+            out.append(TestItem(f"{task.label}:{i}", task.label, text))
+    return out
+
+
+def record_contamination() -> None:
+    """13-grams of every CORE item against the training documents of the shard (needs pyarrow)."""
+    import pyarrow.parquet as pq
+
+    from lab.data.contamination import Index
+    from lab.pretrain.data import SHARD, VAL_DOCS, cache_dir
+
+    items = core_texts()
+    index = Index(items, n=13, short=False)
+    docs = pq.read_table(cache_dir() / "09" / SHARD).column("text").to_pylist()[:-VAL_DOCS]
+    start = time.perf_counter()
+    cover = index.coverage(docs)
+    out = {"synthetic": False, "n": 13, "documents": len(docs), "tasks": {}}
+    for it, c, g in zip(items, cover, index.grams, strict=True):
+        t = out["tasks"].setdefault(it.suite, {"items": 0, "with_grams": 0, "any": 0, "half": 0})
+        t["items"] += 1
+        t["with_grams"] += bool(g)
+        t["any"] += c > 0
+        t["half"] += c >= 0.5
+    out["seconds"] = round(time.perf_counter() - start, 1)
+    (RUNS_DIR / "contamination.json").write_text(json.dumps(out, indent=1) + "\n")
+    for label, t in out["tasks"].items():
+        print(
+            f"{label}: {t['any']} of {t['items']} items share a 13-gram, {t['half']} half of theirs"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["recall", "context", "core"])
+    parser.add_argument("--only", choices=["recall", "context", "core", "contamination"])
     args = parser.parse_args()
     if args.only in (None, "recall"):
         record_recall()
     if args.only in (None, "context"):
         record_context()
+    if args.only == "contamination":  # needs the shard and pyarrow: run on its own
+        record_contamination()
     if args.only in (None, "core"):
         record_core()
 

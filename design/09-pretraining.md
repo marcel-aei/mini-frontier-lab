@@ -2,13 +2,13 @@
 
 **Chapter:** [09 Pretraining](../act-2-a-model-of-our-own/09-pretraining/) · **As of:** 2026-12-12 · **Customer:** how much model does the customer get for how much money, which architecture is cheap to serve, and can the model read the long conversations of its support team?
 
-Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements are the chapter's own: 52 training runs on a CPU (recorded 2026-12-11 and 12) of a GPT with four blocks of width 128 and a vocabulary of 4,096 tokens, on FineWeb-Edu text with 5 percent of chapter 08's domain text, each scored on the same 256 held-out windows; the CORE scores of GPT-2 and of four of these models; and, on rented GPUs, the sweep and the main run of lesson 09.8.
+Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The measurements are the chapter's own: 53 training runs on a CPU of a GPT with four blocks of width 128 and a vocabulary of 4,096 tokens, on FineWeb-Edu text with 5 percent of chapter 08's domain text, each scored on the same 256 held-out windows; the CORE scores of GPT-2 and of four of these models; and, on rented GPUs, the sweep and the main run of lesson 09.8.
 
 ## 1. Problem and requirements
 
 - **Functional:** a base model trained on the data of chapter 08, with an optimizer, a schedule and a size chosen from measurements on the lab's own setup; an architecture chosen with its serving cost in view (parameters, cache per token); a context long enough for the support conversations; the act number, CORE per dollar of training, next to nanochat's.
 - **Non-functional:** every comparison at equal compute, on the same evaluation windows, with a paired interval and the noise of another seed next to it; every GPU run with a budget limit, an abort guard, a prior smoke test and a cost estimate approved by the owner of the project before it starts; the CPU runs reproducible from the recordings.
-- **Out of scope:** instruction tuning and reinforcement learning (chapter 10), quantization and serving (chapter 12), multi-node training (chapter 13).
+- **Out of scope:** instruction tuning and reinforcement learning (chapter 10), quantization and serving (chapter 12), multi-node training (not part of the course).
 
 ## 2. Back of the envelope
 
@@ -17,7 +17,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Compute of a CPU run | 1.33 M scaling parameters, 4.1 M tokens, 6 FLOPs per parameter and token plus attention | `lab.pretrain.scaling.flops_per_token` x tokens | 3.9e13 FLOPs per run (calculation) |
 | All CPU runs | 52 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
 | Worst case of all GPU plans | prep 2 h at 0.15 USD, smoke 1.5 h at 0.54, sweep 0.75 h at 67.50, main 2.5 h at 67.50 (Spot, europe-west4) | hours x price per plan | 0.30 + 0.81 + 50.62 + 168.75 = 220.48 USD, below the budget of 230 (calculation; a test holds it) |
-| nanochat's entry at the lab's price | 1.65 h on eight H100, CORE 0.2626 (leaderboard entry 6) | 1.65 x 67.50 | 111.38 USD, 0.00236 CORE per USD (calculation) |
+| nanochat's entry at the lab's price | 2.76 h on eight H100, CORE 0.2602 (leaderboard entry 3, the last one on FineWeb-Edu; later entries train on a ClimbMix-based mixture) | 2.76 x 67.50 | 186.30 USD, 0.00140 CORE per USD (calculation) |
 | Cache per token and layer, width 128, 16-bit | 4 heads of 32 (full), 1 key-value head (GQA), latent 32 + rotary key 16 (MLA) | 2 x heads x 32 x 2 bytes; latent + key | 512 / 128 / 96 bytes per token and layer (calculation) |
 | Seed noise in bits per token | 0.009 bits per byte, 3.4 bytes per token | 0.009 x 3.4 | about 0.03 bits per token (calculation) |
 
@@ -26,7 +26,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Option | How it works | Expected cost | Risk |
 |---|---|---|---|
 | AdamW | per-entry step scaled by the second moment | none | needs more steps for the same loss |
-| Muon on the block matrices | the orthogonalized momentum as the step, five Newton-Schulz iterations | five small matrix products per matrix and step | a new optimizer with its own learning rate |
+| Muon on the block matrices | the orthogonalized momentum as the step, five Newton-Schulz iterations | three small matrix products per Newton-Schulz step, fifteen per matrix and training step | a new optimizer with its own learning rate |
 | Cosine schedule | decays over the whole run | one run per length | the length must be fixed in advance |
 | Warmup-stable-decay | constant rate, decay over the last 20 percent | branches give several lengths from one run | the decay phase has to be long enough |
 | Dense model | one MLP per block | baseline | none |
@@ -38,7 +38,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-Muon on the block matrices with AdamW on embeddings, unembedding and norms, at the learning rate a sweep finds for each; QK-norm and a logit cap of 15; a warmup-stable-decay schedule, so that one run gives several lengths. The dense model with full attention is the main run's architecture, because the main run is compared with nanochat's dense model and its result is the act number; the mixture of experts is the first change to try at scale, because it is the one ablation that gained at equal compute in both seeds. GQA is the serving choice when the cache matters, because the lab could not measure a cost; MLA at this latent size is not, because it cost eight seed noises. The context is extended in mid-training, measured by the loss at each position, and recall is measured where the model can copy. The size and number of tokens of the main run come from the GPU sweep's IsoFLOP fit, not from the CPU fit, which spans three budgets four to six orders of magnitude below the main run.
+Muon on the block matrices with AdamW on embeddings, unembedding and norms, at the learning rate a sweep finds for each; QK-norm and a logit cap of 15; a warmup-stable-decay schedule, so that one run gives several lengths. The dense model with full attention is the main run's architecture, because the main run is compared with nanochat's dense model and its result is the act number; the mixture of experts is the first change to try at scale, because it is the one ablation that gained at equal compute in both seeds. GQA is the serving choice when the cache matters, because the lab could not measure a cost; MLA at this latent size is not, because it cost eight seed noises. The context is extended in mid-training, measured by the loss at each position, and recall is measured where the model can copy. The size and number of tokens of the main run come from the GPU sweep's IsoFLOP fit, not from the CPU fit, which spans three budgets five to six orders of magnitude below the main run.
 
 ```mermaid
 flowchart LR
