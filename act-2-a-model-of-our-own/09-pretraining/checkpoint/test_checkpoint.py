@@ -36,7 +36,7 @@ def test_muon_orthogonalizes_and_wins_at_its_own_best_rate():
     torch.manual_seed(0)
     g = torch.randn(512, 128) @ torch.diag(torch.logspace(0, -2, 128))
     s = torch.linalg.svdvals(muon.newton_schulz(g).float())
-    assert 0.6 < float(s.min()) and float(s.max()) < 1.25
+    assert float(s.min()) > 0.6 and float(s.max()) < 1.25
     sweep = ex.optimizer_sweep()
     for rows in sweep.values():
         lrs = [lr for lr, _ in rows]
@@ -101,7 +101,7 @@ def test_the_act_number_comes_from_the_recorded_main_run():
     act = gpu.act_number(
         main["final"]["core"]["core"], hours, gpu.PLANS["main"].machine, "europe-west4"
     )
-    assert act["usd"] > 0 and 0 < act["core_per_usd"]
+    assert act["usd"] > 0 and act["core_per_usd"] > 0
     assert act["nanochat_core_per_usd"] == pytest.approx(
         gpu.NANOCHAT["core"] / act["nanochat_usd"], rel=1e-3
     )
@@ -117,4 +117,4 @@ def test_the_recorded_runs_replay():
         torch.set_num_threads(threads)
     for mine, theirs in zip(log, rec.log, strict=False):
         assert mine["train_loss"] == pytest.approx(theirs["train_loss"], rel=1e-3)
-    assert runs.ABLATION_LR == rec.run.lr
+    assert rec.run.lr == runs.ABLATION_LR
