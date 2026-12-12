@@ -50,7 +50,19 @@ FINEWEB_SHARDS = "https://huggingface.co/datasets/karpathy/fineweb-edu-100b-shuf
 
 def gpu_model(depth: int, vocab: int = GPU_VOCAB, seq: int = SEQ, **kw) -> GPTConfig:
     """nanochat's shape: width ``64 * depth`` rounded up to heads of 128."""
-    raise NotImplementedError
+    width = 128 * math.ceil(64 * depth / 128)
+    return GPTConfig(
+        vocab=vocab,
+        d_model=width,
+        n_layers=depth,
+        n_heads=width // 128,
+        max_seq=seq,
+        qk_norm=True,
+        softcap=15.0,
+        sdpa=True,
+        rope_base=100_000.0,
+        **kw,
+    )
 
 
 @dataclass(frozen=True)
@@ -94,20 +106,36 @@ PLANS = {
 
 def estimate(plan: Plan, region: str, spot: bool = True) -> dict:
     """The most the plan can cost: its time limit times the machine's price (a calculation)."""
-    raise NotImplementedError
+    per_hour = machine_price(plan.machine, region, spot)
+    return {
+        "plan": plan.name,
+        "machine": plan.machine,
+        "region": region,
+        "spot": spot,
+        "usd_per_hour": per_hour,
+        "max_hours": plan.hours,
+        "max_usd": round(per_hour * plan.hours, 2),
+    }
 
 
 def on_machine(plan: Plan, machine: str, region: str) -> Plan:
     """The plan on another machine of the same GPU: the time limit scales with the GPUs, so
     that the same work fits (two H100 instead of eight: four times as long, the same cost)."""
-    raise NotImplementedError
+    if machine == plan.machine:
+        return plan
+    machine_price(machine, region)  # refuses a machine without a price
+    have, want = MACHINES[(plan.machine, region)], MACHINES[(machine, region)]
+    if have.gpu != want.gpu:
+        raise ValueError(f"{machine} has {want.gpu}, the plan {plan.name} needs {have.gpu}")
+    return replace(plan, machine=machine, hours=plan.hours * have.gpus / want.gpus)
 
 
 def seconds_for(
     max_usd: float, plan: Plan, region: str, margin: float = 0.1, spot: bool = True
 ) -> float:
     """The wall-clock time a run may take so that the machine costs at most ``max_usd``."""
-    raise NotImplementedError
+    per_hour = machine_price(plan.machine, region, spot)
+    return max(0.0, (1 - margin) * min(plan.hours, max_usd / per_hour) * 3600)
 
 
 # --- tokenizer and shards ----------------------------------------------------------------------
@@ -115,37 +143,78 @@ def seconds_for(
 
 def train_tokenizer(texts, vocab: int = GPU_VOCAB):
     """rustbpe for training, tiktoken for encoding; ``<|bos|>`` is the last id."""
-    raise NotImplementedError
+    import rustbpe
+    import tiktoken
+
+    from lab.data.bpe import SPLIT_PATTERN
+
+    trainer = rustbpe.Tokenizer()
+    trainer.train_from_iterator(texts, vocab - 1, pattern=SPLIT_PATTERN)
+    ranks = {bytes(k): v for k, v in trainer.get_mergeable_ranks()}
+    return tiktoken.Encoding(
+        name="lab", pat_str=SPLIT_PATTERN, mergeable_ranks=ranks, special_tokens={BOS: len(ranks)}
+    )
 
 
 def token_bytes_of(enc) -> torch.Tensor:
     """Bytes of every token, 0 for the special one (it covers no text)."""
-    raise NotImplementedError
+    out = []
+    for i in range(enc.n_vocab):
+        try:
+            out.append(len(enc.decode_single_token_bytes(i)))
+        except KeyError:
+            out.append(0)
+    return torch.tensor(out)
 
 
 def write_shards(docs, enc, out: Path, prefix: str) -> list[Path]:
     """Documents, each after ``<|bos|>``, into files of ``SHARD_TOKENS`` uint16 tokens."""
-    raise NotImplementedError
+    bos = enc.encode_single_token(BOS)
+    out.mkdir(parents=True, exist_ok=True)
+    paths, buf, n = [], [], 0
+    for ids in enc.encode_ordinary_batch(docs, num_threads=os.cpu_count() or 8):
+        buf.append(np.array([bos, *ids], dtype=np.uint16))
+        n += len(ids) + 1
+        if n >= SHARD_TOKENS:
+            paths.append(_flush(buf, out / f"{prefix}_{len(paths):04d}.bin"))
+            buf, n = [], 0
+    if buf:
+        paths.append(_flush(buf, out / f"{prefix}_{len(paths):04d}.bin"))
+    return paths
 
 
 class ShardWriter:
     """``write_shards`` for a stream of document batches, one batch in memory at a time."""
 
     def __init__(self, enc, out: Path, prefix: str):
-        raise NotImplementedError
+        self.enc, self.out, self.prefix = enc, out, prefix
+        self.bos = enc.encode_single_token(BOS)
+        self.buf: list[np.ndarray] = []
+        self.n = self.total = 0
+        self.paths: list[Path] = []
+        out.mkdir(parents=True, exist_ok=True)
 
     def add(self, docs: list[str]) -> None:
-        raise NotImplementedError
+        for ids in self.enc.encode_ordinary_batch(docs, num_threads=os.cpu_count() or 8):
+            self.buf.append(np.array([self.bos, *ids], dtype=np.uint16))
+            self.n += len(ids) + 1
+            self.total += len(ids) + 1
+            if self.n >= SHARD_TOKENS:
+                self._write()
 
     def _write(self) -> None:
-        raise NotImplementedError
+        self.paths.append(_flush(self.buf, self.out / f"{self.prefix}_{len(self.paths):04d}.bin"))
+        self.buf, self.n = [], 0
 
     def close(self) -> list[Path]:
-        raise NotImplementedError
+        if self.buf:
+            self._write()
+        return self.paths
 
 
 def _flush(buf: list[np.ndarray], path: Path) -> Path:
-    raise NotImplementedError
+    np.concatenate(buf).tofile(path)
+    return path
 
 
 class ShardLoader:
@@ -153,19 +222,29 @@ class ShardLoader:
     every ``w``-th row, so the ranks never read the same tokens."""
 
     def __init__(self, paths: list[Path], seq: int, rank: int = 0, world: int = 1):
-        raise NotImplementedError
+        self.data = [np.memmap(p, dtype=np.uint16, mode="r") for p in paths]
+        self.seq, self.rank, self.world = seq, rank, world
+        self.row = 0  # global row index, shared by all ranks
+        self.rows_per = [len(d) // (seq + 1) for d in self.data]
 
     def total_rows(self) -> int:
-        raise NotImplementedError
+        return sum(self.rows_per)
 
     def _get(self, i: int) -> np.ndarray:
-        raise NotImplementedError
+        for d, n in zip(self.data, self.rows_per, strict=True):
+            if i < n:
+                return d[i * (self.seq + 1) : (i + 1) * (self.seq + 1)]
+            i -= n
+        raise IndexError("the data are used up")
 
     def batch(self, n: int) -> tuple[torch.Tensor, torch.Tensor]:
-        raise NotImplementedError
+        rows = [self._get(self.row + self.rank + self.world * j) for j in range(n)]
+        self.row += self.world * n
+        t = torch.from_numpy(np.stack(rows).astype(np.int64))
+        return t[:, :-1], t[:, 1:]
 
     def state(self) -> dict:
-        raise NotImplementedError
+        return {"row": self.row}
 
 
 # --- the distributed training loop ---------------------------------------------------------------
@@ -179,23 +258,46 @@ class Dist:
 
     @property
     def main(self) -> bool:
-        raise NotImplementedError
+        return self.rank == 0
 
 
 def init_dist() -> tuple[Dist, str]:
     """Rank and device from torchrun's environment; NCCL on GPUs, gloo on a CPU (for tests)."""
-    raise NotImplementedError
+    import torch.distributed as dist
+
+    if "RANK" not in os.environ:
+        return Dist(), "cuda" if torch.cuda.is_available() else "cpu"
+    d = Dist(int(os.environ["RANK"]), int(os.environ["WORLD_SIZE"]), int(os.environ["LOCAL_RANK"]))
+    if torch.cuda.is_available():
+        torch.cuda.set_device(d.local)
+        dist.init_process_group("nccl", device_id=torch.device("cuda", d.local))
+        return d, f"cuda:{d.local}"
+    dist.init_process_group("gloo")
+    return d, "cpu"
 
 
 def upload(local: Path, remote: str | None) -> None:
     """Copy to the bucket with gcloud (on the VM); without a bucket, keep it local."""
-    raise NotImplementedError
+    if remote:
+        subprocess.run(["gcloud", "storage", "cp", "-r", str(local), remote], check=False)
 
 
 @torch.no_grad()
 def val_bpb(model, loader: ShardLoader, token_bytes: torch.Tensor, rows: int, device: str) -> float:
     """Bits per byte over the first ``rows`` validation rows (the same rows every time)."""
-    raise NotImplementedError
+    loader.row = 0
+    x, y = loader.batch(rows)
+    model.eval()
+    bits, nbytes = 0.0, 0
+    for i in range(0, rows, 8):
+        xb, yb = x[i : i + 8].to(device), y[i : i + 8].to(device)
+        with torch.autocast(device.split(":")[0], dtype=torch.bfloat16, enabled="cuda" in device):
+            logits = model(xb).logits.float()
+        nats = F.cross_entropy(logits.transpose(1, 2), yb, reduction="none")
+        bits += float(nats.sum()) / math.log(2)
+        nbytes += int(token_bytes[yb.cpu()].sum())
+    model.train()
+    return bits / max(1, nbytes)
 
 
 def train_gpu(
@@ -216,24 +318,116 @@ def train_gpu(
     """Train ``run`` on one or more GPUs. ``run.batch`` is the global batch in rows; each rank
     computes ``batch_per_rank`` rows per micro-step and accumulates to it. ``stop_at`` ends
     early under the full run's schedule (the smoke test resumes from there)."""
-    raise NotImplementedError
+    import torch.distributed as dist
+
+    d, device = Dist(), "cuda" if torch.cuda.is_available() else "cpu"
+    if dist.is_initialized():
+        d = Dist(dist.get_rank(), dist.get_world_size(), int(os.environ.get("LOCAL_RANK", 0)))
+        device = f"cuda:{d.local}" if torch.cuda.is_available() else "cpu"
+    accum = run.batch // (batch_per_rank * d.world)
+    if accum * batch_per_rank * d.world != run.batch:
+        raise ValueError("the global batch must split into ranks and micro-batches")
+    torch.manual_seed(run.seed)
+    model = GPT(run.model).to(device)
+    opt = make_optimizer(model, run.optimizer, run.lr, run.adam_lr, run.weight_decay)
+    first = 0
+    if resume:
+        model.load_state_dict(resume["model"])
+        opt.load_state_dict(resume["optimizer"])
+        train.row, first = resume["row"], resume["step"]
+    net = model
+    if d.world > 1:
+        net = torch.nn.parallel.DistributedDataParallel(
+            model, device_ids=[d.local] if "cuda" in device else None
+        )
+    fwd = torch.compile(net) if compile_model and "cuda" in device else net
+    guard = guard or Guard()
+    amp = dict(device_type="cuda", dtype=torch.bfloat16) if "cuda" in device else None
+    log, recent, best, status = [], [], math.inf, "finished"
+    start = last_save = time.time()
+    for step in range(first, stop_at or run.steps):
+        opt.scale(factor(run.schedule, step, run.steps, run.warmup, run.decay))
+        total = 0.0
+        for micro in range(accum):
+            x, y = train.batch(batch_per_rank)
+            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+            sync = micro == accum - 1 or d.world == 1
+            ctx = net.no_sync() if (d.world > 1 and not sync) else _null()
+            with ctx, torch.autocast(**amp) if amp else _null():
+                logits = fwd(x).logits
+                loss = F.cross_entropy(logits.float().reshape(-1, logits.shape[-1]), y.reshape(-1))
+            (loss / accum).backward()
+            total += loss.item() / accum
+        norm = torch.nn.utils.clip_grad_norm_(model.parameters(), run.clip)
+        opt.step()
+        opt.zero_grad()
+        if d.world > 1:  # every rank decides on the same mean loss
+            t = torch.tensor([total], device=device)
+            dist.all_reduce(t)
+            total = t.item() / d.world
+        row = {"step": step + 1, "train_loss": round(total, 5), "lr": opt.param_groups[0]["lr"]}
+        row["grad_norm"] = round(float(norm), 4)
+        row["seconds"] = round(time.time() - start, 1)
+        if (step + 1) % run.eval_every == 0 or step + 1 == run.steps:
+            row["val_bpb"] = round(val_bpb(model, val, token_bytes, run.eval_rows, device), 5)
+        if d.main:
+            log.append(row)
+            if "val_bpb" in row or step % 50 == 0:
+                report(json.dumps(row))
+        recent = (recent + [total])[-guard.window :]
+        mean = sum(recent) / len(recent)
+        if len(recent) == guard.window:
+            best = min(best, mean)
+        if not math.isfinite(total) or (step > run.warmup and mean > best + guard.spike):
+            status = "diverged"
+        elif guard.max_seconds and time.time() - start > guard.max_seconds:
+            status = "stopped at the time limit"
+        if status != "finished" or time.time() - last_save > save_every:
+            if d.main:
+                save_checkpoint(out, model, opt, train, step + 1, run, log, remote)
+            last_save = time.time()
+        if status != "finished":
+            break
+    summary = {"status": status, "seconds": round(time.time() - start, 1), "world": d.world}
+    if d.main:
+        save_checkpoint(out, model, opt, train, log[-1]["step"] if log else 0, run, log, remote)
+    return model, log, summary
 
 
 class _null:
     def __enter__(self):
-        raise NotImplementedError
+        return self
 
     def __exit__(self, *a):
-        raise NotImplementedError
+        return False
 
 
 def save_checkpoint(out: Path, model, opt, train: ShardLoader, step: int, run: Run, log, remote):
-    raise NotImplementedError
+    out.mkdir(parents=True, exist_ok=True)
+    state = {"model": model.state_dict(), "optimizer": opt.state_dict(), "step": step}
+    state["row"] = train.row
+    torch.save(state, out / "checkpoint.pt")
+    (out / "log.json").write_text(json.dumps({"config": run.to_dict(), "log": log}))
+    if remote:
+        upload(out / "log.json", f"{remote}/log.json")
+        upload(out / "checkpoint.pt", f"{remote.replace('/runs/', '/checkpoints/')}/checkpoint.pt")
 
 
 def sweep_runs(budgets=(3e16, 1e17, 3e17), depths=(6, 8, 10, 12, 14)) -> dict[str, Run]:
     """The GPU IsoFLOP sweep: one run per GPU, global batch 128 rows of 2,048 tokens."""
-    raise NotImplementedError
+    from lab.pretrain.scaling import flops_per_token
+
+    out = {}
+    for budget in budgets:
+        for depth in depths:
+            cfg = gpu_model(depth)
+            tokens_per_step = 128 * SEQ
+            steps = round(budget / (flops_per_token(cfg, SEQ) * tokens_per_step))
+            run = Run(cfg, steps=max(50, steps), batch=128, seq=SEQ, warmup=40)
+            out[f"gpu-iso-{budget:.0e}-d{depth}"] = replace(
+                run, eval_every=max(25, steps // 8), eval_rows=256, domain_share=0.0
+            )
+    return out
 
 
 # --- the act number ------------------------------------------------------------------------------
@@ -252,7 +446,17 @@ def act_number(core: float, hours: float, machine: str, region: str, spot: bool 
     """CORE per dollar of training: the machine hours of the training loop at the price of
     ``lab.core.cost`` (a calculation from measured hours). nanochat's entry is priced the same
     way, at the same machine and region, so that only the runs differ, not the prices."""
-    raise NotImplementedError
+    per_hour = machine_price(machine, region, spot)
+    ref = NANOCHAT["hours"] * machine_price(NANOCHAT["machine"], region, spot)
+    usd = hours * per_hour
+    return {
+        "core": core,
+        "usd": round(usd, 2),
+        "core_per_usd": core / usd,
+        "nanochat_usd": round(ref, 2),
+        "nanochat_core_per_usd": NANOCHAT["core"] / ref,
+        "ratio": (core / usd) / (NANOCHAT["core"] / ref),
+    }
 
 
 # --- pretrain or post-train: the customer's question at the end of the act --------------------
@@ -278,4 +482,11 @@ def pretraining_cost(
     """What pretraining ``params`` on ``tokens`` would cost the lab: 6 N D FLOPs, machine hours at
     ``utilization`` of the GPUs' peak, at the price of ``lab.core.cost``. A calculation, not a
     measurement: the utilization is an assumption, and attention's FLOPs are left out."""
-    raise NotImplementedError
+    flops = 6 * params * tokens
+    per_second = MACHINES[(machine, region)].gpus * H100_BF16_FLOPS * utilization
+    hours = flops / per_second / 3600
+    return {
+        "flops": flops,
+        "machine_hours": hours,
+        "usd": hours * machine_price(machine, region, spot),
+    }

@@ -20,11 +20,11 @@ from lab.pretrain import train as T
 
 
 def record(name: str) -> T.Record:
-    raise NotImplementedError
+    return T.load(name)
 
 
 def final_bpb(rec: T.Record) -> float:
-    raise NotImplementedError
+    return rec.final.get("val_bpb", float("nan"))
 
 
 @dataclass(frozen=True)
@@ -40,56 +40,92 @@ class Difference:
     @property
     def clear(self) -> bool:
         """The interval excludes zero."""
-        raise NotImplementedError
+        return self.low > 0 or self.high < 0
 
     def __str__(self) -> str:
-        raise NotImplementedError
+        return f"{self.diff:+.4f} ({self.low:+.4f} to {self.high:+.4f})"
 
 
 def paired(a: T.Record, b: T.Record, draws: int = 2000, seed: int = 0) -> Difference:
-    raise NotImplementedError
+    bits_a = np.array(a.final["val_window_bits"])
+    bits_b = np.array(b.final["val_window_bits"])
+    nbytes = np.array(a.final["val_window_bytes"])
+    if not np.array_equal(nbytes, np.array(b.final["val_window_bytes"])):
+        raise ValueError("the two runs were not scored on the same windows")
+    diff = (bits_a.sum() - bits_b.sum()) / nbytes.sum()
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(nbytes), (draws, len(nbytes)))
+    boots = (bits_a[idx].sum(1) - bits_b[idx].sum(1)) / nbytes[idx].sum(1)
+    low, high = np.percentile(boots, [2.5, 97.5])
+    return Difference(a.name, b.name, float(diff), float(low), float(high))
 
 
 # --- 09.1 optimizers ---------------------------------------------------------------------------
 
 
 def optimizer_sweep() -> dict[str, list[tuple[float, T.Record]]]:
-    raise NotImplementedError
+    return {
+        "Muon": [(lr, record(f"opt-muon-{lr}")) for lr in R.MUON_LRS],
+        "AdamW": [(lr, record(f"opt-adamw-{lr}")) for lr in R.ADAMW_LRS],
+    }
 
 
 def best(rows: list[tuple[float, T.Record]]) -> tuple[float, T.Record]:
-    raise NotImplementedError
+    return min(rows, key=lambda r: final_bpb(r[1]))
 
 
 # --- 09.2 stability and schedules ------------------------------------------------------------
 
 
 def stability_sweep() -> dict[str, list[tuple[float, T.Record]]]:
-    raise NotImplementedError
+    return {
+        kind: [(lr, record(f"stab-{kind}-{lr}")) for lr in R.STABILITY_LRS]
+        for kind in ("qk", "plain")
+    }
 
 
 def schedule_runs() -> dict[str, dict[int, T.Record]]:
-    raise NotImplementedError
+    return {
+        kind: {n: record(f"sched-{kind}-{n}") for n in R.SCHEDULE_LENGTHS}
+        for kind in ("cosine", "wsd")
+    }
 
 
 def wsd_curve(n: int) -> tuple[list[int], list[float]]:
     """A WSD branch's validation curve: the long run up to the branch, then the branch."""
-    raise NotImplementedError
+    longest = max(R.SCHEDULE_LENGTHS)
+    long_rec = record(f"sched-wsd-{longest}")
+    if n == longest:
+        return long_rec.evals("val_bpb")
+    branch = record(f"sched-wsd-{n}")
+    at = branch.meta["snapshot"]
+    s1, v1 = long_rec.evals("val_bpb")
+    s2, v2 = branch.evals("val_bpb")
+    keep = [i for i, s in enumerate(s1) if s <= at]
+    return [s1[i] for i in keep] + s2, [v1[i] for i in keep] + v2
 
 
 # --- 09.3 scaling ------------------------------------------------------------------------------
 
 
 def iso_points(budget: float) -> list[scaling.Point]:
-    raise NotImplementedError
+    out = []
+    for layers, width in R.SHAPES_AT[budget]:
+        rec = record(f"iso-{budget:.0e}-{layers}x{width}")
+        out.append(
+            scaling.Point(
+                rec.name, rec.meta["size"], rec.meta["tokens"], rec.meta["flops"], final_bpb(rec)
+            )
+        )
+    return out
 
 
 def valleys(budgets=R.BUDGETS) -> list[scaling.Valley]:
-    raise NotImplementedError
+    return [scaling.isoflop_valley(iso_points(b), b) for b in budgets]
 
 
 def colors() -> list[str]:
-    raise NotImplementedError
+    return viz.CATEGORICAL
 
 
 # --- 09.1 the shape of an update -------------------------------------------------------------
@@ -99,7 +135,18 @@ def gradient_spectra(model, x, y, name: str = "blocks.1.mlp.up.weight") -> dict[
     """The singular values (largest first, divided by the largest) of one block matrix's
     gradient on a batch, and of the update AdamW and Muon would make from it on a first step:
     AdamW's first step is the sign of the gradient, Muon's the orthogonalized gradient."""
-    raise NotImplementedError
+    import torch
+
+    from lab.pretrain.muon import newton_schulz
+
+    model.zero_grad(set_to_none=True)
+    T._loss(model, x, y).backward()
+    g = dict(model.named_parameters())[name].grad.detach().float()
+    out = {}
+    for label, m in (("gradient", g), ("AdamW", torch.sign(g)), ("Muon", newton_schulz(g))):
+        s = torch.linalg.svdvals(m).numpy()
+        out[label] = s / s[0]
+    return out
 
 
 # --- 09.4 experts ------------------------------------------------------------------------------
@@ -108,7 +155,16 @@ def gradient_spectra(model, x, y, name: str = "blocks.1.mlp.up.weight") -> dict[
 def expert_loads(rec: T.Record, tokens, seq: int = 256, rows: int = 32) -> np.ndarray:
     """The share of routed tokens each expert receives, per layer ``(layers, experts)``, over
     the first ``rows`` windows of ``tokens``."""
-    raise NotImplementedError
+    import torch
+
+    from lab.model.moe import experts
+
+    model = rec.model()
+    x = torch.as_tensor(np.asarray(tokens[: rows * seq]), dtype=torch.long).view(rows, seq)
+    with torch.no_grad():
+        model(x)
+    loads = np.stack([m.load.numpy() for m in experts(model)])
+    return loads / loads.sum(1, keepdims=True)
 
 
 # --- 09.6 context ------------------------------------------------------------------------------
@@ -116,32 +172,44 @@ def expert_loads(rec: T.Record, tokens, seq: int = 256, rows: int = 32) -> np.nd
 
 def recall_table() -> dict[str, list[dict]]:
     """Recorded recall per model and length (``scripts/record_chapter09.py``)."""
-    raise NotImplementedError
+    import json
+
+    return json.loads((T.RUNS_DIR / "recall.json").read_text())["models"]
 
 
 def context_table() -> dict[str, dict]:
     """Recorded copy test and loss by position per model (``scripts/record_chapter09.py``)."""
-    raise NotImplementedError
+    import json
+
+    return json.loads((T.RUNS_DIR / "context.json").read_text())["models"]
 
 
 def mean_interval(values, draws: int = 2000, seed: int = 0) -> tuple[float, float, float]:
     """Mean of ``values`` (one per window or trial) with a 95 percent bootstrap interval."""
-    raise NotImplementedError
+    v = np.asarray(values, dtype=float)
+    rng = np.random.default_rng(seed)
+    means = v[rng.integers(0, len(v), (draws, len(v)))].mean(1)
+    return float(v.mean()), float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
 
 
 def core_gpt2() -> dict:
     """The lab's CORE port on GPT-2 against nanochat's numbers (``scripts/check_core_gpt2.py``)."""
-    raise NotImplementedError
+    import json
+
+    return json.loads((T.RUNS_DIR / "core-gpt2.json").read_text())
 
 
 def core_cpu() -> dict[str, dict]:
     """CORE of four CPU models on the same items (``scripts/record_chapter09.py``)."""
-    raise NotImplementedError
+    import json
+
+    return json.loads((T.RUNS_DIR / "core-cpu.json").read_text())["models"]
 
 
 def position_curve(name: str, length: int = 1024) -> np.ndarray:
     """Bits per token at each eighth of the recorded windows: rows of mean, low, high."""
-    raise NotImplementedError
+    p = np.array(context_table()[name]["positions"][str(length)])
+    return np.array([mean_interval(p[:, j]) for j in range(p.shape[1])])
 
 
 def position_rise(
@@ -149,14 +217,27 @@ def position_rise(
 ) -> tuple[float, float, float]:
     """Last quarter minus first quarter of the window, per window, with a bootstrap interval;
     with ``other``, the difference of the two models' whole-window loss on the same windows."""
-    raise NotImplementedError
+    table = context_table()
+    p = np.array(table[name]["positions"][str(length)])
+    if other:
+        return mean_interval(p.mean(1) - np.array(table[other]["positions"][str(length)]).mean(1))
+    return mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))
 
 
 def contamination() -> tuple[str, dict[str, tuple[int, int]]]:
     """13-gram overlap of every CORE item with the shard's training documents: the share of items
     that share at least one 13-gram, with its 95 percent interval, and per task with any such
     item, how many share one and how many share at least half of theirs."""
-    raise NotImplementedError
+    import json
+
+    from lab.core.stats import wilson
+
+    tasks = json.loads((T.RUNS_DIR / "contamination.json").read_text())["tasks"]
+    k = sum(t["any"] for t in tasks.values())
+    n = sum(t["with_grams"] for t in tasks.values())
+    low, high = wilson(k, n)
+    touched = {name: (t["any"], t["half"]) for name, t in tasks.items() if t["any"]}
+    return f"{k / n:.2%} ({k}/{n}, {low:.2%} to {high:.2%})", touched
 
 
 T_975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}  # Student's t, two-sided 95 percent
@@ -165,8 +246,11 @@ T_975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}  # Student's t, two-sided 95 p
 def across_seeds(a: str, b: str, seeds=(0, 1, 2), key: str = "val_bpb") -> tuple[float, ...]:
     """``a`` minus ``b`` on the final ``key``, paired by seed: the mean over the seeds and its
     95 percent t-interval. With three seeds the interval is wide; it is honest about that."""
-    raise NotImplementedError
+    diffs = np.array([_final(f"{a}-s{s}", key) - _final(f"{b}-s{s}", key) for s in seeds])
+    half = T_975[len(diffs) - 1] * diffs.std(ddof=1) / np.sqrt(len(diffs))
+    return float(diffs.mean()), float(diffs.mean() - half), float(diffs.mean() + half)
 
 
 def _final(name: str, key: str) -> float:
-    raise NotImplementedError
+    final = record(name).final
+    return final["customer_digits"]["digit_bpb"] if key == "digit_bpb" else final[key]
