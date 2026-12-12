@@ -199,3 +199,45 @@ def stream(seeds: Sequence[int], seed: int = 0, prefix: str = "card") -> Iterato
         task = _task(c, i, f"{prefix}{s}")
         yield from cards_of(task, c) if task else []
         i += 1
+
+
+# --- the frontier teachers ---------------------------------------------------------------------
+
+WRITES = {"create_rma": "rma", "escalate_ticket": "escalate", "book_visit": "visit"}
+
+
+def teacher_action(tool_trace: Sequence[tuple[str, dict]], ticket: str) -> str:
+    """What a frontier agent of chapter 05 did on one ticket, as a card action. Several writes
+    on one ticket (a mistake the verifier catches) become the first, with the rest lost: the card
+    format has room for one action."""
+    for name, args in tool_trace:
+        if name in WRITES and args.get("ticket") == ticket:
+            return f"visit {args.get('slot', '')}" if name == "book_visit" else WRITES[name]
+    return "note"
+
+
+@dataclass(frozen=True)
+class Demo:
+    """A card with a teacher's action and whether chapter 05's verifier passed the episode."""
+
+    card: Card
+    teacher: str
+    action: str
+    episode_passed: bool
+
+    @property
+    def right(self) -> bool:
+        return verify(self.card, self.action)
+
+
+def demos(provider: str) -> list[Demo]:
+    """Every ticket of every recorded chapter 05 episode of ``provider``, as a card."""
+    from lab.evals import examples as E
+
+    c = customer(E.CUSTOMER_SEED)
+    out = []
+    for run in E.env_runs(provider):
+        for card in cards_of(run.task, c):
+            action = teacher_action(run.tool_trace, card.ticket)
+            out.append(Demo(card, provider, action, run.passed))
+    return out

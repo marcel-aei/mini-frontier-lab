@@ -68,31 +68,42 @@ def sample(
     generator: torch.Generator | None = None,
 ) -> list[list[int]]:
     """One completion per prompt, ending with ``stop`` or after ``max_new`` tokens.
-    ``temperature`` 0 is greedy decoding."""
-    n = len(prompts)
-    lengths = torch.tensor([len(p) for p in prompts])
-    t = int(lengths.max()) + max_new
-    ids = torch.full((n, t), PAD, dtype=torch.long)
+    ``temperature`` 0 is greedy decoding. Prompts of equal length share one batch and a KV
+    cache, so every prompt is read once and every new token costs one position."""
+    out: list[list[int]] = [[] for _ in prompts]
+    by_length: dict[int, list[int]] = {}
     for i, p in enumerate(prompts):
-        ids[i, : len(p)] = torch.tensor(p)
+        by_length.setdefault(len(p), []).append(i)
+    for _, rows in sorted(by_length.items()):
+        ids = torch.tensor([prompts[i] for i in rows])
+        for i, completion in zip(rows, _sample_equal(model, ids, stop, max_new, temperature,
+                                                     generator), strict=True):  # fmt: skip
+            out[i] = completion
+    return out
+
+
+def _sample_equal(model, ids, stop, max_new, temperature, generator) -> list[list[int]]:
+    n = ids.shape[0]
+    if (ids == ids[0]).all():  # a group: one prompt, many samples; read it once
+        o = model(ids[:1])
+        cache = [(k.expand(n, -1, -1, -1), v.expand(n, -1, -1, -1)) for k, v in o.cache]
+        logits = o.logits[:, -1].float().expand(n, -1)
+    else:
+        o = model(ids)
+        cache, logits = o.cache, o.logits[:, -1].float()
     done = torch.zeros(n, dtype=torch.bool)
     out: list[list[int]] = [[] for _ in range(n)]
-    rows = torch.arange(n)
-    for _ in range(max_new):
-        width = int(lengths.max())
-        logits = model(ids[:, :width]).logits[rows, lengths - 1].float()
+    for step in range(max_new):
         if temperature == 0:
             nxt = logits.argmax(-1)
         else:
             probs = torch.softmax(logits / temperature, dim=-1)
             nxt = torch.multinomial(probs, 1, generator=generator).squeeze(1)
         for i in torch.nonzero(~done).flatten().tolist():
-            tok = int(nxt[i])
-            out[i].append(tok)
-            if tok == stop:
-                done[i] = True
-        ids[rows[~done], lengths[~done]] = nxt[~done]
-        lengths = torch.where(done, lengths, lengths + 1)
-        if done.all():
+            out[i].append(int(nxt[i]))
+        done |= nxt == stop
+        if done.all() or step == max_new - 1 or ids.shape[1] + step + 1 >= model.cfg.max_seq:
             break
+        o = model(nxt[:, None], cache=cache)
+        cache, logits = o.cache, o.logits[:, -1].float()
     return out
