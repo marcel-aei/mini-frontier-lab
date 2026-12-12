@@ -6,21 +6,24 @@
 - ``grpo``, ``grpo-s*``: GRPO from the distilled model on fresh cards (10.3)
 - ``grpo-*``: one change to the recipe each (10.4)
 - ``hack-*``: GRPO against weakened checks (10.5)
+- ``dpo-*``: DPO from the GRPO model on pairs ranked by the model spec (10.8)
+- ``grpo-stale*``: samples from a policy several updates behind, with and without the
+  importance ratio to it (10.6)
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from lab.posttrain.train import GRPORun, SFTRun
+from lab.posttrain.train import DPORun, GRPORun, SFTRun
 
 SFT_STEPS = 600
-GRPO_STEPS = 300
+GRPO_STEPS = 400
 START = "sft-anthropic"  # the distilled model every GRPO run starts from
 
 
-def plan() -> dict[str, SFTRun | GRPORun]:
-    runs: list[SFTRun | GRPORun] = []
+def plan() -> dict[str, SFTRun | GRPORun | DPORun]:
+    runs: list[SFTRun | GRPORun | DPORun] = []
     for provider in ("anthropic", "openai", "gemini"):
         runs.append(SFTRun(f"sft-{provider}", f"demos:{provider}", steps=SFT_STEPS,
                            save_weights=provider == "anthropic"))  # fmt: skip
@@ -40,9 +43,14 @@ def plan() -> dict[str, SFTRun | GRPORun]:
         "grpo-dynamic": {"dynamic": True},
         "grpo-kl": {"beta": 0.04},
         "grpo-epochs4": {"epochs": 4},
+        "grpo-stale4": {"staleness": 4},
+        "grpo-stale16": {"staleness": 16},
+        "grpo-stale16-naive": {"staleness": 16, "correct": False},
         "hack-kind": {"reward": "kind"},
         "hack-acts": {"reward": "acts"},
     }
     for name, change in variants.items():
         runs.append(replace(base, name=name, save_weights=False, **change))
+    for beta in (0.1, 1.0):
+        runs.append(DPORun(f"dpo-b{beta:g}", "grpo", beta=beta))
     return {r.name: r for r in runs}

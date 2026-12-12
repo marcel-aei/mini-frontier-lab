@@ -25,10 +25,11 @@ from lab.posttrain.runs import plan
 def train_one(name: str) -> None:
     torch.set_num_threads(1)
     run = plan()[name]
-    if isinstance(run, T.GRPORun):
+    if isinstance(run, T.GRPORun | T.DPORun):
         while not (T.RUNS_DIR / f"{run.init}.npz").exists():
             time.sleep(30)
-        rec, model = T.grpo(run, log_fn=lambda row: print(name, row, flush=True))
+        fn = T.grpo if isinstance(run, T.GRPORun) else T.dpo
+        rec, model = fn(run, log_fn=lambda row: print(name, row, flush=True))
     else:
         rec, model = T.sft(run, log_fn=lambda row: print(name, row, flush=True))
     rec.meta = {
@@ -52,7 +53,8 @@ def main() -> None:
         and (args.force or not T.exists(n))
     ]  # fmt: skip
     # SFT first: the GRPO runs wait for the distilled model
-    names.sort(key=lambda n: (n != "sft-anthropic", not n.startswith(("sft", "lora"))))
+    order = ("sft-anthropic", "sft", "lora", "grpo", "hack", "dpo")
+    names.sort(key=lambda n: ([n.startswith(p) for p in order].index(True), n != "grpo"))
     with mp.get_context("spawn").Pool(args.workers) as pool:
         pool.map(train_one, names, chunksize=1)
 

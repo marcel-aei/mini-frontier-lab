@@ -241,3 +241,20 @@ def demos(provider: str) -> list[Demo]:
             action = teacher_action(run.tool_trace, card.ticket)
             out.append(Demo(card, provider, action, run.passed))
     return out
+
+
+# --- what an error costs -----------------------------------------------------------------------
+
+
+def outcome(card: Card, action: str) -> str:
+    """``right``; ``missed`` (no write where one was due: a person picks the ticket up);
+    ``wrong write`` (a write the workflow does not allow, or the wrong one: an RMA, a visit or
+    an escalation that costs the customer money or trust); ``invalid`` (no action at all)."""
+    if verify(card, action):
+        return "right"
+    writes = writes_of(action, card.ticket)
+    if writes and writes[0][0] == "invalid":
+        return "invalid"
+    if not writes:
+        return "missed"
+    return "wrong write"
