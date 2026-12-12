@@ -23,44 +23,32 @@ from math import comb
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
-    if not 0 <= c <= n or not 1 <= k <= n:
-        raise ValueError(f"need 0 <= c <= n and 1 <= k <= n, got n={n}, c={c}, k={k}")
-    return 1.0 - comb(n - c, k) / comb(n, k)
+    raise NotImplementedError
 
 
 def pass_hat_k(n: int, c: int, k: int) -> float:
-    if not 0 <= c <= n or not 1 <= k <= n:
-        raise ValueError(f"need 0 <= c <= n and 1 <= k <= n, got n={n}, c={c}, k={k}")
-    return comb(c, k) / comb(n, k)
+    raise NotImplementedError
 
 
 def by_task(results: Iterable[tuple[str, bool]]) -> dict[str, list[bool]]:
     """Group (task id, passed) pairs by task, keeping the order of the trials."""
-    out: dict[str, list[bool]] = {}
-    for task, passed in results:
-        out.setdefault(task, []).append(passed)
-    return out
+    raise NotImplementedError
 
 
 def mean_over_tasks(trials: dict[str, Sequence[bool]], k: int, metric=pass_hat_k) -> float:
-    values = [metric(len(t), sum(t), k) for t in trials.values()]
-    return sum(values) / len(values)
+    raise NotImplementedError
 
 
 def curve(trials: dict[str, Sequence[bool]], metric=pass_hat_k) -> list[float]:
     """The metric for k = 1 .. n (the smallest number of trials of any task)."""
-    n = min(len(t) for t in trials.values())
-    return [
-        mean_over_tasks({key: t[:n] for key, t in trials.items()}, k, metric)
-        for k in range(1, n + 1)
-    ]
+    raise NotImplementedError
 
 
 def always(trials: dict[str, Sequence[bool]]) -> tuple[int, int]:
     """(tasks solved in every trial, tasks): pass^n as a share for ``lab.core.stats``."""
-    return sum(all(t) for t in trials.values()), len(trials)
+    raise NotImplementedError
 
 
 def runs(trials: dict[str, Sequence[bool]]) -> tuple[int, int]:
     """(successful trials, trials): pass@1 as a share."""
-    return sum(sum(t) for t in trials.values()), sum(len(t) for t in trials.values())
+    raise NotImplementedError

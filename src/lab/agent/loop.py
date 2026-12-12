@@ -67,50 +67,36 @@ class AgentRun:
 
     @property
     def passed(self) -> bool:
-        return self.verdict.passed
+        raise NotImplementedError
 
     @property
     def steps(self) -> int:
-        return len(self.responses)
+        raise NotImplementedError
 
     @property
     def usage(self) -> Usage:
-        total = Usage()
-        for r in self.responses:
-            total = total + r.usage
-        return total
+        raise NotImplementedError
 
     @property
     def total_usage(self) -> Usage:
-        total = self.usage
-        for r in self.sub_responses:
-            total = total + r.usage
-        return total
+        raise NotImplementedError
 
     @property
     def cost_usd(self) -> float:
-        return sum(r.cost_usd for r in [*self.responses, *self.sub_responses])
+        raise NotImplementedError
 
     @property
     def peak_prompt_tokens(self) -> int:
         """The longest context the main agent had to read in one request."""
-        return max((r.usage.prompt_tokens for r in self.responses), default=0)
+        raise NotImplementedError
 
 
 def documents_text(customer: Customer) -> str:
-    return "\n\n".join(d.text for d in customer.documents)
+    raise NotImplementedError
 
 
 def system_prompt(customer: Customer, variant: str) -> str:
-    base = BASE.format(company=customer.name, now=now_line())
-    if variant in ("skills", "raw"):
-        return base + SKILLS_HINT.format(index=skill_index())
-    if variant == "static":
-        bodies = "\n\n".join(skills(customer).values())
-        return base + STATIC_HINT.format(skills=bodies, documents=documents_text(customer))
-    if variant == "subagent":
-        return base + SUBAGENT_HINT
-    raise ValueError(f"unknown variant {variant!r}, allowed: {VARIANTS}")
+    raise NotImplementedError
 
 
 def consult_tool(
@@ -121,22 +107,7 @@ def consult_tool(
 ) -> FunctionTool:
     """A subagent behind a tool: a fresh context with the skills (and ``extra`` tools), whose
     final answer is all the main agent sees. Its responses are appended to ``log``."""
-    tools = [skill_tool(customer), *extra]
-    system = SUB_SYSTEM.format(company=customer.name)
-
-    @function_tool(
-        "consult",
-        "Ask a colleague who knows the workflows, policies and documents. One question per call.",
-        {"question": {"type": "string"}},
-    )
-    def consult(question: str) -> str:
-        result = run_tool_loop(
-            client, [Message.user(question)], tools, system=system, max_steps=SUB_STEPS
-        )
-        log.extend(result.responses)
-        return result.final_text or "No answer."
-
-    return consult
+    raise NotImplementedError
 
 
 def agent_tools(
@@ -147,15 +118,7 @@ def agent_tools(
     sub_log: list[Response],
     sub_tools: Sequence[FunctionTool] = (),
 ) -> list[FunctionTool]:
-    if variant == "skills":
-        return [*support_tools(backend), skill_tool(customer)]
-    if variant == "raw":
-        return [raw_api_tool(backend), skill_tool(customer)]
-    if variant == "static":
-        return support_tools(backend)
-    if variant == "subagent":
-        return [*support_tools(backend), consult_tool(client, customer, sub_tools, sub_log)]
-    raise ValueError(f"unknown variant {variant!r}, allowed: {VARIANTS}")
+    raise NotImplementedError
 
 
 def run_agent(
@@ -174,28 +137,4 @@ def run_agent(
     ``tools`` and ``system`` replace the variant's, for agents with another interface (the legacy
     portal of lesson 04.6).
     """
-    backend = task.backend(customer)
-    sub_log: list[Response] = []
-    tool_list = (
-        tools(backend)
-        if tools
-        else agent_tools(variant, backend, customer, client, sub_log, sub_tools)
-    )
-    result = run_tool_loop(
-        client,
-        [Message.user(task.prompt)],
-        tool_list,
-        system=system or system_prompt(customer, variant),
-        max_steps=max_steps,
-        max_tokens=1024,
-    )
-    return AgentRun(
-        task,
-        variant,
-        verify(task, backend),
-        result.responses,
-        sub_log,
-        result.tool_trace,
-        result.stopped_by,
-        result.messages,
-    )
+    raise NotImplementedError
