@@ -112,9 +112,24 @@ def _suite() -> None:
         print(f"suite-{model}")
 
 
+def _gateway() -> None:
+    """The suite of the small models through the gateway (lesson 06.5): the same synthetic agent,
+    which reads the placeholders as it would read the values."""
+    from lab.gateway import examples as gx
+
+    for provider, model in gx.SMALL.items():
+        server = Server06(provider, SCALE["small"][provider])
+        path = OUT / f"gateway-suite-{model}.json"
+        transport = RecordingTransport(server, path, meta=META, digest=True)
+        gateway, _ = gx.gateway_client(provider, model, transport=transport)
+        gx.run_gateway_suite(gateway)
+        print(f"gateway-suite-{model}")
+
+
 def generate() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     _suite()
+    _gateway()
     for p in PROVIDERS:
         ex.record_gate(p, Server06(p, SCALE["small"]), "", META)
         ex.record_pilot(p, Server06(p, SCALE["small"]), "", META)
@@ -134,6 +149,12 @@ def recorded_cassettes() -> list[str]:
 
 def main(force: bool = False) -> None:
     real = recorded_cassettes()
+    if real and not force and not any(n.startswith("gateway-") for n in real):
+        print(
+            f"{len(real)} files in {OUT} hold recorded API responses; only the gateway's are new."
+        )
+        _gateway()
+        return
     if real and not force:
         sys.exit(
             f"{len(real)} files in {OUT} hold recorded API responses ({', '.join(real[:3])}, ...)."
