@@ -224,9 +224,10 @@ def position_rise(
     return mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))
 
 
-def contamination() -> tuple[dict[str, dict], str]:
-    """13-gram overlap of every CORE item with the shard's training documents, per task, and the
-    total share of items that share at least one 13-gram, with its 95 percent interval."""
+def contamination() -> tuple[str, dict[str, tuple[int, int]]]:
+    """13-gram overlap of every CORE item with the shard's training documents: the share of items
+    that share at least one 13-gram, with its 95 percent interval, and per task with any such
+    item, how many share one and how many share at least half of theirs."""
     import json
 
     from lab.core.stats import wilson
@@ -235,4 +236,5 @@ def contamination() -> tuple[dict[str, dict], str]:
     k = sum(t["any"] for t in tasks.values())
     n = sum(t["with_grams"] for t in tasks.values())
     low, high = wilson(k, n)
-    return tasks, f"{k / n:.2%} ({k}/{n}, {low:.2%} to {high:.2%})"
+    touched = {name: (t["any"], t["half"]) for name, t in tasks.items() if t["any"]}
+    return f"{k / n:.2%} ({k}/{n}, {low:.2%} to {high:.2%})", touched

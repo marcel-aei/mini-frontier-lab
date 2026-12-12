@@ -314,3 +314,11 @@ def test_muon_scales_an_expert_like_the_dense_mlp():
     m = GPT(cfg).blocks[0].mlp
     assert m.gate.shape[1:] == (cfg.expert_size, cfg.d_model)
     assert m.down.shape[1:] == (cfg.d_model, cfg.expert_size)
+
+
+def test_contamination_record_counts_every_core_task():
+    from lab.pretrain import examples
+
+    total, touched = examples.contamination()
+    assert total.startswith("0.22%")
+    assert all(half <= hits for hits, half in touched.values())

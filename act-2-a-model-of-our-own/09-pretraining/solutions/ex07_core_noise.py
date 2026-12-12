@@ -8,7 +8,7 @@ score.
 
 A difference between two models scored on the same items is less noisy than two separate
 scores, because both models get many of the same items right or wrong. The mixture against the
-base model: -0.003, interval -0.014 to +0.008, a half-width of 0.011 against 0.021 for two
+base model: -0.005, interval -0.016 to +0.005, a half-width of 0.011 against 0.021 for two
 unpaired scores. The half-width falls with one over the root of the items per task, so a
 half-width of 0.01 needs about 580 items per task, more than the 500 nanochat uses during
 training, and more than six tasks have in all (COPA 100, the repeat-copy task 32, Winograd 273,
