@@ -8,7 +8,7 @@ name: Train on GCP
 # (GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_WIF_PROVIDER, GCP_LAUNCHER_SA, GCP_TRAINER_SA).
 # No key is stored: GitHub proves the run's identity to GCP (Workload Identity Federation).
 #
-# Order of the runs: prep (tokenizer and token shards, an L4, about 1 USD), smoke (GPT-2's CORE
+# Order of the runs: prep (tokenizer and token shards, a CPU machine, under 1 USD), smoke (GPT-2's CORE
 # and a short run, an L4, under 1 USD), sweep (8 H100, one budget at a time), main (8 H100).
 # Every launch prints the worst case before the VM starts; max_usd caps the training loop and
 # the VM's lifetime. "collect" opens a pull request with the results of a run id.
@@ -26,6 +26,16 @@ on:
         type: choice
         options: [prep, smoke, sweep, main]
         default: smoke
+      machine:
+        description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
+        type: choice
+        options: [default, a3-highgpu-2g]
+        default: default
+      provisioning:
+        description: "launch: spot (cheaper, can be out of capacity) or standard (on-demand price)"
+        type: choice
+        options: [spot, standard]
+        default: spot
       max_usd:
         description: "launch: the most this run may cost, in USD (the VM's price times its time limit)"
         default: "2"
@@ -75,12 +85,16 @@ jobs:
         env:
           PLAN: ${{ inputs.plan }}
           MAX_USD: ${{ inputs.max_usd }}
+          MACHINE: ${{ inputs.machine }}
           ARGS: ${{ inputs.args }}
+          PROVISIONING: ${{ inputs.provisioning }}
         run: |
           if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
           uv sync --locked
-          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --args "$ARGS"
+          if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
+          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --machine "$MACHINE" --args "$ARGS" \
+            $([ "$PROVISIONING" = "standard" ] && echo --standard)
 
       - name: Stop every training VM
         if: inputs.action == 'stop'

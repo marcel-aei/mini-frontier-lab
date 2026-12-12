@@ -1,4 +1,5 @@
-"""Start one GPU run on GCP: a Spot VM that runs a plan of ``lab.pretrain.gpu`` and deletes itself.
+"""Start one GPU run on GCP: a Spot VM (or, with ``--standard``, an on-demand VM when Spot
+capacity is out) that runs a plan of ``lab.pretrain.gpu`` and deletes itself.
 
 Called by the workflow "Train on GCP", which the owner of the project starts by hand for every
 run. The VM gets a hard time limit (``--max-run-duration``, after which GCP deletes it), the
@@ -21,7 +22,7 @@ import time
 from pathlib import Path
 
 try:
-    from lab.pretrain.gpu import PLANS, estimate, seconds_for
+    from lab.pretrain.gpu import PLANS, estimate, on_machine, seconds_for
 except ImportError:  # the plans arrive with chapter 09's code
     sys.exit("lab.pretrain.gpu is missing: start the workflow from the branch of chapter 09")
 
@@ -32,7 +33,7 @@ ZONES = {
     "us-central1": ["us-central1-a", "us-central1-b", "us-central1-c", "us-central1-f"],
 }
 ACCELERATOR = {"g2-standard-8": "nvidia-l4", "g2-standard-4": "nvidia-l4"}  # a2/a3 include theirs
-DISK_GB = {"prep": 400, "smoke": 200, "sweep": 300, "main": 300}
+DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep writes about 25
 
 
 def main() -> None:
@@ -47,12 +48,22 @@ def main() -> None:
         "--repo", default=os.environ.get("GITHUB_REPOSITORY", "marcel-aei/mini-frontier-lab")
     )
     p.add_argument("--commit", default=os.environ.get("GITHUB_SHA"))
+    p.add_argument(
+        "--machine", default="", help="another machine of the plan's GPU, e.g. a3-highgpu-2g"
+    )
     p.add_argument("--args", default="", help="extra arguments for scripts/pretrain_gpu.py")
+    p.add_argument(
+        "--standard",
+        action="store_true",
+        help="an on-demand VM at the on-demand price, when no zone has Spot capacity",
+    )
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
 
     plan = PLANS[a.plan]
-    est = estimate(plan, a.region)
+    if a.machine:
+        plan = on_machine(plan, a.machine, a.region)
+    est = estimate(plan, a.region, spot=not a.standard)
     print(json.dumps(est, indent=1))
     if est["max_usd"] > a.max_usd:
         hours = a.max_usd / est["usd_per_hour"]
@@ -60,7 +71,7 @@ def main() -> None:
             f"the plan may run {plan.hours} h, {est['max_usd']} USD; the limit of {a.max_usd} USD "
             f"cuts the training loop to {hours:.2f} h"
         )
-    max_seconds = seconds_for(a.max_usd, plan, a.region)
+    max_seconds = seconds_for(a.max_usd, plan, a.region, spot=not a.standard)
     if max_seconds < 600:
         sys.exit(f"{a.max_usd} USD buy less than ten minutes on {plan.machine}: not started")
     vm_hours = min(plan.hours, a.max_usd / est["usd_per_hour"])
@@ -82,8 +93,8 @@ def main() -> None:
         f"lab-{run_id}",
         f"--project={a.project}",
         f"--machine-type={plan.machine}",
-        "--provisioning-model=SPOT",
-        "--instance-termination-action=DELETE",
+        "--provisioning-model=" + ("STANDARD" if a.standard else "SPOT"),
+        "--instance-termination-action=DELETE",  # with --max-run-duration for both models
         f"--max-run-duration={max(600, int(vm_hours * 3600) + 900)}s",  # + 15 min to upload
         "--maintenance-policy=TERMINATE",
         f"--image-family={IMAGE_FAMILY}",

@@ -28,13 +28,13 @@ uv venv -q -p 3.12 .gpu
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132
 uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers
 uv pip install -q --no-deps -e .
-nvidia-smi -L
+nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
 if [ "$PLAN" != "prep" ] && [ -n "$BUCKET" ]; then
   gcloud storage cp -r "$BUCKET/data/*" $DATA/
 fi
-GPUS=$(nvidia-smi -L | wc -l)
+GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
 COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"
 [ -n "$BUCKET" ] && COMMON="$COMMON --remote $BUCKET/runs/$RUN"
 case "$PLAN" in
