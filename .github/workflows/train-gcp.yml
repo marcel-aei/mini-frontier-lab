@@ -31,6 +31,11 @@ on:
         type: choice
         options: [default, a3-highgpu-2g]
         default: default
+      provisioning:
+        description: "launch: spot (cheaper, can be out of capacity) or standard (on-demand price)"
+        type: choice
+        options: [spot, standard]
+        default: spot
       max_usd:
         description: "launch: the most this run may cost, in USD (the VM's price times its time limit)"
         default: "2"
@@ -82,12 +87,14 @@ jobs:
           MAX_USD: ${{ inputs.max_usd }}
           MACHINE: ${{ inputs.machine }}
           ARGS: ${{ inputs.args }}
+          PROVISIONING: ${{ inputs.provisioning }}
         run: |
           if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
           uv sync --locked
           if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
-          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --machine "$MACHINE" --args "$ARGS"
+          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --machine "$MACHINE" --args "$ARGS" \
+            $([ "$PROVISIONING" = "standard" ] && echo --standard)
 
       - name: Stop every training VM
         if: inputs.action == 'stop'

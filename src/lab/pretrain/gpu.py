@@ -130,9 +130,11 @@ def on_machine(plan: Plan, machine: str, region: str) -> Plan:
     return replace(plan, machine=machine, hours=plan.hours * have.gpus / want.gpus)
 
 
-def seconds_for(max_usd: float, plan: Plan, region: str, margin: float = 0.1) -> float:
+def seconds_for(
+    max_usd: float, plan: Plan, region: str, margin: float = 0.1, spot: bool = True
+) -> float:
     """The wall-clock time a run may take so that the machine costs at most ``max_usd``."""
-    per_hour = machine_price(plan.machine, region)
+    per_hour = machine_price(plan.machine, region, spot)
     return max(0.0, (1 - margin) * min(plan.hours, max_usd / per_hour) * 3600)
 
 

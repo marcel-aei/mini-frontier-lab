@@ -15,7 +15,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Quantity | Assumption | Calculation | Result |
 |---|---|---|---|
 | Compute of a CPU run | 1.33 M scaling parameters, 4.1 M tokens, 6 FLOPs per parameter and token plus attention | `lab.pretrain.scaling.flops_per_token` x tokens | 3.9e13 FLOPs per run (calculation) |
-| All CPU runs | 52 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
+| All CPU runs | 53 runs | sum of the plan | about 2e15 FLOPs, a few hours on four cores (calculation) |
 | Worst case of all GPU plans | prep 2 h at 0.15 USD, smoke 1.5 h at 0.54, sweep 0.75 h at 67.50, main 2.5 h at 67.50 (Spot, europe-west4) | hours x price per plan | 0.30 + 0.81 + 50.62 + 168.75 = 220.48 USD, below the budget of 230 (calculation; a test holds it) |
 | nanochat's entry at the lab's price | 2.76 h on eight H100, CORE 0.2602 (leaderboard entry 3, the last one on FineWeb-Edu; later entries train on a ClimbMix-based mixture) | 2.76 x 67.50 | 186.30 USD, 0.00140 CORE per USD (calculation) |
 | Cache per token and layer, width 128, 16-bit | 4 heads of 32 (full), 1 key-value head (GQA), latent 32 + rotary key 16 (MLA) | 2 x heads x 32 x 2 bytes; latent + key | 512 / 128 / 96 bytes per token and layer (calculation) |
@@ -42,7 +42,7 @@ Muon on the block matrices with AdamW on embeddings, unembedding and norms, at t
 
 ```mermaid
 flowchart LR
-    data["data of chapter 08"] --> cpu["52 CPU runs<br/>same windows, two seeds"]
+    data["data of chapter 08"] --> cpu["53 CPU runs<br/>same windows, two seeds"]
     cpu --> opt["optimizer, schedule,<br/>stability"]
     cpu --> arch["architecture<br/>at equal compute"]
     cpu --> ctx["mid-training<br/>loss by position"]
@@ -72,13 +72,14 @@ The CPU runs decide everything that can be decided at small scale with an interv
 | Recall and copying | 64 trials per length, 5 lengths; 32 copy trials | 0 of 64 codes at every length for every model (0 to 6 percent); a repeated passage saves 0.01 to 0.09 bits per token of 6.7: the models do not copy | lesson 09.6 |
 | CORE port against nanochat on GPT-2 | 22 tasks, 100 items each (32 for the smallest) | 0.109 (plus or minus 0.027) against nanochat's 0.114 on all items; 21 of 22 task accuracies inside their 95 percent Wilson interval of nanochat's (LAMBADA 0.42 against 0.32 outside) | lesson 09.7 |
 | CORE of four CPU models | 22 tasks, 500 items each, the same items | base 0.018 (0.004 to 0.033), mixture 0.015, MLA 0.015, base at Muon 0.02 0.024; paired differences to the base -0.003 / -0.003 / +0.006, each interval about plus or minus 0.011 containing zero, where bits per byte separates all three by several seed noises | lesson 09.7 |
-| Main run | one run | pending: CORE, cost, customer's loss, recall | lesson 09.8 |
+| CORE items in the training documents | 69,657 items with at least one 13-gram, 22 tasks, against the 51,248 training documents of the shard | 151 share a 13-gram: 0.22 percent (0.18 to 0.25), 144 of them in SQuAD, CoQA and BoolQ, whose passages come from the web; 18 share half of theirs | lesson 09.7 |
+| Main run | one run | pending: CORE, cost, customer's loss, recall, the same contamination check on the shards it reads | lesson 09.8 |
 
 What would have changed the decision: AdamW within the seed noise of Muon at its best rate (then the simpler optimizer), a mixture of experts inside the seed noise (then dense without discussion), GQA clearly worse (then full attention for serving as well), or a continuation whose loss still rose with the position (then a longer mid-training phase).
 
 ## 6. Cost and operations
 
-The CPU runs cost no money: 52 runs of about 15 minutes each, four at a time on four cores, recorded with their logs and, for the models the lessons load, their weights. Every GPU run goes through the workflow *Train on GCP*, which the owner of the project starts by hand; starting it is the approval of the run's estimate. The VM is a Spot VM with a maximum run duration after which Google deletes it, the training loop stops itself at a time limit derived from the money the run may spend and on a loss that is not finite or jumps, checkpoints go to the bucket every few minutes so that a preemption loses at most that much, and when the project's budget alert reports the budget spent, a function deletes every training VM; billing data arrive hours late, so this is the last of the three safeguards, not the first. The worst case of all plans together is 220.48 USD (calculation in §2). Quotas are the operational risk: a new project receives two preemptible H100 and two L4 in europe-west4; the plans run on a machine with two GPUs at four times the hours and the same cost until the quota for eight is granted.
+The CPU runs cost no money: 53 runs of about 15 minutes each, four at a time on four cores, recorded with their logs and, for the models the lessons load, their weights. Every GPU run goes through the workflow *Train on GCP*, which the owner of the project starts by hand; starting it is the approval of the run's estimate. The VM is a Spot VM with a maximum run duration after which Google deletes it, the training loop stops itself at a time limit derived from the money the run may spend and on a loss that is not finite or jumps, checkpoints go to the bucket every few minutes so that a preemption loses at most that much, and when the project's budget alert reports the budget spent, a function deletes every training VM; billing data arrive hours late, so this is the last of the three safeguards, not the first. The worst case of all plans together is 220.48 USD (calculation in §2). Quotas are the operational risk: a new project receives two preemptible H100 and two L4 in europe-west4; the plans run on a machine with two GPUs at four times the hours and the same cost until the quota for eight is granted.
 
 ## 7. Trade-offs and open questions
 

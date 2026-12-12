@@ -69,7 +69,7 @@ Learn three BPE merges by hand on "aaabdaaabac" and write the string in the resu
 
 ## The next question
 
-The lab now has a tokenizer, a pipeline and a measured answer to what may go in. The model of lesson 08.7 has 3.34 million parameters and read 8.2 million tokens. Chapter 09 asks the question the customer will ask of any training run: how much model for how much money? It trains at the size of nanochat on GPUs, fits its own scaling law, and compares architectures at equal compute, with the data of this chapter and the contamination check run against every test before the first step.
+The lab now has a tokenizer, a pipeline and a measured answer to what may go in. The model of lesson 08.7 has 3.34 million parameters and read 8.2 million tokens. Chapter 09 asks the question the customer will ask of any training run: how much model for how much money? It trains at the size of nanochat on GPUs, fits its own scaling law, and compares architectures at equal compute, with the data of this chapter and the contamination check run against every item of the eval it reports.
 
 ## Design doc
 

@@ -24,7 +24,8 @@ import torch
 from torch import nn
 
 # Keller Jordan's quintic: a x + b x^3 + c x^5, steep at zero, so that five steps push every
-# singular value into about [0.7, 1.2] instead of converging exactly to 1
+# singular value above about 0.0015 (relative to the largest) into about [0.7, 1.2] instead of
+# converging exactly to 1; smaller ones, as in a low-rank gradient, stay smaller
 COEFFS = (3.4445, -4.7750, 2.0315)
 
 

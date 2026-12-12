@@ -222,3 +222,17 @@ def position_rise(
     if other:
         return mean_interval(p.mean(1) - np.array(table[other]["positions"][str(length)]).mean(1))
     return mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))
+
+
+def contamination() -> tuple[dict[str, dict], str]:
+    """13-gram overlap of every CORE item with the shard's training documents, per task, and the
+    total share of items that share at least one 13-gram, with its 95 percent interval."""
+    import json
+
+    from lab.core.stats import wilson
+
+    tasks = json.loads((T.RUNS_DIR / "contamination.json").read_text())["tasks"]
+    k = sum(t["any"] for t in tasks.values())
+    n = sum(t["with_grams"] for t in tasks.values())
+    low, high = wilson(k, n)
+    return tasks, f"{k / n:.2%} ({k}/{n}, {low:.2%} to {high:.2%})"
