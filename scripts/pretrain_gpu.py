@@ -198,8 +198,10 @@ def smoke(args) -> None:
     if not args.tiny:
         from transformers import GPT2LMHeadModel, GPT2TokenizerFast
 
-        hf = GPT2LMHeadModel.from_pretrained("openai-community/gpt2").to(device).eval()
-        tok = GPT2TokenizerFast.from_pretrained("openai-community/gpt2")
+        rev = "607a30d783dfa663caf39e06633721c8d4cfcd7e"  # as scripts/check_core_gpt2.py
+        hf = GPT2LMHeadModel.from_pretrained("openai-community/gpt2", revision=rev)
+        hf = hf.to(device).eval()
+        tok = GPT2TokenizerFast.from_pretrained("openai-community/gpt2", revision=rev)
 
         class Wrap(torch.nn.Module):
             def __init__(self, m):
