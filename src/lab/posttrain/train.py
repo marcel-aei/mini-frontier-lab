@@ -390,7 +390,11 @@ def grpo_loss(
     raise ValueError(aggregate)
 
 
-def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, GPT]:
+def grpo(
+    run: GRPORun, model: GPT | None = None, log_fn=print, snapshots: Path | None = None
+) -> tuple[Record, GPT]:
+    """GRPO, PPO and their variants. With ``snapshots``, the run saves its whole state at every
+    evaluation and continues from the last one when started again."""
     torch.manual_seed(run.seed)
     gen = torch.Generator().manual_seed(run.seed)
     model = load_model(run.init) if model is None else model
@@ -410,10 +414,31 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
     clock = {"sample": 0.0, "update": 0.0}
     rewards_since: list[float] = []  # mean sampled reward of the steps since the last eval
     true_right: list[bool] = []  # what the verifier says of the same samples
-    for step in range(1, run.steps + 1):
+    dropped = 0  # groups without signal since the last eval
+    first = 1
+    snap = snapshots / f"{run.name}.pt" if snapshots else None
+    if snap is not None and snap.exists():
+        state = torch.load(snap, weights_only=False)
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["opt"])
+        if critic is not None:
+            critic.load_state_dict(state["critic"])
+            critic_opt.load_state_dict(state["critic_opt"])
+        history = collections.deque(state["history"], maxlen=run.staleness + 1)
+        if run.staleness:
+            sampler.load_state_dict(history[0])
+        gen.set_state(state["gen"])
+        torch.set_rng_state(state["torch"])
+        log, seen, clock = state["log"], state["seen"], state["clock"]
+        t0 -= state["seconds"]
+        first = log[-1]["step"] + 1
+        for _ in range(seen):
+            next(cards)
+        log_fn({"resumed": run.name, "step": first - 1})
+    for step in range(first, run.steps + 1):
         tick = time.time()
         groups: list[tuple[C.Card, list[list[int]], list[float]]] = []
-        dropped = 0
+        dropped_now = 0
         while len(groups) < run.prompts:
             card = next(cards)
             seen += 1
@@ -427,10 +452,11 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
             rewards = [reward_of(card, a, run.reward) for a in actions]
             true_right.extend(C.verify(card, a) for a in actions)
             if run.dynamic and max(rewards) - min(rewards) < 1e-6:
-                dropped += 1
-                if dropped < 50 * run.prompts:
+                dropped_now += 1
+                if dropped_now < 50 * run.prompts:
                     continue
             groups.append((card, outs, rewards))
+        dropped += dropped_now
         clock["sample"] += time.time() - tick
         tick = time.time()
         model.train()
@@ -469,11 +495,22 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
             row["sampled_right"] = round(float(np.mean(true_right)), 4)
             rewards_since, true_right = [], []
             row["dropped"] = dropped
+            dropped = 0
             row["cards_seen"] = seen
             row["seconds"] = round(time.time() - t0, 1)
             row["sample_seconds"] = round(clock["sample"], 1)
             row["update_seconds"] = round(clock["update"], 1)
             log.append(row)
+            if snap is not None:
+                state = {"model": model.state_dict(), "opt": opt.state_dict(),
+                         "history": list(history), "gen": gen.get_state(),
+                         "torch": torch.get_rng_state(), "log": log, "seen": seen,
+                         "clock": clock, "seconds": time.time() - t0}  # fmt: skip
+                if critic is not None:
+                    state |= {"critic": critic.state_dict(), "critic_opt": critic_opt.state_dict()}
+                snap.parent.mkdir(parents=True, exist_ok=True)
+                torch.save(state, snap.with_suffix(".tmp"))
+                snap.with_suffix(".tmp").replace(snap)
             log_fn(row)
     model.eval()
     final = {"actions": evaluate(model), "cards_seen": seen, "seconds": round(time.time() - t0, 1)}
