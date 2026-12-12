@@ -120,9 +120,10 @@ class Detector:
     rules: tuple[str, ...] = RULES
     extra: tuple[str, ...] = ()
 
-    def find(self, text: str) -> list[Span]:
-        """The spans to replace, without overlaps, longer spans first."""
-        found: list[Span] = []
+    def find(self, text: str, also: tuple[Span, ...] | list[Span] = ()) -> list[Span]:
+        """The spans to replace, without overlaps, longer spans first. ``also`` are spans found
+        by another detector, a named-entity model for example; ``repeat`` extends to them."""
+        found: list[Span] = list(also)
         for s in redact_spans(text):
             if s.kind == "name" and "names" not in self.rules:
                 continue

@@ -1,4 +1,4 @@
-"""06.8 · Build session: the handover.
+"""06.9 · Build session: the handover.
 
 The branch ``stage/06-the-first-customer`` builds ``lab.handover`` and ``lab.gateway`` in six
 commits. Check it out
@@ -15,7 +15,8 @@ with ``make stage CHAPTER=06``. Every commit turns another group of tests green:
    routing; the team, the comparison with it, and the work list of the flywheel.
 5. The gateway: the vault of keyed tokens, the detector and the pseudonymizer, the gateway client
    with its quota, request checks, restoration and audit log, the write guard on the signed
-   invariants, and the installer batches with their ground truth.
+   invariants, the recorded spans of the named-entity model, and the detectors measured on the
+   installer batches against their ground truth.
 6. The report: the go/no-go report with the gateway's controls, and the Terraform variables,
    generated from the measurements. The checkpoint is green.
 
@@ -23,7 +24,7 @@ This script is the acceptance run at the end: the plan, the suite of six models,
 workflow, the pilot, the flywheel, the gateway and whether the report and the deployment files
 are current.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/08-build-the-handover.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/09-build-the-handover.py
 
 Without a key it replays ``data/fixtures/06``. Recording the chapter runs in the workflow *Record
 fixtures* (chapter 06).

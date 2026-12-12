@@ -1,4 +1,4 @@
-"""The gateway between the customer's applications and the model providers (lessons 06.5, 06.6).
+"""The gateway between the customer's applications and the model providers (lessons 06.5, 06.7).
 
 >>> from lab.gateway import Pseudonymizer, Vault
 >>> p = Pseudonymizer(Vault(b"tenant key"))

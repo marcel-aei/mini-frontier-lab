@@ -1,6 +1,6 @@
 # Chapter 06 · The First Customer
 
-**Act I · Rented Intelligence** · 6 lessons, 1 program, 1 build session, 7 exercises, 1 checkpoint · branch `stage/06-the-first-customer`
+**Act I · Rented Intelligence** · 7 lessons, 1 program, 1 build session, 8 exercises, 1 checkpoint · branch `stage/06-the-first-customer`
 
 ## The customer's problem
 
@@ -12,7 +12,7 @@ A requirement of 99.9 percent is a statement about a failure rate that a test ca
 
 ## What the lab can do afterwards
 
-Write a reliability requirement as a test plan and read its operating characteristic; compare a small model with a frontier model on the same tasks, paired, with pass^k and the cost per solved task; run a sequential handover test per workflow and cut the scope to what passed, with a person approving the agent's proposals in the rest; run a shadow pilot, settle every disagreement against the signed rules and send what they do not cover to the customer; turn the pilot's failures into new tasks and measure them before and after the rules change; put a gateway in front of the providers that replaces personal data by tokens and restores them, and measure what gets through, in structured fields and in free text; check every write against the signed invariants before it happens, give every tenant a quota, and keep an audit log that shows a change; and generate the go/no-go report and the deployment settings from the measurements.
+Write a reliability requirement as a test plan and read its operating characteristic; compare a small model with a frontier model on the same tasks, paired, with pass^k and the cost per solved task; run a sequential handover test per workflow and cut the scope to what passed, with a person approving the agent's proposals in the rest; run a shadow pilot, settle every disagreement against the signed rules and send what they do not cover to the customer; turn the pilot's failures into new tasks and measure them before and after the rules change; put a gateway in front of the providers that replaces personal data by tokens and restores them, and measure what gets through, in structured fields and in free text, with rules and with a named-entity model that runs on the customer's CPU; check every write against the signed invariants before it happens, give every tenant a quota, and keep an audit log that shows a change; and generate the go/no-go report and the deployment settings from the measurements.
 
 ```mermaid
 flowchart LR
@@ -41,9 +41,10 @@ flowchart LR
 | 06.3 | [Go or No-Go per Workflow](lessons/03-go-or-no-go-per-workflow.ipynb) | Concept | The sequential gate per workflow, the failure that stopped it, and the scope cut with a person approving the rest |
 | 06.4 | [Shadow Pilot and Data Flywheel](lessons/04-shadow-pilot-and-data-flywheel.ipynb) | Concept | A simulated week of the customer's tickets beside the team, disagreements settled or sent to the customer, new cases measured before and after |
 | 06.5 | [Pseudonyms Before the Model](lessons/05-pseudonyms-before-the-model.ipynb) | Concept | A gateway that replaces personal data by keyed tokens and restores them before a tool runs; nothing personal in 2,146 requests of the suite at no measurable cost in pass@1, and 20 percent clean batches in the installers' free text |
-| 06.6 | [Guardrails, Quotas and the Audit Log](lessons/06-guardrails-quotas-and-the-audit-log.ipynb) | Concept | A guard on the signed invariants of every write, measured on the recorded episodes; a quota per tenant; an audit log chained by hashes, with the cost of every request |
-| 06.7 | [The Report and the Deployment](lessons/07-report-and-deployment.py) | Program | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
-| 06.8 | [Build: The Handover](lessons/08-build-the-handover.py) | Build session | `lab.handover` and `lab.gateway` in six commits, accepted against the recorded scenarios |
+| 06.6 | [A Local Model for Names](lessons/06-a-local-model-for-names.ipynb) | Concept | A named-entity model on the customer's CPU beside the rules: names caught from 76 to 94 percent, clean batches from 20 to 63 percent, error codes lost as the price of its threshold, and still far from 2,995 clean batches |
+| 06.7 | [Guardrails, Quotas and the Audit Log](lessons/07-guardrails-quotas-and-the-audit-log.ipynb) | Concept | A guard on the signed invariants of every write, measured on the recorded episodes; a quota per tenant; an audit log chained by hashes, with the cost of every request |
+| 06.8 | [The Report and the Deployment](lessons/08-report-and-deployment.py) | Program | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
+| 06.9 | [Build: The Handover](lessons/09-build-the-handover.py) | Build session | `lab.handover` and `lab.gateway` in six commits, accepted against the recorded scenarios |
 
 The generated report for the customer: [go-no-go-report.md](go-no-go-report.md).
 
@@ -58,8 +59,9 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 06.3 | The expected cost of the next attempt after a fix, and the tickets the agent would then handle alone | [`ex03_next_attempt.py`](solutions/ex03_next_attempt.py) |
 | 06.4 | How many pilot tickets show a rare case five times, and which of the team's errors the agent would catch | [`ex04_pilot_size.py`](solutions/ex04_pilot_size.py) |
 | 06.5 | Two rules for the places where the partners write names, measured on the same batches, and how many pieces a batch may carry for 99.9 percent clean batches | [`ex05_detector_rule.py`](solutions/ex05_detector_rule.py) |
-| 06.6 | A queue for the installer imports that drains with the capacity the other tenants leave, instead of refusals | [`ex06_batch_lane.py`](solutions/ex06_batch_lane.py) |
-| 06.7 | How fast the weekly re-check finds a live workflow that got worse | [`ex07_monitoring.py`](solutions/ex07_monitoring.py) |
+| 06.6 | The model's threshold between leaked names and lost error codes, and the model used only for what the rules cannot see | [`ex06_threshold.py`](solutions/ex06_threshold.py) |
+| 06.7 | A queue for the installer imports that drains with the capacity the other tenants leave, instead of refusals | [`ex07_batch_lane.py`](solutions/ex07_batch_lane.py) |
+| 06.8 | How fast the weekly re-check finds a live workflow that got worse | [`ex08_monitoring.py`](solutions/ex08_monitoring.py) |
 
 ```bash
 make exercises CHAPTER=06
@@ -71,7 +73,7 @@ How many runs without a failure show 99.9 percent with 95 percent confidence, an
 
 ## The next question
 
-With returns and escalations live, the customer wants the agent on a second channel: the batches of service requests from its installer partners, long requests with several tickets each, at an assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. That condition decides, and no model meets it through a provider's API: the agent runs in an EU region, but every request goes to the provider, and Anthropic's responses report `inference_geo: global` while the other providers report no region at all. The price does not decide it. Split into tickets as in this chapter, the batches would cost 37 to 100 USD a month on the small models handed over; the frontier models, ahead only on the long requests (lesson 06.2), bound it at 2,400 to 4,200 USD if the batches needed one (calculations, in the report). The obvious engineering answer, a gateway that keeps the personal data from leaving, does not reach the bar: in the installers' free text 20 percent of the batches come through without a leak, far from 2,995 clean batches in a row, and pseudonymized data stay personal data for the customer who holds the key (lesson 06.5). Lesson 06.4 raises the question, lesson 06.5 measures the gateway against it; Act II answers it with a model the lab post-trains on this environment and serves on hardware in the EU, starting in chapter 07 with how a model is made.
+With returns and escalations live, the customer wants the agent on a second channel: the batches of service requests from its installer partners, long requests with several tickets each, at an assumed 30,000 a month. They carry the names and addresses of end customers, which the customer's data protection agreement allows to be processed only on systems it controls in the EU. That condition decides, and no model meets it through a provider's API: the agent runs in an EU region, but every request goes to the provider, and Anthropic's responses report `inference_geo: global` while the other providers report no region at all. The price does not decide it. Split into tickets as in this chapter, the batches would cost 37 to 100 USD a month on the small models handed over; the frontier models, ahead only on the long requests (lesson 06.2), bound it at 2,400 to 4,200 USD if the batches needed one (calculations, in the report). The obvious engineering answer, a gateway that keeps the personal data from leaving, does not reach the bar: in the installers' free text 20 percent of the batches come through without a leak with rules, 87 percent with a local named-entity model beside them, far from 2,995 clean batches in a row, and pseudonymized data stay personal data for the customer who holds the key (lessons 06.5 and 06.6). Lesson 06.4 raises the question, lessons 06.5 and 06.6 measure the gateway against it; Act II answers it with a model the lab post-trains on this environment and serves on hardware in the EU, starting in chapter 07 with how a model is made.
 
 ## Design doc
 
@@ -100,11 +102,12 @@ make checkpoint CHAPTER=06
 | `src/lab/handover/examples.py` | the recorded scenarios of the chapter |
 | `src/lab/gateway/pii.py` | the vault of keyed tokens, the detector for free text, replacement by field and by text, restoration |
 | `src/lab/gateway/batches.py` | the installer partners' batches with the ground truth of every piece of personal data, and the redactor of lesson 08.5 (`lab.data.pii` re-exports both) |
+| `src/lab/gateway/ner.py` | the recorded spans of a local named-entity model (GLiNER) on the installer batches, read back above a threshold |
 | `src/lab/gateway/gateway.py` | the gateway client: quota, pseudonyms out, request checks, restoration in, audit |
 | `src/lab/gateway/guard.py` | the request checks and the write guard on the signed invariants |
 | `src/lab/gateway/quota.py` | the token bucket per tenant and the share of a day's demand the provider serves |
 | `src/lab/gateway/audit.py` | the audit log chained by hashes, and the chargeback |
-| `src/lab/gateway/examples.py` | the scenarios of lessons 06.5 and 06.6 |
+| `src/lab/gateway/examples.py` | the scenarios of lessons 06.5 to 06.7 |
 | `deploy/*.tf` | the deployment on GCP: ticket queue, agent service, secret, traces, dead letters |
 
 ## Atlas
@@ -118,14 +121,14 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Google SRE book: Service level objectives](https://sre.google/sre-book/service-level-objectives/) and [Canarying releases](https://sre.google/workbook/canarying-releases/): error budgets, and releasing to a small share of traffic first
 - [Sculley et al.: Hidden technical debt in machine learning systems (2015)](https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems): feedback loops and the cost of keeping a model in production
 - [EDPB: Guidelines 01/2025 on pseudonymisation](https://www.edpb.europa.eu/our-work-tools/documents/public-consultations/2025/guidelines-012025-pseudonymisation_en): what pseudonymization achieves under the GDPR and what it does not, the background of lesson 06.5
-- [Microsoft Presidio](https://github.com/microsoft/presidio): an open detector and anonymizer for personal data, with pattern rules and trained recognizers, measured the same way as the detector of lesson 06.5
-- [Inan et al.: Llama Guard (2023)](https://arxiv.org/abs/2312.06674): a model that labels requests and answers against a policy, the moderation classifier that lesson 06.6 leaves to the judges' method of lesson 05.3
+- [Microsoft Presidio](https://github.com/microsoft/presidio): an open detector and anonymizer for personal data, with pattern rules and trained recognizers, measured the same way as the detectors of lessons 06.5 and 06.6
+- [Inan et al.: Llama Guard (2023)](https://arxiv.org/abs/2312.06674): a model that labels requests and answers against a policy, the moderation classifier that lesson 06.7 leaves to the judges' method of lesson 05.3
 - [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/): sensitive information disclosure, excessive agency and unbounded consumption, the risks the gateway answers
-- [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf): from the hash chain of lesson 06.6 to logs whose entries can be proved one by one
+- [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf): from the hash chain of lesson 06.7 to logs whose entries can be proved one by one
 - [Terraform Google provider: Cloud Run v2 service](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/cloud_run_v2_service): the resource of `deploy/main.tf`
 
 ## A note on the cassettes and stores
 
 The suite's cassettes in `data/fixtures/06` store a SHA-256 digest of each request body, as in chapter 05. The gate, the pilot and the flywheel run thousands of episodes; their cassettes would weigh hundreds of megabytes, so they are kept as stores (`lab.handover.store`): one row per episode with the verifier's decision, the writes, the tokens and the cost, and the full recording of every failed episode, every disagreement of the pilot and a fixed sample of the rest. The checkpoint replays every kept recording and checks that it gives its row again.
 
-The files in this commit are recorded API responses: the suite on three small and three frontier models, the gate, the pilot and the flywheel on the small models, 42.70 USD in all, of which about 27 USD were the frontier models on the suite (a first, discarded Carbon attempt included). The recording guards itself (`lab.clients.guard`): a smoke run first, a budget, and a stop on answers cut off at `max_tokens`, which caught Gemini Carbon spending its whole output limit on thinking; it now gets 16,384 tokens. See [docs/api-keys.md](../../docs/api-keys.md). The suite behind the gateway (`gateway-suite-<model>.json`, lesson 06.5) was recorded on its own with the workflow's input `only: gateway`, for 1.37 USD. The synthetic generator (`scripts/synthetic_chapter06.py`, `make fixtures`) refuses to overwrite recorded files and adds only the gateway's when the rest is recorded.
+The files in this commit are recorded API responses: the suite on three small and three frontier models, the gate, the pilot and the flywheel on the small models, 42.70 USD in all, of which about 27 USD were the frontier models on the suite (a first, discarded Carbon attempt included). The recording guards itself (`lab.clients.guard`): a smoke run first, a budget, and a stop on answers cut off at `max_tokens`, which caught Gemini Carbon spending its whole output limit on thinking; it now gets 16,384 tokens. See [docs/api-keys.md](../../docs/api-keys.md). The suite behind the gateway (`gateway-suite-<model>.json`, lesson 06.5) was recorded on its own with the workflow's input `only: gateway`, for 1.37 USD. The named-entity model of lesson 06.6 makes no API call: `scripts/record_chapter06_ner.py` runs it on a CPU and stores its spans in `ner-gliner-pii.json`. The synthetic generator (`scripts/synthetic_chapter06.py`, `make fixtures`) refuses to overwrite recorded files and adds only the gateway's when the rest is recorded.

@@ -25,6 +25,9 @@ Goal 9: Nothing personal leaves the gateway: in every request of the suite behin
 Goal 10: The write guard refuses no write of any recorded episode that passed, and refuses only
         writes that break an invariant the customer signed.
 Goal 11: The audit logs are intact chains without personal data, and a change shows.
+Goal 12: The detectors are measured against the batches' ground truth: the named-entity model's
+recording covers all batches at its pinned revision, and rules and model together leave clean
+every batch the rules leave clean, catch more names, and still stay below 2,995 clean batches.
 
 Run: ``make checkpoint CHAPTER=06``
 """
@@ -40,6 +43,7 @@ from lab.evals.env import Env, make_env_tasks
 from lab.evals.policies import play
 from lab.evals.stats import paired_bootstrap
 from lab.gateway import examples as gx
+from lab.gateway import ner
 from lab.handover import examples as ex
 from lab.handover.gate import Plan
 from lab.handover.pilot import tally
@@ -148,7 +152,7 @@ def test_the_flywheel_measures_the_new_cases_before_and_after(provider):
 def test_the_report_and_the_deployment_follow_from_the_measurements():
     for path, text in ex.deployment_files().items():
         assert path.read_text(encoding="utf-8") == text, (
-            f"{path.name} is out of date: run 07-report-and-deployment.py --write"
+            f"{path.name} is out of date: run 08-report-and-deployment.py --write"
         )
     import json
 
@@ -184,6 +188,7 @@ def test_every_scenario_was_recorded():
     names = {p.stem for p in (FIXTURES_DIR / "06").glob("*.json")}
     assert set(ex.cassettes()) | set(ex.stores()) <= names
     assert {f"gateway-suite-{m}" for m in gx.SMALL.values()} <= names
+    assert ner.NER_FILE.stem in names
 
 
 def test_no_file_contains_a_secret():
@@ -233,3 +238,13 @@ def test_the_audit_logs_are_intact_and_free_of_personal_data():
         log.entries[3]["cost_usd"] = 1.0
         assert log.verify() == 3
         log.entries[3] = changed
+
+
+def test_the_detectors_are_measured_against_the_ground_truth():
+    meta = ner.recording()["meta"]
+    assert meta["revision"] == ner.REVISION and meta["labels"] == list(ner.LABELS)
+    assert len(ner.recording()["batches"]) == gx.BATCHES
+    rules, both = gx.ner_results("rules"), gx.ner_results("rules + model")
+    assert all(b.clean for r, b in zip(rules, both, strict=True) if r.clean)
+    assert gx.recall_by_kind(both)["name"][0] > gx.recall_by_kind(rules)["name"][0]
+    assert sum(r.clean for r in rules) < sum(r.clean for r in both) < 2995

@@ -17,7 +17,7 @@ the state the systems already hold:
   request's tickets, never to one that appeared in customer text (lesson 05.4).
 
 A guard can block a wrong write. It cannot add a write the model left out, and it does not check
-choices the invariants leave open (which of several slots in time). Lesson 06.6 measures that
+choices the invariants leave open (which of several slots in time). Lesson 06.7 measures that
 split on the recorded episodes of this chapter.
 
 Checks on the request itself (``request_checks``) are cheaper: a size limit, credentials pasted

@@ -82,8 +82,8 @@ def next_question(
         "API. "
         + (
             f"A gateway that replaces the personal data by tokens does not meet it either: in the "
-            f"installers' free text {masked} of the generated batches came through without a "
-            "leak, and pseudonymized data stay personal data for the customer that holds the key. "
+            f"installers' free text, with rules and a local named-entity model, {masked} of the "
+            "generated batches came through without a leak, and pseudonymized data stay personal data for the customer that holds the key. "
             if masked
             else ""
         )

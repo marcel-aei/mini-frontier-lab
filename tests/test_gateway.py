@@ -246,3 +246,18 @@ def test_the_audit_chain_shows_a_change():
     log.entries[2]["cost_usd"] = 0.01
     del log.entries[3]
     assert log.verify() == 3
+
+
+def test_the_recorded_model_spans_join_the_rules():
+    from lab.gateway import ner
+
+    b = make_batch(0)
+    model = ner.spans(0)
+    assert model and all(s.kind in ner.KIND_OF.values() for s in model)
+    assert len(ner.spans(0, 0.3)) >= len(model) >= len(ner.spans(0, 0.9))
+    assert not [s for s in ner.spans(0, 0.3, ("NAME",)) if s.kind != "NAME"]
+    with pytest.raises(ValueError):
+        ner.spans(0, 0.1)
+    rules = check(b, Detector().find(b.text))
+    both = check(b, Detector().find(b.text, model))
+    assert set(both.missed) <= set(rules.missed)

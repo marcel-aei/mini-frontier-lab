@@ -1,4 +1,4 @@
-"""The scenarios of lessons 06.5 and 06.6, shared by lessons, checkpoint, recorder and synthetic data.
+"""The scenarios of lessons 06.5 and 06.7, shared by lessons, checkpoint, recorder and synthetic data.
 
 | Scenario | File | What it measures |
 |---|---|---|
@@ -22,7 +22,8 @@ from typing import Any
 from lab.clients.base import HttpClient, HttpRequest, Transport
 from lab.core.mode import Mode
 from lab.evals.env import EnvRun, EnvTask
-from lab.gateway.batches import TYPES, Batch, BatchResult, check, make_batch
+from lab.gateway import ner
+from lab.gateway.batches import TYPES, Batch, BatchResult, check, make_batch, name_form
 from lab.gateway.gateway import ENV_FIELDS, Gateway
 from lab.gateway.guard import check_writes
 from lab.gateway.pii import RULES, Detector, Vault
@@ -149,6 +150,67 @@ def recall_by_kind(results) -> dict[str, tuple[int, int]]:
 def pieces_per_batch(n: int = BATCHES) -> float:
     """The mean number of pieces of personal data in a batch, the m of the clean-batch formula."""
     return sum(len(b.spans) for b in batches(n)) / n
+
+
+# --- the named-entity model (lesson 06.6) ------------------------------------------------------
+
+DETECTORS = ("rules", "model", "rules + model")
+ERROR_CODE = re.compile(r"\bE-\d+\b")
+
+
+def detector_spans(name: str, i: int, text: str, threshold: float = ner.THRESHOLD) -> list:
+    """The spans of one detector in batch ``i``: the rules of lesson 06.5, the recorded model, or
+    both, with ``repeat`` over every name either found."""
+    if name == "rules":
+        return Detector(RULES).find(text)
+    rules = RULES if name == "rules + model" else ("repeat",)
+    return Detector(rules).find(text, ner.spans(i, threshold))
+
+
+@cache
+def ner_results(name: str, threshold: float = ner.THRESHOLD) -> tuple[BatchResult, ...]:
+    return tuple(
+        check(b, detector_spans(name, i, b.text, threshold)) for i, b in enumerate(batches())
+    )
+
+
+DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.6
+
+
+@cache
+def deployed_results() -> tuple[BatchResult, ...]:
+    """Rules and model at the setting the exercise of lesson 06.6 chooses: threshold 0.3, the
+    model's serial numbers ignored (the pattern catches them and the model mistakes error codes
+    for them)."""
+    t, kinds = DEPLOYED
+    return tuple(
+        check(b, Detector(RULES).find(b.text, ner.spans(i, t, kinds)))
+        for i, b in enumerate(batches())
+    )
+
+
+def codes_lost(name: str, threshold: float = ner.THRESHOLD) -> tuple[int, int]:
+    """Error codes ("E-975") a detector replaces, out of all: what the agent needs and loses."""
+    lost = total = 0
+    for i, b in enumerate(batches()):
+        spans = detector_spans(name, i, b.text, threshold)
+        for m in ERROR_CODE.finditer(b.text):
+            total += 1
+            lost += any(s.start < m.end() and m.start() < s.end for s in spans)
+    return lost, total
+
+
+def names_by_form(results) -> dict[str, tuple[int, int]]:
+    """Names caught out of present, by how the request writes them."""
+    out: dict[str, list[int]] = {}
+    for r in results:
+        missed = set(r.missed)
+        for s in r.batch.spans:
+            if s.kind == "name":
+                row = out.setdefault(name_form(r.batch, s), [0, 0])
+                row[0] += s not in missed
+                row[1] += 1
+    return {k: (a, b) for k, (a, b) in sorted(out.items())}
 
 
 # --- the write guard on the recorded episodes --------------------------------------------------

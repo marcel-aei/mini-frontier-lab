@@ -528,7 +528,7 @@ def report_text() -> str:
 
 
 def controls(provider: str) -> list[str]:
-    """The gateway's part of the report, from the measurements of lessons 06.5 and 06.6."""
+    """The gateway's part of the report, from the measurements of lessons 06.5 and 06.7."""
     from lab.core.stats import share
     from lab.gateway import examples as gx
     from lab.handover.requirement import upper_bound
@@ -560,7 +560,7 @@ def masked_share() -> str:
     from lab.core.stats import share
     from lab.gateway import examples as gx
 
-    res = gx.batch_results("+ repeats")
+    res = gx.deployed_results()
     return share(sum(r.clean for r in res), len(res))
 
 

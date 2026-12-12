@@ -1,11 +1,11 @@
-"""Exercise 06.6: a queue for the installer imports instead of refusals above their quota.
+"""Exercise 06.7: a queue for the installer imports instead of refusals above their quota.
 
 The interactive tenants (chat app, search, support agent) keep their quotas and are served first.
 What they leave of the account's capacity in a minute drains the queue of the installer imports,
 which arrive at 9:00 and 14:00 with 1,500 requests of 9,000 tokens each. A calculation on the
-assumed day of lesson 06.6, without the runaway.
+assumed day of lesson 06.7, without the runaway.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex06_batch_lane.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex07_batch_lane.py
 """
 
 from __future__ import annotations
