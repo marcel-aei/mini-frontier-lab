@@ -68,7 +68,7 @@ def show_runs() -> None:
         rec = T.load(name)
         if rec.meta.get("status") != "finished":
             print(f"  {name}: {rec.meta.get('status')}")
-    base = ex.record("opt-muon-0.02")
+    base = ex.record("base-s0")
     pairs = {
         "Muon - AdamW (best of each)": (
             ex.best(ex.optimizer_sweep()["Muon"])[1],

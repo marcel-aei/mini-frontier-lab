@@ -1,7 +1,7 @@
 """Record chapter 09's measurements of trained models: recall at long contexts (lesson 09.6) and
 the CORE score of the base model on the CPU (lesson 09.7).
 
-Needs the recorded weights of ``opt-muon-0.02`` and the three ``ctx-*`` runs
+Needs the recorded weights of ``base-s0`` and the three ``ctx-*`` runs
 (``scripts/train_chapter09.py``), the stored held-out tokens for the filler text
 (``data/fixtures/09/val-head.npy``) and, for CORE, the eval bundle (downloaded once, 26 MB).
 
@@ -24,7 +24,7 @@ from lab.pretrain import context, core
 from lab.pretrain import train as T
 from lab.pretrain.data import RUNS_DIR, val_head_tokens
 
-RECALL_MODELS = ("opt-muon-0.02", "ctx-plain", "ctx-interp", "ctx-base")
+RECALL_MODELS = ("base-s0", "ctx-plain", "ctx-interp", "ctx-base")
 RECALL_N = 64
 CORE_LIMIT = 500  # items per task, as nanochat evaluates during training
 
@@ -55,7 +55,7 @@ def record_recall() -> None:
 
 
 def record_core() -> None:
-    rec = T.load("opt-muon-0.02")
+    rec = T.load("base-s0")
     model = rec.model()
     tok = lab_tokenizer()
     start = time.perf_counter()
@@ -68,7 +68,7 @@ def record_core() -> None:
         report=lambda label, acc: print(f"{label}: {acc:.3f}", flush=True),
     )
     result.update(
-        model="opt-muon-0.02",
+        model="base-s0",
         limit=CORE_LIMIT,
         seconds=round(time.perf_counter() - start, 1),
         synthetic=False,

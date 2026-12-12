@@ -36,7 +36,10 @@ BASE_MODEL = GPTConfig(
     softcap=15.0,
     sdpa=True,
 )
-BASE = Run(BASE_MODEL, steps=1000)
+BASE = Run(BASE_MODEL, steps=1000)  # Muon at 0.02: the schedules and IsoFLOP runs
+# The comparisons of architectures (09.4, 09.5) and the context runs (09.6) use the best Muon
+# rate of lesson 09.1's sweep, so that no variant is compared at a rate that handicaps it.
+ABLATION_LR = 0.02
 TINY_MODEL = replace(BASE_MODEL, d_model=32, n_layers=1, n_heads=2, max_seq=64)
 TINY = Run(TINY_MODEL, steps=12, batch=4, seq=64, warmup=2, eval_every=4, eval_rows=4)
 
@@ -125,8 +128,10 @@ def plan(size: str = "full") -> dict[str, Planned]:
             run = replace(base, model=cfg, steps=steps, warmup=warmup)
             run = replace(run, eval_every=max(10, steps // 10))
             add(f"iso-{budget:.0e}-{layers}x{width}", run)
-    # 09.4 experts and 09.5 attention, two seeds each (seed 0 of the dense model is opt-muon-0.02)
-    add("base-s1", replace(base, seed=1))
+    # 09.4 experts and 09.5 attention, two seeds each, at the best rate of the sweep
+    base = replace(base, lr=ABLATION_LR)
+    for seed in (0, 1):
+        add(f"base-s{seed}", replace(base, seed=seed), weights=seed == 0)
     for seed in (0, 1):
         moe = replace(base.model, n_experts=8, top_k=2)
         add(f"moe-s{seed}", replace(base, model=moe, seed=seed), weights=seed == 0)
@@ -159,7 +164,7 @@ def plan(size: str = "full") -> dict[str, Planned]:
             decay=0.3,
             eval_every=50 * scale or 3,
         )
-        add(name, run, start="opt-muon-0.02", weights=True)
+        add(name, run, start="base-s0", weights=True)
     return out
 
 

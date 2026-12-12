@@ -35,7 +35,7 @@ def main() -> None:
     )
     print(f"raised base at 1,024: {share(at_1024['ctx-base']['hits'], at_1024['ctx-base']['n'])}")
     print(
-        f"base model at 1,024: {share(at_1024['opt-muon-0.02']['hits'], at_1024['opt-muon-0.02']['n'])}"
+        f"base model at 1,024: {share(at_1024['base-s0']['hits'], at_1024['base-s0']['n'])}"
     )
     assert r.hits <= at_1024["ctx-base"]["hits"]
 
