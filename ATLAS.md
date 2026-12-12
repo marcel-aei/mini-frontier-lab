@@ -20,6 +20,29 @@ The best external source for everything that does not get its own lesson, with o
 | Parallelism and scaling | 11, 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
 | Background on architectures and RL | 09, 10 | [Lil'Log](https://lilianweng.github.io/) | Dense overviews with complete references |
 
+## Agent patterns by name
+
+The common names of agent patterns, and where the course builds and measures each one. The names come from talks, papers and framework documentation; the mechanism behind each is what the lesson measures.
+
+| Pattern | Where | What is measured there |
+|---|---|---|
+| Tool loop (reason, act, observe; ReAct) | 01.4, 04.1 | the loop without an SDK; pass@k and pass^k of the loop on the customer's tasks |
+| Prompt chaining | 03.3, 03.4 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
+| Routing | 03.5 (exercise), Act II | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
+| Parallelization: sectioning | 04.8 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.8) |
+| Parallelization: voting | 05.5 (exercise) | three judges vote on the best of six attempts |
+| Orchestrator and workers | 04.3, 04.7 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
+| Plan and execute | 04.7 | a plan file written first and marked as the work proceeds, which survives compaction |
+| Evaluator and optimizer, reflection | 05.3, 05.5 | a calibrated judge and its two error rates; best-of-n against a judge, and how the optimizer finds the judge's errors |
+| Handoffs, a pipeline of roles | 04.8 | triage and executor: the error that travels across a handoff, with and without a check |
+| Skills, context loaded on demand | 04.3 | tokens and accuracy against everything in the prompt |
+| Compaction and memory | 02.5, 04.7 | four strategies on long chats; clearing old tool results in a long run |
+| Durable execution, checkpoint and resume | 04.4 | a journal, resume after a crash and idempotency keys at every crash point |
+| Computer use | 04.6 | screens and input actions against designed tools, in steps and tokens |
+| Human in the loop | 06.3, 06.4 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
+| Guardrails on actions | 06.5 | a guard on the signed invariants of every write, before it happens |
+| Self-improvement | 14 | an agent that improves the lab's own runs and harness against a held-out verifier |
+
 ## Topics without a lesson
 
 | Topic | Near chapter | Source | Why it has no lesson |
