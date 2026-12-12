@@ -31,13 +31,14 @@ uv pip install -q --no-deps -e .
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
-if [ "$PLAN" != "prep" ] && [ -n "$BUCKET" ]; then
+if [ "$PLAN" != "prep" ] && [ "${PLAN#pt-}" = "$PLAN" ] && [ -n "$BUCKET" ]; then
   gcloud storage cp -r "$BUCKET/data/*" $DATA/
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
 COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"
 [ -n "$BUCKET" ] && COMMON="$COMMON --remote $BUCKET/runs/$RUN"
 case "$PLAN" in
+  pt-*)  python scripts/posttrain_gpu.py "$PLAN" $COMMON $ARGS ;;
   prep)  python scripts/pretrain_gpu.py prep --data $DATA ${BUCKET:+--remote $BUCKET/data} $ARGS ;;
   main)  OMP_NUM_THREADS=8 torchrun --standalone --nproc_per_node "$GPUS" scripts/pretrain_gpu.py main $COMMON $ARGS ;;
   *)     python scripts/pretrain_gpu.py "$PLAN" $COMMON $ARGS ;;

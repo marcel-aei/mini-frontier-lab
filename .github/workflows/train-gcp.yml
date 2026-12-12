@@ -24,7 +24,7 @@ on:
       plan:
         description: "launch: the plan"
         type: choice
-        options: [prep, smoke, sweep, main]
+        options: [prep, smoke, sweep, main, pt-smoke, pt-sft, pt-grpo]
         default: smoke
       machine:
         description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
@@ -111,16 +111,18 @@ jobs:
           RUN_ID: ${{ inputs.run_id }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
-          mkdir -p data/fixtures/09/gpu/"$RUN_ID"
-          gcloud storage cp "$GCP_BUCKET/runs/$RUN_ID/*.json" "$GCP_BUCKET/runs/$RUN_ID/vm.log" data/fixtures/09/gpu/"$RUN_ID"/ || true
-          if [ -z "$(ls data/fixtures/09/gpu/"$RUN_ID")" ]; then echo "::error::nothing in $GCP_BUCKET/runs/$RUN_ID"; exit 1; fi
-          tail -n 40 data/fixtures/09/gpu/"$RUN_ID"/vm.log >> "$GITHUB_STEP_SUMMARY" || true
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          dir=data/fixtures/09/gpu/"$RUN_ID"
+          if [[ "$RUN_ID" == pt-* ]]; then dir=data/fixtures/10/gpu/"$RUN_ID"; fi
+          mkdir -p "$dir"
+          gcloud storage cp "$GCP_BUCKET/runs/$RUN_ID/*.json" "$GCP_BUCKET/runs/$RUN_ID/vm.log" "$dir"/ || true
+          if [ -z "$(ls "$dir")" ]; then echo "::error::nothing in $GCP_BUCKET/runs/$RUN_ID"; exit 1; fi
+          tail -n 40 "$dir"/vm.log >> "$GITHUB_STEP_SUMMARY" || true
           branch="gpu/$RUN_ID"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add data/fixtures/09/gpu/"$RUN_ID"
+          git add "$dir"
           git commit -m "Results of the GPU run $RUN_ID"
           git push origin "$branch"
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "GPU run $RUN_ID" \

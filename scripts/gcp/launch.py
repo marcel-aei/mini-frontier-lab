@@ -25,6 +25,12 @@ try:
     from lab.pretrain.gpu import PLANS, estimate, on_machine, seconds_for
 except ImportError:  # the plans arrive with chapter 09's code
     sys.exit("lab.pretrain.gpu is missing: start the workflow from the branch of chapter 09")
+try:  # chapter 10's plans (pt-*): post-training an open-weight model
+    from lab.posttrain.gpu import PLANS as POSTTRAIN_PLANS
+
+    PLANS = {**PLANS, **POSTTRAIN_PLANS}
+except ImportError:
+    pass
 
 IMAGE_FAMILY = "common-cu129-ubuntu-2404-nvidia-580"
 IMAGE_PROJECT = "deeplearning-platform-release"
@@ -34,6 +40,7 @@ ZONES = {
 }
 ACCELERATOR = {"g2-standard-8": "nvidia-l4", "g2-standard-4": "nvidia-l4"}  # a2/a3 include theirs
 DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep writes about 25
+DISK_GB |= {"pt-smoke": 100, "pt-sft": 100, "pt-grpo": 100}  # a 2B model and its checkpoints
 
 
 def main() -> None:
