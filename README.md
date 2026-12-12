@@ -64,7 +64,7 @@ A chapter is done when its checkpoint is green in CI and its interview exercise 
 ## Repository layout
 
 ```text
-src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals, handover, model, data)
+src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals, handover, gateway, model, data)
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes), recorded training runs (from chapter 07) and a web sample (chapter 08), for sample mode

@@ -1,4 +1,4 @@
-"""Records what a local named-entity model finds in the installer batches, for lesson 06.5.
+"""Records what a local named-entity model finds in the installer batches, for lesson 06.7.
 
 The gateway's rules find formats and the names on a list. A named-entity recognition (NER) model
 recognizes names from context instead. GLiNER (Zaratiana et al., 2023, arXiv 2311.08526) is a

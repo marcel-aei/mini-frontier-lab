@@ -13,8 +13,8 @@ Two kinds of input need two kinds of detection:
   nothing is missed that the map names.
 * **Free text.** A customer's message, a history entry or an installer's request is prose. A
   detector (``Detector``) finds what its rules recognize: the patterns and the list of names of
-  the redactor in ``lab.gateway.batches``, and every later mention of a name found once. What none
-  of the rules recognizes goes out unchanged. Lesson 06.5 measures how often.
+  the detector in ``lab.gateway.batches``, and every later mention of a name found once. What none
+  of the rules recognizes goes out unchanged. Lesson 06.6 measures how often.
 
 Tokens are derived with a keyed hash (HMAC-SHA-256) from the tenant's key and the value: the same
 value gets the same token in every request of a tenant, so a conversation stays consistent across
@@ -112,7 +112,7 @@ RULES = ("patterns", "names", "repeat")
 
 @dataclass(frozen=True)
 class Detector:
-    """Finds personal data in free text: the redactor of ``lab.gateway.batches`` (``patterns``
+    """Finds personal data in free text: the detector of ``lab.gateway.batches`` (``patterns``
     for the formats, ``names`` for the names after a title or on its list), plus ``repeat``:
     every later mention of a name found once, and of each of its parts. ``extra`` are more name
     rules, regular expressions whose group 1 is the name."""
@@ -129,7 +129,7 @@ class Detector:
                 continue
             if s.kind != "name" and "patterns" not in self.rules:
                 continue
-            found.append(Span(s.start, s.end, s.kind.upper(), "redactor"))
+            found.append(Span(s.start, s.end, s.kind.upper(), "rules"))
         for i, pattern in enumerate(self.extra):
             found += [Span(m.start(1), m.end(1), "NAME", f"extra-{i}")
                       for m in re.finditer(pattern, text)]  # fmt: skip

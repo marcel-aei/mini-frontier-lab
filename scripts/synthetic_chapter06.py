@@ -113,7 +113,7 @@ def _suite() -> None:
 
 
 def _gateway() -> None:
-    """The suite of the small models through the gateway (lesson 06.5): the same synthetic agent,
+    """The suite of the small models through the gateway (lesson 06.6): the same synthetic agent,
     which reads the placeholders as it would read the values."""
     from lab.gateway import examples as gx
 

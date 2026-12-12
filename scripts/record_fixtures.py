@@ -356,7 +356,7 @@ def verify_smoke06(providers: list[str], tasks_of) -> None:
 def record_chapter06_gateway(
     providers: list[str], *, smoke: bool = False, budget_usd: float = 10.0, fresh: bool = False
 ) -> None:
-    """Only the gateway of lesson 06.5: the suite on the three small models, two trials, every
+    """Only the gateway of lesson 06.6: the suite on the three small models, two trials, every
     request through ``lab.gateway`` (one cassette each, ``06/gateway-suite-<model>.json``). The
     rest of chapter 06 is left as it is. Calculation from the suite cassettes of chapter 06: about
     1.5 USD for the three models, the placeholder note in the system prompt included; the smoke

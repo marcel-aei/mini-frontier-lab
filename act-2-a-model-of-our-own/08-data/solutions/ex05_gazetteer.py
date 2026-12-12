@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from lab.core.stats import share
 from lab.data import pii
-from lab.gateway import batches  # where the redactor and its list live (chapter 06)
+from lab.gateway import batches  # where the detector and its list live (chapter 06)
 
 
 def main() -> None:

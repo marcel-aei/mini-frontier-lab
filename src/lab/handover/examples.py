@@ -528,7 +528,7 @@ def report_text() -> str:
 
 
 def controls(provider: str) -> list[str]:
-    """The gateway's part of the report, from the measurements of lessons 06.5 and 06.7."""
+    """The gateway's part of the report, from the measurements of lessons 06.5 to 06.7."""
     from lab.core.stats import share
     from lab.gateway import examples as gx
     from lab.handover.requirement import upper_bound

@@ -7,7 +7,7 @@ Goal 2: The pipeline runs on the FineWeb sample with measured filters: the disti
         keeps pages enriched in the judge's choice (the lower end of its precision's interval
         above twice the upper end of the base rate's), MinHash flags near copies at the rate
         its formula predicts (every one of 14 similarities inside a 99 percent interval), and
-        the redactor catches every piece of personal data that has a format, and nothing else.
+        the detector catches every piece of personal data that has a format, and nothing else.
 Goal 3: The contamination check finds every deliberately planted test item, verbatim and as a
         fragment, in all three suites of the course, and flags none of 10,000 clean web pages.
 Goal 4: The recorded runs show what domain text and repetition do: more domain text lowers the
@@ -55,7 +55,7 @@ def test_minhash_flags_near_copies_as_predicted():
         assert lo <= float(dedup.collision_probability(js)) <= hi
 
 
-def test_the_redactor_catches_every_format_and_nothing_else():
+def test_the_detector_catches_every_format_and_nothing_else():
     batches = [pii.make_batch(s) for s in range(100)]
     recall = pii.recall_by_kind(batches)
     for kind in ("street", "postcode", "phone", "email", "serial"):

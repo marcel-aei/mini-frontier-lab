@@ -1,4 +1,4 @@
-"""The scenarios of lessons 06.5 and 06.7, shared by lessons, checkpoint, recorder and synthetic data.
+"""The scenarios of lessons 06.5 to 06.7, shared by lessons, checkpoint, recorder and synthetic data.
 
 | Scenario | File | What it measures |
 |---|---|---|
@@ -152,14 +152,14 @@ def pieces_per_batch(n: int = BATCHES) -> float:
     return sum(len(b.spans) for b in batches(n)) / n
 
 
-# --- the named-entity model (lesson 06.6) ------------------------------------------------------
+# --- the named-entity model (lesson 06.7) ------------------------------------------------------
 
 DETECTORS = ("rules", "model", "rules + model")
 ERROR_CODE = re.compile(r"\bE-\d+\b")
 
 
 def detector_spans(name: str, i: int, text: str, threshold: float = ner.THRESHOLD) -> list:
-    """The spans of one detector in batch ``i``: the rules of lesson 06.5, the recorded model, or
+    """The spans of one detector in batch ``i``: the rules of lesson 06.6, the recorded model, or
     both, with ``repeat`` over every name either found."""
     if name == "rules":
         return Detector(RULES).find(text)
@@ -174,12 +174,12 @@ def ner_results(name: str, threshold: float = ner.THRESHOLD) -> tuple[BatchResul
     )
 
 
-DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.6
+DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.7
 
 
 @cache
 def deployed_results() -> tuple[BatchResult, ...]:
-    """Rules and model at the setting the exercise of lesson 06.6 chooses: threshold 0.3, the
+    """Rules and model at the setting the exercise of lesson 06.7 chooses: threshold 0.3, the
     model's serial numbers ignored (the pattern catches them and the model mistakes error codes
     for them)."""
     t, kinds = DEPLOYED

@@ -1,11 +1,11 @@
-"""Personal data in the customer's text, for the data pipeline: the batches and the redactor of
+"""Personal data in the customer's text, for the data pipeline: the batches and the detector of
 chapter 06.
 
-The installer batches with their ground truth and the rule-based redactor were built for the
-gateway of lesson 06.5 (``lab.gateway.batches``), where they decide what reaches a model provider.
+The installer batches with their ground truth and the rule-based detector were built for the
+gateway of lesson 06.6 (``lab.gateway.batches``), where they decide what reaches a model provider.
 Chapter 08 asks the same of training data: what may go into a corpus. This module names them for
 the pipeline; the code lives in one place, so a change to a pattern changes both measurements.
-To change the redactor's list of names, change ``lab.gateway.batches.GAZETTEER``.
+To change the detector's list of names, change ``lab.gateway.batches.GAZETTEER``.
 """
 
 from lab.gateway.batches import (

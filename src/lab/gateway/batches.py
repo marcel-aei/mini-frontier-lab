@@ -8,7 +8,7 @@ here is synthetic: the names, streets and numbers come from lists and a random g
 real person is meant.
 
 ``make_batch`` writes batches of that shape from a seed and records where every piece of personal
-data stands (``Batch.spans``), so that a detector can be measured instead of trusted. Lesson 06.5
+data stands (``Batch.spans``), so that a detector can be measured instead of trusted. Lesson 06.6
 measures it in front of a model provider (``lab.gateway.pii`` replaces what it finds by tokens);
 lesson 08.5 measures it in front of training (``lab.data.pii``).
 
@@ -47,7 +47,7 @@ OTHER_LAST = (
     "Achterberg", "Bauer", "Castellano", "Dimitrov", "Eriksen", "Fontaine", "Gallo", "Hartmann",
     "Ivanova", "Jovanovic", "Keller", "Lombardi", "Marchetti", "Nowak", "Olsen",
 )  # fmt: skip
-# The redactor's list of names: the first 20 first names and the first 16 last names, the
+# The detector's list of names: the first 20 first names and the first 16 last names, the
 # share of the generator's names a list could plausibly hold.
 GAZETTEER = frozenset(FIRST[:20] + LAST[:16])
 
@@ -179,7 +179,7 @@ def make_batch(seed: int, tickets: int = 6, customer_seed: int = 0, names=(FIRST
     return w.batch()
 
 
-# --- the redactor ------------------------------------------------------------------------------
+# --- the detector ------------------------------------------------------------------------------
 
 _NAME = r"[A-Z][a-z]+(?: (?:de|van|den|der) [A-Z][a-z]+| [A-Z][a-z]+)?"
 PATTERNS = {
@@ -223,7 +223,7 @@ def variant_caught(text: str, data: str) -> bool:
 
 
 def redact_spans(text: str) -> list[Span]:
-    """Where the redactor finds personal data: the patterns, then known names."""
+    """Where the detector finds personal data: the patterns, then known names."""
     found: list[Span] = []
     for kind, pattern in PATTERNS.items():
         for m in re.finditer(pattern, text):
@@ -269,7 +269,7 @@ def _caught(text: str, covered: list[bool], span: Span) -> bool:
 
 
 def recall_by_kind(batches: list[Batch]) -> dict[str, tuple[int, int]]:
-    """Per kind: how many pieces of personal data were fully covered by the redactor's spans,
+    """Per kind: how many pieces of personal data were fully covered by the detector's spans,
     out of how many."""
     out = {k: [0, 0] for k in TYPES}
     for b in batches:

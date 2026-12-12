@@ -1,4 +1,4 @@
-"""A local named-entity model as the gateway's detector, from its recorded output (lesson 06.5).
+"""A local named-entity model as the gateway's detector, from its recorded output (lesson 06.7).
 
 GLiNER (arXiv 2311.08526) reads a text together with the kinds to look for, given as plain-text
 labels, and returns spans with a score. The PII checkpoint ``MODEL`` runs on a CPU, so it can sit

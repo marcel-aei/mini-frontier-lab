@@ -66,6 +66,10 @@ make exercises CHAPTER=03
 
 A customer has 10 million chunks of about 300 tokens. How much memory does the vector index take with 1,536 dimensions in float32 and with 256 dimensions in int8, and how long does a brute-force query take at a memory bandwidth of 50 GB/s? What does embedding the corpus cost at 0.02 USD per million tokens? BM25 returns A, B, C, D and the embedding search C, A, E, B: which three come first after reciprocal rank fusion with k = 60? And on 50 test questions the answering chunk is found 46 times: what is the 95 percent interval, and can the team claim a recall above 85 percent? Reference solution for comparing afterwards: [`interview_retrieval_sizing.py`](solutions/interview_retrieval_sizing.py).
 
+## The next question
+
+With the search the assistant can tell the support team what the return policy says. The team still does the work: it looks up the ticket, checks the delivery date against the return window, issues the return authorization or refuses it, books the technician, escalates the ticket that has been open too long. Can an agent do this work in the customer's systems, and how does the lab know before it is let loose that it does the right thing on every ticket, not on most of them? Chapter 04 builds the agent and the first verifier on the state it leaves behind.
+
 ## Design doc
 
 [design/03-search.md](../../design/03-search.md): the search behind the customer's assistant, which techniques it uses and which it leaves out, with the numbers measured in this chapter.
