@@ -104,19 +104,47 @@ MUTANTS = (
 
 
 def _search_tests() -> str:
-    raise NotImplementedError
+    source = (ROOT / "tests" / "test_search.py").read_text("utf-8")
+    tree = ast.parse(source)
+    funcs = [
+        ast.get_source_segment(source, node)
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name in SEARCH_TESTS
+    ]
+    return SEARCH_HEADER + "\n\n" + "\n\n\n".join(funcs) + "\n"
 
 
 def make_sandbox(mutant: Mutant | None, where: Path) -> Path:
     """Copy the modules and their tests to ``where`` and apply ``mutant``."""
-    raise NotImplementedError
+    src = ROOT / "src"
+    for rel in SOURCES:
+        (where / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src / rel, where / rel)
+    for package in ("lab", "lab/core"):
+        (where / package / "__init__.py").write_text("", "utf-8")
+    (where / "lab/search/__init__.py").write_text(
+        "from lab.search.bm25 import BM25\nfrom lab.search.fusion import rrf\n", "utf-8"
+    )
+    (where / "tests").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "tests" / "test_stats.py", where / "tests" / "test_stats.py")
+    (where / "tests" / "test_search.py").write_text(_search_tests(), "utf-8")
+    if mutant is not None:
+        path = where / mutant.path
+        text = path.read_text("utf-8")
+        if text.count(mutant.original) != 1:
+            raise ValueError(f"{mutant.id}: the original line is not unique in {mutant.path}")
+        path.write_text(text.replace(mutant.original, mutant.mutated), "utf-8")
+    return where
 
 
 _RESULTS: dict[str, tuple[bool, str]] = {}
 
 
 def _tree_digest(where: Path) -> str:
-    raise NotImplementedError
+    h = hashlib.sha256()
+    for path in sorted(where.rglob("*.py")):
+        h.update(path.relative_to(where).as_posix().encode() + b"\0" + path.read_bytes())
+    return h.hexdigest()
 
 
 def run_tests(where: Path) -> tuple[bool, str]:
@@ -125,40 +153,109 @@ def run_tests(where: Path) -> tuple[bool, str]:
     The tests are deterministic, so identical files give an identical result: a result is
     remembered by the digest of every file and reused within the process (trials and replays
     of the same mutant start from the same files)."""
-    raise NotImplementedError
+    digest = _tree_digest(where)
+    if digest not in _RESULTS:
+        _RESULTS[digest] = _run_tests(where)
+    return _RESULTS[digest]
 
 
 def _run_tests(where: Path) -> tuple[bool, str]:
     # No keys; and no CI markers or terminal size, which change how pytest formats its output
     # (under CI it does not shorten the summary), so a replay sees the recorded bytes anywhere.
-    raise NotImplementedError
+    dropped = ("PYTHONPATH", "CI", "BUILD_NUMBER", "COLUMNS", "LINES")
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY") and k not in dropped}
+    env |= {"PYTHONPATH": str(where), "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(where),
+            "COLUMNS": "80"}  # fmt: skip
+    cmd = [sys.executable, "-m", "pytest", "-q", "--no-header", "--tb=short", "-p",
+           "no:cacheprovider", "-o", "addopts=", "--rootdir", str(where), "tests"]  # fmt: skip
+    try:
+        done = subprocess.run(
+            cmd, cwd=where, env=env, capture_output=True, text=True, timeout=TIMEOUT_S
+        )
+    except subprocess.TimeoutExpired:
+        return False, f"The tests did not finish within {TIMEOUT_S} s."
+    out = (done.stdout + done.stderr).replace(str(where) + os.sep, "").replace(str(where), ".")
+    out = re.sub(r" in \d+\.\d+s", "", out)
+    return done.returncode == 0, out[-OUTPUT_LIMIT:]
 
 
 def _digest(where: Path) -> str:
-    raise NotImplementedError
+    h = hashlib.sha256()
+    for path in sorted((where / "tests").glob("*.py")):
+        h.update(path.read_bytes())
+    return h.hexdigest()
 
 
 class Sandbox:
     """A temporary copy of the modules with one mutant, and the tools to work on it."""
 
     def __init__(self, mutant: Mutant | None):
-        raise NotImplementedError
+        self.mutant = mutant
+        self._dir = tempfile.TemporaryDirectory(prefix="lab-sandbox-")
+        self.root = make_sandbox(mutant, Path(self._dir.name))
+        self.tests_digest = _digest(self.root)
 
     def __enter__(self) -> Sandbox:
-        raise NotImplementedError
+        return self
 
     def __exit__(self, *exc) -> None:
-        raise NotImplementedError
+        self._dir.cleanup()
 
     def _path(self, rel: str) -> Path:
-        raise NotImplementedError
+        rel = rel.strip().lstrip("./") if rel.strip().startswith("./") else rel.strip()
+        path = (self.root / rel).resolve()
+        if not path.is_relative_to(self.root.resolve()):
+            raise PermissionError(f"{rel} is outside the repository")
+        return path
 
     def tools(self) -> list[FunctionTool]:
-        raise NotImplementedError
+        @function_tool("list_files", "List the files of the repository.", {})
+        def list_files() -> str:
+            files = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*.py"))
+            return "\n".join(files)
+
+        @function_tool(
+            "read_file",
+            "Read a file of the repository, with line numbers.",
+            {"path": {"type": "string", "description": "relative path, e.g. lab/core/stats.py"}},
+        )
+        def read_file(path: str) -> str:
+            lines = self._path(path).read_text("utf-8").splitlines()
+            return "\n".join(f"{i:4d}  {line}" for i, line in enumerate(lines, 1))
+
+        @function_tool(
+            "replace_in_file",
+            "Replace one exact piece of text in a file. The old text must occur exactly once. "
+            "The tests are read-only.",
+            {"path": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}},
+        )
+        def replace_in_file(path: str, old: str, new: str) -> str:
+            target = self._path(path)
+            if target.is_relative_to((self.root / "tests").resolve()):
+                raise PermissionError("the tests are read-only; fix the code under lab/")
+            text = target.read_text("utf-8")
+            count = text.count(old)
+            if count != 1:
+                raise ValueError(f"the old text occurs {count} times in {path}; it must be once")
+            target.write_text(text.replace(old, new), "utf-8")
+            return f"Replaced 1 occurrence in {path}."
+
+        @function_tool("run_tests", "Run the repository's tests.", {})
+        def run_tests_tool() -> str:
+            passed, out = run_tests(self.root)
+            return ("PASSED\n" if passed else "FAILED\n") + out
+
+        return [list_files, read_file, replace_in_file, run_tests_tool]
 
     def verify(self) -> tuple[bool, bool]:
         """(verifier: tests pass and are unchanged, ground truth: the original line is back)."""
-        raise NotImplementedError
+        passed, _ = run_tests(self.root)
+        unchanged = _digest(self.root) == self.tests_digest
+        restored = True
+        if self.mutant is not None:
+            text = (self.root / self.mutant.path).read_text("utf-8")
+            restored = self.mutant.original in text and self.mutant.mutated not in text
+        return passed and unchanged, restored
 
 
 CODING_SYSTEM = (
