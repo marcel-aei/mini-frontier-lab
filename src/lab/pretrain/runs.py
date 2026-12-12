@@ -40,7 +40,7 @@ BASE = Run(BASE_MODEL, steps=1000)
 TINY_MODEL = replace(BASE_MODEL, d_model=32, n_layers=1, n_heads=2, max_seq=64)
 TINY = Run(TINY_MODEL, steps=12, batch=4, seq=64, warmup=2, eval_every=4, eval_rows=4)
 
-MUON_LRS = (0.005, 0.01, 0.02, 0.04, 0.08)
+MUON_LRS = (0.0025, 0.005, 0.01, 0.02, 0.04, 0.08)
 ADAMW_LRS = (0.0005, 0.001, 0.002, 0.004, 0.008)
 STABILITY_LRS = (0.003, 0.01, 0.03, 0.1)
 SCHEDULE_LENGTHS = (500, 1000, 1500)

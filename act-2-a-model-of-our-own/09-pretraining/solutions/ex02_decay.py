@@ -3,10 +3,11 @@
 The branch for 1,000 steps starts from the long run's snapshot at step 800 and decays its
 learning rate linearly to zero by step 1,000; the long run stays flat. Both are scored every
 100 steps on the same validation windows, so the gap at steps 900 and 1,000 is the decay's
-effect. The numbers this solution prints are the recorded ones; the assertions hold the
-pattern the lesson relies on: the branch is below the flat run at both steps, and the gap at
-the end is larger than halfway. Most of the gain comes late, when the rate is small: the
-flat run's loss is dominated by the noise of large steps, which a small rate averages away.
+effect. Halfway through the decay the branch is 0.029 bits per byte below the flat run, at the
+end 0.057: the two halves gain about the same, although the second half moves the weights with
+less than half the rate of the first. The flat run's loss carries the noise of large steps;
+lowering the rate removes it step by step, and the last, smallest steps still count. A decay
+cut short leaves about half its gain on the table.
 
     uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex02_decay.py
 """
