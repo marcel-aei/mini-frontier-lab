@@ -108,7 +108,8 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
     six at a time, so the chapter records in about an hour instead of several; the transport
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
-    just the deep-agent queues of lesson 04.7 and the roles of lesson 04.8 are recorded (about
+    just the deep-agent queues of lesson 04.7 and the roles of lesson 04.8 are recorded, and of
+    those only the cassettes that are still synthetic (about
     15,000 requests and 20 to 40 million prompt tokens on the three small default models; about
     4 to 10 dollars)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -134,9 +135,23 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     scenarios = ex.AGENT_SCENARIOS if only == "agents" else scenarios + ex.AGENT_SCENARIOS
     ex.sub_tools()  # build the subagent's search index once, before the threads start
     with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(job, p, s) for s in scenarios for p in providers]
+        futures = [
+            pool.submit(job, p, s)
+            for s in scenarios
+            for p in providers
+            if only != "agents" or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
+        ]
         for future in futures:
             print(future.result(), flush=True)
+
+
+def _synthetic(path) -> bool:
+    """A cassette that is missing or synthetic, so still to be recorded."""
+    import json
+
+    if not path.exists():
+        return True
+    return json.loads(path.read_text("utf-8")).get("meta", {}).get("synthetic", True) is not False
 
 
 def record_chapter05(providers: list[str]) -> None:

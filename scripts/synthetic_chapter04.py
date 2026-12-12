@@ -515,14 +515,18 @@ def _client(provider: str, cassette: str):
     return ex.llm_client(provider, "", transport=transport)
 
 
-def generate_agents() -> None:
-    """Only the cassettes of lessons 04.7 and 04.8, beside recorded ones of 04.1 to 04.6."""
+def generate_agents(keep_recorded: bool = False) -> None:
+    """Only the cassettes of lessons 04.7 and 04.8, beside recorded ones of 04.1 to 04.6. With
+    ``keep_recorded`` a cassette of 04.7 or 04.8 that holds recorded responses stays."""
     OUT.mkdir(parents=True, exist_ok=True)
+    recorded = set(recorded_cassettes()) if keep_recorded else set()
     for provider in ex.PROVIDERS:
         for design in ("loop", "deep"):
-            ex.run_queues(_client(provider, f"queue-{design}-{provider}"), design)
+            if f"queue-{design}-{provider}.json" not in recorded:
+                ex.run_queues(_client(provider, f"queue-{design}-{provider}"), design)
         for executor in ("trust", "check"):
-            ex.run_roles_all(_client(provider, f"roles-{executor}-{provider}"), executor)
+            if f"roles-{executor}-{provider}.json" not in recorded:
+                ex.run_roles_all(_client(provider, f"roles-{executor}-{provider}"), executor)
         print(f"synthetic deep and multi-agent cassettes for {provider}")
 
 
@@ -551,10 +555,10 @@ def main(force: bool = False, only: str = "") -> None:
         names = {f"{s}-{p}.json" for s in ex.AGENT_SCENARIOS for p in ex.PROVIDERS}
         real = [n for n in recorded_cassettes() if n in names]
         if real and not force:
-            sys.exit(
-                f"{len(real)} cassettes of 04.7 and 04.8 are recorded; --force overwrites them."
+            print(
+                f"{len(real)} cassettes of 04.7 and 04.8 are recorded and stay; --force replaces them."
             )
-        generate_agents()
+        generate_agents(keep_recorded=not force)
         return
     real = recorded_cassettes()
     if real and not force:
