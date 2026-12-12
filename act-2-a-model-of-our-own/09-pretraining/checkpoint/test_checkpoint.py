@@ -12,7 +12,7 @@ Goal 3: The scaling fit has valleys: each budget's parabola opens upwards with i
 Goal 4: Mid-training works where the base model fails: beyond its trained length the base
         model's loss rises, the continued models' loss does not.
 Goal 5: CORE is computed as nanochat computes it: on GPT-2, at most two of 22 tasks miss
-        nanochat's accuracy by more than their 95 percent interval.
+        nanochat's accuracy by more than their 95 percent (Wilson) interval.
 Goal 6: The act number is computed from the main run's recorded CORE and machine hours, at the
         same price as nanochat's entry.
 Goal 7: The recorded runs are the ones the code trains: their first steps replay.
@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 import torch
 
+from lab.core.stats import wilson
 from lab.pretrain import core, gpu, muon, runs, scaling
 from lab.pretrain import examples as ex
 from lab.pretrain import train as T
@@ -87,8 +88,9 @@ def test_core_is_computed_as_nanochat_computes_it():
     assert len(check["accuracy"]) == len(core.TASKS)
     misses = 0
     for label, acc in check["accuracy"].items():
-        half = 1.96 * np.sqrt(max(acc * (1 - acc), 1e-4) / check["n"][label])
-        misses += abs(acc - check["reference"][label]) > half
+        n = check["n"][label]
+        low, high = wilson(round(acc * n), n)
+        misses += not low <= check["reference"][label] <= high
     assert misses <= 2
 
 
