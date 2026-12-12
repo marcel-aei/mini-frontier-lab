@@ -5,7 +5,7 @@ name: Record fixtures
 # Needs the repository secrets ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY and the
 # setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
 # Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each, chapter 04:
-# under 5 dollars, chapter 05: under 5 dollars, chapter 06: about 25 to 60 dollars (run it with
+# about 10 to 15 dollars (with only "agents", just lessons 04.7 and 04.8: about 4 to 10), chapter 05: under 5 dollars, chapter 06: about 25 to 60 dollars (run it with
 # "smoke" first: under one dollar, nothing is committed); chapter 06 with only "gateway" (the
 # suite of lesson 06.6 behind the gateway): about 1.5 dollars.
 #
@@ -32,9 +32,9 @@ on:
         description: "Chapter 06: a fixtures/06-partial-... branch whose recording to continue"
         default: ""
       only:
-        description: "Chapter 06: record only this part (gateway), empty for the whole chapter"
+        description: "Record only this part: gateway (chapter 06), agents (chapter 04, lessons 04.7 and 04.8); empty for the whole chapter"
         type: choice
-        options: ["", "gateway"]
+        options: ["", "gateway", "agents"]
         default: ""
 
 permissions:
@@ -108,8 +108,10 @@ jobs:
             # Without continue_from every real recording starts again (with "only": just that part).
             if [ -z "$CONTINUE_FROM" ]; then args="$args --fresh"; fi
             if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
+          elif [ "$CHAPTER" = "04" ] && [ "$SMOKE" != "true" ] && { [ -z "$ONLY" ] || [ "$ONLY" = "agents" ]; }; then
+            if [ -n "$ONLY" ]; then args="--only $ONLY"; fi
           elif [ "$SMOKE" = "true" ] || [ -n "$ONLY" ]; then
-            echo "::error::smoke and only exist for chapter 06 only"; exit 1
+            echo "::error::smoke exists for chapter 06 only, only for chapters 04 (agents) and 06 (gateway)"; exit 1
           fi
           make record CHAPTER="$CHAPTER" RECORD_ARGS="$args" 2>&1 | tee record.log
           { echo '```text'; tail -n 30 record.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

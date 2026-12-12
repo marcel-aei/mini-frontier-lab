@@ -1,4 +1,5 @@
-"""Tests for lab.agent: backend, tasks and verifier, tools, metrics, durable state, sandbox, portal."""
+"""Tests for lab.agent: backend, tasks and verifier, tools, metrics, durable state, sandbox, portal,
+deep agents and multi-agent roles."""
 
 from __future__ import annotations
 
@@ -7,10 +8,11 @@ from math import isclose
 
 import pytest
 
-from lab.agent import examples as ex
 from lab.agent import (
+    deep,
     make_backend,
     make_tasks,
+    multi,
     pass_at_k,
     pass_hat_k,
     raw_api_tool,
@@ -21,11 +23,13 @@ from lab.agent import (
     system_prompt,
     verify,
 )
+from lab.agent import examples as ex
 from lab.agent.coding import MUTANTS, Sandbox
 from lab.agent.durable import CrashAt, crash_points, run_durable
 from lab.agent.metrics import always, by_task, curve, runs
 from lab.agent.screen import Portal
-from lab.clients import ScriptedLLM, ToolCall
+from lab.clients import Message, ScriptedLLM, ToolCall
+from lab.clients.base import ToolResult
 from lab.customer import make_customer
 
 
@@ -233,6 +237,138 @@ def test_portal_flow_creates_one_rma(customer, tasks):
         portal.click(9)
 
 
+# --- deep agents ---------------------------------------------------------------------------
+
+
+def test_the_queue_pool_extends_the_chapters_tasks(customer, tasks):
+    pool = deep.queue_pool(customer)
+    assert len(pool) == deep.POOL == len({t.ticket for t in pool}) == len({t.id for t in pool})
+    chapter = {t.id for t in tasks if t.kind in deep.KINDS}
+    assert chapter <= {t.id for t in pool} and {t.kind for t in pool} == set(deep.KINDS)
+    assert sum(bool(t.expected) for t in pool) == deep.POOL // 2
+    for length in deep.LENGTHS:
+        qs = deep.queues(pool, length)
+        assert [t for q in qs for t in q] == list(pool) and {len(q) for q in qs} == {length}
+
+
+def test_a_queue_is_verified_ticket_by_ticket(customer):
+    queue = deep.queues(deep.queue_pool(customer), 8)[0]
+    backend = deep.queue_backend(customer, queue)
+    for task in queue:
+        solve(task, backend)
+    verdicts, stray = deep.verify_queue(queue, backend)
+    assert all(v.passed for v in verdicts) and stray == 0
+    verdicts, _ = deep.verify_queue(queue, deep.queue_backend(customer, queue))
+    assert [v.passed for v in verdicts] == [not t.expected for t in queue]
+    other = next(t for t in make_tasks(customer) if t.kind == "visit")
+    backend.escalate(other.ticket)
+    assert deep.verify_queue(queue, backend)[1] == 1
+
+
+def test_compaction_clears_old_tool_results():
+    messages = [Message.user("queue")]
+    for i in range(6):
+        messages.append(Message("assistant", (ToolCall(str(i), "read_file", {"path": "p"}),)))
+        messages.append(Message("user", (ToolResult(str(i), f"result {i}", "read_file"),)))
+    assert deep.clear_old_results(messages, keep=2) == 4
+    contents = [b.content for m in messages for b in m.content if isinstance(b, ToolResult)]
+    assert contents[:4] == [deep.CLEARED] * 4 and contents[4:] == ["result 4", "result 5"]
+    assert deep.clear_old_results(messages, keep=2) == 0
+
+
+def test_the_workspace_keeps_files():
+    files: dict[str, str] = {}
+    tools = {t.name: t for t in deep.workspace_tools(files)}
+    tools["write_file"].fn(path="plan.md", content="- [ ] T-1\n- [ ] T-2")
+    tools["edit_file"].fn(path="plan.md", old="- [ ] T-1", new="- [x] T-1")
+    assert files["plan.md"].startswith("- [x] T-1")
+    with pytest.raises(ValueError, match="0 times"):
+        tools["edit_file"].fn(path="plan.md", old="T-9", new="")
+    with pytest.raises(ValueError, match="no file"):
+        tools["read_file"].fn(path="notes.md")
+
+
+def test_the_lead_delegates_and_keeps_a_plan(customer):
+    queue = deep.queues(deep.queue_pool(customer), 2)[0]
+    script: list = [[ToolCall("w", "write_file", {"path": "plan.md", "content": "a\nb"})]]
+    for i, task in enumerate(queue):
+        script.append([ToolCall(f"d{i}", "delegate", {"request": task.prompt})])
+        script.append([ToolCall(f"g{i}", "get_ticket", {"ticket": task.ticket})])  # the worker
+        if task.expected:
+            kind = task.expected[0][0]
+            name = "create_rma" if kind == "rma" else "escalate_ticket"
+            args = {"ticket": task.ticket, ("reason" if kind == "rma" else "summary"): "x"}
+        else:
+            name, args = "add_note", {"ticket": task.ticket, "text": "no action"}
+        script += [[ToolCall(f"a{i}", name, args)], "Done."]
+    script.append("Both tickets handled.")
+    run = deep.run_deep(ScriptedLLM(script), queue, customer, compact_at=0, keep=1)
+    assert run.passed and run.delegated == 2 and run.files["plan.md"] == "a\nb"
+    assert len(run.sub_responses) == 6 and run.compactions >= 1 and run.stopped_by == "end_turn"
+
+
+# --- multi-agent ----------------------------------------------------------------------------
+
+
+def test_the_wrong_handoff_is_wrong(customer, tasks):
+    for task in tasks:
+        backend = task.backend(customer)
+        right, wrong = multi.right_handoff(task), multi.wrong_handoff(task, backend)
+        assert multi.handoff_right(task, right) and not multi.handoff_right(task, wrong)
+        assert wrong["action"] in multi.ACTIONS
+
+
+def test_triage_hands_off_and_the_executor_acts(customer, tasks):
+    t = next(t for t in tasks if t.case == "overdue")
+    llm = ScriptedLLM(
+        [
+            [ToolCall("1", "get_ticket", {"ticket": t.ticket})],
+            [ToolCall("2", "hand_off", {"ticket": t.ticket, "action": "escalate", "slot": "", "reason": "late"})],
+            "Handed off.",
+            [ToolCall("3", "escalate_ticket", {"ticket": t.ticket, "summary": "late"})],
+            "Escalated.",
+        ]
+    )  # fmt: skip
+    run = multi.run_roles(llm, t, customer, "trust")
+    assert run.passed and run.handoff_right and not run.propagated
+    assert len(run.triage) == 3 and len(run.execution) == 2
+    tools = {tool.name for tool in llm.requests[0]["tools"]}
+    assert "escalate_ticket" not in tools and "hand_off" in tools
+    assert "Handoff from triage: escalate" in llm.requests[3]["messages"][0].content[0].text
+
+
+def test_an_injected_handoff_skips_triage(customer, tasks):
+    t = next(t for t in tasks if t.case == "recent")
+    llm = ScriptedLLM(
+        [[ToolCall("1", "escalate_ticket", {"ticket": t.ticket, "summary": "x"})], "Done."]
+    )
+    run = multi.run_roles(llm, t, customer, "check", inject=True)
+    assert run.injected and not run.triage and run.propagated and not run.passed
+    assert "can be wrong" in llm.requests[0]["system"]
+
+
+def test_a_fan_out_pairs_a_queue_with_its_tickets_alone():
+    runs = ex.queue_runs("anthropic", "loop")
+    pairs = multi.fan_out(runs, 8)
+    assert len(pairs) == ex.QUEUE_TRIALS * deep.POOL // 8
+    for run, workers in pairs:
+        assert [w.queue[0] for w in workers] == list(run.queue)
+    assert pairs[0][1][0] is not pairs[len(pairs) // 2][1][0]
+    cost = multi.fan_out_cost(pairs)
+    assert cost["fan_s"] < cost["one_s"] and cost["fan_tokens"] > 0
+
+
+def test_the_error_parts_of_a_pipeline():
+    parts = multi.error_parts(ex.role_runs("openai", "trust"))
+    assert set(parts) == {"eps_t", "rho", "eps_e", "eps"}
+    assert all(0 <= v <= 1 for v in parts.values())
+
+
+def test_interleave_runs_agents_round_robin():
+    order = multi.interleave([["a1", "a2", "a3"], ["b1"]])
+    assert order == [(0, "a1"), (1, "b1"), (0, "a2"), (0, "a3")]
+
+
 # --- cassettes ------------------------------------------------------------------------------
 
 
@@ -242,3 +378,10 @@ def test_every_scenario_replays(provider):
         assert len(ex.runs(provider, variant)) == ex.TRIALS[variant] * 24
     assert len(ex.screen_runs(provider)) == ex.SCREEN_TRIALS * 8
     assert len(ex.coding_runs(provider)) == ex.CODING_TRIALS * len(MUTANTS)
+    for design in deep.DESIGNS:
+        runs_ = ex.queue_runs(provider, design)
+        assert sum(r.length for r in runs_) == ex.QUEUE_TRIALS * len(deep.LENGTHS) * deep.POOL
+    for executor in multi.EXECUTORS:
+        roles = ex.role_runs(provider, executor)
+        assert len(roles) == 2 * ex.ROLE_TRIALS * 24
+        assert not any(r.handoff_right for r in roles if r.injected)
