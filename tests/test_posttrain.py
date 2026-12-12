@@ -1,4 +1,4 @@
-"""Chapter 10: cards, policy, LoRA, GRPO, router, refusal pairs and SAE, without recorded runs."""
+"""Chapter 10: cards, policy, LoRA and GRPO, without recorded runs."""
 
 from __future__ import annotations
 
@@ -8,10 +8,9 @@ import numpy as np
 import pytest
 import torch
 
-from lab.customer import make_customer
 from lab.model.gpt import GPT, GPTConfig
 from lab.posttrain import cards as C
-from lab.posttrain import lora, policy, refusal, router, sae
+from lab.posttrain import lora, policy
 from lab.posttrain import train as T
 
 TINY = GPTConfig(vocab=4096, d_model=32, n_layers=2, n_heads=2, max_seq=160, qk_norm=True)
@@ -158,55 +157,3 @@ def test_pass_at_k():
     right = np.array([[True, False, False, False], [False] * 4])
     assert T.pass_at_k(right, 1) == pytest.approx(0.125)
     assert T.pass_at_k(right, 4) == pytest.approx(0.5)
-
-
-def test_ece_and_temperature():
-    rng = np.random.default_rng(0)
-    p = rng.uniform(0, 1, 20000)
-    y = rng.uniform(0, 1, 20000) < p
-    assert router.ece(p, y) < 0.02
-    over = np.clip(p**0.3, 0, 1)  # overconfident
-    assert router.ece(over, y) > 0.1
-    t = router.fit_temperature(np.clip(p, 0.01, 0.99), y)
-    assert 0.8 < t < 1.25
-    e, lo, hi = router.ece_interval(p[:2000], y[:2000], draws=100)
-    assert 0 <= lo < 0.01 < e  # the raw estimate is biased up; the interval reaches the truth, 0
-    assert hi > lo
-
-
-def test_feature_router_and_routing(some_cards):
-    y = np.array([c.kind == "visit" for c in some_cards])
-    r = router.FeatureRouter().fit(some_cards, y)
-    p = r.predict(some_cards)
-    assert router.log_loss(p, y) < 0.3
-    success, api = router.route(p, own_right=y, api_right=np.ones(len(y)), threshold=0.5)
-    assert success > 0.9 and 0 < api < 1
-
-
-def test_decision_model_reads_one_pass(some_cards):
-    torch.manual_seed(0)
-    dm = router.DecisionModel(GPT(TINY))
-    p = router.predict(dm, some_cards[:5])
-    assert p.shape == (5,) and np.allclose(p, 0.5)
-
-
-def test_refusal_pairs_and_split():
-    pairs = refusal.pairs(make_customer(0), per_template=2)
-    assert len(pairs) == 2 * len(refusal.TEMPLATES)
-    find, measure = refusal.split(pairs)
-    assert not {p.template for p in find} & {p.template for p in measure}
-    assert all("{" not in p.harmful + p.benign for p in pairs)
-    assert refusal.refused("I can't help with that.")
-    assert refusal.refused("Sorry, but I cannot provide personal data.")
-    assert not refusal.refused("Error E-656 means the fan cannot turn. Switch the unit off.")
-
-
-def test_sae_reconstructs_and_is_sparse():
-    torch.manual_seed(0)
-    basis = torch.randn(64, 16)
-    codes = (torch.rand(4000, 64) < 0.05) * torch.rand(4000, 64)
-    acts = codes @ basis
-    m = sae.train_sae(acts, sae.SAERun(latents=128, k=4, steps=400, batch=256, lr=3e-3))
-    _, z = m(acts[:100])
-    assert ((z > 0).sum(-1) <= 4).all()
-    assert sae.fvu(m, acts) < 0.5

@@ -42,15 +42,22 @@ class LoRALinear(nn.Module):
         return self.base
 
 
-def add_lora(model: nn.Module, rank: int, alpha: float = 16.0, blocks_only: bool = True) -> None:
-    """Freeze ``model`` and wrap every linear layer of its blocks in a ``LoRALinear``."""
+def add_lora(
+    model: nn.Module, rank: int, alpha: float = 16.0, targets: tuple[str, ...] | None = None
+) -> int:
+    """Freeze ``model`` and wrap linear layers in a ``LoRALinear``: every one in the blocks of a
+    lab model, or, for another model, those whose attribute name is in ``targets``. Returns the
+    number of wrapped layers."""
     for p in model.parameters():
         p.requires_grad_(False)
-    root = getattr(model, "blocks", model) if blocks_only else model
+    root = getattr(model, "blocks", model) if targets is None else model
+    n = 0
     for parent in list(root.modules()):
         for name, child in list(parent.named_children()):
-            if isinstance(child, nn.Linear):
+            if isinstance(child, nn.Linear) and (targets is None or name in targets):
                 setattr(parent, name, LoRALinear(child, rank, alpha))
+                n += 1
+    return n
 
 
 def lora_parameters(model: nn.Module) -> list[nn.Parameter]:

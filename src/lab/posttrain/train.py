@@ -299,6 +299,7 @@ class GRPORun:
     aggregate: str = "sequence"  # "sequence" (GRPO), "token" (DAPO) or "constant" (Dr. GRPO)
     dynamic: bool = False  # drop groups whose samples all got the same reward (DAPO)
     reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.5)
+    baseline: str = "group"  # "group" (GRPO) or "critic": a learned value of the card (PPO)
     staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.6)
     correct: bool = True  # with staleness: the ratio to the sampling policy, else to the current
     seeds: str = "train"  # "train": the 200 training customers
@@ -323,6 +324,31 @@ def reward_of(card: C.Card, action: str, kind: str = "verifier") -> float:
         writes = C.writes_of(action, card.ticket)
         return float([w[0] for w in writes] == [e[0] for e in card.expected])
     raise ValueError(kind)
+
+
+class Critic(torch.nn.Module):
+    """PPO's value model: chapter 09's base model with a scalar head that predicts, from the card
+    alone, the reward the policy will get. Its prediction is the baseline of the advantage. With
+    one action per episode there is nothing to discount, and GAE reduces to reward minus value."""
+
+    def __init__(self, body: GPT):
+        super().__init__()
+        self.body = body
+        self.head = torch.nn.Linear(body.cfg.d_model, 1)
+        torch.nn.init.zeros_(self.head.weight)
+        torch.nn.init.constant_(self.head.bias, 0.5)
+
+    def forward(self, prompts: list[list[int]]) -> torch.Tensor:
+        b = P.batch(prompts, [[] for _ in prompts])
+        grabbed = {}
+
+        def grab(x):
+            grabbed["x"] = x
+
+        self.body(b.ids, hooks={f"block{self.body.cfg.n_layers - 1}.resid_post": grab})
+        x = self.body.norm(grabbed["x"])
+        last = torch.tensor([len(p) - 1 for p in prompts])
+        return self.head(x[torch.arange(len(prompts)), last]).squeeze(-1)
 
 
 def advantages(rewards: torch.Tensor, std_norm: bool = True, eps: float = 1e-4) -> torch.Tensor:
@@ -372,6 +398,8 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
     for p in ref.parameters():
         p.requires_grad_(False)
     opt = torch.optim.AdamW(model.parameters(), lr=run.lr, weight_decay=0.0)
+    critic = Critic(load_model(BASE)) if run.baseline == "critic" else None
+    critic_opt = torch.optim.AdamW(critic.parameters(), lr=3e-4) if critic else None
     cards = C.stream(list(C.TRAIN_SEEDS), seed=run.seed)
     # asynchronous rollouts: a sampler that runs ``staleness`` updates behind the learner
     history = collections.deque([copy.deepcopy(model.state_dict())], maxlen=run.staleness + 1)
@@ -381,6 +409,7 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
     seen = 0
     clock = {"sample": 0.0, "update": 0.0}
     rewards_since: list[float] = []  # mean sampled reward of the steps since the last eval
+    true_right: list[bool] = []  # what the verifier says of the same samples
     for step in range(1, run.steps + 1):
         tick = time.time()
         groups: list[tuple[C.Card, list[list[int]], list[float]]] = []
@@ -394,8 +423,10 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
                 sampler, [prompt] * run.group, stop_token(), temperature=run.temperature,
                 generator=gen,
             )  # fmt: skip
-            rewards = [reward_of(card, decode_action(o), run.reward) for o in outs]
-            if run.dynamic and len(set(rewards)) == 1:
+            actions = [decode_action(o) for o in outs]
+            rewards = [reward_of(card, a, run.reward) for a in actions]
+            true_right.extend(C.verify(card, a) for a in actions)
+            if run.dynamic and max(rewards) - min(rewards) < 1e-6:
                 dropped += 1
                 if dropped < 50 * run.prompts:
                     continue
@@ -407,7 +438,16 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
         completions = [o for _, outs, _ in groups for o in outs]
         b = P.batch(prompts, completions)
         r = torch.tensor([rw for _, _, rws in groups for rw in rws]).view(len(groups), -1)
-        adv = advantages(r, run.std_norm).flatten()
+        if critic is not None:  # PPO: reward minus the critic's value, then fit the critic
+            card_prompts = [encode(c)[0] for c, _, _ in groups]
+            value = critic(card_prompts)
+            adv = (r.mean(1) - value.detach()).repeat_interleave(r.shape[1])
+            critic_loss = ((value - r.mean(1)) ** 2).mean()
+            critic_opt.zero_grad(set_to_none=True)
+            critic_loss.backward()
+            critic_opt.step()
+        else:
+            adv = advantages(r, run.std_norm).flatten()
         with torch.no_grad():
             behavior = sampler if run.correct else model
             old_lp = P.token_logprobs(behavior, b)
@@ -426,7 +466,8 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
         rewards_since.append(float(r.mean()))
         if step % run.eval_every == 0 or step == run.steps:
             row = _measure(model, ref, step, {"reward": round(float(np.mean(rewards_since)), 4)})
-            rewards_since = []
+            row["sampled_right"] = round(float(np.mean(true_right)), 4)
+            rewards_since, true_right = [], []
             row["dropped"] = dropped
             row["cards_seen"] = seen
             row["seconds"] = round(time.time() - t0, 1)
@@ -440,99 +481,7 @@ def grpo(run: GRPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, 
     return rec, model
 
 
-# --- DPO ----------------------------------------------------------------------------------------
-
-RANK = {"right": 2, "missed": 1, "wrong write": 0, "invalid": 0}  # the model spec of lesson 10.8
-
-
-@dataclass(frozen=True)
-class DPORun:
-    name: str
-    init: str
-    pairs: int = 4000
-    samples: int = 8  # actions sampled per card to find a pair
-    beta: float = 0.1
-    steps: int = 300
-    batch: int = 32
-    lr: float = 2e-5
-    eval_every: int = 50
-    seed: int = 0
-    save_weights: bool = False
-
-    def to_dict(self) -> dict:
-        return asdict(self)
-
-
-@torch.no_grad()
-def preference_pairs(model: GPT, n: int, samples: int = 8, seed: int = 0):
-    """(card, chosen, rejected) from the model's own samples on fresh training cards, ranked by
-    the model spec: right above a note, a note above a wrong write. Cards on which every sample
-    ranks the same give no pair."""
-    gen = torch.Generator().manual_seed(seed)
-    cards = C.stream(list(C.TRAIN_SEEDS), seed=10_000 + seed)
-    out = []
-    while len(out) < n:
-        card = next(cards)
-        outs = P.sample(model, [encode(card)[0]] * samples, stop_token(), generator=gen)
-        actions = sorted({decode_action(o) for o in outs})
-        ranked = sorted(actions, key=lambda a: -RANK[C.outcome(card, a)])
-        best, worst = ranked[0], ranked[-1]
-        if RANK[C.outcome(card, best)] > RANK[C.outcome(card, worst)]:
-            out.append((card, best, worst))
-    return out
-
-
-def dpo_loss(
-    pol_w: torch.Tensor, pol_l: torch.Tensor, ref_w: torch.Tensor, ref_l: torch.Tensor, beta: float
-) -> torch.Tensor:
-    """-log sigmoid(beta * (implicit reward of chosen - implicit reward of rejected)), with the
-    implicit reward beta * log(pi / pi_ref) of Rafailov et al."""
-    margin = (pol_w - ref_w) - (pol_l - ref_l)
-    return -torch.nn.functional.logsigmoid(beta * margin).mean()
-
-
-def dpo(run: DPORun, model: GPT | None = None, log_fn=print) -> tuple[Record, GPT]:
-    torch.manual_seed(run.seed)
-    rng = random.Random(run.seed)
-    model = load_model(run.init) if model is None else model
-    ref = copy.deepcopy(model).eval()
-    model.eval()
-    pairs = preference_pairs(model, run.pairs, run.samples, run.seed)
-    kinds = collections.Counter(
-        (C.outcome(c, w), C.outcome(c, rj)) for c, w, rj in pairs
-    )  # what the spec preferred over what
-    opt = torch.optim.AdamW(model.parameters(), lr=run.lr, weight_decay=0.0)
-    log = [_measure(model, ref, 0, {"loss": None})]
-    t0 = time.time()
-    model.train()
-    for step in range(1, run.steps + 1):
-        part = [rng.choice(pairs) for _ in range(run.batch)]
-        pw = [encode(c, w) for c, w, _ in part]
-        pl = [encode(c, rj) for c, _, rj in part]
-        bw, bl = P.batch(*zip(*pw)), P.batch(*zip(*pl))
-        with torch.no_grad():
-            ref_w, ref_l = P.sequence_logprobs(ref, bw), P.sequence_logprobs(ref, bl)
-        loss = dpo_loss(
-            P.sequence_logprobs(model, bw), P.sequence_logprobs(model, bl), ref_w, ref_l,
-            run.beta,
-        )  # fmt: skip
-        opt.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
-        if step % run.eval_every == 0 or step == run.steps:
-            row = _measure(model, ref, step, {"loss": round(float(loss.detach()), 5)})
-            row["seconds"] = round(time.time() - t0, 1)
-            log.append(row)
-            log_fn(row)
-    model.eval()
-    final = {
-        "actions": evaluate(model),
-        "pairs": {f"{w} > {rj}": k for (w, rj), k in kinds.most_common()},
-        "seconds": round(time.time() - t0, 1),
-    }
-    rec = Record(run.name, {**run.to_dict(), "model": model.cfg.to_dict()}, log, final)
-    return rec, model
+# --- outcomes ---------------------------------------------------------------------------------
 
 
 def outcomes(cards, actions) -> collections.Counter:
