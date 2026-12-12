@@ -43,7 +43,7 @@ flowchart LR
 | 04.4 | [Durable State](lessons/04-durable-state.ipynb) | Concept | A crash at every write: restart, resume from a journal, and idempotency keys |
 | 04.5 | [A Coding Agent on Its Own Repo](lessons/05-a-coding-agent-on-its-own-repo.py) | Program | Mutants of the lab's code in a sandbox, the lab's tests as verifier, and where the verifier is weaker than the ground truth |
 | 04.6 | [Computer Use](lessons/06-computer-use.ipynb) | Concept | The return workflow through a portal without an API: screens, input actions, and what they cost |
-| 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers; from which length each wins |
+| 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers; whether, and from which length, the lead pays off |
 | 04.8 | [Multi-Agent](lessons/08-multi-agent.ipynb) | Concept | A fan-out of independent tickets against a pipeline of roles; what a handoff costs and how often a wrong one is carried out |
 | 04.9 | [Build: The Agent](lessons/09-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
 
@@ -59,7 +59,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 04.4 | A crash after the model answered and before the journal has it | [`ex04_crash_in_model_call.py`](solutions/ex04_crash_in_model_call.py) |
 | 04.5 | A change of the lab's code that the tests miss, and the test that catches it | [`ex05_surviving_mutant.py`](solutions/ex05_surviving_mutant.py) |
 | 04.6 | The cost of a computer-use task as a function of its screens | [`ex06_screen_cost.py`](solutions/ex06_screen_cost.py) |
-| 04.7 | The queue length from which the deep agent reads fewer tokens per ticket, fitted and measured | [`ex07_crossover.py`](solutions/ex07_crossover.py) |
+| 04.7 | Test the expected crossover in tokens per ticket, then find the queue length at which the deep agent solves measurably more and what it costs | [`ex07_crossover.py`](solutions/ex07_crossover.py) |
 | 04.8 | Four perfect agents side by side on one calendar: refused bookings and broken order | [`ex08_shared_calendar.py`](solutions/ex08_shared_calendar.py) |
 | 04.9 | A fourth workflow, cancelling a visit, with tasks, verifier and controls | [`ex09_new_workflow.py`](solutions/ex09_new_workflow.py) |
 
@@ -81,7 +81,7 @@ The agent does the work, and the eval of this chapter can no longer say how well
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the verifier passes its controls for five customers, the designed agent reaches its pass@1 and pass^4 on 24 tasks with four trials, the agent survives a crash at every write, the coding agent's sandbox catches every mutant and holds, the deep agent keeps its tokens per ticket in check on long queues, and a checking executor stops most wrong handoffs.
+[checkpoint/README.md](checkpoint/README.md): the verifier passes its controls for five customers, the designed agent reaches its pass@1 and pass^4 on 24 tasks with four trials, the agent survives a crash at every write, the coding agent's sandbox catches every mutant and holds, the deep agent solves long queues at least as reliably as the simple loop, and a checking executor stops most wrong handoffs.
 
 ```bash
 make checkpoint CHAPTER=04
@@ -124,4 +124,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. The cassettes of lessons 04.1 to 04.6 in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures* (chapter 04, about 5,000 requests, under 5 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The cassettes of lessons 04.7 and 04.8 (`queue-*`, `roles-*`) are synthetic until they are recorded with the same workflow and `only: agents` (about 15,000 requests, about 4 to 10 dollars). The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.
+The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.

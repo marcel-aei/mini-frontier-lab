@@ -109,9 +109,8 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     six at a time, so the chapter records in about an hour instead of several; the transport
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
     just the deep-agent queues of lesson 04.7 and the roles of lesson 04.8 are recorded, and of
-    those only the cassettes that are still synthetic (about
-    15,000 requests and 20 to 40 million prompt tokens on the three small default models; about
-    4 to 10 dollars)."""
+    those only the cassettes that are still synthetic (about 12,000 requests on the three small
+    default models, about 3.40 dollars when recorded)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.agent import examples as ex

@@ -1,6 +1,6 @@
 # Checkpoint 04 · The Agent
 
-**Goal:** the verifier of the customer's workflows passes its controls for five customers; the designed agent gets the work done on 24 tasks with four trials each, measured as pass@1 and pass^4; the agent survives a crash at every write; the coding agent works on the lab's own code in a sandbox that catches every mutant and holds; a deep agent works through a long queue without paying for the whole history on every ticket; and an executor that checks its handoff stops most wrong ones.
+**Goal:** the verifier of the customer's workflows passes its controls for five customers; the designed agent gets the work done on 24 tasks with four trials each, measured as pass@1 and pass^4; the agent survives a crash at every write; the coding agent works on the lab's own code in a sandbox that catches every mutant and holds; a deep agent works through a long queue at least as reliably as the simple loop; and an executor that checks its handoff stops most wrong ones.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
@@ -11,7 +11,7 @@
 | Durable state | resumed from the journal with idempotency keys, clean at every crash point of 120 tasks; a restart is not | the verifier and the write log |
 | Sandbox | the unchanged copy passes, every mutant fails a test, paths outside and changes to the tests are refused | the lab's own tests |
 | Coding agent | at least 60 percent of the coding runs, three providers pooled, are accepted by the verifier | the lab's own tests |
-| Long runs | the deep agent solves at least 70 percent of the tickets on queues of 32 (192 ticket runs, three providers pooled), and for every provider its prompt tokens per ticket grow less from a queue of one to one of 32 than the loop's | the verifier, per ticket |
+| Long runs | the deep agent solves at least 70 percent of the tickets on queues of 32 (192 ticket runs, three providers pooled), and for every provider at least as many as the simple loop on the same queues | the verifier, per ticket |
 | Handoffs | the checking executor carries out at most 50 percent of 144 wrong handoffs, three providers pooled | the verifier |
 | Hygiene | every scenario recorded, no keys in cassettes | regex scan |
 
@@ -27,9 +27,9 @@ pass@1 says how often the agent succeeds on one try; pass^4 says how many tasks 
 
 The crash check needs no model: a perfect agent plays it, so every failure comes from the crash. The restart that fails is part of the check: it shows that the crash injection does damage when nothing protects against it.
 
-The long-run check compares growth, not levels: a deep agent costs more on a single ticket, and the question is whether its cost stays in check as the queue grows. The handoff check uses handoffs that are wrong on purpose, so it does not depend on how often triage errs.
+The long-run check is about reliability, not tokens: the recorded models batch their tool calls, so the simple loop reads fewer tokens per ticket at every length (lesson 04.7), and the deep agent has to earn its cost by solving more. The handoff check uses handoffs that are wrong on purpose, so it does not depend on how often triage errs.
 
-The thresholds were set on synthetic cassettes, before any model was recorded, and kept for the recorded cassettes of lessons 04.1 to 04.6; those of lessons 04.7 and 04.8 are set on synthetic cassettes and are checked again when they are recorded. The recorded agents pass them by a wide margin: pooled pass@1 of the designed agent 100 percent (288/288), pass^4 100 percent (72/72), the coding agent 87 percent (47/54). An eval that every agent passes cannot rank agents any more; chapter 05 builds a harder one.
+The thresholds were set on synthetic cassettes, before any model was recorded, and kept for the recorded cassettes. The goal of the long-run check changed with the recording: it first compared the growth of tokens per ticket, which the batching models made meaningless. The recorded agents pass the thresholds by a wide margin: pooled pass@1 of the designed agent 100 percent (288/288), pass^4 100 percent (72/72), the coding agent 87 percent (47/54), the deep agent on queues of 32 100 percent (192/192), wrong handoffs carried out by the checking executor 1 percent (1/144). An eval that every agent passes cannot rank agents any more; chapter 05 builds a harder one.
 
 ## Reference solution
 

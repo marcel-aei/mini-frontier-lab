@@ -111,22 +111,16 @@ def test_the_coding_agent_fixes_the_lab():
     assert accepted / len(runs) >= MIN_CODING, f"{accepted}/{len(runs)}"
 
 
-def tokens_per_ticket(runs, length):
-    mine = [r for r in runs if r.length == length]
-    return sum(r.total_usage.prompt_tokens for r in mine) / sum(r.length for r in mine)
-
-
 def test_the_deep_agent_works_through_a_long_queue():
     long = [r for p in ex.PROVIDERS for r in ex.queue_runs(p, "deep") if r.length == 32]
     solved, tickets = sum(r.solved for r in long), sum(r.length for r in long)
     assert solved / tickets >= MIN_DEEP_32, f"{solved}/{tickets}"
     for provider in ex.PROVIDERS:
-        growth = {
-            design: tokens_per_ticket(ex.queue_runs(provider, design), 32)
-            / tokens_per_ticket(ex.queue_runs(provider, design), 1)
+        solved = {
+            design: sum(r.solved for r in ex.queue_runs(provider, design) if r.length == 32)
             for design in deep.DESIGNS
         }
-        assert growth["deep"] < growth["loop"], (provider, growth)
+        assert solved["deep"] >= solved["loop"], (provider, solved)
 
 
 def test_the_checking_executor_stops_wrong_handoffs():

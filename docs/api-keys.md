@@ -21,7 +21,7 @@ make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 make record CHAPTER=04    # about 20,000 requests, about 10 to 15 dollars, six cassettes at a time
-make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.7 and 04.8 only: about 15,000 requests, 4 to 10 dollars
+make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.7 and 04.8 only: about 12,000 requests, about 3.40 dollars
 make record CHAPTER=05    # about 7,000 requests, under 5 dollars
 make record CHAPTER=06 RECORD_ARGS=--smoke    # trial run, under one dollar, writes to build/
 make record CHAPTER=06 RECORD_ARGS="--budget 60 --fresh"  # up to about 40,000 requests, about 25 to 60 dollars
