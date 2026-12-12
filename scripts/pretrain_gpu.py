@@ -135,6 +135,30 @@ def customer_eval(model, enc, seq: int, device: str) -> dict:
     }
 
 
+def context_eval(model, enc, val, lengths: tuple[int, ...], n: int) -> dict:
+    """Chapter 02's recall test and the copy test on the trained model (lesson 09.6 measures
+    them on the CPU models, which are too small to copy)."""
+    from lab.pretrain import context
+
+    bos = enc.encode_single_token(G.BOS)
+    filler = [int(t) for t in val.data[0][: 1 << 18] if t != bos]
+    out = {"recall": [], "repeat": {}}
+    with (
+        torch.no_grad(),
+        torch.autocast("cuda", dtype=torch.bfloat16, enabled=torch.cuda.is_available()),
+    ):
+        for length in lengths:
+            r = context.recall(model, filler, length, n=n, tok=enc)
+            out["recall"].append(r.__dict__)
+            bits = context.repeat(model, filler, length, n=n)
+            out["repeat"][str(length)] = bits.round(4).tolist()
+            print(
+                f"  recall at {length}: {r.hits}/{r.n}; repeat {bits[:, 0].mean():.2f} vs {bits[:, 1].mean():.2f} bits",
+                flush=True,
+            )
+    return out
+
+
 def core_eval(model, enc, max_seq: int, limit: int) -> dict:
     from lab.pretrain.core import evaluate
 
@@ -387,6 +411,8 @@ def main_run(args) -> None:
         train_seconds = time.time() - t0
         final = {"val_bpb": G.val_bpb(model, val, nb, 8 if args.tiny else 1024, device)}
         final.update(customer_eval(model, enc, run.seq, device))
+        lengths = (128, 256) if args.tiny else (256, 512, 1024, 2048)
+        final["context"] = context_eval(model, enc, val, lengths, 4 if args.tiny else 64)
         final["core"] = core_eval(model, enc, run.seq, 16 if args.tiny else -1)
         tokens = (log[-1]["step"] if log else 0) * run.batch * run.seq
         meta = {

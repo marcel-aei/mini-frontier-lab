@@ -175,3 +175,18 @@ def recall_table() -> dict[str, list[dict]]:
     import json
 
     return json.loads((T.RUNS_DIR / "recall.json").read_text())["models"]
+
+
+def context_table() -> dict[str, dict]:
+    """Recorded copy test and loss by position per model (``scripts/record_chapter09.py``)."""
+    import json
+
+    return json.loads((T.RUNS_DIR / "context.json").read_text())["models"]
+
+
+def mean_interval(values, draws: int = 2000, seed: int = 0) -> tuple[float, float, float]:
+    """Mean of ``values`` (one per window or trial) with a 95 percent bootstrap interval."""
+    v = np.asarray(values, dtype=float)
+    rng = np.random.default_rng(seed)
+    means = v[rng.integers(0, len(v), (draws, len(v)))].mean(1)
+    return float(v.mean()), float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
