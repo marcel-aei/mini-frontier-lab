@@ -72,6 +72,10 @@ The solutions are a reference, not the only correct answer. Try the exercise fir
 
 A support assistant on `claude-sonnet-5-5` has a system prompt of 2,000 tokens; a conversation has 10 turns with questions of 100 and answers of 300 tokens, and every request sets cache breakpoints after the system prompt and after the last message. By hand: how many tokens does each request read from the cache, write to it and pay at the full price; what does the conversation cost with and without caching; and from which turn on is caching cheaper, given that a cache write costs 1.25 times the input? Reference solution for comparing afterwards: [`interview_cached_conversation_cost.py`](solutions/interview_cached_conversation_cost.py).
 
+## The next question
+
+The lab can now price a request before it is sent, see what a model reads behind the chat interface, force output into a schema and run a tool loop by hand. The customer's staff take the next step themselves: they want an assistant of their own, like the chat products they use at home, with long conversations, edits and regenerated answers, and an assistant that remembers what they told it last week. What does a conversation of a hundred turns cost, and does the assistant still know the facts at the end of it? Chapter 02 builds the chat app and measures both.
+
 ## Design doc
 
 [design/01-first-contact.md](../../design/01-first-contact.md): model choice and cost per request for the customer's first assistant, with the numbers measured in this chapter.

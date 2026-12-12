@@ -5,10 +5,10 @@ The steps, in order, each one measured in its own lesson:
 1. **Deduplicate** (lesson 08.4): MinHash candidates, removed only when their exact Jaccard
    similarity to a kept document is at least ``dedup.THRESHOLD``. Digits stay as they are:
    FineWeb's number normalization would merge tickets that differ only in their facts.
-2. **Redact** (lesson 08.5): the support tickets go through the redactor. The generator's
+2. **Redact** (lesson 08.5): the support tickets go through the detector. The generator's
    tickets name no person; what they hold is the serial number of an end customer's unit, which
-   the redactor replaces in every one of them. Real tickets also hold names, addresses and phone
-   numbers, which is why lesson 08.5 measures the redactor on the installer batches. Manuals,
+   the detector replaces in every one of them. Real tickets also hold names, addresses and phone
+   numbers, which is why lesson 08.5 measures the detector on the installer batches. Manuals,
    bulletins, policies and workflows hold no personal data and stay as written.
 3. **Check for contamination** (lesson 08.6): a document that contains an agent request or a
    question of the customer's tests is dropped. The customer's held-out documents share

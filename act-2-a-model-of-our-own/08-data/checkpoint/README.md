@@ -18,6 +18,6 @@ make checkpoint CHAPTER=08
 
 ## What is really being checked
 
-No check asks for a particular score of a filter, because the score depends on the sample: it asks that the filter does what its lesson claims, against data whose truth is known. The redactor is held to every format and to no false redaction, not to the names, which a rule cannot find completely; the lesson measures that gap and the design doc says what it means for the tickets. The contamination check is held to the forms an n-gram index can find; reworded items are measured in the lesson and are not a goal.
+No check asks for a particular score of a filter, because the score depends on the sample: it asks that the filter does what its lesson claims, against data whose truth is known. The detector is held to every format and to no false redaction, not to the names, which a rule cannot find completely; the lesson measures that gap and the design doc says what it means for the tickets. The contamination check is held to the forms an n-gram index can find; reworded items are measured in the lesson and are not a goal.
 
 Nothing in this chapter needs an API key or a GPU. Drawing the web sample again needs the network (`uv run --with pyarrow python scripts/sample_chapter08.py`); training the recorded runs again (`uv run python scripts/train_chapter08.py`) needs four CPU cores, one run per core.

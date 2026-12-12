@@ -28,7 +28,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | FineWeb-Edu as delivered, no domain text | the pretraining data of nanochat | none beyond download | the model never sees the customer's vocabulary; codes and product names cost many tokens |
 | FineWeb-Edu plus the customer's documents, mixed | manuals, bulletins, policies, redacted tickets; a share of the batches | the domain text is small and repeats | memorization of repeated text; the customer's held-out documents overlap with the domain text by template |
 | Our own filter over raw FineWeb | the distilled classifier of lesson 08.3 | a pass over 15 trillion tokens | the classifier keeps half wrong pages (F1 0.50); the reference is better (0.68) |
-| Installer batches in pretraining, redacted | the redactor of lesson 08.5 | none | names caught at 70 percent; personal data in the weights |
+| Installer batches in pretraining, redacted | the gateway's detector of chapter 06, rules and named-entity model | none | names caught at 98 percent on the generator's names, 406 left in 3,000 batches; personal data in the weights |
 | A tokenizer of 248,070 tokens like Qwen's | more merges | 62 percent of chapter 09's parameters in the vocabulary | 7 percent fewer tokens on web text for that price |
 
 ## 4. Decision
@@ -48,7 +48,7 @@ flowchart LR
     tok --> run["chapter 09 run"]
 ```
 
-The web text arrives filtered; the lab's own classifier and MinHash have shown on a sample what those steps do and that the sample has no copies left. The domain text goes through MinHash first, because its policies and workflows are the same text in every company. Tickets go through the redactor, whose recall on formats is complete and on names is not, so tickets enter only the domain share and are the first thing to drop if the memorization measurement says so. The contamination check runs on the final mixture, against the documents, the agent suite and the questions of the customer.
+The web text arrives filtered; the lab's own classifier and MinHash have shown on a sample what those steps do and that the sample has no copies left. The domain text goes through MinHash first, because its policies and workflows are the same text in every company. Tickets go through the detector, whose recall on formats is complete and on names is not, so tickets enter only the domain share and are the first thing to drop if the memorization measurement says so. The contamination check runs on the final mixture, against the documents, the agent suite and the questions of the customer.
 
 ## 5. Measurement
 
@@ -61,14 +61,13 @@ The web text arrives filtered; the lab's own classifier and MinHash have shown o
 | MinHash S-curve, predicted against measured | 14 similarities x 200 near copies | every point on the formula within its interval; at Jaccard 0.69: 108 of 200 flagged, formula 54 percent | lesson 08.4 |
 | Copies in the web sample | 10,000 pages | no exact copies, no candidate pairs | lesson 08.4 |
 | Copies in the domain text | 4,280 documents of 40 companies | candidates checked at Jaccard 0.75: 3,801 kept (89 percent, 88-90); policies 42 of 360, workflows 4 of 160, all manuals and tickets. Unchecked clusters as in FineWeb: 2,873 kept, but 54 percent of the 1,407 removed have a similarity below 0.5 to the kept one (manuals: median 0.36). With FineWeb's digits-to-0 normalization: 40 kept unchecked, 981 checked (tickets 338 of 1,600) | lesson 08.4 |
-| Redaction of personal data | 100 batches, 754 names, 600 of each other kind | email, phone, postcode, street, serial: 600 of 600 each (99-100 percent); names 70 percent (531/754, 67-74); no false redaction in 4,146 | lesson 08.5 |
-| Redaction, formats the generator does not write | 12 sentences | 1 of 12 caught (the email address in capitals): the 600 of 600 above hold for the generator's formats, by construction | lesson 08.5 |
+| Personal data per piece, the gateway's detector | 3,000 batches, 22,411 names, 18,000 of each other kind | email, phone, postcode, street, serial: 18,000 of 18,000 each with rules alone and with the model (by construction, for the generator's formats; 1 of 12 other formats caught, lesson 06.6); names 76% with rules (17,115/22,411, 76-77%), 98% with rules and model at threshold 0.3 (22,005/22,411, 98-98%), 406 names left | lesson 08.5 |
 | Contamination check, 13-grams with the short-item rule | 391 test items planted in each of four forms; 10,000 clean pages | verbatim and fragments 391 of 391; numbers changed: documents and agent requests all, questions 111 of 220; reworded: documents 88/107, agent 20/64, questions 9/220; clean pages flagged 0 | lesson 08.6 |
 | Held-out documents in the domain text | 107 documents | all share 13-grams with the domain text of 40 companies; mean coverage 0.53; policies and workflows completely | lesson 08.6 |
 | Mixture: loss in bits per byte | 4 runs, 2,000 steps of 16 x 256 tokens, 3.34 M parameters, domain text after the pipeline (3,801 documents, 0.98 M tokens) | customer's documents 2.20 / 0.28 / 0.22 / 0.18 at domain share 0 / 5 / 20 / 50 percent; of which facts (tokens with a digit) 4.43 / 2.40 / 1.93 / 1.78 and the rest 2.11 / 0.19 / 0.15 / 0.11; facts' share of the loss 8 / 35 / 36 / 40 percent; held-out web 1.799 / 1.801 / 1.810 / 1.880. Passes over the domain text 0.4 / 1.7 / 4.2. One run per share: differences below 0.02 bits are not interpreted | lesson 08.7 |
 | Memorization of canaries | 32 canaries per run, 8 per repetition level | mean exposure (ceiling 9.97 bits with 1,000 candidates, chance about 1.4) by insertions 1 / 4 / 16 / 64: 1.2-2.4 / 2.0-4.4 / 5.9-9.8 / 9.97 in every run (all 32 ranked first); written out by greedy decoding: 0 of 96 inserted up to 16 times, 9 of 32 inserted 64 times (28 percent, 16-45) | lesson 08.8 |
 
-What would have changed the decision: a tokenizer that differed from the reference (then chapter 09 could not use rustbpe for scale), copies or contamination in the delivered web text (then the pipeline would have to run on all of it), or a redactor with a recall on names that could be shown above 99.9 percent (then redacted batches could be considered; it is not close).
+What would have changed the decision: a tokenizer that differed from the reference (then chapter 09 could not use rustbpe for scale), copies or contamination in the delivered web text (then the pipeline would have to run on all of it), or a detector with a recall on names that could be shown above 99.9 percent (then redacted batches could be considered; it is not close).
 
 ## 6. Cost and operations
 
@@ -79,10 +78,10 @@ The pipeline of this chapter costs CPU time, not money: the sample, the filters 
 | Decision | Alternative | Why this way |
 |---|---|---|
 | FineWeb-Edu as delivered | filter raw FineWeb with the lab's classifier | the reference classifier is better (F1 0.68 against 0.50) and the data exist; the lab's classifier is the measurement of what a filter keeps |
-| Batches never in pretraining | redact and include | a model needs no records of people to learn language; names are caught at 70 percent; a canary inserted 64 times ranks first among 1,000 candidates in every run and is written out in 9 of 32 cases; one sighting is not learned, dozens are |
+| Batches never in pretraining | redact and include | a model needs no records of people to learn language; even with the named-entity model 406 names stay in 3,000 batches; a canary inserted 64 times ranks first among 1,000 candidates in every run and is written out in 9 of 32 cases; one sighting is not learned, dozens are |
 | A small domain share | half domain text | 5 percent cut the loss on the customer's documents eightfold at no measurable cost on the web, 95 percent of the gain of 50 percent; 50 percent cost the web 4.5 percent and gained on the facts 1.78 against 2.40 bits per byte |
 | Domain text deduplicated, candidates checked, digits kept | FineWeb's unchecked clusters and digit normalization | unchecked clusters chain unlike manuals together; normalized digits merge tickets that differ only in their facts (1,600 to 338). Checked, only policies and workflows go, which the model would otherwise read forty times as often as any manual |
 | Report the loss on digit tokens | only the loss on the held-out documents | the held-out documents share half their 13-grams with the domain text: the overall loss measures the template, the digits measure the facts |
-| Rules plus measurement for redaction | a learned recognizer of names | a recognizer would do better; it would need the same evidence, 299 names without a miss for 99 percent |
+| The gateway's detector for the tickets, rules and named-entity model | a second detector for training | one detector, measured once, for what leaves to a provider and what goes into a corpus; a claim on real text still needs 299 names without a miss for 99 percent |
 
 Open: synthetic rephrasing of the domain text (WRAP), which would give the model more varied domain text without repeating the same documents, needs a model to rephrase and is left to the atlas; how much domain text chapter 09's model gets is decided there, from the curve of lesson 08.7 at that model size.

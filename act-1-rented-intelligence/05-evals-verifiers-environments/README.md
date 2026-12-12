@@ -59,6 +59,10 @@ make exercises CHAPTER=05
 
 An environment has 64 tasks with 2 trials each, pass@1 is 50 percent, and the intra-class correlation within a task is 0.6: what is the design effect, how many independent runs are the 128 runs worth, and how much wider is the honest interval? A judge has a true positive rate of 0.9 and a true negative rate of 0.75 and passes 70 percent of new episodes: what is the true success rate? An injection suite of 150 attacked runs had no success: what is the 95 percent upper bound, and how many runs show a rate below 0.1 percent? An agent handles 92 percent of tickets right: from how many tickets per request does the solve rate fall below one half? Two agents differ per task with a standard deviation of 0.35: how many tasks detect 5 points with 80 percent power? Reference solution for comparing afterwards: [`interview_eval_statistics.py`](solutions/interview_eval_statistics.py).
 
+## The next question
+
+The instrument stands: an environment that separates agents, a verifier checked by scripted policies, a calibrated judge, a sandbox that bounds what an attack can do. What it left open belongs to the customer: whether the agent may act beyond what a request names, what happens to a visit without a slot in time when the ticket is not yet due for escalation, and who approves the agent's writes until its reliability is shown. The customer wants a yes or no per workflow at 99.9 percent of tickets handled right. Chapter 06 turns that requirement into a test, runs it, and hands over what passes.
+
 ## Design doc
 
 [design/05-evals-verifiers-environments.md](../../design/05-evals-verifiers-environments.md): the eval and the environment that decide whether the agent may act alone and that chapter 10 trains on, the judge for what has no verifier, and the boundary against prompt injection.

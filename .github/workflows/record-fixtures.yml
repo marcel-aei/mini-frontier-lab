@@ -6,7 +6,8 @@ name: Record fixtures
 # setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
 # Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each, chapter 04:
 # under 5 dollars, chapter 05: under 5 dollars, chapter 06: about 25 to 60 dollars (run it with
-# "smoke" first: under one dollar, nothing is committed).
+# "smoke" first: under one dollar, nothing is committed); chapter 06 with only "gateway" (the
+# suite of lesson 06.6 behind the gateway): about 1.5 dollars.
 #
 # Chapter 06 is long. It stops itself at the budget and at signs of a broken run (cut-off
 # answers, client errors, a job that raises). Whatever it recorded until then is pushed to a
@@ -30,6 +31,11 @@ on:
       continue_from:
         description: "Chapter 06: a fixtures/06-partial-... branch whose recording to continue"
         default: ""
+      only:
+        description: "Chapter 06: record only this part (gateway), empty for the whole chapter"
+        type: choice
+        options: ["", "gateway"]
+        default: ""
 
 permissions:
   contents: write # push the branch with the new cassettes
@@ -49,6 +55,7 @@ jobs:
       SMOKE: ${{ inputs.smoke }}
       BUDGET: ${{ inputs.budget }}
       CONTINUE_FROM: ${{ inputs.continue_from }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0 # setup-uv publishes no floating major tags since v8
@@ -98,10 +105,11 @@ jobs:
             if ! [[ "$BUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::budget must be a number"; exit 1; fi
             args="--budget $BUDGET"
             if [ "$SMOKE" = "true" ]; then args="$args --smoke"; fi
-            # Without continue_from every real recording starts again.
+            # Without continue_from every real recording starts again (with "only": just that part).
             if [ -z "$CONTINUE_FROM" ]; then args="$args --fresh"; fi
-          elif [ "$SMOKE" = "true" ]; then
-            echo "::error::smoke exists for chapter 06 only"; exit 1
+            if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
+          elif [ "$SMOKE" = "true" ] || [ -n "$ONLY" ]; then
+            echo "::error::smoke and only exist for chapter 06 only"; exit 1
           fi
           make record CHAPTER="$CHAPTER" RECORD_ARGS="$args" 2>&1 | tee record.log
           { echo '```text'; tail -n 30 record.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

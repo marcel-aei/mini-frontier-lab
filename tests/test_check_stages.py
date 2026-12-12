@@ -1,4 +1,5 @@
-"""scripts/check_stages.py: a ladder is stale exactly when compared paths differ."""
+"""scripts/check_stages.py: a ladder is stale exactly when compared paths differ, and skipped
+while its chapter is not in the commit."""
 
 import importlib.util
 import subprocess
@@ -52,3 +53,11 @@ def test_code_and_checkpoint_changes_make_the_ladder_stale(tmp_path, monkeypatch
         "act-1-x/01-y/checkpoint/test_c.py",
         "src/a.py",
     ]
+
+
+def test_a_ladder_of_a_chapter_not_yet_merged_is_skipped(tmp_path, monkeypatch):
+    repo = _repo(tmp_path)
+    _git(repo, "update-ref", "refs/remotes/origin/stage/02-z", "HEAD")
+    monkeypatch.chdir(repo)
+    assert check_stages.chapter_in("origin/stage/01-y")
+    assert not check_stages.chapter_in("origin/stage/02-z")

@@ -12,7 +12,7 @@ The branch ``stage/08-data`` builds ``lab.data`` in six commits. Check it out wi
 3. Quality and copies: hashed features, the distilled classifier, F1 with its interval and the
    reference's numbers; exact keys, MinHash, banding, clusters, checked candidates and near
    copies.
-4. Personal data and contamination: installer batches with their ground truth, the redactor and
+4. Personal data and contamination: installer batches with their ground truth, the detector and
    its recall; the test items of the course, the n-gram index and the planted items.
 5. The pipeline and the mixture: the domain text through deduplication, redaction and the
    contamination check; canaries, mixed batches, bits per byte, exposure and greedy extraction,
