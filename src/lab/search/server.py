@@ -24,11 +24,15 @@ INSTRUCTIONS = (
 
 
 def build() -> McpServer:
-    raise NotImplementedError("build: not written yet")
+    from lab.search import examples as ex
+
+    return McpServer(ex.tools(), name="customer-search", instructions=INSTRUCTIONS)
 
 
 def main() -> None:
-    raise NotImplementedError("main: not written yet")
+    server = build()
+    print(f"customer-search ready: {len(server.tools)} tool(s)", file=sys.stderr, flush=True)
+    serve_stdio(server)
 
 
 if __name__ == "__main__":
