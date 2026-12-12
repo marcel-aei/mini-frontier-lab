@@ -23,9 +23,7 @@ GENESIS = "0" * 64
 
 
 def _digest(entry: dict[str, Any]) -> str:
-    body = {k: v for k, v in entry.items() if k != "hash"}
-    text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(text.encode()).hexdigest()
+    raise NotImplementedError("_digest")
 
 
 @dataclass
@@ -34,38 +32,22 @@ class AuditLog:
 
     @property
     def head(self) -> str:
-        return self.entries[-1]["hash"] if self.entries else GENESIS
+        raise NotImplementedError("head")
 
     def append(self, **record: Any) -> dict[str, Any]:
-        entry = {"seq": len(self.entries), **record, "prev": self.head}
-        entry["hash"] = _digest(entry)
-        self.entries.append(entry)
-        return entry
+        raise NotImplementedError("append")
 
     def verify(self) -> int | None:
         """The position of the first entry that does not fit the chain, or None if all do."""
-        prev = GENESIS
-        for i, e in enumerate(self.entries):
-            if e.get("seq") != i or e.get("prev") != prev or e.get("hash") != _digest(e):
-                return i
-            prev = e["hash"]
-        return None
+        raise NotImplementedError("verify")
 
     def save(self, path: Path) -> None:
-        lines = (json.dumps(e, sort_keys=True, ensure_ascii=False) for e in self.entries)
-        Path(path).write_text("\n".join(lines) + "\n", "utf-8")
+        raise NotImplementedError("save")
 
     @classmethod
     def load(cls, path: Path) -> AuditLog:
-        text = Path(path).read_text("utf-8")
-        return cls([json.loads(line) for line in text.splitlines() if line])
+        raise NotImplementedError("load")
 
     def totals(self, key: str = "tenant") -> dict[str, dict[str, float]]:
         """Requests, tokens and cost per tenant (or per ``key``): the chargeback."""
-        out: dict[str, dict[str, float]] = {}
-        for e in self.entries:
-            t = out.setdefault(e[key], {"requests": 0, "tokens": 0, "cost_usd": 0.0})
-            t["requests"] += 1
-            t["tokens"] += e.get("input_tokens", 0) + e.get("output_tokens", 0)
-            t["cost_usd"] += e.get("cost_usd", 0.0)
-        return out
+        raise NotImplementedError("totals")

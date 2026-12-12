@@ -38,21 +38,14 @@ class Item:
 
     @property
     def action(self) -> str:
-        if self.case in UNDECIDED:
-            return "customer decides, then new case"
-        return "more weight in the suite" if self.in_suite else "new case in the suite"
+        raise NotImplementedError
 
 
 def items(comparisons: Sequence[Comparison]) -> list[Item]:
     """The flywheel's work list from the pilot's comparisons, most frequent first."""
-    errors = Counter(
-        (c.workflow, c.case) for c in comparisons if c.verdict in ("agent wrong", "both wrong")
-    )
-    uncovered = Counter((c.workflow, c.case) for c in comparisons if c.verdict == "not covered")
-    keys = sorted(set(errors) | set(uncovered), key=lambda k: (-(errors[k] + uncovered[k]), k))
-    return [Item(w, c, errors[(w, c)], uncovered[(w, c)], c in CASES.get(w, ())) for w, c in keys]
+    raise NotImplementedError
 
 
 def new_cases(work: Sequence[Item]) -> list[str]:
     """The cases that become new tasks: those the suite does not hold yet."""
-    return [i.case for i in work if not i.in_suite and i.case in NEW_CASES]
+    raise NotImplementedError
