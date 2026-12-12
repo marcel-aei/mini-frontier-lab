@@ -147,6 +147,8 @@ class QueueRun:
     compactions: int = 0
     delegated: int = 0
     files: dict[str, str] = field(default_factory=dict)
+    # per delegation: (index of the lead's response that asked for it, the worker's responses)
+    worker_runs: list[tuple[int, int]] = field(default_factory=list)
 
     @property
     def length(self) -> int:
@@ -184,6 +186,27 @@ class QueueRun:
     def latency_s(self) -> float:
         """Wall-clock time of the run: its requests one after the other."""
         return sum(r.latency_s for r in self.all_responses)
+
+    @property
+    def wall_clock_s(self) -> float:
+        """Wall-clock time if the workers that one lead response asks for run side by side."""
+        return wall_clock(self.responses, self.sub_responses, self.worker_runs)
+
+
+def wall_clock(
+    lead: list[Response], workers: list[Response], worker_runs: list[tuple[int, int]]
+) -> float:
+    """The lead's requests one after the other, plus the slowest worker of each lead response:
+    a calculation from the recorded request times, as for the fan-out of lesson 04.8.
+    ``worker_runs`` holds per worker run the lead step that asked for it and its number of
+    responses, in the order of ``workers``."""
+    slowest: dict[int, float] = {}
+    start = 0
+    for step, count in worker_runs:
+        took = sum(r.latency_s for r in workers[start : start + count])
+        slowest[step] = max(slowest.get(step, 0.0), took)
+        start += count
+    return sum(r.latency_s for r in lead) + sum(slowest.values())
 
 
 def clear_old_results(messages: list[Message], keep: int = KEEP_RESULTS) -> int:
@@ -267,6 +290,8 @@ def run_deep(
     backend = queue_backend(customer, queue)
     files: dict[str, str] = {}
     workers: list[Response] = []
+    worker_runs: list[tuple[int, int]] = []
+    responses: list[Response] = []
     delegated = 0
     worker_tools = [*support_tools(backend), skill_tool(customer)]
     worker_system = system_prompt(customer, "skills")
@@ -289,6 +314,7 @@ def run_deep(
             max_tokens=1024,
         )
         workers.extend(run.responses)
+        worker_runs.append((len(responses) - 1, len(run.responses)))
         return run.final_text or "The worker stopped without a report."
 
     tools = [*workspace_tools(files), delegate]
@@ -296,7 +322,6 @@ def run_deep(
     schemas = [t.tool for t in tools]
     system = LEAD_SYSTEM.format(company=customer.name, now=now_line())
     messages = [Message.user(queue_prompt(queue))]
-    responses: list[Response] = []
     compactions = 0
     stopped_by = "max_steps"
     for _ in range(LEAD_STEPS_PER_TICKET * len(queue) + 4):
@@ -323,6 +348,7 @@ def run_deep(
         compactions,
         delegated,
         dict(files),
+        worker_runs,
     )
 
 

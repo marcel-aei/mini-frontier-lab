@@ -8,9 +8,8 @@ Goal 3: The agent survives a crash: resumed from its journal with idempotency ke
         the right state at every crash point, where a restart does not.
 Goal 4: The coding agent works on the lab's own code in a sandbox whose verifier catches every
         mutant and which refuses paths outside it and changes to the tests.
-Goal 5: A deep agent works through a long queue: on 32 tickets it solves its share of them, and
-        its prompt tokens per ticket grow less from a queue of one to a queue of 32 than the
-        loop's.
+Goal 5: A deep agent works through a long queue: on 32 tickets it solves its share of them,
+        and for every provider at least as many as the simple loop on the same queues.
 Goal 6: A handoff between agents is checked: the checking executor carries out at most a
         bounded share of wrong handoffs, three providers pooled.
 Goal 7: Every scenario was recorded, and no cassette holds a key.

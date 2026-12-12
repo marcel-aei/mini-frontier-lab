@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import cache
 
-from lab.agent import deep, multi
+from lab.agent import deep, multi, sweep
 from lab.agent.coding import CODING_PROMPT, CODING_SYSTEM, MUTANTS, Mutant, Sandbox
 from lab.agent.loop import VARIANTS, AgentRun, run_agent
 from lab.agent.metrics import by_task
@@ -195,6 +195,30 @@ def queue_runs(provider: str, design: str) -> tuple[deep.QueueRun, ...]:
     return tuple(run_queues(client, design))
 
 
+# --- deep agents: a sweep whose split is unknown ----------------------------------------------
+
+
+@cache
+def sweeps() -> tuple[sweep.Sweep, ...]:
+    """The field notices of the second experiment: every size, ``sweep.NOTICES`` each."""
+    return tuple(
+        sweep.make_sweep(customer(), size, seed)
+        for size in sweep.SIZES
+        for seed in range(sweep.NOTICES)
+    )
+
+
+def run_sweeps(client: HttpClient, design: str, trials: int = sweep.TRIALS) -> list[sweep.SweepRun]:
+    """Every notice, ``trials`` times, the trials of one notice side by side in the list."""
+    return [sweep.run_sweep(client, s, customer(), design) for s in sweeps() for _ in range(trials)]
+
+
+@cache
+def sweep_runs(provider: str, design: str) -> tuple[sweep.SweepRun, ...]:
+    client = llm_client(provider, f"sweep-{design}-{provider}", mode=replayed())
+    return tuple(run_sweeps(client, design))
+
+
 # --- multi-agent: roles and handoffs --------------------------------------------------------------
 
 
@@ -216,7 +240,11 @@ def role_runs(provider: str, executor: str) -> tuple[multi.RoleRun, ...]:
     return tuple(run_roles_all(client, executor))
 
 
-AGENT_SCENARIOS = [f"queue-{d}" for d in deep.DESIGNS] + [f"roles-{e}" for e in multi.EXECUTORS]
+AGENT_SCENARIOS = (
+    [f"queue-{d}" for d in deep.DESIGNS]
+    + [f"roles-{e}" for e in multi.EXECUTORS]
+    + [f"sweep-{d}" for d in sweep.DESIGNS]
+)
 
 
 def cassettes() -> list[str]:

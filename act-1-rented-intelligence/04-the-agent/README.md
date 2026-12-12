@@ -43,7 +43,7 @@ flowchart LR
 | 04.4 | [Durable State](lessons/04-durable-state.ipynb) | Concept | A crash at every write: restart, resume from a journal, and idempotency keys |
 | 04.5 | [A Coding Agent on Its Own Repo](lessons/05-a-coding-agent-on-its-own-repo.py) | Program | Mutants of the lab's code in a sandbox, the lab's tests as verifier, and where the verifier is weaker than the ground truth |
 | 04.6 | [Computer Use](lessons/06-computer-use.ipynb) | Concept | The return workflow through a portal without an API: screens, input actions, and what they cost |
-| 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers; whether, and from which length, the lead pays off |
+| 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers, against one loop per ticket; then a field notice whose affected tickets must first be found and ranked |
 | 04.8 | [Multi-Agent](lessons/08-multi-agent.ipynb) | Concept | A fan-out of independent tickets against a pipeline of roles; what a handoff costs and how often a wrong one is carried out |
 | 04.9 | [Build: The Agent](lessons/09-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
 
@@ -100,6 +100,7 @@ make checkpoint CHAPTER=04
 | `src/lab/agent/coding.py` | the sandbox, the mutants, the coding tools |
 | `src/lab/agent/screen.py` | the returns portal: screens and input actions |
 | `src/lab/agent/deep.py` | queues of tickets, the deep agent: plan file, workspace, compaction, workers |
+| `src/lab/agent/sweep.py` | the field notice: tickets to find and rank, the loop, one loop per ticket and the lead |
 | `src/lab/agent/multi.py` | triage and executor, handoffs right and wrong, the fan-out, the error parts |
 | `src/lab/agent/examples.py` | the recorded scenarios of the chapter |
 | `src/lab/clients/base.py` | the HTTP transport now waits and repeats on rate limits and overload |
@@ -124,4 +125,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.
+The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The cassettes of the sweep in lesson 04.7 (`sweep-*`) are synthetic until they are recorded with the same workflow and `only: agents`, which records only the cassettes that are still synthetic. The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.

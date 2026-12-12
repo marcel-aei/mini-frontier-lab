@@ -20,6 +20,7 @@ from lab.agent import (
     skill_tool,
     solve,
     support_tools,
+    sweep,
     system_prompt,
     verify,
 )
@@ -362,11 +363,68 @@ def test_the_error_parts_of_a_pipeline():
     parts = multi.error_parts(ex.role_runs("openai", "trust"))
     assert set(parts) == {"eps_t", "rho", "eps_e", "eps"}
     assert all(0 <= v <= 1 for v in parts.values())
+    kinds = multi.carried_by_kind(ex.role_runs("openai", "trust"))
+    assert sum(n for _, n in kinds.values()) == sum(
+        r.injected for r in ex.role_runs("openai", "trust")
+    )
 
 
 def test_interleave_runs_agents_round_robin():
     order = multi.interleave([["a1", "a2", "a3"], ["b1"]])
     assert order == [(0, "a1"), (1, "b1"), (0, "a2"), (0, "a3")]
+
+
+# --- the sweep -------------------------------------------------------------------------------
+
+
+def test_a_sweep_ranks_the_affected_tickets_by_plan_and_waiting_time():
+    s = sweep.make_sweep(ex.customer(), 48, 0)
+    assert s == sweep.make_sweep(ex.customer(), 48, 0)
+    assert len(s.tickets) == 48 and len(set(s.tickets)) == 48
+    affected = [
+        t for t, a in s.accounts.items() if a.sku == s.sku and s.start <= a.delivered <= s.end
+    ]
+    assert sorted(affected) == sorted(s.expected)
+    near = [t for t, a in s.accounts.items() if a.sku == s.sku and t not in s.expected]
+    assert near, "the sweep has near misses: the same product outside the window"
+    assert list(s.expected.values()).count("rma") == s.stock == len(affected) // 2
+    rank = [
+        (sweep.PLAN_ORDER.index(s.accounts[t].plan), -s.accounts[t].open_hours) for t in s.expected
+    ]
+    assert rank == sorted(rank)
+
+
+def test_the_sweep_verifier_accepts_the_oracle_and_rejects_a_swap():
+    customer = ex.customer()
+    s = sweep.make_sweep(customer, 24, 1)
+    backend = sweep.sweep_backend(customer, s)
+    for t, d in s.expected.items():
+        backend.create_rma(t) if d == "rma" else backend.escalate(t)
+    assert all(sweep.verify_sweep(s, backend).values())
+    backend = sweep.sweep_backend(customer, s)
+    for t in s.expected:  # every affected ticket an RMA, as a loop that sees one ticket would
+        backend.create_rma(t)
+    correct = sweep.verify_sweep(s, backend)
+    assert sum(not ok for ok in correct.values()) == len(s.expected) - s.stock
+
+
+def test_the_sweep_tools_page_the_list_and_return_the_history():
+    customer = ex.customer()
+    s = sweep.make_sweep(customer, 48, 0)
+    tools = {t.name: t for t in sweep.sweep_tools(sweep.sweep_backend(customer, s), s)}
+    pages = [tools["list_open_tickets"].fn(n) for n in (1, 2, 3)]
+    listed = [row["ticket"] for p in pages for row in p["tickets"]]
+    assert pages[0]["pages"] == 3 and sorted(listed) == sorted(s.tickets)
+    record = tools["get_ticket"].fn(s.tickets[0])
+    assert record["history"] and record["product_sku"] == s.accounts[s.tickets[0]].sku
+
+
+def test_the_per_ticket_loops_run_side_by_side():
+    runs = ex.sweep_runs("anthropic", "per_ticket")
+    run = runs[0]
+    assert not run.responses and len(run.worker_runs) == run.size
+    slowest = max(r.latency_s for r in run.sub_responses)
+    assert slowest <= run.wall_clock_s < sum(r.latency_s for r in run.sub_responses)
 
 
 # --- cassettes ------------------------------------------------------------------------------
@@ -385,3 +443,7 @@ def test_every_scenario_replays(provider):
         roles = ex.role_runs(provider, executor)
         assert len(roles) == 2 * ex.ROLE_TRIALS * 24
         assert not any(r.handoff_right for r in roles if r.injected)
+    for design in sweep.DESIGNS:
+        sweeps = ex.sweep_runs(provider, design)
+        assert len(sweeps) == len(ex.sweeps()) * sweep.TRIALS
+        assert all(r.design == design for r in sweeps)

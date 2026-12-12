@@ -7,9 +7,11 @@ some length on the deep agent, whose workers start fresh, reads fewer tokens per
 The recorded queues refute it. The models batch: they call the tools for many tickets in one
 response, so a queue of 32 takes a handful of requests, not 32 times six. The fitted ``b`` of the
 loop is small or negative, its tokens per ticket fall with the length, and the deep agent reads
-more per ticket at every length. What remains for the deep agent is accuracy: the solution looks
-for the shortest length at which the loop solves measurably fewer tickets (the loop's upper
-95 percent bound below the deep agent's lower bound) and prints what that accuracy costs.
+more per ticket at every length. What remains for the deep agent is accuracy, where one
+provider's loop drops on long queues: the solution looks for the shortest length at which the
+loop solves measurably fewer tickets (the loop's upper 95 percent bound below the deep agent's
+lower bound) and prints what that accuracy costs. The tickets of one queue share a run, so the
+interval is narrower than it should be; the lesson checks the result queue by queue.
 
     uv run python act-1-rented-intelligence/04-the-agent/solutions/ex07_crossover.py
 """

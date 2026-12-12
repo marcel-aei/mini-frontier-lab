@@ -224,6 +224,17 @@ def run_roles(
     )
 
 
+def carried_by_kind(runs: Sequence[RoleRun]) -> dict[str, tuple[int, int]]:
+    """Injected handoffs carried out, and how many there were, by kind: told to do nothing
+    where the workflow acts, or told to act where it refuses."""
+    wrong = [r for r in runs if r.injected]
+    nothing = [r for r in wrong if (r.handoff or {}).get("action") == "none"]
+    act = [r for r in wrong if r not in nothing]
+    return {
+        k: (sum(r.propagated for r in v), len(v)) for k, v in (("nothing", nothing), ("act", act))
+    }
+
+
 def error_parts(runs: Sequence[RoleRun]) -> dict[str, float]:
     """The parts of the pipeline's error: ``eps_t`` (triage hands off a wrong decision),
     ``rho`` (wrong handoffs carried out, from the injected runs), ``eps_e`` (the executor fails
