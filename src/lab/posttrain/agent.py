@@ -59,14 +59,15 @@ def sft_examples(tokenizer, run: EnvRun, customer) -> list[Example]:
 
 
 def frontier_examples(tokenizer, providers: Sequence[str] = ("anthropic", "openai")):
-    """The SFT data: the passed episodes of the frontier agents of chapter 05."""
+    """The SFT data: the turns of the passed episodes of the frontier agents of chapter 05, each
+    with the level of its task."""
     from lab.evals import examples as E
 
     out = []
     for p in providers:
         for run in E.env_runs(p):
             if run.passed:
-                out += sft_examples(tokenizer, run, E.customer())
+                out += [(e, run.task.level) for e in sft_examples(tokenizer, run, E.customer())]
     return out
 
 

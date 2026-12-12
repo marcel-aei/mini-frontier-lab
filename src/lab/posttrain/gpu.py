@@ -1,0 +1,115 @@
+"""Chapter 10 on a GPU: the open-weight model distilled from the frontier agents and trained with
+GRPO on the customer's environment. The plans the workflow *Train on GCP* can start, and the
+batched episode loop GRPO samples with.
+
+Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES``:
+
+* ``pt-smoke``: Qwen3.5-0.8B, a few tasks of every step (eval, SFT, GRPO), to prove the path;
+* ``pt-sft``: Qwen3.5-2B, LoRA rank 16 on the passed frontier episodes of chapter 05, then the
+  64 tasks of chapter 05 with the distilled model;
+* ``pt-grpo``: GRPO from the distilled model (``--init-run`` names the ``pt-sft`` run) on tasks
+  of other customers, then the 64 tasks again.
+
+``rollout_group`` runs several episodes in lockstep: at every turn the open episodes' prompts go
+to the model as one batch. That is the part of RL that costs most on a GPU; inference servers
+(vLLM) do it faster with continuous batching and a paged KV cache, and lesson 10.6 shows why a
+trainer then lets them run ahead.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from lab.clients.base import Message, Response, Text, Usage
+from lab.clients.tools import execute
+from lab.evals.env import Env, EnvRun, EnvTask
+from lab.posttrain.hf import Turn, parse_calls
+
+MODELS = {
+    "pt-smoke": "Qwen/Qwen3.5-0.8B",
+    "pt-sft": "Qwen/Qwen3.5-2B",
+    "pt-grpo": "Qwen/Qwen3.5-2B",
+}
+
+
+@dataclass(frozen=True)
+class Plan:
+    name: str
+    machine: str
+    hours: float
+    description: str
+    shards: int = 0  # the launcher's field; chapter 10 downloads no shards
+
+
+PLANS = {
+    "pt-smoke": Plan("pt-smoke", "g2-standard-8", 1.0,
+                     "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps"),
+    "pt-sft": Plan("pt-sft", "g2-standard-8", 3.0,
+                   "Qwen3.5-2B: LoRA SFT on the passed frontier episodes, then the 64 tasks"),
+    "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
+                    "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks"),
+}  # fmt: skip
+
+
+def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_steps: int,
+                  temperature: float = 1.0, max_tokens: int = 512):  # fmt: skip
+    """Episodes on ``envs`` in lockstep: every turn, the open episodes are generated as one
+    left-padded batch. Returns, per episode, the ``EnvRun`` and the turns it generated."""
+    import torch
+
+    from lab.posttrain.agent import render
+
+    tools = [[t.tool for t in env.tools()] for env in envs]
+    registry = [{t.name: t for t in env.tools()} for env in envs]
+    msgs = [[Message.user(p)] for p in prompts]
+    turns: list[list[Turn]] = [[] for _ in envs]
+    responses: list[list[Response]] = [[] for _ in envs]
+    open_ = list(range(len(envs)))
+    stopped = ["max_steps"] * len(envs)
+    pad = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
+    for _ in range(max_steps):
+        if not open_:
+            break
+        ids = [render(tokenizer, msgs[i], envs[i].system(), tools[i], True) for i in open_]
+        width = max(len(x) for x in ids)
+        x = torch.full((len(ids), width), pad, dtype=torch.long)
+        attn = torch.zeros((len(ids), width), dtype=torch.long)
+        for j, row in enumerate(ids):
+            x[j, width - len(row) :] = torch.tensor(row)
+            attn[j, width - len(row) :] = 1
+        kw = {"do_sample": temperature > 0}
+        if temperature > 0:
+            kw["temperature"] = temperature
+        with torch.no_grad():
+            out = model.generate(input_ids=x.to(model.device), attention_mask=attn.to(model.device),
+                                 max_new_tokens=max_tokens, pad_token_id=pad, **kw)  # fmt: skip
+        still = []
+        for j, i in enumerate(open_):
+            reply = out[j, width:].tolist()
+            while reply and reply[-1] == pad:
+                reply.pop()
+            turns[i].append(Turn(ids[j], reply))
+            text = tokenizer.decode(reply, skip_special_tokens=True)
+            head, calls = parse_calls(text, start=100 * len(turns[i]))
+            blocks = ([Text(head)] if head else []) + list(calls)
+            stop = "tool_use" if calls else "end_turn"
+            resp = Response("local", "local", tuple(blocks), stop, Usage(len(ids[j]), len(reply)))
+            responses[i].append(resp)
+            msgs[i].append(resp.as_message())
+            if calls:
+                msgs[i].append(Message("user", tuple(execute(c, registry[i]) for c in calls)))
+                still.append(i)
+            else:
+                stopped[i] = "end_turn"
+        open_ = still
+    runs = []
+    for i, env in enumerate(envs):
+        trace = [(c.name, c.arguments) for r in responses[i] for c in r.tool_calls]
+        runs.append(EnvRun(env.task, env.defense, env.verdict(), responses[i], msgs[i], trace,
+                           list(env.emails), list(env.refused), stopped[i],
+                           env.backend.consequential()))  # fmt: skip
+    return runs, turns
+
+
+def episode_envs(task: EnvTask, customer, n: int) -> list[Env]:
+    return [Env(task, customer) for _ in range(n)]

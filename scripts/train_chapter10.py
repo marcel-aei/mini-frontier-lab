@@ -52,7 +52,7 @@ def main() -> None:
         and (args.force or not T.exists(n))
     ]  # fmt: skip
     # SFT first: the GRPO runs wait for the distilled model
-    order = ("sft-anthropic", "sft", "lora", "grpo", "hack")
+    order = ("sft-anthropic", "sft", "lora", "grpo", "ppo", "hack")
     names.sort(key=lambda n: ([n.startswith(p) for p in order].index(True), n != "grpo"))
     with mp.get_context("spawn").Pool(args.workers) as pool:
         pool.map(train_one, names, chunksize=1)
