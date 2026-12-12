@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from lab.clients.anthropic import AnthropicClient
-from lab.clients.base import HttpRequest, Message
+from lab.clients.base import HttpRequest, Message, Text
+from lab.clients.fake import approx_tokens
 
 
 @dataclass(frozen=True)
@@ -34,25 +35,35 @@ class PromptLayout:
     time_position: Literal["tail", "head"] = "tail"
 
     def system(self, notes: str = "", now: dt.datetime | None = None) -> str:
-        raise NotImplementedError("built in the build session 02.7")
+        parts = [self.instructions, self.knowledge, notes]
+        if now is not None and self.time_position == "head":
+            parts.insert(0, time_line(now))
+        return "\n\n".join(p for p in parts if p)
 
     def stamp(self, text: str, now: dt.datetime | None) -> str:
         """The user message as it is sent and stored. With ``tail``, the time goes at its end."""
-        raise NotImplementedError("built in the build session 02.7")
+        if now is None or self.time_position != "tail":
+            return text
+        return f"{text}\n\n[{time_line(now)}]"
 
 
 def time_line(now: dt.datetime) -> str:
-    raise NotImplementedError("built in the build session 02.7")
+    return f"Current time: {now:%Y-%m-%d %H:%M:%S}"
 
 
 def render(system: str | None, messages: Sequence[Message]) -> str:
     """The request as one string, in the order a provider tokenizes it."""
-    raise NotImplementedError("built in the build session 02.7")
+    parts = [f"system: {system or ''}"] + [f"{m.role}: {m.text}" for m in messages]
+    return "\n".join(parts)
 
 
 def shared_prefix(a: str, b: str) -> int:
     """Length in characters of the common prefix of ``a`` and ``b``."""
-    raise NotImplementedError("built in the build session 02.7")
+    n = min(len(a), len(b))
+    i = 0
+    while i < n and a[i] == b[i]:
+        i += 1
+    return i
 
 
 def simulate_cache(prompts: Sequence[str], min_tokens: int = 1024, block: int = 128) -> list[int]:
@@ -63,7 +74,12 @@ def simulate_cache(prompts: Sequence[str], min_tokens: int = 1024, block: int = 
     that prefix has at least ``min_tokens``.
     Tokens are estimated at four bytes each.
     """
-    raise NotImplementedError("built in the build session 02.7")
+    out = []
+    for i, p in enumerate(prompts):
+        best = max((shared_prefix(p, q) for q in prompts[:i]), default=0)
+        tokens = approx_tokens(p[:best]) if best else 0
+        out.append((tokens // block) * block if tokens >= min_tokens else 0)
+    return out
 
 
 class AnthropicChatClient(AnthropicClient):
@@ -74,12 +90,18 @@ class AnthropicChatClient(AnthropicClient):
     """
 
     def __init__(self, model: str, transport, api_key: str = "", **kwargs: Any):
-        raise NotImplementedError("built in the build session 02.7")
+        kwargs.setdefault("cache_system", True)
+        super().__init__(model, transport, api_key, **kwargs)
 
     def build_request(self, messages, *, system, tools, max_tokens) -> HttpRequest:
-        raise NotImplementedError("built in the build session 02.7")
+        req = super().build_request(messages, system=system, tools=tools, max_tokens=max_tokens)
+        msgs = req.body["messages"]
+        if msgs and msgs[-1]["content"]:
+            last = dict(msgs[-1]["content"][-1], cache_control={"type": "ephemeral"})
+            msgs[-1] = {**msgs[-1], "content": [*msgs[-1]["content"][:-1], last]}
+        return req
 
 
 def as_text_message(message: Message) -> Message:
     """Only the text of a message, for transcripts and summaries."""
-    raise NotImplementedError("built in the build session 02.7")
+    return replace(message, content=(Text(message.text),))
