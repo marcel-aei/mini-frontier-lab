@@ -36,18 +36,33 @@ class Searcher:
     """Hybrid search over a fixed set of chunks: BM25 and a two-tower model, fused with RRF."""
 
     def __init__(self, chunks: Sequence[Chunk], texts: Sequence[str], model: TwoTower):
-        raise NotImplementedError("__init__: not written yet")
+        self.chunks = {c.id: c for c in chunks}
+        ids = [c.id for c in chunks]
+        self.bm25 = BM25(ids, texts)
+        self.model = model
+        self.dense = DenseIndex(ids, model.encode_documents(texts))
 
     def search(self, query: str, k: int = 5) -> list[Chunk]:
-        raise NotImplementedError("search: not written yet")
+        lexical = self.bm25.rank(query, 50)
+        dense = self.dense.rank_vectors(self.model.encode_queries([query]), 50)[0]
+        return [self.chunks[i] for i in rrf([lexical, dense], top=k)]
 
 
 def format_results(chunks: Sequence[Chunk]) -> str:
-    raise NotImplementedError("format_results: not written yet")
+    return "\n\n".join(f"[{c.doc_title} · {c.heading}]\n{c.text}" for c in chunks)
 
 
 def search_tool(searcher: Searcher, k: int = 5) -> FunctionTool:
-    raise NotImplementedError("search_tool: not written yet")
+    @function_tool(
+        "search_documents",
+        SEARCH_DESCRIPTION,
+        {"query": {"type": "string", "description": "What to look for, in a few words"}},
+    )
+    def search_documents(query: str) -> str:
+        found = searcher.search(query, k)
+        return format_results(found) if found else "No results."
+
+    return search_documents
 
 
 INSTRUCTIONS = (
@@ -67,27 +82,33 @@ class Answered:
 
     @property
     def text(self) -> str:
-        raise NotImplementedError("text: not written yet")
+        return self.responses[-1].text if self.responses else ""
 
     @property
     def answer(self) -> str:
         """The value after the last 'Answer:', or the whole reply if there is none."""
-        raise NotImplementedError("answer: The value after the last 'Answer:', or the whole reply if there is none")
+        found = re.findall(r"answer:\s*(.+)", self.text, flags=re.I)
+        return found[-1].strip() if found else self.text
 
     @property
     def correct(self) -> bool:
-        raise NotImplementedError("correct: not written yet")
+        return answer_matches(self.answer, self.question.answer)
 
     @property
     def cost_usd(self) -> float:
-        raise NotImplementedError("cost_usd: not written yet")
+        return sum(r.cost_usd for r in self.responses)
 
 
 def answer_rag(
     client: LLMClient, question: Question, searcher: Searcher, company: str, k: int = 5
 ) -> Answered:
     """Retrieve once with the question, then answer from the results."""
-    raise NotImplementedError("answer_rag: Retrieve once with the question, then answer from the results")
+    results = format_results(searcher.search(question.text, k))
+    prompt = f"Search results:\n\n{results}\n\nQuestion: {question.text}"
+    response = client.complete(
+        [Message.user(prompt)], system=INSTRUCTIONS.format(company=company), max_tokens=1024
+    )
+    return Answered(question, [response], [question.text])
 
 
 def answer_agent(
@@ -98,4 +119,13 @@ def answer_agent(
     max_steps: int = 6,
 ) -> Answered:
     """Let the model search with the tool until it answers, at most ``max_steps`` requests."""
-    raise NotImplementedError("answer_agent: Let the model search with the tool until it answers, at most ``max_steps`` requests")
+    result = run_tool_loop(
+        client,
+        [Message.user(question.text)],
+        tools,
+        system=INSTRUCTIONS.format(company=company) + AGENT_HINT,
+        max_steps=max_steps,
+        max_tokens=1024,
+    )
+    searches = [str(args.get("query", "")) for _, args in result.tool_trace]
+    return Answered(question, result.responses, searches)
