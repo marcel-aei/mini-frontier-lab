@@ -157,3 +157,14 @@ def test_pass_at_k():
     right = np.array([[True, False, False, False], [False] * 4])
     assert T.pass_at_k(right, 1) == pytest.approx(0.125)
     assert T.pass_at_k(right, 4) == pytest.approx(0.5)
+
+
+def test_interpolate_endpoints_and_extrapolation():
+    from lab.posttrain.merge import interpolate
+
+    a = {"w": torch.zeros(2), "n": torch.tensor([3])}
+    b = {"w": torch.ones(2), "n": torch.tensor([5])}
+    assert torch.equal(interpolate(a, b, 0.0)["w"], a["w"])
+    assert torch.equal(interpolate(a, b, 1.0)["w"], b["w"])
+    assert torch.allclose(interpolate(a, b, 1.5)["w"], torch.full((2,), 1.5))
+    assert torch.equal(interpolate(a, b, 0.5)["n"], a["n"])  # integer buffers are not mixed
