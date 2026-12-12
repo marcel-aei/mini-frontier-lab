@@ -457,3 +457,36 @@ def act_number(core: float, hours: float, machine: str, region: str, spot: bool 
         "nanochat_core_per_usd": NANOCHAT["core"] / ref,
         "ratio": (core / usd) / (NANOCHAT["core"] / ref),
     }
+
+
+# --- pretrain or post-train: the customer's question at the end of the act --------------------
+
+H100_BF16_FLOPS = 989e12  # dense bfloat16 peak of one H100 SXM, without sparsity
+OPEN_WEIGHT = {  # the candidate the customer could run on its own hardware
+    "name": "Qwen3-4B",
+    "params": 4.0e9,
+    "tokens": 36e12,
+    "license": "Apache-2.0",
+    "source": "Qwen3 Technical Report (arXiv 2505.09388), section 3.1 and table 7",
+}
+
+
+def pretraining_cost(
+    params: float,
+    tokens: float,
+    machine: str = "a3-highgpu-8g",
+    region: str = "europe-west4",
+    utilization: float = 0.4,
+    spot: bool = True,
+) -> dict:
+    """What pretraining ``params`` on ``tokens`` would cost the lab: 6 N D FLOPs, machine hours at
+    ``utilization`` of the GPUs' peak, at the price of ``lab.core.cost``. A calculation, not a
+    measurement: the utilization is an assumption, and attention's FLOPs are left out."""
+    flops = 6 * params * tokens
+    per_second = MACHINES[(machine, region)].gpus * H100_BF16_FLOPS * utilization
+    hours = flops / per_second / 3600
+    return {
+        "flops": flops,
+        "machine_hours": hours,
+        "usd": hours * machine_price(machine, region, spot),
+    }

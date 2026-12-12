@@ -322,3 +322,11 @@ def test_contamination_record_counts_every_core_task():
     total, touched = examples.contamination()
     assert total.startswith("0.22%")
     assert all(half <= hits for hits, half in touched.values())
+
+
+def test_pretraining_an_open_model_again_is_a_calculation_at_the_lab_price():
+    o = gpu.OPEN_WEIGHT
+    cost = gpu.pretraining_cost(o["params"], o["tokens"])
+    assert cost["flops"] == pytest.approx(8.64e23)
+    assert cost["machine_hours"] == pytest.approx(8.64e23 / (8 * 989e12 * 0.4) / 3600)
+    assert cost["usd"] == pytest.approx(cost["machine_hours"] * 67.50)

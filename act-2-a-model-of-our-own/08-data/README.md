@@ -10,6 +10,8 @@ Chapter 07 answered what a model computes. The customer's data protection office
 
 Data decides more about a model than most choices of architecture, and it is the part of training that is hardest to inspect afterwards. A tokenizer learned on one kind of text counts another kind differently, and every cost of chapter 07 is a cost per token. Web text has to be filtered for quality at a scale no judge can read, and the filter has to be measured. Copies have to be found without comparing every pair. Personal data has to be removed with a recall that can be shown, not promised. The tests have to be absent from the training text, and the check has to be shown to find them. And how much of the customer's domain text goes into the mixture changes both what the model knows and what it remembers verbatim.
 
+In the course's loop (eval, verifier, environment, training, eval again), this chapter supplies what training reads, and its contamination check keeps the evals of the left half from measuring what the model has already seen.
+
 ## What the lab can do afterwards
 
 Train a byte-level BPE tokenizer that equals nanochat's trainer merge for merge, and choose its size and split rule by measurement; distill an LLM judge of quality into a classifier and measure it against held-out verdicts; deduplicate with MinHash at a predicted threshold; measure a redactor of personal data per kind against a ground truth; check training data against every test of the course; and measure, on small recorded runs, what a share of domain text buys in loss and what repetition costs in memorized records.
