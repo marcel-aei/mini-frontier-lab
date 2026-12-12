@@ -12,7 +12,7 @@ Data decides more about a model than most choices of architecture, and it is the
 
 ## What the lab can do afterwards
 
-Train a byte-level BPE tokenizer that equals nanochat's trainer merge for merge, and choose its size and split rule by measurement; distill an LLM judge of quality into a classifier and measure it against held-out verdicts; deduplicate with MinHash at a predicted threshold; measure a redactor of personal data per kind against a ground truth; check training data against every test of the course; and measure, on small recorded runs, what a share of domain text buys in loss and what repetition costs in memorized records.
+Train a byte-level BPE tokenizer that equals nanochat's trainer merge for merge, and choose its size and split rule by measurement; distill an LLM judge of quality into a classifier and measure it against held-out verdicts; deduplicate with MinHash at a predicted threshold; measure a detector of personal data per kind against a ground truth; check training data against every test of the course; and measure, on small recorded runs, what a share of domain text buys in loss and what repetition costs in memorized records.
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ Chapter 07 (the GPT and its costs per token), the statistics of chapters 05 and 
 | 08.2 | [The Vocabulary and the Customer's Text](lessons/02-the-vocabulary-and-the-customers-text.ipynb) | Concept | Bytes per token against vocabulary size on four kinds of text, the parameters a vocabulary costs, digits, and how the candidates' tokenizer counts an installer request |
 | 08.3 | [Quality: Distilling the Judge](lessons/03-quality-distilling-the-judge.ipynb) | Concept | A classifier trained on an LLM judge's verdicts, measured on held-out verdicts and against FineWeb-Edu's classifier; which F1 to report |
 | 08.4 | [Deduplication: MinHash](lessons/04-deduplication-minhash.ipynb) | Concept | Signatures, banding and the S-curve, predicted and measured; the web sample is already clean; in the domain text, checked candidates remove only the policies and workflows, unchecked clusters and digit normalization remove much more |
-| 08.5 | [Personal Data: What May Go In](lessons/05-personal-data.ipynb) | Concept | A redactor measured per kind against a ground truth; the generator's formats are caught, other formats and many names are not; how many checked names a claim needs |
+| 08.5 | [Personal Data: What May Go In](lessons/05-personal-data.ipynb) | Concept | The gateway's detector of chapter 06 measured per piece: every format, 98 percent of the names with the named-entity model, 406 names left in 3,000 batches; the batches stay out of pretraining, the tickets go in through the detector; how many checked names a claim needs |
 | 08.6 | [Contamination](lessons/06-contamination.ipynb) | Concept | An n-gram index of every test, planted items found and missed, short items, and the held-out documents that the domain text half contains |
 | 08.7 | [The Mixture](lessons/07-the-mixture.ipynb) | Concept | The pipeline put together on the domain text; recorded runs at four shares of domain text: loss on the web and on the customer's documents, the facts separately |
 | 08.8 | [Memorization](lessons/08-memorization.ipynb) | Concept | Planted records read back by repetition, by exposure and by extraction; what the lab tells the data protection officer |
@@ -65,7 +65,7 @@ make exercises CHAPTER=08
 
 ## Interview exercise (without AI)
 
-Learn three BPE merges by hand on "aaabdaaabac" and write the string in the resulting tokens. With MinHash of 14 bands of 8 rows, how likely do pages of Jaccard similarity 0.8 and 0.5 become candidates, and which split of 112 hash functions puts the middle of the curve closest to 0.8? A model of 1.1 billion parameters trains on 20 tokens per parameter; the quality filter keeps 9 percent of the pages, deduplication removes 40 percent of the rest, the tokenizer reads 3.9 bytes per token: how many raw tokens and how many bytes of kept text? A redactor misses no name in 500: what recall can be claimed with 95 percent confidence, and how many names would 99.5 percent need? A ten-word test question, which the check matches as a whole, appears on a web page with one word changed: what does the check report, and which change to the check finds it? Reference solution for comparing afterwards: [`interview_data_pipeline.py`](solutions/interview_data_pipeline.py).
+Learn three BPE merges by hand on "aaabdaaabac" and write the string in the resulting tokens. With MinHash of 14 bands of 8 rows, how likely do pages of Jaccard similarity 0.8 and 0.5 become candidates, and which split of 112 hash functions puts the middle of the curve closest to 0.8? A model of 1.1 billion parameters trains on 20 tokens per parameter; the quality filter keeps 9 percent of the pages, deduplication removes 40 percent of the rest, the tokenizer reads 3.9 bytes per token: how many raw tokens and how many bytes of kept text? A detector misses no name in 500: what recall can be claimed with 95 percent confidence, and how many names would 99.5 percent need? A ten-word test question, which the check matches as a whole, appears on a web page with one word changed: what does the check report, and which change to the check finds it? Reference solution for comparing afterwards: [`interview_data_pipeline.py`](solutions/interview_data_pipeline.py).
 
 ## The next question
 
@@ -91,7 +91,7 @@ make checkpoint CHAPTER=08
 | `src/lab/data/bpe.py` | byte-level BPE: split pattern, training (naive and incremental), encoding, the reference's vocabulary |
 | `src/lab/data/quality.py` | hashed n-gram features, the distilled classifier, F1 with an interval, the reference's numbers |
 | `src/lab/data/dedup.py` | exact keys, shingles, MinHash, banding, clusters, near copies of a given similarity |
-| `src/lab/data/pii.py` | installer batches with a ground truth, the redactor, recall per kind and per form of name |
+| `src/lab/data/pii.py` | installer batches with a ground truth, the detector, recall per kind and per form of name |
 | `src/lab/data/contamination.py` | the course's test items, the n-gram index, planted items in four forms |
 | `src/lab/data/pipeline.py` | the domain text through deduplication, redaction and the contamination check, as the runs train on it |
 | `src/lab/data/mix.py` | the lab's tokenizer, canaries, mixed batches, bits per byte, exposure, the recorded runs |

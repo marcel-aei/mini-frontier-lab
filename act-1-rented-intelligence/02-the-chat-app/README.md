@@ -61,6 +61,10 @@ make exercises CHAPTER=02
 
 A chat assistant may send at most 7,800 tokens of history per request; a turn is a question of 100 and an answer of 300 tokens. When the history would exceed the budget, the oldest turns are replaced by a summary of 200 tokens and the newest messages, starting at a question, are kept within half the budget. Design the compaction by hand: in which turn does the first compaction happen and how many turns stay verbatim, how many compactions does a conversation of 100 turns need, and how much history does a request send on average compared with the full history? Reference solution for comparing afterwards: [`interview_compaction_budget.py`](solutions/interview_compaction_budget.py).
 
+## The next question
+
+The assistant keeps a long conversation affordable and remembers what the staff told it, but it knows nothing of the customer's own documents. Asked what an error code means on one of the customer's heat pumps, or how long the warranty of a given model runs, it answers from general knowledge or guesses. Which search makes thirty installation manuals, the service bulletins, the policies and years of tickets usable, and how does the lab know it finds the right section before the assistant faces the customer's own customers? Chapter 03 builds that search and measures it against a ground truth.
+
 ## Design doc
 
 [design/02-the-chat-app.md](../../design/02-the-chat-app.md): cache layout and compaction for the customer's assistant, with the numbers measured in this chapter.

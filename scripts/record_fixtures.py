@@ -353,6 +353,92 @@ def verify_smoke06(providers: list[str], tasks_of) -> None:
     print("Smoke run: every recording replays and every kept episode gives its row.")
 
 
+def record_chapter06_gateway(
+    providers: list[str], *, smoke: bool = False, budget_usd: float = 10.0, fresh: bool = False
+) -> None:
+    """Only the gateway of lesson 06.6: the suite on the three small models, two trials, every
+    request through ``lab.gateway`` (one cassette each, ``06/gateway-suite-<model>.json``). The
+    rest of chapter 06 is left as it is. Calculation from the suite cassettes of chapter 06: about
+    1.5 USD for the three models, the placeholder note in the system prompt included; the smoke
+    run (the first task of each level, one trial) under 0.10 USD. Same safeguards as
+    ``record_chapter06``: a budget, the guard on cut-off answers and errors, resumable cassettes."""
+    import datetime as dt
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+
+    from lab.clients import CLIENTS
+    from lab.clients.base import httpx_transport
+    from lab.clients.guard import Guard, GuardTripped, guarded
+    from lab.clients.recorder import ResumingRecorder
+    from lab.core.config import get_settings
+    from lab.gateway import examples as gx
+    from lab.handover import examples as ex
+
+    if smoke:
+        os.environ["LAB_FIXTURES_DIR"] = str(Path(SMOKE_DIR).resolve())
+        budget_usd, fresh = min(budget_usd, 1.0), True
+    out = get_settings().fixtures_dir / ex.DIR
+    meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
+    guard = Guard(budget_usd, min_responses=10 if smoke else 50)
+
+    def tasks():
+        all_tasks = ex.suite_tasks()
+        return [t for t in all_tasks if t.id.endswith("-00")] if smoke else all_tasks
+
+    def one(provider: str) -> str:
+        model = gx.SMALL[provider]
+        path = out / f"gateway-suite-{model}.json"
+        recorder = ResumingRecorder(
+            guard.wrap(httpx_transport(), provider, model),
+            path,
+            meta=meta,
+            digest=True,
+            fresh=fresh,
+        )
+        if recorder.done:
+            return f"kept: {path.name} (finished in an earlier run)"
+        inner = CLIENTS[provider](model, recorder, api_key=get_settings().key(provider))
+        gateway, egress = gx.gateway_client(provider, model, transport=inner.transport)
+        gateway.inner.api_key = inner.api_key
+        trials = 1 if smoke else ex.TRIALS["small"]
+        for _ in range(trials):
+            for task in tasks():
+                guard.check()
+                ex.run(gateway, task)
+                recorder.mark_episode()
+                if egress.leaks:  # the requests already went out: stop, and look at why
+                    guard.trip(
+                        f"{model}: {len(egress.leaks)} values of personal data left the gateway"
+                    )
+        recorder.finish()
+        return f"recorded: {path.name}, {egress.bodies} requests, no personal data in any of them"
+
+    failed = None
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = [pool.submit(guarded(one, guard), p) for p in providers if p in gx.SMALL]
+        for future in futures:
+            try:
+                print(future.result(), flush=True)
+            except Exception as exc:  # noqa: BLE001 - reported below, after every worker ended
+                failed = failed or exc
+    print("\n" + guard.summary(), flush=True)
+    if failed is not None:
+        if not isinstance(failed, GuardTripped):
+            raise failed
+        raise SystemExit(f"Recording stopped: {guard.reason}")
+    if smoke:
+        from lab.core.mode import Mode
+
+        for p in providers:
+            gateway, egress = gx.gateway_client(p, gx.SMALL[p], mode=Mode.SAMPLE)
+            runs = [ex.run(gateway, t) for t in tasks()]
+            print(
+                f"replayed: gateway-suite-{gx.SMALL[p]}, {len(runs)} episodes, "
+                f"{sum(r.passed for r in runs)} passed, {len(egress.leaks)} values leaked"
+            )
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
@@ -368,6 +454,9 @@ def main() -> int:
     parser.add_argument("--chapter", default="01", help="two-digit chapter number")
     parser.add_argument("providers", nargs="*", default=list(PROVIDERS))
     parser.add_argument("--smoke", action="store_true", help="a trial run, chapter 06 only")
+    parser.add_argument(
+        "--only", default="", choices=("", "gateway"), help="chapter 06: record only this part"
+    )
     parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
     parser.add_argument(
         "--fresh", action="store_true", help="chapter 06: record again over real recordings"
@@ -376,7 +465,11 @@ def main() -> int:
     if args.chapter not in RECORDERS:
         print(f"No recorder for chapter {args.chapter!r}. Available: {sorted(RECORDERS)}")
         return 2
-    if args.chapter == "06":
+    if args.chapter == "06" and args.only == "gateway":
+        record_chapter06_gateway(
+            args.providers, smoke=args.smoke, budget_usd=args.budget, fresh=args.fresh
+        )
+    elif args.chapter == "06":
         record_chapter06(args.providers, smoke=args.smoke, budget_usd=args.budget, fresh=args.fresh)
     elif args.smoke:
         print("--smoke exists for chapter 06 only.")
