@@ -22,10 +22,10 @@ from typing import Any
 from lab.clients.base import HttpClient, HttpRequest, Transport
 from lab.core.mode import Mode
 from lab.evals.env import EnvRun, EnvTask
-from lab.gateway.batches import BatchResult, check, make_batches
+from lab.gateway.batches import TYPES, Batch, BatchResult, check, make_batch
 from lab.gateway.gateway import ENV_FIELDS, Gateway
 from lab.gateway.guard import check_writes
-from lab.gateway.pii import RULES, Detector, Pseudonymizer, Vault
+from lab.gateway.pii import RULES, Detector, Vault
 from lab.gateway.quota import Tenant
 from lab.handover import examples as ex
 
@@ -35,18 +35,8 @@ DIR = ex.DIR
 KEY = b"tenant key of the support agent; a real gateway keeps it in a secret manager"
 SUPPORT = Tenant("support-agent", 0, fields=ENV_FIELDS)
 RULE_SETS = {
-    "patterns": ("email", "serial", "phone", "street", "postcode"),
-    "+ names": (
-        "email",
-        "serial",
-        "phone",
-        "street",
-        "postcode",
-        "label",
-        "title",
-        "table",
-        "first-names",
-    ),  # fmt: skip
+    "patterns": ("patterns",),
+    "+ names": ("patterns", "names"),
     "+ repeats": RULES,
 }
 BATCHES = 3000  # a little more than the 2,995 clean batches that would show 99.9 percent
@@ -133,30 +123,32 @@ def paired(model: str) -> tuple[list[bool], list[bool]]:
 
 
 @cache
-def batches(n: int = BATCHES):
-    return tuple(make_batches(ex.customer(), n))
+def batches(n: int = BATCHES, tickets: int = 6) -> tuple[Batch, ...]:
+    """The installer batches of lesson 08.5, with seeds from 0: the same text in both lessons."""
+    return tuple(make_batch(s, tickets=tickets) for s in range(n))
 
 
 @cache
-def batch_results(rule_set: str, n: int = BATCHES) -> tuple[BatchResult, ...]:
+def batch_results(rule_set: str, n: int = BATCHES, tickets: int = 6) -> tuple[BatchResult, ...]:
+    """Each batch against what the detector with ``rule_set`` finds in it."""
     detector = Detector(RULE_SETS[rule_set])
-    out = []
-    for b in batches(n):
-        p = Pseudonymizer(Vault(KEY), detector=detector)
-        out.append(check(b, p.text(b.text)))
-    return tuple(out)
+    return tuple(check(b, detector.find(b.text)) for b in batches(n, tickets))
 
 
-def recall_by_kind(results) -> dict[tuple[str, str], tuple[int, int]]:
-    """(values caught, values) per (kind, where): fields the installer filled in, or notes."""
-    out: dict[tuple[str, str], list[int]] = {}
+def recall_by_kind(results) -> dict[str, tuple[int, int]]:
+    """(pieces caught, pieces) per kind of personal data."""
+    out = {k: [0, 0] for k in TYPES}
     for r in results:
-        leaked = {id(v) for v in r.leaks}
-        for v in r.batch.truth:
-            k = out.setdefault((v.kind, v.where), [0, 0])
-            k[0] += id(v) not in leaked
-            k[1] += 1
-    return {k: (a, b) for k, (a, b) in sorted(out.items())}
+        missed = set(r.missed)
+        for s in r.batch.spans:
+            out[s.kind][0] += s not in missed
+            out[s.kind][1] += 1
+    return {k: (a, b) for k, (a, b) in out.items()}
+
+
+def pieces_per_batch(n: int = BATCHES) -> float:
+    """The mean number of pieces of personal data in a batch, the m of the clean-batch formula."""
+    return sum(len(b.spans) for b in batches(n)) / n
 
 
 # --- the write guard on the recorded episodes --------------------------------------------------

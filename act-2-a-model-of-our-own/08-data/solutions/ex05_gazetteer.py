@@ -19,19 +19,20 @@ from __future__ import annotations
 
 from lab.core.stats import share
 from lab.data import pii
+from lab.gateway import batches  # where the redactor and its list live (chapter 06)
 
 
 def main() -> None:
     known = [pii.make_batch(s) for s in range(100)]
     other = [pii.make_batch(s, names=(pii.OTHER_FIRST, pii.OTHER_LAST)) for s in range(100)]
-    original = pii.GAZETTEER
-    pii.GAZETTEER = frozenset(pii.FIRST + pii.LAST)
+    original = batches.GAZETTEER
+    batches.GAZETTEER = frozenset(pii.FIRST + pii.LAST)
     try:
         on_known = pii.recall_by_kind(known)["name"]
         on_other = pii.recall_by_kind(other)["name"]
         forms = pii.name_recall_by_form(other)
     finally:
-        pii.GAZETTEER = original
+        batches.GAZETTEER = original
     print("every generator name in the list, generator's names:", share(*on_known))
     print("the same list, other names:", share(*on_other))
     print({k: share(*v) for k, v in forms.items()})

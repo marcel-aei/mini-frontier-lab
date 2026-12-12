@@ -12,10 +12,9 @@ Two kinds of input need two kinds of detection:
   personal data (``customer``, ``customer_email``, ``serial``). Those are replaced by field, so
   nothing is missed that the map names.
 * **Free text.** A customer's message, a history entry or an installer's request is prose. A
-  detector (``Detector``) finds what its rules recognize: patterns for email addresses, phone
-  numbers, streets, postcodes and serial numbers, and for names a field label, a title, a list of
-  known first names, and every later mention of a name found once. What none of the rules
-  recognizes goes out unchanged. Lesson 06.5 measures how often.
+  detector (``Detector``) finds what its rules recognize: the patterns and the list of names of
+  the redactor in ``lab.gateway.batches``, and every later mention of a name found once. What none
+  of the rules recognizes goes out unchanged. Lesson 06.5 measures how often.
 
 Tokens are derived with a keyed hash (HMAC-SHA-256) from the tenant's key and the value: the same
 value gets the same token in every request of a tenant, so a conversation stays consistent across
@@ -29,15 +28,16 @@ import hashlib
 import hmac
 import json
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-KINDS = ("PERSON", "EMAIL", "PHONE", "ADDRESS", "SERIAL")
-TOKEN = re.compile(r"\[(PERSON|EMAIL|PHONE|ADDRESS|SERIAL)_([0-9a-f]{6,12})\]")
+from lab.gateway.batches import TYPES, redact_spans
+
+KINDS = tuple(k.upper() for k in TYPES)  # NAME, STREET, POSTCODE, PHONE, EMAIL, SERIAL
+TOKEN = re.compile(r"\[(" + "|".join(KINDS) + r")_([0-9a-f]{6,12})\]")
 NOTE = (
     "\n\nPersonal data in this conversation is replaced by placeholders such as [EMAIL_3f9a1c] "
-    "or [PERSON_0b7d22]. Use a placeholder exactly as written wherever its value is needed, for "
+    "or [NAME_0b7d22]. Use a placeholder exactly as written wherever its value is needed, for "
     "example as the address of an email; the company's systems replace it with the real value."
 )
 
@@ -107,93 +107,47 @@ class Vault:
 
 # --- detection in free text ------------------------------------------------------------------
 
-_NAMES = """Aaron Adam Adrian Agnes Alexander Alice Amelie Ana Andrea Anja Anna Anton Arne Ben Bernd
-    Birgit Carla Carlos Caroline Christian Clara Daniel David Dirk Elena Elias Elif Emil Emma Erik
-    Eva Felix Finn Frank Franziska Greta Hannah Hannes Heike Helena Ines Isabel Jan Jana Jakob Jens
-    Johanna Jonas Julia Julian Karin Katrin Klaus Lara Laura Lea Lena Leon Lisa Lucas Lukas Luis
-    Maja Mara Maria Marie Mark Markus Martin Max Mia Michael Monika Nils Nina Noah Olga Oliver
-    Paul Peter Petra Philipp Rosa Ruth Sabine Sandra Sara Simon Sofia Sophie Stefan Susanne Tara
-    Thomas Tim Tobias Ute Uwe Vera Werner Yusuf"""
-KNOWN_FIRST_NAMES = frozenset(_NAMES.split())
-TITLES = r"(?:Mr|Mrs|Ms|Dr|Prof|Herr|Frau|Mme|M)\.?"
-LABELS = r"(?:Customer|Name|Contact|Owner|Tenant|End customer)"
-NAME = r"[A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)?"
-UPPER = r"[A-ZÀ-Ý]{2,}(?:-[A-ZÀ-Ý]{2,})?"
-STREET_WORDS = r"(?:stra(?:ß|ss)e|str\.|weg|allee|gasse|platz|ring|damm|straat|laan|gracht|plein)"
-
-PATTERNS = {
-    "email": ("EMAIL", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
-    "serial": ("SERIAL", re.compile(r"\bSN-[A-Z0-9]+-[A-Z]{3}-\d{5}\b")),
-    "phone": (
-        "PHONE",
-        re.compile(r"(?<![\w-])(?:\+\d{2}[\s/]?|\(0\d{2,4}\)\s?|0)\d[\d /-]{5,14}\d(?![\w-])"),
-    ),
-    "street": (
-        "ADDRESS",
-        re.compile(
-            rf"\b(?:[A-ZÀ-Ý][\wäöüß-]*{STREET_WORDS}|[A-ZÀ-Ý][a-zà-ÿ]+ {STREET_WORDS}"
-            r"|(?:Rue|Avenue|Chemin|Place|Boulevard|Via|Calle) (?:de |des |du |la |le |del )?"
-            rf"[A-ZÀ-Ý][\wà-ÿ-]+) \d+[a-z]?\b"
-        ),
-    ),
-    "postcode": (
-        "ADDRESS",
-        re.compile(
-            r"\b(?:\d{5}|\d{4} ?[A-Z]{2}|\d{4}) [A-ZÀ-Ý][a-zà-ÿ]+(?:[ -][A-ZÀ-Ý][a-zà-ÿ]+)?\b"
-        ),
-    ),
-}
-NAME_RULES = {
-    "label": re.compile(rf"\b{LABELS}: ((?:{NAME} )?{NAME}|{UPPER}, {NAME})"),
-    "title": re.compile(rf"\b{TITLES} ({NAME}(?: {NAME})?)"),
-    "table": re.compile(rf"(?:^|\n)\s*(?:\d+\.\s*)?({UPPER}, {NAME})\b"),
-}
-RULES = ("email", "serial", "phone", "street", "postcode", "label", "title", "table",
-         "first-names", "repeat")  # fmt: skip
-
-
-def _overlaps(span: Span, taken: list[Span]) -> bool:
-    return any(span.start < t.end and t.start < span.end for t in taken)
+RULES = ("patterns", "names", "repeat")
 
 
 @dataclass(frozen=True)
 class Detector:
-    """Finds personal data in free text with the rules in ``rules`` (a subset of ``RULES``)."""
+    """Finds personal data in free text: the redactor of ``lab.gateway.batches`` (``patterns``
+    for the formats, ``names`` for the names after a title or on its list), plus ``repeat``:
+    every later mention of a name found once, and of each of its parts. ``extra`` are more name
+    rules, regular expressions whose group 1 is the name."""
 
     rules: tuple[str, ...] = RULES
-    first_names: frozenset[str] = KNOWN_FIRST_NAMES
+    extra: tuple[str, ...] = ()
 
-    def find(self, text: str, known: Iterable[str] = ()) -> list[Span]:
-        """The spans to replace, without overlaps, longer spans first. ``known`` are values
-        already found elsewhere (in fields, or earlier in the text): rule ``repeat`` replaces
-        every later mention of them, and of each part of a name."""
+    def find(self, text: str) -> list[Span]:
+        """The spans to replace, without overlaps, longer spans first."""
         found: list[Span] = []
-        for rule, (kind, pattern) in PATTERNS.items():
-            if rule in self.rules:
-                found += [Span(m.start(), m.end(), kind, rule) for m in pattern.finditer(text)]
-        for rule, pattern in NAME_RULES.items():
-            if rule in self.rules:
-                found += [
-                    Span(m.start(1), m.end(1), "PERSON", rule) for m in pattern.finditer(text)
-                ]
-        if "first-names" in self.rules:
-            for m in re.finditer(rf"\b(?=({NAME})(?: ({NAME}))?\b)", text):
-                if m[1] in self.first_names:
-                    end = m.end(2) if m[2] else m.end(1)
-                    found.append(Span(m.start(1), end, "PERSON", "first-names"))
-        names = [s.text(text) for s in found if s.kind == "PERSON"]
+        for s in redact_spans(text):
+            if s.kind == "name" and "names" not in self.rules:
+                continue
+            if s.kind != "name" and "patterns" not in self.rules:
+                continue
+            found.append(Span(s.start, s.end, s.kind.upper(), "redactor"))
+        for i, pattern in enumerate(self.extra):
+            found += [Span(m.start(1), m.end(1), "NAME", f"extra-{i}")
+                      for m in re.finditer(pattern, text)]  # fmt: skip
         if "repeat" in self.rules:
-            parts = {p for n in names for p in re.split(r"[ ,]+", n) if len(p) > 2}
-            words = sorted(set(known) | set(names) | parts, key=len, reverse=True)
+            names = {s.text(text) for s in found if s.kind == "NAME"}
+            words = {w for n in names for w in re.split(r"[ ,]+", n) if len(w) > 2} | names
             if words:
-                pattern = r"(?<![\w.@-])(" + "|".join(re.escape(w) for w in words) + r")(?![\w@-])"
-                for m in re.finditer(pattern, text, re.IGNORECASE):
-                    found.append(Span(m.start(), m.end(), "PERSON", "repeat"))
+                alts = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+                for m in re.finditer(rf"(?<![\w.@-])({alts})(?![\w@-])", text, re.IGNORECASE):
+                    found.append(Span(m.start(), m.end(), "NAME", "repeat"))
         out: list[Span] = []
         for s in sorted(found, key=lambda s: (-(s.end - s.start), s.start)):
             if not _overlaps(s, out):
                 out.append(s)
         return sorted(out, key=lambda s: s.start)
+
+
+def _overlaps(span: Span, taken: list[Span]) -> bool:
+    return any(span.start < t.end and t.start < span.end for t in taken)
 
 
 @dataclass
@@ -213,7 +167,7 @@ class Pseudonymizer:
         known = self.vault.known()
         if known is not None:  # values the vault already holds, wherever they appear
             out = known.sub(lambda m: self._known_token(m[0]), out)
-        spans = self.detector.find(out, known=())
+        spans = self.detector.find(out)
         for s in reversed(spans):
             value = s.text(out)
             if TOKEN.fullmatch(value):

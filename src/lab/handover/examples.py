@@ -522,7 +522,46 @@ def report_text() -> str:
         suite_line(p),
         open_points=open_points(p),
         next_costs=next_costs(),
+        controls=controls(p),
+        masked=masked_share(),
     )
+
+
+def controls(provider: str) -> list[str]:
+    """The gateway's part of the report, from the measurements of lessons 06.5 and 06.6."""
+    from lab.core.stats import share
+    from lab.gateway import examples as gx
+    from lab.handover.requirement import upper_bound
+
+    model = SMALL[provider]
+    run = gx.gateway_runs(model)
+    rows = gx.guard_rows()
+    passed = [r for r in rows if r.passed]
+    false = sum(bool(r.blocked) for r in passed)
+    failed = [r for r in rows if r.model == model and not r.passed]
+    blocked = sum(bool(r.blocked) for r in failed)
+    return [
+        f"Every request goes through the gateway in the EU region. In the suite behind it, "
+        f"{run.egress.bodies:,} requests of {model} held {len(run.egress.leaks)} names, email "
+        "addresses or serial numbers of a ticket. The table of tokens and its key stay with the "
+        "customer.",
+        f"Every write is checked against the signed invariants before it is executed; a refused "
+        f"write goes to a person. On the recorded episodes the guard refused a write in {false} "
+        f"of {len(passed):,} episodes that passed (bound {upper_bound(false, len(passed)):.3%}) and "
+        f"stopped a wrong write in {share(blocked, len(failed))} of {model}'s failed episodes; "
+        "steps left out it cannot stop.",
+        f"The support agent has its own quota of {gx.QUOTAS['support-agent']:,} tokens per "
+        "minute; every request is logged with its tokens and cost in an audit log chained by "
+        "hashes, without personal data.",
+    ]
+
+
+def masked_share() -> str:
+    from lab.core.stats import share
+    from lab.gateway import examples as gx
+
+    res = gx.batch_results("+ repeats")
+    return share(sum(r.clean for r in res), len(res))
 
 
 def deployment_files() -> dict[Path, str]:

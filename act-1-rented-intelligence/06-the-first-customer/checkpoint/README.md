@@ -1,6 +1,6 @@
 # Checkpoint 06 · The First Customer
 
-**Goal:** the customer's requirement is a test plan; the signed workflows keep the verifier sound; the act number is measured for small and frontier models on the same tasks; every workflow has a decision that follows the plan; the outcome tables replay from their recordings; the pilot settles every disagreement and the flywheel measures what it found; the report and the deployment follow from the measurements.
+**Goal:** the customer's requirement is a test plan; the signed workflows keep the verifier sound; the act number is measured for small and frontier models on the same tasks; every workflow has a decision that follows the plan; the outcome tables replay from their recordings; the pilot settles every disagreement and the flywheel measures what it found; the report and the deployment follow from the measurements; nothing personal leaves the gateway, its write guard refuses no correct write, and its audit logs show a change.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
@@ -13,6 +13,9 @@
 | Flywheel | the new cases measured on the same tasks before and after the rules the pilot forced | the generator |
 | Report and deployment | the committed report and Terraform variables equal the generated ones; every workflow starts in shadow; live only where the gate said Go; region in the EU; no broad role, no secret value | the gate results and the module |
 | Hygiene | every scenario recorded, no keys in cassettes, stores or Terraform files | regex scan |
+| Gateway | in every request of the suite behind the gateway no name, email address or serial number of a ticket, while the same check finds them without the gateway; every placeholder the models wrote restored | the tickets' values |
+| Write guard | no write refused in any recorded episode that passed; some wrong writes refused in failed ones | the verifier's verdicts |
+| Audit | every log an intact hash chain with one entry per request and no personal value; a changed entry found | the chain |
 
 ```bash
 make checkpoint CHAPTER=06
@@ -26,17 +29,20 @@ The audit is what makes the outcome tables usable. Thousands of episodes are kep
 
 The pilot check guards the reviewer, not the agent: a disagreement may only be sent to the customer if the rules really say nothing about its case, otherwise the reviewer has to decide it. The team's error rate is bounded because the team is simulated with an assumed rate; with a real team, the same check would show whether the pilot's baseline is plausible.
 
+The gateway check reads every request body as it leaves, not the gateway's own count: a value that slipped through anywhere in a request, a field, a history entry, the system prompt, would be found. The same check on the plain suite shows that it can find them. The guard check is the guard's false refusals on thousands of episodes the verifier passed; what it lets through in the failed ones is a measurement of lesson 06.6, not a requirement.
+
 The deployment check reads the Terraform files as text. It cannot prove that the module works on GCP; it proves that the rules the customer signed are in the files: shadow until signed, live only after a Go, data in the EU, and an agent account that can read one secret and write traces, nothing more. `terraform validate` with the Google provider is the next check, run where Terraform and the provider registry are available.
 
 ## Reference solution
 
-The checkpoint tests the code in `src/lab/handover`, which is the reference solution. In the build session (`stage/06-the-first-customer`) the same code is written step by step; at the end of it the checkpoint turns green.
+The checkpoint tests the code in `src/lab/handover` and `src/lab/gateway`, which is the reference solution. In the build session (`stage/06-the-first-customer`) the same code is written step by step; at the end of it the checkpoint turns green.
 
 ## With your own API keys
 
 These tasks cost from a few dollars to several tens of dollars and have no automated solution, because the result depends on what the real models return.
 
-1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `05-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
+1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `07-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
 2. Run the gate of one workflow with a frontier model, capped at the first batch of 250. What did the batch cost, and how does it compare with the small model's failures in the same batch?
 3. Change one tool so that it computes the boundary the failures fall on (for example, whether a delivery lies inside the return window), run the gate of that workflow again on fresh tasks (start at index 3,000), and compare the runs until the first failure.
-4. Apply the Terraform module to a project of your own with `shadow.tfvars.json`, publish a ticket to the topic, and find its trace in the bucket.
+4. Record the suite behind the gateway (workflow *Record fixtures*, chapter 06, `only: gateway`, about 1.5 to 4 USD) and compare pass@1 and pass^2 with and without placeholders, paired over tasks.
+5. Apply the Terraform module to a project of your own with `shadow.tfvars.json`, publish a ticket to the topic, and find its trace in the bucket.

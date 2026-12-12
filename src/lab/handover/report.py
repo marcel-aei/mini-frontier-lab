@@ -54,12 +54,15 @@ def _gate_line(r: GateResult) -> str:
     )
 
 
-def next_question(small: Mapping[str, float], frontier: Mapping[str, float]) -> list[str]:
+def next_question(
+    small: Mapping[str, float], frontier: Mapping[str, float], masked: str = ""
+) -> list[str]:
     """The customer's next question, with the API cost at its volume as a calculation.
 
     ``small`` maps each small model handed over above, ``frontier`` each frontier model, to its
     measured cost per task of the suite, whose tasks hold one to ten tickets like the installers'
     batches. The condition that decides is the place, not the price: the table only bounds it.
+    ``masked`` is the measured share of installer batches a gateway lets through without a leak.
     """
     rows = [
         f"| {m} | {kind} | {c:.4f} | {c * NEXT_REQUESTS_PER_MONTH:,.0f} |"
@@ -76,7 +79,15 @@ def next_question(small: Mapping[str, float], frontier: Mapping[str, float]) -> 
         "customers, which the customer's data protection agreement allows to be processed only on "
         "systems it controls in the EU. That condition rules out this deployment, whatever the "
         "model: the agent runs in an EU region, but every request goes to the model provider's "
-        "API. The price does not decide it. At the measured cost per suite task the batches "
+        "API. "
+        + (
+            f"A gateway that replaces the personal data by tokens does not meet it either: in the "
+            f"installers' free text {masked} of the generated batches came through without a "
+            "leak, and pseudonymized data stay personal data for the customer that holds the key. "
+            if masked
+            else ""
+        )
+        + "The price does not decide it. At the measured cost per suite task the batches "
         "would cost:",
         "",
         "| Model | Kind | USD per request | USD per month |",
@@ -103,6 +114,8 @@ def report(
     plan: Plan | None = None,
     open_points: Sequence[str] = (),
     next_costs: tuple[Mapping[str, float], Mapping[str, float]] | None = None,
+    controls: Sequence[str] = (),
+    masked: str = "",
 ) -> str:
     """The go/no-go report for ``model`` as Markdown."""
     plan = plan or Plan()
@@ -144,6 +157,11 @@ def report(
             if open_points
             else []
         ),
+        *(
+            ["## Data protection and run-time controls", "", *[f"- {c}" for c in controls], ""]
+            if controls
+            else []
+        ),
         "## Cost per month (calculation)",
         "",
         f"Assumptions: {TICKETS_PER_MONTH:,} tickets per month, {MINUTES_PERSON:g} minutes for a "
@@ -164,7 +182,7 @@ def report(
         "goes live; the results above belong to this configuration only.",
         "- Every failure, in the test, the pilot or production, becomes tasks of the suite.",
         "",
-        *(next_question(*next_costs) if next_costs else []),
+        *(next_question(*next_costs, masked=masked) if next_costs else []),
         "Signed for the customer: ______________________  Signed for the lab: ______________________",
         "",
     ]

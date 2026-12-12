@@ -3,11 +3,11 @@
 >>> from lab.gateway import Pseudonymizer, Vault
 >>> p = Pseudonymizer(Vault(b"tenant key"))
 >>> p.text("Customer: Anna Okafor, phone +49 151 2345678")  # doctest: +SKIP
-'Customer: [PERSON_...], phone [PHONE_...]'
+'Customer: [NAME_...], phone [PHONE_...]'
 """
 
 from lab.gateway.audit import AuditLog
-from lab.gateway.batches import Batch, BatchResult, Value, check, leaked, make_batch, make_batches
+from lab.gateway.batches import Batch, BatchResult, check, coverage, make_batch
 from lab.gateway.gateway import ENV_FIELDS, Gateway, QuotaExceeded, RequestRefused
 from lab.gateway.guard import (
     CATCHABLE,
@@ -40,14 +40,12 @@ __all__ = [
     "Span",
     "Tenant",
     "TokenBucket",
-    "Value",
     "Vault",
     "check",
     "check_emails",
     "check_writes",
-    "leaked",
+    "coverage",
     "make_batch",
-    "make_batches",
     "request_checks",
     "restore",
     "share_minutes",

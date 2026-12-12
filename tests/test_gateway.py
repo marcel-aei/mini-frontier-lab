@@ -20,13 +20,14 @@ from lab.gateway import (
     Pseudonymizer,
     QuotaExceeded,
     RequestRefused,
+    Span,
     Tenant,
     TokenBucket,
     Vault,
     check,
     check_emails,
     check_writes,
-    make_batches,
+    make_batch,
     request_checks,
     restore,
     share_minutes,
@@ -45,9 +46,9 @@ def customer():
 
 def test_a_value_gets_the_same_token_in_a_tenant_and_another_in_the_next():
     a, b = Vault(b"tenant a"), Vault(b"tenant b")
-    t1, t2 = a.token("PERSON", "Anna Okafor"), a.token("PERSON", "anna  okafor")
+    t1, t2 = a.token("NAME", "Anna Okafor"), a.token("NAME", "anna  okafor")
     assert t1 == t2 and TOKEN.fullmatch(t1)
-    assert b.token("PERSON", "Anna Okafor") != t1
+    assert b.token("NAME", "Anna Okafor") != t1
     assert a.restore(f"Dear {t1}") == "Dear Anna Okafor"
     assert b.restore(f"Dear {t1}") == f"Dear {t1}" and b.unknown(t1) == [t1]
 
@@ -75,29 +76,29 @@ def test_restore_reaches_into_tool_arguments():
 
 def test_the_detector_finds_what_its_rules_describe():
     text = (
-        "1. Customer: Anna Okafor\nAddress: Lindenweg 14, 50667 Köln\n"
-        "Phone: +49 151 2345678, anna.okafor@mail.example\n"
-        "Unit: Aurel HP 12, serial SN-HP12-AUR-12345, shows E-417.\n"
-        "Note: Dr. Okafor asked for a morning slot."
+        "1. Customer: Anna Becker, Lindenweg 14, 50667 Berlin. Phone 0151 2345678, "
+        "email anna.becker@mail.example.\n   Aurel HP 12 (SN-HP12-AUR-12345) shows E-417."
     )
     masked = Pseudonymizer(Vault(b"k")).text(text)
-    for value in ("Anna", "Okafor", "Lindenweg 14", "50667 Köln", "+49 151 2345678",
-                  "anna.okafor@mail.example", "SN-HP12-AUR-12345"):  # fmt: skip
+    for value in ("Anna", "Becker", "Lindenweg 14", "50667 Berlin", "0151 2345678",
+                  "anna.becker@mail.example", "SN-HP12-AUR-12345"):  # fmt: skip
         assert value not in masked, value
     assert "Aurel HP 12" in masked and "E-417" in masked
 
 
 def test_a_rule_left_out_lets_its_values_through():
-    text = "Customer: Anna Okafor, phone 0151 2345678"
-    only_patterns = Detector(("email", "phone"))
+    text = "Customer: Anna Becker, phone 0151 2345678"
+    only_patterns = Detector(("patterns",))
     masked = Pseudonymizer(Vault(b"k"), detector=only_patterns).text(text)
-    assert "Anna Okafor" in masked and "0151" not in masked
+    assert "Anna Becker" in masked and "0151" not in masked
 
 
 def test_a_name_found_once_is_replaced_everywhere():
-    text = "Customer: Fenna Bauer\nNote: call fenna before, Bauer is away on Monday."
+    text = "Customer: Anna Bauer\nNote: call anna before, Bauer is away on Monday."
     masked = Pseudonymizer(Vault(b"k")).text(text)
-    assert "Fenna" not in masked and "fenna" not in masked and "Bauer" not in masked
+    assert "anna" not in masked.lower() and "Bauer" not in masked
+    without = Pseudonymizer(Vault(b"k"), detector=Detector(("patterns", "names"))).text(text)
+    assert "call anna" in without and "Bauer is away" in without
 
 
 def test_fields_are_replaced_by_the_data_map_and_their_values_everywhere():
@@ -110,14 +111,12 @@ def test_fields_are_replaced_by_the_data_map_and_their_values_everywhere():
     assert masked["serial"] in masked["history"][0]
 
 
-def test_batches_carry_their_ground_truth(customer):
-    batches = make_batches(customer, 50)
-    assert all(b.truth and b.keep for b in batches)
-    for b in batches:
-        assert all(v.text.split()[-1] in b.text or v.text.split()[-1].upper() in b.text
-                   or v.text.split()[-1].lower() in b.text for v in b.truth)  # fmt: skip
-        assert check(b, b.text).leaks == b.truth  # nothing masked: everything leaks
-        assert not check(b, b.text).lost
+def test_a_batch_is_checked_against_its_ground_truth():
+    b = make_batch(0)
+    assert check(b, []).missed == b.spans  # nothing found: every piece goes out
+    assert check(b, [Span(0, len(b.text), "NAME", "all")]).clean
+    missed = check(b, Detector(("patterns",)).find(b.text)).missed
+    assert missed and {s.kind for s in missed} == {"name"}
 
 
 # --- the gateway client -------------------------------------------------------------------------

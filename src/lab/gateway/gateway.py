@@ -42,7 +42,7 @@ from lab.gateway.guard import request_checks
 from lab.gateway.pii import NOTE, Detector, Pseudonymizer, Vault, restore
 from lab.gateway.quota import Tenant, TokenBucket
 
-ENV_FIELDS = {"customer": "PERSON", "customer_email": "EMAIL", "serial": "SERIAL"}
+ENV_FIELDS = {"customer": "NAME", "customer_email": "EMAIL", "serial": "SERIAL"}
 
 
 class QuotaExceeded(RuntimeError):

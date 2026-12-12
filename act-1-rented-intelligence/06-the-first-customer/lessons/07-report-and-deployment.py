@@ -1,4 +1,4 @@
-"""06.5 · The go/no-go report and the deployment.
+"""06.7 · The go/no-go report and the deployment.
 
 The handover ends with two documents that are generated, never written by hand: the go/no-go
 report that the customer signs, and the variables of the Terraform deployment that follow from
@@ -6,7 +6,8 @@ it. Both come from the recorded measurements of this chapter (``lab.handover.exa
 
 * ``go-no-go-report.md``: per workflow the runs, the failures, the bound on the failure rate, the
   decision and who writes from now on; the suite comparison with the frontier model; the
-  customer's decisions D1 to D4; the monthly cost as a calculation; the conditions under which a
+  customer's decisions D1 to D4; the gateway's controls with what lessons 06.5 and 06.6
+  measured; the monthly cost as a calculation; the conditions under which a
   workflow goes back to assist mode; the customer's next question, with the API cost of the
   installers' batches as a calculation.
 * ``deploy/shadow.tfvars.json``: every workflow in shadow mode, for the pilot.
@@ -20,8 +21,8 @@ service account can read one secret and write traces, nothing more, and every wo
 shadow mode. A change from assist to live is a reviewed change of one variable, with the signed
 report as its justification. The checkpoint checks these rules on the files.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/05-report-and-deployment.py
-    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/05-report-and-deployment.py --write
+    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/07-report-and-deployment.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/07-report-and-deployment.py --write
 
 The first call prints the report and says whether the committed files are current; ``--write``
 regenerates them after a new recording. To apply the deployment, with a GCP project of your own:
@@ -32,7 +33,7 @@ regenerates them after a new recording. To apply the deployment, with a GCP proj
 Exercise: in production a person re-checks 50 live tickets per workflow every week. How many weeks
 does it take to see at least one wrong ticket with 95 percent probability if the true failure
 rate has risen to 0.5 percent, and how many re-checks per week would find it within two weeks?
-Reference solution: ``solutions/ex05_monitoring.py``.
+Reference solution: ``solutions/ex07_monitoring.py``.
 """
 
 from __future__ import annotations
