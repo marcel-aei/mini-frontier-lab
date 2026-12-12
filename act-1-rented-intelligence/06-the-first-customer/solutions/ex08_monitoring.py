@@ -1,10 +1,10 @@
-"""Exercise 06.5: how fast the weekly re-check finds a live workflow that got worse.
+"""Exercise 06.8: how fast the weekly re-check finds a live workflow that got worse.
 
 A person re-checks 50 live tickets per workflow every week. If the true failure rate has risen to
 0.5 percent, the chance to see at least one wrong ticket in w weeks is 1 - (1 - q)^(50 w). The
 same formula gives the re-checks per week that find it within two weeks with 95 percent.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex05_monitoring.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex08_monitoring.py
 """
 
 from __future__ import annotations

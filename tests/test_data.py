@@ -163,7 +163,7 @@ def test_the_ground_truth_marks_the_personal_data():
     assert all(d in t for _, t, d in pii.FORMAT_VARIANTS)
 
 
-def test_the_redactor_catches_formats_and_only_personal_data():
+def test_the_detector_catches_formats_and_only_personal_data():
     batches = [pii.make_batch(s) for s in range(20)]
     recall = pii.recall_by_kind(batches)
     for kind in ("street", "postcode", "phone", "email", "serial"):

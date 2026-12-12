@@ -11,7 +11,7 @@ The questions, as in the chapter README:
    keeps 9 percent of the pages, deduplication removes a further 40 percent of what is left,
    and the tokenizer reads 3.9 bytes per token. How many tokens of raw web text, and how many
    bytes of kept text, does the run need?
-4. A redactor is checked on 500 names of real batches and misses none. What recall can be
+4. A detector is checked on 500 names of real batches and misses none. What recall can be
    claimed with 95 percent confidence? How many names without a miss would 99.5 percent need?
 5. A test question has ten words; the contamination check indexes 13-grams and matches items
    shorter than that as a whole. The question appears on a web page with one word changed. What

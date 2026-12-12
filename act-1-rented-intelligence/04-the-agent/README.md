@@ -64,6 +64,10 @@ make exercises CHAPTER=04
 
 An agent solves a task with probability 0.9 on each trial, independently: what is pass^8? On another eval half of the tasks are always solved and the other half with probability 0.8: what are pass@1 and pass^8, and why do they differ? A task was run 10 times and succeeded 8 times: estimate pass@4 and pass^4 without bias. The customer runs the agent on 1,000 tickets a day and accepts at most one wrong action a day: which success rate per ticket does that require, and how many runs without a failure show it with 95 percent confidence? And with a crash rate of 1 in 2,000 steps, 4 writes per task and 30 percent of each write step between the write and its journal entry, how many repeated writes a day come from 1,000 tasks, and what removes them? Reference solution for comparing afterwards: [`interview_agent_reliability.py`](solutions/interview_agent_reliability.py).
 
+## The next question
+
+The agent does the work, and the eval of this chapter can no longer say how well: every model solves every task in every trial. A saturated eval shows neither progress nor that one wrong action in a thousand tickets is not exceeded. And the agent reads what customers write and can send email, while nobody has tested what happens when a customer's message contains instructions. Before the customer goes live, and before the lab trains a model of its own on this work, it needs a measurement it can trust. Chapter 05 builds it: tasks hard enough to separate agents, a verifier that cannot be fooled, a judge for what the verifier cannot see, and a test of the agent against attacks in its data.
+
 ## Design doc
 
 [design/04-the-agent.md](../../design/04-the-agent.md): the agent that handles the customer's tickets, its tools, its context, its recovery after a crash, and the eval that decides whether it may act alone.

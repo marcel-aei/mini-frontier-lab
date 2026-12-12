@@ -2,7 +2,7 @@
 
 Updated quarterly. Volatile topics live here with a forecast until one is stable enough for its own lesson. Every entry: what it is, where it stands today, a forecast, and when it moves into the course.
 
-**As of: 2026-12-09.**
+**As of: 2026-12-12.**
 
 ## Relevant for Act I
 
@@ -16,6 +16,9 @@ Updated quarterly. Volatile topics live here with a forecast until one is stable
 | Agent harnesses and skills | Skills (a name and description in the prompt, instructions loaded on demand) and subagents with their own context are common patterns in agent products and SDKs | A portable skill format across hosts; harness design matters as much as the model | 04.3 |
 | Model judges | Model-graded evals are common in products and benchmarks; validation is often a single accuracy on a small labelled set, rarely TPR, TNR and calibration | Judges are reported with both error rates and corrected rates, and re-validated with every model update | 05.3 |
 | Prompt-injection defenses | Prompt-level defenses (delimiters, spotlighting, classifiers) at all providers; capability-based designs that keep untrusted data away from tool arguments are published but not yet a product standard | Agent hosts enforce per-tool scopes and data-flow rules outside the model | 05.4 |
+| LLM gateways | Open-source and hosted gateways (LiteLLM, Envoy AI Gateway, Portkey and the gateways of the cloud platforms) route requests to several providers with keys, quotas, budgets, caching and logs per tenant; PII filters and guardrails are plug-ins | The gateway becomes the standard control point of an enterprise's model traffic, like an API gateway for services; what stays hard is measuring its filters | 06.6, 06.5 |
+| Detecting and pseudonymizing personal data | Pattern rules plus trained recognizers (Presidio, small open named-entity models such as GLiNER, the DLP services of the cloud providers), reversible tokenization in some gateways; recall is rarely reported per value and per message on the customer's own data | Recognizers built on small language models raise recall in free text; the legal question, whether pseudonymized data at a provider meet a data-processing agreement, stays with the lawyers | 06.6, 06.7 |
+| Guardrail models | Open classifiers for requests and answers against a policy (Llama Guard and its successors, the providers' moderation endpoints); tool-call policies in agent hosts | Policies move from text classifiers to checks on tool calls and data flow; a guard model is validated like a judge, with both error rates | 06.5, 05.3 |
 | Computer use | Screenshot and accessibility-tree agents at the major providers; many more steps and lower reliability than API tools on the same task | Used where no API exists; browser agents and computer use converge | 04.6 |
 
 ## Relevant for Act II

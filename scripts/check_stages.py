@@ -40,6 +40,17 @@ def ladders() -> list[str]:
     return [r for r in refs.splitlines() if r]
 
 
+def chapter_in(ladder: str, rev: str = "HEAD") -> bool:
+    """Whether the chapter a ladder builds exists in ``rev``. A ladder for a chapter that is
+    still in its own pull request cannot end at a commit without that chapter; it is checked
+    by that pull request, and by every commit once the chapter is merged."""
+    slug = ladder.rsplit("/", 1)[-1]
+    acts = [
+        a for a in git("ls-tree", "-d", "--name-only", rev).splitlines() if a.startswith("act-")
+    ]
+    return any(git("ls-tree", "-d", "--name-only", rev, f"{a}/{slug}") for a in acts)
+
+
 def differing_files(ladder: str, rev: str = "HEAD") -> list[str]:
     pathspecs = [f":(glob){p}/**" if "*" in p else p for p in COMPARED]
     out = git("diff", "--name-only", ladder, rev, "--", *pathspecs)
@@ -59,8 +70,11 @@ def main() -> int:
 
     stale = 0
     for ladder in found:
-        files = differing_files(ladder, args.rev)
         name = ladder.removeprefix("origin/")
+        if not chapter_in(ladder, args.rev):
+            print(f"skip    {name}: its chapter is not in this commit yet")
+            continue
+        files = differing_files(ladder, args.rev)
         if not files:
             print(f"ok      {name} ends at this commit")
             continue
