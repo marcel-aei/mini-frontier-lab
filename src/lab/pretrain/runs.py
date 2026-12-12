@@ -66,16 +66,113 @@ class Planned:
 
 
 def shape(layers: int, width: int, base: GPTConfig = BASE_MODEL) -> GPTConfig:
-    raise NotImplementedError
+    return replace(base, d_model=width, n_layers=layers, n_heads=width // 32)
 
 
 def iso_steps(cfg: GPTConfig, budget: float, run: Run = BASE) -> int:
-    raise NotImplementedError
+    return max(20, round(budget / (flops_per_token(cfg, run.seq) * run.batch * run.seq)))
 
 
 def plan(size: str = "full") -> dict[str, Planned]:
-    raise NotImplementedError
+    base = BASE if size == "full" else TINY
+    scale = 1 if size == "full" else 0  # tiny: the same names, a few steps each
+    out: dict[str, Planned] = {}
+
+    def add(name: str, run: Run, **kw) -> None:
+        if not scale:  # the same experiment at the tiny shape, for tests
+            run = replace(
+                run,
+                model=replace(run.model, **_tiny_shape(run.model)),
+                batch=min(run.batch, TINY.batch),
+                seq=TINY.seq if run.seq <= 256 else 128,
+                warmup=TINY.warmup,
+                eval_every=TINY.eval_every,
+                eval_rows=TINY.eval_rows,
+            )
+        out[name] = Planned(name, run, **kw)
+
+    # 09.1 optimizers
+    for lr in MUON_LRS:
+        add(f"opt-muon-{lr}", replace(base, lr=lr), weights=lr == 0.02)
+    for lr in ADAMW_LRS:
+        add(f"opt-adamw-{lr}", replace(base, optimizer="adamw", lr=lr))
+    # 09.2 stability: AdamW, no logit cap, with and without normalized queries and keys
+    for lr in STABILITY_LRS:
+        for qk in (True, False):
+            model = replace(base.model, qk_norm=qk, softcap=0.0)
+            name = f"stab-{'qk' if qk else 'plain'}-{lr}"
+            add(name, replace(base, model=model, optimizer="adamw", lr=lr, steps=600 * scale or 12))
+    # 09.2 schedules
+    longest = max(SCHEDULE_LENGTHS)
+    for n in SCHEDULE_LENGTHS:
+        add(f"sched-cosine-{n}", replace(base, schedule="cosine", steps=n * scale or 12))
+    branches = [round(0.8 * n) for n in SCHEDULE_LENGTHS[:-1]]
+    add(
+        f"sched-wsd-{longest}",
+        replace(base, steps=longest * scale or 12),
+        snapshots=tuple(branches) if scale else (8,),
+    )
+    for n, at in zip(SCHEDULE_LENGTHS[:-1], branches, strict=True):
+        add(
+            f"sched-wsd-{n}",
+            replace(base, steps=n * scale or 10),
+            start=f"sched-wsd-{longest}",
+            snapshot=at if scale else 8,
+        )
+    # 09.3 IsoFLOP
+    for budget in BUDGETS:
+        for layers, width in SHAPES_AT[budget]:
+            cfg = shape(layers, width, base.model)
+            steps = iso_steps(cfg, budget, base) if scale else 12
+            warmup = min(50, max(5, steps // 10))
+            run = replace(base, model=cfg, steps=steps, warmup=warmup)
+            run = replace(run, eval_every=max(10, steps // 10))
+            add(f"iso-{budget:.0e}-{layers}x{width}", run)
+    # 09.4 experts and 09.5 attention at the best rate of the sweep: two seeds each, a third
+    # for the dense model and the mixture, whose two seeds differ by more than the dense ones
+    base = replace(base, lr=ABLATION_LR)
+    moe = replace(base.model, n_experts=8, top_k=2)
+    for seed in (0, 1, 2):
+        add(f"base-s{seed}", replace(base, seed=seed), weights=seed == 0)
+        add(f"moe-s{seed}", replace(base, model=moe, seed=seed), weights=seed == 0)
+    for seed in (0, 1):
+        add(
+            f"attn-gqa-s{seed}",
+            replace(base, model=replace(base.model, n_kv_heads=1), seed=seed),
+        )
+        mla = replace(base.model, kv_latent=32, rope_dim=16)
+        add(f"attn-mla-s{seed}", replace(base, model=mla, seed=seed), weights=seed == 0)
+    add(
+        "moe-nobalance-s0",
+        replace(base, model=replace(base.model, n_experts=8, top_k=2), balance_rate=0.0),
+        weights=True,
+    )
+    # 09.6 context: continue the base model at 1,024 tokens, a quarter of the batch
+    long = replace(base.model, max_seq=CONTEXT if scale else 128)
+    variants = {
+        "ctx-plain": long,
+        "ctx-interp": replace(long, rope_interp=CONTEXT / 256 if scale else 2.0),
+        "ctx-base": replace(long, rope_base=NTK_BASE),
+    }
+    for name, cfg in variants.items():
+        run = replace(
+            base,
+            model=cfg,
+            steps=300 * scale or 6,
+            batch=4 * scale or 2,
+            seq=CONTEXT if scale else 128,
+            warmup=30 * scale or 2,
+            decay=0.3,
+            eval_every=50 * scale or 3,
+        )
+        add(name, run, start="base-s0", weights=True)
+    return out
 
 
 def _tiny_shape(cfg: GPTConfig) -> dict:
-    raise NotImplementedError
+    kw = {"d_model": 32, "n_layers": 1, "n_heads": 2, "max_seq": max(64, min(cfg.max_seq, 128))}
+    if cfg.kv_latent:
+        kw.update(kv_latent=8, rope_dim=8)
+    if cfg.n_kv_heads:
+        kw["n_kv_heads"] = 1
+    return kw
