@@ -60,7 +60,7 @@ Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. 
 
 1. Implement `Provider` in `lab.core.compute`: `launch` (machine type, startup script, a name with the deadline), `instances`, `terminate`, `self_terminate` (the shell function with which a machine deletes itself), and where the API reports it, `price_now`. Add its name to `PROVIDERS`.
 2. Put its machines into `lab.core.cost.MACHINES` under a key of its own, with source and date, and the plans' machines there into `Plan.elsewhere`.
-3. Add it to the `provider` input of `.github/workflows/train-gpu.yml`, with its key as a repository secret.
+3. Add it to the `provider` input of `.github/workflows/train-gcp.yml`, with its key as a repository secret.
 4. Run `bash scripts/gcp/store_key.sh PROJECT_ID` once in Cloud Shell and set what it prints: the variable `STORE_ENDPOINT` and the secrets `STORE_ACCESS_KEY_ID` and `STORE_SECRET_ACCESS_KEY`.
 5. Start with `smoke`: it checks GPT-2's CORE, a checkpoint, a resume and a guard stop for about a dollar.
 
