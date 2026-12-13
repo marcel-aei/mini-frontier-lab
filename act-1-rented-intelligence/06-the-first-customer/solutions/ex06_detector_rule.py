@@ -6,7 +6,8 @@ first name that is not on the list. Two rules for those places, regular expressi
 is the name, close almost all of them, and the rule ``repeat`` then also finds the first names
 alone further on. What is left: surnames of two words that start in lower case ("de Vries,
 Joaquim"). Even this detector, fitted to the four styles the partners write today, stays below the
-2,995 clean batches out of 3,000 that 99.9 percent needs; a fifth style would undo the two rules.
+2,995 clean batches in a row, without a single leak, that 99.9 percent needs; a fifth style would
+undo the two rules.
 
 From the recall per piece r, a batch with m pieces is clean with probability r^m, so 99.9 percent
 allows at most log(0.999) / log(r) pieces per batch.
@@ -41,7 +42,7 @@ def main() -> None:
     for name, (k, n, r) in (("all rules", before), ("+ two rules", after)):
         print(f"{name:<12} clean batches {share(k, n)}, recall per piece {r:.5f}")
     assert after[0] > 3 * before[0], "the two rules should make most batches clean"
-    assert after[0] < 2995, "still below the 2,995 clean batches of 99.9 percent"
+    assert after[0] < 2995, "fewer clean batches than the 2,995 in a row of 99.9 percent"
     r, m = after[2], gx.pieces_per_batch()
     most = math.log(0.999) / math.log(r)
     print(f"r^m = {r:.5f}^{m:.1f} = {r**m:.3f} (a calculation); at r = {r:.5f} a batch may carry")
