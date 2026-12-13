@@ -1,23 +1,25 @@
-#!/bin/bash
-# Startup script of a training VM (scripts/gcp/launch.py). Installs the GPU build of PyTorch,
-# checks out the commit that started the run, runs the plan, copies the results to the bucket
-# and deletes the VM. Whatever happens, the VM is deleted at its --max-run-duration.
+# Body of the startup script of every GPU machine, on every provider (lab.core.compute).
+# scripts/gpu/ctl.py puts a header in front of it that sets PLAN, RUN, REPO, COMMIT, BUCKET,
+# MAXSEC, ARGS, NAME and DEADLINE, the store's variables where the provider needs them, and the
+# shell function self_terminate. The body checks out the commit that started the run, installs
+# the GPU build of PyTorch, fetches the data from the store, runs the plan, copies the results
+# back and deletes the machine; at DEADLINE it deletes the machine whatever is still running.
 set -uo pipefail
-md() { curl -sf -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/$1"; }
-PLAN=$(md attributes/plan); RUN=$(md attributes/run-id); REPO=$(md attributes/repo)
-COMMIT=$(md attributes/commit); BUCKET=$(md attributes/bucket); MAXSEC=$(md attributes/max-seconds)
-ARGS=$(md attributes/args || true); NAME=$(md name); ZONE=$(md zone | awk -F/ '{print $NF}')
 LOG=/var/log/lab-run.log
 exec > >(tee -a "$LOG") 2>&1
 
+( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; self_terminate ) &
+
 finish() {
   echo "== finishing $RUN"
-  [ -n "$BUCKET" ] && gcloud storage cp "$LOG" "$BUCKET/runs/$RUN/vm.log" || true
-  gcloud compute instances delete "$NAME" --zone "$ZONE" --quiet
+  if [ -n "$BUCKET" ] && [ -x /opt/lab/.gpu/bin/python ]; then
+    /opt/lab/.gpu/bin/python -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log"
+  fi
+  self_terminate
 }
 trap finish EXIT
 
-echo "== $RUN: plan $PLAN at $COMMIT, at most $MAXSEC s of training"
+echo "== $RUN: plan $PLAN at $COMMIT on $NAME, at most $MAXSEC s of training"
 export HOME=/root
 cd /opt
 git clone -q "https://github.com/$REPO" lab && cd lab && git checkout -q "$COMMIT"
@@ -26,13 +28,13 @@ export PATH="$HOME/.local/bin:$PATH"
 uv venv -q -p 3.12 .gpu
 . .gpu/bin/activate
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132
-uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers
+uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
 uv pip install -q --no-deps -e .
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
 if [ "$PLAN" != "prep" ] && [ -n "$BUCKET" ]; then
-  gcloud storage cp -r "$BUCKET/data/*" $DATA/
+  python -m lab.core.store down "$BUCKET/data" $DATA
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
 COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"

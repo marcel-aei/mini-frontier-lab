@@ -1,10 +1,12 @@
-name: Train on GCP
+name: Train on GPU
 
-# Starts one GPU run of chapter 09 on a Spot VM, collects the results of a finished run, or
-# deletes every training VM at once. Started by hand: Actions tab, "Train on GCP", "Run
-# workflow"; every start is a decision about money, so nothing here runs on a schedule or a push.
+# Starts one GPU run at a provider (lab.core.compute; so far GCP), collects the results of a
+# finished run, deletes every training machine at once, or deletes the machines past their
+# deadline. Started by hand: Actions tab, "Train on GPU", "Run workflow"; every start is a
+# decision about money, so nothing here runs on a schedule or a push.
 #
-# Needs the one-time setup of scripts/gcp/bootstrap.sh and the repository variables it prints
+# The bucket and the GCP machines need the one-time setup of scripts/gcp/bootstrap.sh and the
+# repository variables it prints
 # (GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_WIF_PROVIDER, GCP_LAUNCHER_SA, GCP_TRAINER_SA).
 # No key is stored: GitHub proves the run's identity to GCP (Workload Identity Federation).
 #
@@ -17,10 +19,15 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "launch a plan, collect a finished run, or stop every training VM"
+        description: "launch a plan, collect a finished run, stop every training machine, or delete those past their deadline (watchdog)"
         type: choice
-        options: [launch, collect, stop]
+        options: [launch, collect, stop, watchdog]
         default: launch
+      provider:
+        description: "where the machine runs (docs/gpu-providers.md)"
+        type: choice
+        options: [gcp]
+        default: gcp
       plan:
         description: "launch: the plan"
         type: choice
@@ -32,7 +39,7 @@ on:
         options: [default, a3-highgpu-2g]
         default: default
       provisioning:
-        description: "launch: spot (cheaper, can be out of capacity) or standard (on-demand price)"
+        description: "launch on GCP: spot (cheaper, can be out of capacity) or standard (on-demand price)"
         type: choice
         options: [spot, standard]
         default: spot
@@ -52,11 +59,11 @@ permissions:
   id-token: write # Workload Identity Federation
 
 concurrency:
-  group: train-gcp-${{ inputs.action }}
+  group: train-gpu-${{ inputs.action }}
   cancel-in-progress: false
 
 jobs:
-  gcp:
+  gpu:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -64,6 +71,10 @@ jobs:
       GCP_REGION: ${{ vars.GCP_REGION }}
       GCP_BUCKET: ${{ vars.GCP_BUCKET }}
       GCP_TRAINER_SA: ${{ vars.GCP_TRAINER_SA }}
+      # a machine outside GCP reaches the bucket through its S3 endpoint (docs/gpu-providers.md)
+      STORE_ENDPOINT: ${{ vars.STORE_ENDPOINT }}
+      STORE_ACCESS_KEY_ID: ${{ secrets.STORE_ACCESS_KEY_ID }}
+      STORE_SECRET_ACCESS_KEY: ${{ secrets.STORE_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -88,22 +99,23 @@ jobs:
           MACHINE: ${{ inputs.machine }}
           ARGS: ${{ inputs.args }}
           PROVISIONING: ${{ inputs.provisioning }}
+          PROVIDER: ${{ inputs.provider }}
         run: |
           if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
           uv sync --locked
           if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
-          uv run python scripts/gcp/launch.py --plan "$PLAN" --max-usd "$MAX_USD" --machine "$MACHINE" --args "$ARGS" \
-            $([ "$PROVISIONING" = "standard" ] && echo --standard)
+          uv run python scripts/gpu/ctl.py launch --provider "$PROVIDER" --plan "$PLAN" --max-usd "$MAX_USD" \
+            --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "standard" ] && echo --standard)
 
-      - name: Stop every training VM
-        if: inputs.action == 'stop'
+      - name: Stop every training machine
+        if: inputs.action == 'stop' || inputs.action == 'watchdog'
+        env:
+          PROVIDER: ${{ inputs.provider }}
+          ACTION: ${{ inputs.action }}
         run: |
-          gcloud compute instances list --project "$GCP_PROJECT" --filter "labels.lab=training" \
-            --format "value(name,zone.basename())" | while read -r name zone; do
-            echo "deleting $name in $zone"
-            gcloud compute instances delete "$name" --zone "$zone" --project "$GCP_PROJECT" --quiet
-          done
+          uv sync --locked
+          uv run python scripts/gpu/ctl.py "$ACTION" --provider "$PROVIDER"
 
       - name: Collect a finished run
         if: inputs.action == 'collect'

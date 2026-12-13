@@ -20,4 +20,4 @@ make checkpoint CHAPTER=09
 
 No check asks for a particular loss, because the loss depends on the data and the size: each asks that a claim of a lesson holds against a ground truth with an interval. The ablations are held to the seed noise, not to the interval of a single comparison, which covers only the evaluation windows; the mixture, whose seeds spread more than the dense model's, to an interval over three seeds. The context check is held to the loss by position, because the recall test of chapter 02 cannot pass on a model that does not copy. The CORE check allows two misses because 22 intervals at 95 percent produce about one by chance.
 
-Nothing here needs an API key or a GPU. Training the CPU runs again needs four cores (`uv run python scripts/train_chapter09.py`, one run per core); the GPU runs need the workflow *Train on GCP* (`docs/gcp-and-costs.md`).
+Nothing here needs an API key or a GPU. Training the CPU runs again needs four cores (`uv run python scripts/train_chapter09.py`, one run per core); the GPU runs need the workflow *Train on GPU* (`docs/gcp-and-costs.md`, `docs/gpu-providers.md`).
