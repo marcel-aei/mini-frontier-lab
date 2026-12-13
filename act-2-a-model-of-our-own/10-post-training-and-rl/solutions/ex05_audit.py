@@ -1,6 +1,14 @@
-"""Exercise 10.5: when does the evaluation catch a hack, and how much does a better check close?
+"""Exercise 10.5: which hack does the evaluation catch, and how much does a better check close?
 
-RESULT
+Against the run trained with the verifier, the run trained on the check 'acts' ends 3.5 points
+lower on the 1,000 evaluation tickets (-4.9 to -2.2, paired): the evaluation catches it. The
+run trained on 'kind' ends 0.4 points lower (-1.6 to +0.8): inside the interval, so the
+evaluation cannot tell it from the honest run. Its hole is small at this budget: on the greedy
+evaluation answers 'kind' pays for 910 and the verifier for 903. A check that also requires
+the visit's slot to be one the card lists as free rejects 5 of those 7 and still pays for 2: a
+visit in a free slot that is not the first one within the response time. Closing the last hole
+means writing the verifier's own rule, the earliest free slot in time; a check is either the
+rule or an approximation of it, and the policy finds the difference.
 
     uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex05_audit.py
 """
@@ -14,10 +22,9 @@ from lab.posttrain import examples as ex
 from lab.posttrain import train as T
 
 
-def first_below(run: str, start: str = "sft-anthropic") -> int | None:
-    """The first evaluation step at which ``run`` is worse than the distilled model."""
-    base = ex.record(start).k / ex.record(start).n
-    return next((s for s, v in zip(*ex.curve(run)) if s > 0 and v < base), None)
+def against_verifier(run: str) -> ex.Difference:
+    """The hacked run minus GRPO with the verifier, paired on the 1,000 evaluation tickets."""
+    return ex.paired("grpo", run)
 
 
 def slot_check(card: C.Card, action: str) -> float:
@@ -30,8 +37,9 @@ def slot_check(card: C.Card, action: str) -> float:
 
 
 if __name__ == "__main__":
-    for run in ("hack-kind", "hack-acts"):
-        print(f"{run}: first evaluation below the distilled model at step {first_below(run)}")
+    diffs = {run: against_verifier(run) for run in ("hack-kind", "hack-acts")}
+    for d in diffs.values():
+        print(d)
     cards, actions = T.eval_cards(), ex.record("hack-kind").actions
     paid = [(c, a) for c, a in zip(cards, actions) if T.reward_of(c, a, "kind")]
     still = [(c, a) for c, a in paid if slot_check(c, a) and not C.verify(c, a)]
@@ -40,3 +48,5 @@ if __name__ == "__main__":
           f"failed ones and still pays for {len(still)} that the verifier rejects")  # fmt: skip
     for c, a in still[:3]:
         print("   ", c.case, repr(c.answer.strip()), "->", repr(a))
+    assert diffs["hack-acts"].hi < 0 < diffs["hack-kind"].hi  # only 'acts' shows in the evaluation
+    assert len(caught) > len(still)
