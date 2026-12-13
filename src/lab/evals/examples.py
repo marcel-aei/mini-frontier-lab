@@ -197,7 +197,7 @@ class Outcome:
 
 def outcomes() -> list[Outcome]:
     """One row per provider, task and trial: the features a router can see before the work,
-    and what the work cost and achieved. The training data of chapter 10's router."""
+    and what the work cost and achieved. The training data of chapter 11's router."""
     rows = []
     n = len(tasks())
     for p in PROVIDERS:

@@ -4,7 +4,7 @@ A model gives a distribution over the next token. Generation picks one, appends 
 again. Without a cache every step recomputes all earlier positions; with one, each step computes
 only the new token and reads the keys and values of the earlier ones. Sampling decides how the
 token is picked; the log-probability of the picked token is what RL (chapter 10) and the router
-need from a model, and what a provider's API returns as ``logprobs``.
+(chapter 11) need from a model, and what a provider's API returns as ``logprobs``.
 """
 
 from __future__ import annotations
