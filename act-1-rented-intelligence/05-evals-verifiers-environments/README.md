@@ -23,7 +23,7 @@ flowchart LR
     scripted["scripted policies<br/>oracle · nothing · hedger · claimer"] --> verifier
     agent --> trace["trace"] --> judge["judge<br/>TPR · TNR · ECE"]
     verifier -- "labels" --> judge
-    verifier --> outcomes[("outcomes<br/>for the router of chapter 10")]
+    verifier --> outcomes[("outcomes<br/>for the router of chapter 11")]
     verifier --> reward["reward<br/>for training in chapter 10"]
 ```
 
@@ -86,7 +86,7 @@ make checkpoint CHAPTER=05
 | `src/lab/evals/judge.py` | the judge, its transcript and parser, agreement, the corrected rate, calibration |
 | `src/lab/evals/injection.py` | the attack suite with clean twins, and the outcome of an attacked run |
 | `src/lab/evals/hacking.py` | the rewards and best-of-n selection |
-| `src/lab/evals/examples.py` | the recorded scenarios of the chapter, and the outcome table for the router of chapter 10 |
+| `src/lab/evals/examples.py` | the recorded scenarios of the chapter, and the outcome table for the router of chapter 11 |
 
 ## Atlas
 

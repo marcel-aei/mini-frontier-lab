@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** a base model trained on the data of chapter 08, with an optimizer, a schedule and a size chosen from measurements on the lab's own setup; an architecture chosen with its serving cost in view (parameters, cache per token); a context long enough for the support conversations; the act number, CORE per dollar of training, next to nanochat's.
 - **Non-functional:** every comparison at equal compute, on the same evaluation windows, with a paired interval and the noise of another seed next to it; every GPU run with a budget limit, an abort guard, a prior smoke test and a cost estimate approved by the owner of the project before it starts; the CPU runs reproducible from the recordings.
-- **Out of scope:** instruction tuning and reinforcement learning (chapter 10), quantization and serving (chapter 13), multi-node training (not part of the course).
+- **Out of scope:** instruction tuning and reinforcement learning (chapter 10), serving and quantization (chapters 13 and 14), multi-node training (not part of the course).
 
 ## 2. Back of the envelope
 

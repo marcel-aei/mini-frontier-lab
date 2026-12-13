@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** a hardware class for serving an open-weight model of two to four billion parameters on the installer batches, and one for post-training it on the customer's environment (chapter 10); a number format; an answer to the data protection officer's question what the model computes, at the depth that is honest for each model size.
 - **Non-functional:** the batches and the model's inputs and outputs stay on accelerators in an EU region that the customer controls; a ten-ticket request of up to 11,637 tokens (the longest context in chapter 06's suite, measured in the provider's tokens) fits with room for concurrent requests; every memory number is a forecast that a measurement on the lab's own model confirmed in kind; the format costs no reliability beyond the interval of a paired measurement.
-- **Out of scope:** the choice between the two candidates (chapter 10 measures their success rate on the environment), throughput and latency at an SLO (chapters 12 and 13), prices and the platform (chapter 14), the tokenizer (chapter 08).
+- **Out of scope:** the choice between the two candidates (chapter 10 measures their success rate on the environment), throughput and latency at an SLO (chapters 13 and 14), prices and the platform (chapter 15), the tokenizer (chapter 08).
 
 ## 2. Back of the envelope
 
@@ -80,7 +80,7 @@ What would have changed the decision: a forecast that missed its measurement (th
 
 ## 6. Cost and operations
 
-The cost is accelerator hours, not tokens: one L4 per replica serves the volume with room to spare in memory; its price and the number of replicas for an SLO are chapter 14's calculation, after chapters 12 and 13 measure what one L4 serves per second. The recorded runs of this chapter cost no accelerator time: they ran on four CPU cores. In operation the inference server is sized by section 2; a request longer than the assumed context takes memory from the others, so the server caps the context and rejects what does not fit instead of evicting.
+The cost is accelerator hours, not tokens: one L4 per replica serves the volume with room to spare in memory; its price and the number of replicas for an SLO are chapter 15's calculation, after chapters 13 and 14 measure what one L4 serves per second. The recorded runs of this chapter cost no accelerator time: they ran on four CPU cores. In operation the inference server is sized by section 2; a request longer than the assumed context takes memory from the others, so the server caps the context and rejects what does not fit instead of evicting.
 
 ## 7. Trade-offs and open questions
 
@@ -89,6 +89,6 @@ The cost is accelerator hours, not tokens: one L4 per replica serves the volume 
 | bf16 weights | int8 or int4 to fit more requests | memory is not short at this volume; a smaller format is a reliability risk that only a paired measurement on the customer's environment can clear |
 | One L4 per replica | one 80 GB accelerator | the volume needs memory for dozens of requests, not hundreds; the larger class is the fallback if chapter 10 needs the full fine-tune or longer contexts |
 | Forecast per op of the implementation | a rule of thumb per layer | rules of thumb describe another implementation; an exact count can be checked |
-| Explain the small model completely, the candidates in parts | claim interpretability for the candidates | for billions of parameters only parts can be read (chapter 10: a refusal direction, SAE features); saying so is the honest answer to the data protection officer |
+| Explain the small model completely, the candidates in parts | claim interpretability for the candidates | for billions of parameters only parts can be read (chapter 11: a refusal direction, SAE features); saying so is the honest answer to the data protection officer |
 
-Open: the tokenizer of the candidates counts the installer requests differently from the providers' (chapter 08); the activations of a fine-tuning run at 11,637 tokens, which decide LoRA on an L4 against an 80 GB accelerator, depend on FlashAttention and recomputation (chapters 10 and 11).
+Open: the tokenizer of the candidates counts the installer requests differently from the providers' (chapter 08); the activations of a fine-tuning run at 11,637 tokens, which decide LoRA on an L4 against an 80 GB accelerator, depend on FlashAttention and recomputation (chapters 10 and 12).
