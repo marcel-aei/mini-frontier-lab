@@ -219,3 +219,24 @@ def test_nebius_starts_without_the_account_when_it_may_not_attach_it():
     nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/1gpu-16vcpu-200gb", "", 600, "smoke")
     posts = [c for c in calls if c[0] == "POST"]
     assert len(posts) == 2 and "serviceAccountId" not in posts[1][2]["spec"]
+
+
+def test_store_check_writes_reads_and_deletes_one_object(monkeypatch):
+    objects = {}
+
+    class FakeS3:
+        def put_object(self, Bucket, Key, Body):
+            objects[(Bucket, Key)] = Body
+
+        def get_object(self, Bucket, Key):
+            return {"Body": SimpleNamespace(read=lambda: objects[(Bucket, Key)])}
+
+        def list_objects_v2(self, **kw):
+            return {}
+
+        def delete_object(self, Bucket, Key):
+            del objects[(Bucket, Key)]
+
+    monkeypatch.setattr(store, "_s3", FakeS3)
+    store.check("gs://b/runs/")
+    assert objects == {}

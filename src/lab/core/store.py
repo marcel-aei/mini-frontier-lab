@@ -36,6 +36,7 @@ def split(url: str) -> tuple[str, str]:
 
 def _s3():
     import boto3  # only on the training machine (startup script installs it)
+    from botocore.config import Config
 
     return boto3.client(
         "s3",
@@ -43,7 +44,24 @@ def _s3():
         aws_access_key_id=os.environ["STORE_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["STORE_SECRET_ACCESS_KEY"],
         region_name="auto",
+        # GCS's S3 endpoint rejects the checksums that recent boto3 adds to every request
+        config=Config(
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
+
+
+def check(remote: str) -> None:
+    """Write, read and delete one small object under ``remote`` with the S3 key: run before a
+    machine starts, so that a wrong key fails in seconds and not after the machine is paid."""
+    bucket, key = split(remote.rstrip("/") + "/store-check")
+    s3 = _s3()
+    s3.put_object(Bucket=bucket, Key=key, Body=b"ok")
+    assert s3.get_object(Bucket=bucket, Key=key)["Body"].read() == b"ok"
+    s3.list_objects_v2(Bucket=bucket, Prefix=key, MaxKeys=1)
+    s3.delete_object(Bucket=bucket, Key=key)
+    print(f"store: {remote} is reachable with the S3 key")
 
 
 def upload(local: Path | str, remote: str | None) -> None:
@@ -88,5 +106,8 @@ def download(remote: str, local: Path | str) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "check":
+        check(sys.argv[2])
+        sys.exit(0)
     op, src, dst = sys.argv[1:4]
     upload(src, dst) if op == "up" else download(src, dst)

@@ -134,6 +134,9 @@ jobs:
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .=_]*$ ]]; then echo "::error::args may contain only flags and numbers"; exit 1; fi
           uv sync --locked
           if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
+          if [ "$PROVIDER" != "gcp" ]; then  # the machine will reach the bucket with the S3 key: test it first
+            uv run --with boto3 python -m lab.core.store check "$GCP_BUCKET/runs"
+          fi
           uv run python scripts/gpu/ctl.py launch --provider "$PROVIDER" --plan "$PLAN" --max-usd "$MAX_USD" \
             --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "standard" ] && echo --standard)
 
