@@ -29,6 +29,7 @@ that the owner of the project starts by hand for every run.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -245,13 +246,31 @@ NEBIUS_IMAGE_FAMILY = "ubuntu24.04-cuda13.0"  # Ubuntu with the NVIDIA driver
 _NEBIUS_CAPACITY = ("resource_exhausted", "not enough", "no capacity", "insufficient")
 
 
+def cloud_config(script: str) -> str:
+    """The startup script as cloud-init YAML (Nebius accepts only that): written to a file and
+    started in the background, so that cloud-init finishes while the run goes on."""
+    data = base64.b64encode(script.encode()).decode()
+    return (
+        "#cloud-config\n"
+        "write_files:\n"
+        "  - path: /opt/lab-run.sh\n"
+        "    permissions: '0755'\n"
+        "    encoding: b64\n"
+        f"    content: {data}\n"
+        "runcmd:\n"
+        '  - [sh, -c, "setsid nohup bash /opt/lab-run.sh > /dev/null 2>&1 &"]\n'
+    )
+
+
 class Nebius(Provider):
     """Nebius AI Cloud through its REST API, on demand. A machine is created with a service
     account of its own (``service_account``) whose only use is to delete the machine: the
     startup script asks the metadata service for that account's token and the machine's id, so no
-    key travels to the machine. Nebius has no maximum run duration, so the deadline in the script
-    and the watchdog are the safeguards; ``recoveryPolicy FAIL`` keeps a crashed machine from
-    being started again."""
+    key travels to the machine. Where the launcher may not hand out that account, the machine starts
+    without it and powers itself off instead: with ``recoveryPolicy FAIL`` Nebius treats that as a
+    failure, does not start it again and stops charging for it; the watchdog deletes it later.
+    Nebius has no maximum run duration, so the deadline in the script and the watchdog are the
+    safeguards."""
 
     name = "nebius"
     where = "nebius"  # one price everywhere: the key of lab.core.cost.MACHINES
@@ -314,7 +333,7 @@ class Nebius(Provider):
                     },
                 },
                 "networkInterfaces": [nic],
-                "cloudInitUserData": script,  # cloud-init runs a script that starts with #!
+                "cloudInitUserData": cloud_config(script),
                 "serviceAccountId": self.service_account,
                 "recoveryPolicy": "FAIL",
             },
@@ -327,7 +346,16 @@ class Nebius(Provider):
             return json.dumps(shown, indent=1)
         if not (self.project and self.service_account and self.token):
             raise RuntimeError("Nebius needs NEBIUS_PROJECT_ID, NEBIUS_MACHINE_SA and a token")
-        self.call("POST", "/compute/v1/instances", body)
+        try:
+            self.call("POST", "/compute/v1/instances", body)
+        except RuntimeError as e:
+            if "PermissionDenied" not in str(e):
+                raise
+            # the launcher may create machines but not hand them an account: start it without
+            # one; the machine then cannot delete itself and powers off instead (see below)
+            print("Nebius refused to attach the service account; starting without it")
+            del body["spec"]["serviceAccountId"]
+            self.call("POST", "/compute/v1/instances", body)
         for _ in range(30):  # creation is asynchronous: wait until it runs or fails
             self.sleep(10)
             state = next((i.status for i in self.instances() if i.name == name), "")
@@ -367,9 +395,10 @@ class Nebius(Provider):
         return (
             "self_terminate() {\n"
             '  md() { curl -sf -H "Metadata: true" "http://metadata.nebius.internal/v1/$1"; }\n'
-            '  curl -sf -X DELETE -H "Authorization: Bearer $(md iam/sa/token/access_token)" '
+            '  curl -sf -A lab-gpu-ctl/1.0 -X DELETE -H "Authorization: Bearer $(md iam/sa/token/access_token)" '
             f'"{NEBIUS_API}/compute/v1/instances/$(md instance-data/id)" '
-            '|| echo "== could not delete this machine: the watchdog will"\n'
+            '|| { echo "== could not delete this machine: powering off, the watchdog deletes it"; '
+            "shutdown -h now; }\n"
             "}\n"
         )
 

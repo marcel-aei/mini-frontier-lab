@@ -6,14 +6,16 @@
 # back and deletes the machine; at DEADLINE it deletes the machine whatever is still running.
 set -uo pipefail
 LOG=/var/log/lab-run.log
-exec > >(tee -a "$LOG") 2>&1
+exec > >(tee -a "$LOG" /dev/console) 2>&1  # the console shows it in the provider's serial log
 
 ( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; self_terminate ) &
 
 finish() {
   echo "== finishing $RUN"
-  if [ -n "$BUCKET" ] && [ -x /opt/lab/.gpu/bin/python ]; then
-    /opt/lab/.gpu/bin/python -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log"
+  if [ -n "$BUCKET" ]; then  # works also when the run failed before its environment existed
+    PYTHONPATH=/opt/lab/src "$HOME/.local/bin/uv" run -q --no-project --with boto3 python \
+      -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log" \
+      || /opt/lab/.gpu/bin/python -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log"
   fi
   self_terminate
 }
@@ -25,9 +27,9 @@ cd /opt
 git clone -q "https://github.com/$REPO" lab && cd lab && git checkout -q "$COMMIT"
 curl -LsSf https://astral.sh/uv/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
-uv venv -q -p 3.12 .gpu
+uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles against Python.h
 . .gpu/bin/activate
-uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132
+uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132 || echo "== torch install failed"
 uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
 uv pip install -q --no-deps -e .
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
