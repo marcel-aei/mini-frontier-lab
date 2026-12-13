@@ -203,3 +203,19 @@ def test_nebius_gets_the_script_as_cloud_config():
     config = yaml.safe_load(text)
     assert base64.b64decode(config["write_files"][0]["content"]).decode().endswith("'a: b'\n")
     assert "lab-run.sh" in config["runcmd"][0][2]
+
+
+def test_nebius_starts_without_the_account_when_it_may_not_attach_it():
+    nebius, calls = fake_nebius([])
+    inner = nebius.call
+
+    def call(method, path, body=None, query=None):
+        if method == "POST" and "serviceAccountId" in body["spec"]:
+            calls.append((method, path, body, query))
+            raise RuntimeError('Nebius POST: HTTP 403 {"code":"PermissionDenied"}')
+        return inner(method, path, body, query)
+
+    nebius.call = call
+    nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/1gpu-16vcpu-200gb", "", 600, "smoke")
+    posts = [c for c in calls if c[0] == "POST"]
+    assert len(posts) == 2 and "serviceAccountId" not in posts[1][2]["spec"]
