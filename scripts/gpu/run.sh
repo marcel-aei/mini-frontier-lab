@@ -39,6 +39,9 @@ if [ "$PLAN" != "prep" ] && [ "${PLAN#pt-}" = "$PLAN" ] && [ -n "$BUCKET" ]; the
   python -m lab.core.store down "$BUCKET/data" $DATA
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
+# setup and the download took part of the machine's lifetime: keep 15 minutes for the upload
+LEFT=$(( DEADLINE - $(date +%s) - 900 ))
+if [ "$LEFT" -lt "$MAXSEC" ]; then echo "== training limit cut from $MAXSEC to $LEFT s by the deadline"; MAXSEC=$LEFT; fi
 COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"
 [ -n "$BUCKET" ] && COMMON="$COMMON --remote $BUCKET/runs/$RUN"
 case "$PLAN" in

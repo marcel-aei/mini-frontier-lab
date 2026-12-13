@@ -24,7 +24,7 @@ on:
       action:
         description: "launch a plan, collect a finished run, stop every training machine, or delete those past their deadline (watchdog)"
         type: choice
-        options: [launch, collect, stop, watchdog]
+        options: [launch, collect, publish, stop, watchdog]
         default: launch
       provider:
         description: "where the machine runs (docs/gpu-providers.md)"
@@ -53,7 +53,7 @@ on:
         description: "launch: extra arguments for scripts/pretrain_gpu.py, e.g. --depth 20 --ratio 10"
         default: ""
       run_id:
-        description: "collect: the run id that launch printed, e.g. smoke-20261212-093000"
+        description: "collect, publish: the run id that launch printed, e.g. smoke-20261212-093000"
         default: ""
 
 permissions:
@@ -148,6 +148,18 @@ jobs:
         run: |
           uv sync --locked
           uv run python scripts/gpu/ctl.py "$ACTION" --provider "$PROVIDER"
+
+      - name: Publish the main run's model on Hugging Face
+        if: inputs.action == 'publish'
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          RUN_ID="${RUN_ID%-u[0-9]*}"
+          if ! [[ "$RUN_ID" =~ ^main-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id of a main run, like main-20261214-090000"; exit 1; fi
+          if [ -z "$HF_TOKEN" ]; then echo "::error::the secret HF_TOKEN (write) is not set"; exit 1; fi
+          uv sync --locked
+          uv run --with safetensors --with huggingface_hub --with boto3 python scripts/gpu/publish.py "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Collect a finished run
         if: inputs.action == 'collect'
