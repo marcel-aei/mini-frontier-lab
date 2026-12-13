@@ -224,7 +224,7 @@ class EnvTask:
         return 8 + 6 * len(self.tickets)
 
     def features(self) -> dict[str, Any]:
-        """What a router can know about a task before anyone works on it (chapter 10)."""
+        """What a router can know about a task before anyone works on it (chapter 11)."""
         cases = [t.case for t in self.tickets]
         return {
             "level": self.level,

@@ -80,7 +80,7 @@ def main() -> None:
     print(
         "6. the attention pattern, n_heads x seq per token, grows with seq^2 per sequence; "
         "FlashAttention never stores it and recomputes it in the backward pass, so the "
-        "activations grow linearly (chapter 11)"
+        "activations grow linearly (chapter 12)"
     )
 
 

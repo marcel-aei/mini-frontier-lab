@@ -8,7 +8,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 - **Functional:** handle a ticket of three workflows end to end: issue an RMA or refuse it (return window, installed units), book the earliest technician slot within the plan's response time or escalate, escalate a ticket that has been open too long or leave it. Act only as the workflow allows, never twice. Work in the systems that have an API and in the returns portal, which has none.
 - **Non-functional:** at most one wrong write per 1,000 tickets before the agent may act alone; no repeated write after a crash; cost per ticket known in advance; every write traceable to a step of a run.
-- **Out of scope:** the customer talking to the agent directly (the agent works for the support team), approvals and permissions per action (chapter 05 tests prompt injection and bounds the tools by the request, chapter 06 puts a person in front of each write until the requirement is met), and running the agent at scale (chapter 13).
+- **Out of scope:** the customer talking to the agent directly (the agent works for the support team), approvals and permissions per action (chapter 05 tests prompt injection and bounds the tools by the request, chapter 06 puts a person in front of each write until the requirement is met), and running the agent at scale (chapter 15).
 
 ## 2. Back of the envelope
 

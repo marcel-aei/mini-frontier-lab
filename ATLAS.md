@@ -12,12 +12,12 @@ The best external source for everything that does not get its own lesson, with o
 | LLM application security | 05, 06 | [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | The common list of risks, from prompt injection to unbounded consumption; chapters 05 and 06 measure the defenses against four of them |
 | Evals in practice | 05 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Error analysis before metrics, from real projects |
 | GPT foundations | 07 | [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch) | The path to a GPT in code you can type along |
-| Full training stack, assignments | 07–10 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
+| Full training stack, assignments | 07–11 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
 | Pretraining decisions and ablations | 08, 09 | [Smol Training Playbook](https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook) | Honest ablations from a small lab, failed runs included |
-| Post-training, RLHF, DPO, PPO | 10 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
-| Interpretability and safety exercises | 07, 10 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
-| GPU programming | 11 | [GPU MODE Lectures](https://github.com/gpu-mode/lectures) | Kernels from people who write them in production |
-| Parallelism and scaling | 11, 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
+| Post-training, RLHF, DPO, PPO | 10, 11 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
+| Interpretability and safety exercises | 07, 11 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
+| GPU programming | 12 | [GPU MODE Lectures](https://github.com/gpu-mode/lectures) | Kernels from people who write them in production |
+| Parallelism and scaling | 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook), [How to Scale Your Model](https://jax-ml.github.io/scaling-book/) | Memory and communication math for every kind of parallelism |
 | Background on architectures and RL | 09, 10 | [Lil'Log](https://lilianweng.github.io/) | Dense overviews with complete references |
 
 ## Agent patterns by name
@@ -28,7 +28,7 @@ The common names of agent patterns, and where the course builds and measures eac
 |---|---|---|
 | Tool loop (reason, act, observe; ReAct) | 01.4, 04.1 | the loop without an SDK; pass@k and pass^k of the loop on the customer's tasks |
 | Prompt chaining | 03.3, 03.4 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
-| Routing | 03.5 (exercise), Act II | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
+| Routing | 03.5 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
 | Parallelization: sectioning | 04.8 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.8) |
 | Parallelization: voting | 05.5 (exercise) | three judges vote on the best of six attempts |
 | Orchestrator and workers | 04.3, 04.7 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
@@ -41,14 +41,14 @@ The common names of agent patterns, and where the course builds and measures eac
 | Computer use | 04.6 | screens and input actions against designed tools, in steps and tokens |
 | Human in the loop | 06.3, 06.4 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
 | Guardrails on actions | 06.5 | a guard on the signed invariants of every write, before it happens |
-| Self-improvement | 14 | an agent that improves the lab's own runs and harness against a held-out verifier |
+| Self-improvement | 16 | an agent that improves the lab's own runs and harness against a held-out verifier |
 
 ## Topics without a lesson
 
 | Topic | Near chapter | Source | Why it has no lesson |
 |---|---|---|---|
 | RAG variants: HyDE, RAPTOR, CRAG, multi-query | 03 | [RAG from Scratch](https://github.com/langchain-ai/rag-from-scratch) | Search is a tool of the agent, not a fixed pipeline; every variant is a short notebook there |
-| Approximate nearest-neighbour indexes, vector quantization | 03, 12 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
+| Approximate nearest-neighbour indexes, vector quantization | 03, 14 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
 | Late interaction and learned sparse retrieval | 03 | [ColBERT](https://arxiv.org/abs/2004.12832), [SPLADE](https://arxiv.org/abs/2107.05720) | Between a two-tower model and a cross-encoder; chapter 03 measures the two ends |
 | Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch, and lesson 04.7 names what a framework takes over and what it hides |
 | Trained recognizers for personal data | 06 | [Microsoft Presidio](https://github.com/microsoft/presidio) | Pattern rules and trained recognizers in one framework; lesson 06.6 measures rules alone, lesson 06.7 adds a named-entity model, both against the batches' ground truth |
@@ -58,13 +58,13 @@ The common names of agent patterns, and where the course builds and measures eac
 | Durable execution | 04 | [Temporal: Workflows](https://docs.temporal.io/workflows) | The journal and resume of lesson 04.4 as infrastructure, with retries and timers |
 | Computer-use benchmarks | 04 | [OSWorld (Xie et al., 2024)](https://arxiv.org/abs/2404.07972) | Real desktop applications with screenshots; shows how far screen agents are from API agents |
 | Autograd by hand | 07 | [micrograd](https://github.com/karpathy/micrograd) | A classic to type along; chapter 07 starts at the transformer |
-| Transcoders and attribution graphs | 07, 10 | [Circuit tracing: methods](https://transformer-circuits.pub/2025/attribution-graphs/methods.html) | Interpretability as a field of its own; the course practices patching, probes and SAE features on its own model |
-| Dangerous-capability evals and responsible scaling policies | 10, 14 | [Evaluating Frontier Models for Dangerous Capabilities](https://arxiv.org/abs/2403.13793), [Anthropic RSP](https://www.anthropic.com/responsible-scaling-policy) | Governance and evals at frontier scale, beyond what a small model can show |
+| Transcoders and attribution graphs | 07, 11 | [Circuit tracing: methods](https://transformer-circuits.pub/2025/attribution-graphs/methods.html) | Interpretability as a field of its own; the course practices patching, probes and SAE features on its own model |
+| Dangerous-capability evals and responsible scaling policies | 11, 16 | [Evaluating Frontier Models for Dangerous Capabilities](https://arxiv.org/abs/2403.13793), [Anthropic RSP](https://www.anthropic.com/responsible-scaling-policy) | Governance and evals at frontier scale, beyond what a small model can show |
 | Synthetic rephrasing of pretraining data | 08 | [Maini et al.: Rephrasing the web (2024)](https://arxiv.org/abs/2401.16380) | Rephrasing every domain document costs one model call each; chapter 08 measures what repeating the documents does instead |
 | Multi-token prediction | 09 | [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) | No reason at the customer; an ablation for those who want one |
 | Vision encoders and VLMs | 09 | [Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485) | The customer case is text; multimodality would need its own scenario |
-| Linear attention, state-space models | 09, 12 | [Mamba](https://arxiv.org/abs/2312.00752), [Gated Delta Networks](https://arxiv.org/abs/2412.06464) | Architecture only with a reason; the course ablates MoE, GQA and MLA, which training and serving cost motivate |
-| Pipeline and context parallelism | 11 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) | Needed only beyond the model sizes of this course |
-| Multi-LoRA serving | 12 | [S-LoRA](https://arxiv.org/abs/2311.03285) | One adapter per customer is a serving variant of chapter 10's LoRA |
+| Linear attention, state-space models | 09, 13 | [Mamba](https://arxiv.org/abs/2312.00752), [Gated Delta Networks](https://arxiv.org/abs/2412.06464) | Architecture only with a reason; the course ablates MoE, GQA and MLA, which training and serving cost motivate |
+| Pipeline and context parallelism | 12 | [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) | Needed only beyond the model sizes of this course |
+| Multi-LoRA serving | 13 | [S-LoRA](https://arxiv.org/abs/2311.03285) | One adapter per customer is a serving variant of chapter 10's LoRA |
 
 Volatile topics (diffusion LMs, Titans, test-time training) are listed with a forecast in [docs/state-of-the-art.md](docs/state-of-the-art.md) until one is stable enough for its own lesson.

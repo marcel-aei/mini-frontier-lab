@@ -6,7 +6,8 @@ numbers; a higher one keeps the codes and lets names through. Even at 0.9 one co
 threshold alone is safe. The way out is to use the model only for what the rules cannot see: drop
 its serial numbers, which the pattern catches every time, and keep its names, addresses and
 numbers. Then no error code is lost at any threshold, and the lowest threshold is the best one.
-It still does not reach the 2,995 clean batches out of 3,000 that 99.9 percent needs.
+It still does not reach the 2,995 clean batches in a row, without a single leak, that 99.9 percent
+needs.
 
     uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex07_threshold.py
 """
@@ -53,7 +54,7 @@ def main() -> None:
     print(
         f"deploy: threshold {THRESHOLDS[0]} without the model's serial numbers, {best[0]} of {n} clean"
     )
-    assert best[0] < 2995, "below the 2,995 clean batches of 99.9 percent"
+    assert best[0] < 2995, "fewer clean batches than the 2,995 in a row of 99.9 percent"
 
 
 if __name__ == "__main__":
