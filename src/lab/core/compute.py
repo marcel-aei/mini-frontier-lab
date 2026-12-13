@@ -29,6 +29,7 @@ that the owner of the project starts by hand for every run.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -245,6 +246,22 @@ NEBIUS_IMAGE_FAMILY = "ubuntu24.04-cuda13.0"  # Ubuntu with the NVIDIA driver
 _NEBIUS_CAPACITY = ("resource_exhausted", "not enough", "no capacity", "insufficient")
 
 
+def cloud_config(script: str) -> str:
+    """The startup script as cloud-init YAML (Nebius accepts only that): written to a file and
+    started in the background, so that cloud-init finishes while the run goes on."""
+    data = base64.b64encode(script.encode()).decode()
+    return (
+        "#cloud-config\n"
+        "write_files:\n"
+        "  - path: /opt/lab-run.sh\n"
+        "    permissions: '0755'\n"
+        "    encoding: b64\n"
+        f"    content: {data}\n"
+        "runcmd:\n"
+        '  - [sh, -c, "setsid nohup bash /opt/lab-run.sh > /dev/null 2>&1 &"]\n'
+    )
+
+
 class Nebius(Provider):
     """Nebius AI Cloud through its REST API, on demand. A machine is created with a service
     account of its own (``service_account``) whose only use is to delete the machine: the
@@ -314,7 +331,7 @@ class Nebius(Provider):
                     },
                 },
                 "networkInterfaces": [nic],
-                "cloudInitUserData": script,  # cloud-init runs a script that starts with #!
+                "cloudInitUserData": cloud_config(script),
                 "serviceAccountId": self.service_account,
                 "recoveryPolicy": "FAIL",
             },

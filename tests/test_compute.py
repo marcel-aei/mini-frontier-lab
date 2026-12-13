@@ -191,3 +191,15 @@ def test_nebius_self_termination_is_valid_bash(tmp_path):
     nebius, _ = fake_nebius([])
     (tmp_path / "s.sh").write_text(nebius.self_terminate())
     assert subprocess.run(["bash", "-n", str(tmp_path / "s.sh")]).returncode == 0
+
+
+def test_nebius_gets_the_script_as_cloud_config():
+    import base64
+
+    import yaml
+
+    text = compute.cloud_config("#!/bin/bash\necho 'a: b'\n")
+    assert text.startswith("#cloud-config\n")
+    config = yaml.safe_load(text)
+    assert base64.b64decode(config["write_files"][0]["content"]).decode().endswith("'a: b'\n")
+    assert "lab-run.sh" in config["runcmd"][0][2]
