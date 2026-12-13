@@ -36,7 +36,13 @@ try:
 except ImportError:  # the plans arrive with chapter 09's code
     sys.exit("lab.pretrain.gpu is missing: start the workflow from the branch of chapter 09")
 
-DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep writes about 25
+DISK_GB = {
+    "prep": 100,
+    "smoke": 100,
+    "sweep": 300,
+    "main": 300,
+    "evaluate": 300,
+}  # GB; prep writes about 25
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 

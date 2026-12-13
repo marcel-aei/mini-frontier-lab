@@ -372,6 +372,51 @@ def single(args, name: str, run: Run) -> None:
     )
 
 
+def final_evals(model, enc, run: Run, val, nb, device: str, tiny: bool) -> dict:
+    """The main run's evals: validation bits per byte, the customer's text, context, CORE."""
+    final = {"val_bpb": G.val_bpb(model, val, nb, 8 if tiny else 1024, device)}
+    final.update(customer_eval(model, enc, run.seq, device))
+    lengths = (128, 256) if tiny else (256, 512, 1024, 2048)
+    final["context"] = context_eval(model, enc, val, lengths, 4 if tiny else 64)
+    final["core"] = core_eval(model, enc, run.seq, 16 if tiny else -1)
+    return final
+
+
+def evaluate(args) -> None:
+    """The main run's evals again, from its last checkpoint in the store, on one GPU: for a run
+    whose training finished but whose evals did not. Writes main.json next to the main run's
+    other results, so that collect and publish find it under the main run's id."""
+    from lab.core import store
+
+    _, device = G.init_dist()
+    data, out = Path(args.data), Path(args.out) / "evaluate"
+    enc = load_enc(data)
+    bucket = args.remote.split("/runs/")[0]
+    store.fetch(f"{bucket}/checkpoints/{args.of}/checkpoint.pt", out / "checkpoint.pt")
+    store.fetch(f"{bucket}/runs/{args.of}/log.json", out / "log.json")
+    record = json.loads((out / "log.json").read_text())
+    run, log = Run.from_dict(record["config"]), record["log"]
+    model = G.GPT(run.model).to(device)
+    state = torch.load(out / "checkpoint.pt", map_location=device, weights_only=False)
+    model.load_state_dict(G.weights(state["model"]))
+    model.eval()
+    _, val = loaders(data, run.seq)
+    final = final_evals(model, enc, run, val, G.token_bytes_of(enc), device, args.tiny)
+    tokens = (log[-1]["step"] if log else 0) * run.batch * run.seq
+    meta = {
+        **machine(),
+        "status": "finished; evals from the last checkpoint",
+        "train_seconds": log[-1].get("seconds") if log else None,  # since the last resume
+        "world": 8,
+        "tokens": tokens,
+        "size": size(run.model),
+        "flops": flops_per_token(run.model, run.seq) * tokens,
+        "evaluated_by": args.remote.rsplit("/", 1)[-1],
+    }
+    body = {"config": run.to_dict(), "log": log, "final": final, "meta": meta}
+    write_result(out, "main", body, f"{bucket}/runs/{args.of}")
+
+
 def main_run(args) -> None:
     d, device = G.init_dist()
     data, out = Path(args.data), Path(args.out)
@@ -411,11 +456,7 @@ def main_run(args) -> None:
     )
     if d.main:
         train_seconds = time.time() - t0
-        final = {"val_bpb": G.val_bpb(model, val, nb, 8 if args.tiny else 1024, device)}
-        final.update(customer_eval(model, enc, run.seq, device))
-        lengths = (128, 256) if args.tiny else (256, 512, 1024, 2048)
-        final["context"] = context_eval(model, enc, val, lengths, 4 if args.tiny else 64)
-        final["core"] = core_eval(model, enc, run.seq, 16 if args.tiny else -1)
+        final = final_evals(model, enc, run, val, nb, device, args.tiny)
         tokens = (log[-1]["step"] if log else 0) * run.batch * run.seq
         meta = {
             **machine(),
@@ -439,7 +480,7 @@ def main_run(args) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("plan", choices=["prep", "smoke", "sweep", "main"])
+    p.add_argument("plan", choices=["prep", "smoke", "sweep", "main", "evaluate"])
     p.add_argument("--data", default="/data")
     p.add_argument("--out", default="/out")
     p.add_argument(
@@ -453,6 +494,7 @@ def main() -> None:
     p.add_argument("--core-limit", type=int, default=500)
     p.add_argument("--depth", type=int, default=20)
     p.add_argument("--ratio", type=float, default=10.0)
+    p.add_argument("--of", default="", help="evaluate: the run id of the main run")
     p.add_argument("--decay", type=float, default=0.4)
     p.add_argument("--batch-rows", type=int, default=256)  # 256 x 2,048 = 524,288 tokens
     p.add_argument("--batch-per-rank", type=int, default=16)
@@ -461,7 +503,8 @@ def main() -> None:
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.set_float32_matmul_precision("high")
     np.random.seed(0)
-    {"prep": prep, "smoke": smoke, "sweep": sweep, "main": main_run}[args.plan](args)
+    plans = {"prep": prep, "smoke": smoke, "sweep": sweep, "main": main_run, "evaluate": evaluate}
+    plans[args.plan](args)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ the owner of the project starts by hand.
 
 from __future__ import annotations
 
+import datetime
 import json
 import math
 import os
@@ -107,6 +108,13 @@ PLANS = {
         2.5,
         "the main run on eight GPUs, size and tokens from the sweep's fit, CORE at the end",
         elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
+    ),
+    "evaluate": Plan(  # args: --of <main run id>
+        "evaluate",
+        "g2-standard-8",
+        1.5,
+        "the main run's evals again from its last checkpoint, on one GPU",
+        elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),),
     ),
 }
 
@@ -288,11 +296,14 @@ def init_dist() -> tuple[Dist, str]:
     if "RANK" not in os.environ:
         return Dist(), "cuda" if torch.cuda.is_available() else "cpu"
     d = Dist(int(os.environ["RANK"]), int(os.environ["WORLD_SIZE"]), int(os.environ["LOCAL_RANK"]))
+    # the ranks wait for rank 0 while it alone runs the final evals: CORE takes longer than
+    # the default of ten minutes
+    timeout = datetime.timedelta(hours=3)
     if torch.cuda.is_available():
         torch.cuda.set_device(d.local)
-        dist.init_process_group("nccl", device_id=torch.device("cuda", d.local))
+        dist.init_process_group("nccl", device_id=torch.device("cuda", d.local), timeout=timeout)
         return d, f"cuda:{d.local}"
-    dist.init_process_group("gloo")
+    dist.init_process_group("gloo", timeout=timeout)
     return d, "cpu"
 
 
@@ -419,6 +430,16 @@ class _null:
 
     def __exit__(self, *a):
         return False
+
+
+def weights(state: dict) -> dict:
+    """A checkpoint's weights without the prefixes of torch.compile and DistributedDataParallel."""
+    out = {}
+    for k, v in state.items():
+        for prefix in ("_orig_mod.", "module."):
+            k = k.removeprefix(prefix)
+        out[k] = v
+    return out
 
 
 def load_published(repo: str, revision: str | None = None):
