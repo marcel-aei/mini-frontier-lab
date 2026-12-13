@@ -1,0 +1,148 @@
+{
+ "synthetic": false,
+ "kind": "merges of recorded models",
+ "data": "1,000 evaluation cards of the synthetic customer; FineWeb-Edu held-out rows",
+ "meta": {
+  "machine": "x86_64",
+  "torch": "2.15.0+cpu"
+ },
+ "lines": [
+  {
+   "from": "base-s0",
+   "to": "sft-anthropic",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 0,
+     "n": 1000,
+     "val_bits": 6.68983,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 26,
+     "n": 1000,
+     "val_bits": 6.70413,
+     "kl_from": 1.137886
+    },
+    {
+     "lam": 0.5,
+     "k": 683,
+     "n": 1000,
+     "val_bits": 6.75872,
+     "kl_from": 4.298601
+    },
+    {
+     "lam": 0.75,
+     "k": 890,
+     "n": 1000,
+     "val_bits": 6.88015,
+     "kl_from": 5.163544
+    },
+    {
+     "lam": 1.0,
+     "k": 881,
+     "n": 1000,
+     "val_bits": 7.14636,
+     "kl_from": 5.254546
+    }
+   ]
+  },
+  {
+   "from": "base-s0",
+   "to": "grpo",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 0,
+     "n": 1000,
+     "val_bits": 6.68983,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 0,
+     "n": 1000,
+     "val_bits": 6.70407,
+     "kl_from": 1.111686
+    },
+    {
+     "lam": 0.5,
+     "k": 706,
+     "n": 1000,
+     "val_bits": 6.75648,
+     "kl_from": 4.207098
+    },
+    {
+     "lam": 0.75,
+     "k": 897,
+     "n": 1000,
+     "val_bits": 6.86784,
+     "kl_from": 5.153438
+    },
+    {
+     "lam": 1.0,
+     "k": 907,
+     "n": 1000,
+     "val_bits": 7.09449,
+     "kl_from": 5.245494
+    }
+   ]
+  },
+  {
+   "from": "sft-anthropic",
+   "to": "grpo",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 881,
+     "n": 1000,
+     "val_bits": 7.14636,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 892,
+     "n": 1000,
+     "val_bits": 7.13025,
+     "kl_from": 0.003016
+    },
+    {
+     "lam": 0.5,
+     "k": 900,
+     "n": 1000,
+     "val_bits": 7.1163,
+     "kl_from": 0.018491
+    },
+    {
+     "lam": 0.75,
+     "k": 903,
+     "n": 1000,
+     "val_bits": 7.10441,
+     "kl_from": 0.03701
+    },
+    {
+     "lam": 1.0,
+     "k": 907,
+     "n": 1000,
+     "val_bits": 7.09449,
+     "kl_from": 0.051842
+    },
+    {
+     "lam": 1.5,
+     "k": 893,
+     "n": 1000,
+     "val_bits": 7.08026,
+     "kl_from": 0.100232
+    },
+    {
+     "lam": 2.0,
+     "k": 876,
+     "n": 1000,
+     "val_bits": 7.07306,
+     "kl_from": 0.161153
+    }
+   ]
+  }
+ ]
+}
