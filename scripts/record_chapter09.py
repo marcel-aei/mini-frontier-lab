@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from dataclasses import replace
 
@@ -30,6 +31,7 @@ REPEAT_LENGTHS = (256, 1024)
 REPEAT_N = 32
 POSITION_LENGTHS = (1024, 2048)
 POSITION_TOKENS = 1 << 16  # all of the stored held-out tokens
+SAMPLING = {"temperature": 0.8, "top_p": 0.95, "seed": 0}  # the demo's sampled continuations
 CORE_LIMIT = 500
 CORE_MODELS = (
     "base-s0",
@@ -152,9 +154,110 @@ def record_contamination() -> None:
         )
 
 
+def _shard_hits(i: int) -> tuple[int, int, list[int]]:
+    """Download one training shard of the GPU runs, keep only the test grams it contains."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    import pyarrow.parquet as pq
+
+    from lab.pretrain import gpu
+    from lab.pretrain.data import REVISION
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "shard.parquet"
+        url = gpu.FINEWEB_SHARDS.format(rev=REVISION, i=i)
+        subprocess.run(["curl", "-sSfL", "--retry", "4", "-o", str(path), url], check=True)
+        docs = pq.read_table(path).column("text").to_pylist()
+    seen: set[int] = set()
+    for text in docs:
+        seen |= {h for h in _INDEX._grams(text) if h in _INDEX.owner}
+    return i, len(docs), sorted(seen)
+
+
+_INDEX = None
+
+
+def _init_index() -> None:
+    from lab.data.contamination import Index
+
+    global _INDEX
+    _INDEX = Index(core_texts(), n=13, short=False)
+
+
+def record_contamination_gpu(workers: int = 4) -> None:
+    """The same check on every training shard of the GPU runs (files 1 to 120; file 0 is
+    their validation set). Resumable: each finished shard is kept in a scratch file."""
+    from concurrent.futures import ProcessPoolExecutor
+    from pathlib import Path
+
+    from lab.pretrain import gpu
+
+    items = core_texts()
+    _init_index()
+    scratch = Path(os.environ.get("CONTAMINATION_SCRATCH", "/tmp/contamination-gpu.jsonl"))
+    done = {}
+    if scratch.exists():
+        for line in scratch.read_text().splitlines():
+            r = json.loads(line)
+            done[r["shard"]] = r
+    todo = [i for i in range(1, gpu.PLANS["prep"].shards) if i not in done]
+    start = time.perf_counter()
+    with ProcessPoolExecutor(workers, initializer=_init_index) as pool:
+        for i, n_docs, seen in pool.map(_shard_hits, todo):
+            done[i] = {"shard": i, "documents": n_docs, "seen": seen}
+            with scratch.open("a") as f:
+                f.write(json.dumps(done[i]) + "\n")
+            print(f"shard {i}: {n_docs} documents, {len(seen)} test grams", flush=True)
+    seen = set().union(*(set(r["seen"]) for r in done.values()))
+    cover = [len(g & seen) / max(1, len(g)) for g in _INDEX.grams]
+    out = {
+        "synthetic": False,
+        "n": 13,
+        "shards": sorted(done),
+        "documents": sum(r["documents"] for r in done.values()),
+        "tasks": {},
+    }
+    out["touched"] = {}  # per task: [item index in nanochat's order, share of its grams found]
+    for it, c, g in zip(items, cover, _INDEX.grams, strict=True):
+        t = out["tasks"].setdefault(it.suite, {"items": 0, "with_grams": 0, "any": 0, "half": 0})
+        if c > 0:
+            out["touched"].setdefault(it.suite, []).append([t["items"], round(c, 3)])
+        t["items"] += 1
+        t["with_grams"] += bool(g)
+        t["any"] += c > 0
+        t["half"] += c >= 0.5
+    out["seconds"] = round(time.perf_counter() - start, 1)
+    (RUNS_DIR / "gpu" / "contamination.json").write_text(json.dumps(out) + "\n")
+    for label, t in out["tasks"].items():
+        print(f"{label}: {t['any']} of {t['items']} share a 13-gram, {t['half']} half of theirs")
+
+
+def record_generations(folder: str | None = None) -> None:
+    """Greedy continuations of the published main-run model (downloads 1.9 GB once, or reads a
+    local folder with the same files)."""
+    from lab.pretrain import examples as ex
+    from lab.pretrain import gpu
+
+    model, enc = gpu.load_published(folder) if folder else gpu.load_published()
+    torch.manual_seed(0)
+    out = {"synthetic": False, "model": gpu.PUBLISHED, "new_tokens": 48}
+    out["prompts"] = ex.demo_prompts()
+    out["greedy"] = ex.continue_prompts(model, enc)
+    out["sampled"] = ex.continue_prompts(model, enc, **SAMPLING)
+    out["sampling"] = SAMPLING
+    (RUNS_DIR / "gpu" / "generations.json").write_text(json.dumps(out, indent=1) + "\n")
+    for name in out["prompts"]:
+        print(f"--- {name}\n{out['greedy'][name]}\n~~~\n{out['sampled'][name]}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["recall", "context", "core", "contamination"])
+    parser.add_argument(
+        "--only",
+        choices=["recall", "context", "core", "contamination", "contamination-gpu", "generations"],
+    )
     args = parser.parse_args()
     if args.only in (None, "recall"):
         record_recall()
@@ -162,6 +265,10 @@ def main() -> None:
         record_context()
     if args.only == "contamination":  # needs the shard and pyarrow: run on its own
         record_contamination()
+    if args.only == "generations":
+        record_generations(os.environ.get("MODEL_FOLDER"))
+    if args.only == "contamination-gpu":  # downloads 120 shards (11 GB), one at a time
+        record_contamination_gpu()
     if args.only in (None, "core"):
         record_core()
 

@@ -335,3 +335,17 @@ def test_pretraining_an_open_model_again_is_a_calculation_at_the_lab_price():
     assert cost["flops"] == pytest.approx(8.64e23)
     assert cost["machine_hours"] == pytest.approx(8.64e23 / (8 * 989e12 * 0.4) / 3600)
     assert cost["usd"] == pytest.approx(cost["machine_hours"] * 67.50)
+
+
+def test_the_published_tokenizer_may_name_only_its_own_class():
+    import io
+    import pickle
+
+    from lab.pretrain import gpu
+
+    class Evil:
+        def __reduce__(self):
+            return (print, ("ran",))
+
+    with pytest.raises(pickle.UnpicklingError, match="refused: builtins.print"):
+        gpu._TokenizerUnpickler(io.BytesIO(pickle.dumps(Evil()))).load()

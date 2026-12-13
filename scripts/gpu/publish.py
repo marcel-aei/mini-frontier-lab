@@ -1,4 +1,4 @@
-"""Publish the main run's model on Hugging Face, so that lesson 09.8 can load it and generate text.
+"""Publish the main run's model on Hugging Face, so that lesson 09.9 can load it and generate text.
 
 Called by the workflow "Train on GPU" (action publish) after collect. It reads the last
 checkpoint of a run and the tokenizer from the store, keeps only the weights (the optimizer's

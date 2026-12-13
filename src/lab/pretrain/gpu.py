@@ -28,6 +28,7 @@ import datetime
 import json
 import math
 import os
+import pickle
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -442,11 +443,26 @@ def weights(state: dict) -> dict:
     return out
 
 
-def load_published(repo: str, revision: str | None = None):
+# The main run's model as published by scripts/gpu/publish.py (the revision pins the upload).
+PUBLISHED = {
+    "repo": "MarcelDeSutter/mini-frontier-lab-base",
+    "revision": "faa10e73e0ff08fcd65bb2fff099e4514030b121",
+}
+
+
+class _TokenizerUnpickler(pickle.Unpickler):
+    """A pickle can run any code it names. The tokenizer needs exactly one class, so every
+    other name is refused: a file swapped on the hub fails instead of running."""
+
+    def find_class(self, module: str, name: str):
+        if (module, name) == ("tiktoken.core", "Encoding"):
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f"refused: {module}.{name}")
+
+
+def load_published(repo: str = PUBLISHED["repo"], revision: str | None = PUBLISHED["revision"]):
     """The main run's model and tokenizer as published by scripts/gpu/publish.py: ``repo`` is a
     Hugging Face model id or a local folder with the same files. Returns (model, encoding)."""
-    import pickle
-
     from safetensors.torch import load_file
 
     folder = Path(repo)
@@ -458,7 +474,7 @@ def load_published(repo: str, revision: str | None = None):
     model = GPT(cfg)
     model.load_state_dict(load_file(folder / "model.safetensors"))
     with open(folder / "tokenizer.pkl", "rb") as f:
-        enc = pickle.load(f)  # only from the lab's own repository: a pickle runs code
+        enc = _TokenizerUnpickler(f).load()
     return model.eval(), enc
 
 
