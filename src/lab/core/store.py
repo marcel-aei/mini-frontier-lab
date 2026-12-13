@@ -105,6 +105,17 @@ def download(remote: str, local: Path | str) -> None:
             s3.download_file(bucket, obj["Key"], str(target))
 
 
+def fetch(remote: str, local: Path | str) -> None:
+    """Copy the single object ``remote`` to the file ``local``."""
+    local = Path(local)
+    local.parent.mkdir(parents=True, exist_ok=True)
+    if backend() == "gcloud":
+        subprocess.run(["gcloud", "storage", "cp", remote, str(local)], check=True)
+        return
+    bucket, key = split(remote)
+    _s3().download_file(bucket, key, str(local))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "check":
         check(sys.argv[2])

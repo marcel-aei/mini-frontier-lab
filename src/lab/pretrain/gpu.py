@@ -421,6 +421,26 @@ class _null:
         return False
 
 
+def load_published(repo: str, revision: str | None = None):
+    """The main run's model and tokenizer as published by scripts/gpu/publish.py: ``repo`` is a
+    Hugging Face model id or a local folder with the same files. Returns (model, encoding)."""
+    import pickle
+
+    from safetensors.torch import load_file
+
+    folder = Path(repo)
+    if not folder.is_dir():
+        from huggingface_hub import snapshot_download
+
+        folder = Path(snapshot_download(repo, revision=revision))
+    cfg = GPTConfig(**json.loads((folder / "config.json").read_text()))
+    model = GPT(cfg)
+    model.load_state_dict(load_file(folder / "model.safetensors"))
+    with open(folder / "tokenizer.pkl", "rb") as f:
+        enc = pickle.load(f)  # only from the lab's own repository: a pickle runs code
+    return model.eval(), enc
+
+
 def save_checkpoint(out: Path, model, opt, train: ShardLoader, step: int, run: Run, log, remote):
     out.mkdir(parents=True, exist_ok=True)
     state = {"model": model.state_dict(), "optimizer": opt.state_dict(), "step": step}
