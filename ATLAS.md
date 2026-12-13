@@ -12,7 +12,7 @@ The best external source for everything that does not get its own lesson, with o
 | LLM application security | 05, 06 | [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | The common list of risks, from prompt injection to unbounded consumption; chapters 05 and 06 measure the defenses against four of them |
 | Evals in practice | 05 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Error analysis before metrics, from real projects |
 | GPT foundations | 07 | [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch) | The path to a GPT in code you can type along |
-| Full training stack, assignments | 07–11 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for the Act II number |
+| Full training stack, assignments | 07–11 | [Stanford CS336](https://cs336.stanford.edu/), [nanochat](https://github.com/karpathy/nanochat) | Assignments as a backbone and one continuous artifact; nanochat is the reference for chapter 09's number |
 | Pretraining decisions and ablations | 08, 09 | [Smol Training Playbook](https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook) | Honest ablations from a small lab, failed runs included |
 | Post-training, RLHF, DPO, PPO | 10, 11 | [RLHF Book](https://rlhfbook.com/) | Derivations that do not fit into a lesson |
 | Interpretability and safety exercises | 07, 11 | [Transformer Circuits](https://transformer-circuits.pub/), [ARENA](https://www.arena.education/) | Primary source plus exercises to rebuild |
