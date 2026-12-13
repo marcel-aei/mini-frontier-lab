@@ -1,6 +1,13 @@
 """Exercise 10.3: the tickets that GRPO cannot learn from directly.
 
-RESULT
+On 30 of the first 300 evaluation tickets, none of 16 samples of the distilled model is right:
+a group of such cards has no right answer, every advantage is zero, and GRPO gets no signal
+from it. They are spread over the cases, most of them returns inside or past the window and
+visits that need a particular slot, the comparisons of numbers the model is weakest at. GRPO
+still answers 7 of the 30 right: it never trained on these tickets (the evaluation is held out),
+but on cards of the same cases where some samples were right, and what it learned there carries
+over. Reinforcement learning sharpens what the model can sometimes do; a ticket type that no
+sample ever gets right stays out of reach, which is what distillation or more data is for.
 
     uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex03_unreachable.py
 """
@@ -32,4 +39,4 @@ if __name__ == "__main__":
     print(f"{len(hard)} of {N} tickets: no right answer in {K} samples of the distilled model")
     print(f"GRPO answers {len(solved)} of them right (greedy)")
     print("cases:", collections.Counter(cards[i].case for i in hard).most_common())
-    assert 0 < len(hard) < N // 4
+    assert 0 < len(hard) < N // 4 and 0 < len(solved) < len(hard)
