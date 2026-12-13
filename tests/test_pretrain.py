@@ -283,6 +283,11 @@ def test_gpu_plans_are_priced_and_capped():
     assert est["max_usd"] == pytest.approx(67.50 * 2.5)
     worst = sum(gpu.estimate(p, "europe-west4")["max_usd"] for p in gpu.PLANS.values())
     assert worst < 230  # the project's budget: every plan at its time limit still fits
+    elsewhere = gpu.estimate(gpu.PLANS["prep"], "europe-west4")["max_usd"] + sum(
+        gpu.estimate(gpu.at(gpu.PLANS[p], "nebius"), "nebius", spot=False)["max_usd"]
+        for p in ("smoke", "sweep", "main")
+    )
+    assert round(elsewhere, 2) == 124.05  # the plans on Nebius, as design 09 states
     assert gpu.seconds_for(20.0, gpu.PLANS["main"], "europe-west4") == pytest.approx(
         0.9 * 20 / 67.5 * 3600
     )
