@@ -277,6 +277,8 @@ class Nebius(Provider):
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header("Authorization", f"Bearer {self.token}")
         req.add_header("Content-Type", "application/json")
+        # the API's firewall refuses urllib's default agent (Cloudflare error 1010)
+        req.add_header("User-Agent", "lab-gpu-ctl/1.0")
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.loads(r.read() or b"{}")
