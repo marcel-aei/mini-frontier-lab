@@ -49,7 +49,7 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 | 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, and an audit that finds it |
 | 10.6 | [Asynchronous Rollouts](lessons/06-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
 | 10.7 | [Merging Models](lessons/07-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
-| 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on the frontier episodes and GRPO on the agent environment of chapter 05, against the frontier models on its 64 tasks |
+| 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on the frontier episodes and GRPO on the agent environment of chapter 05; the act number, pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the cost per task |
 | 10.9 | [Build: The Post-Training Stack](lessons/09-build-the-post-training-stack.py) | Build session | `lab.posttrain` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
