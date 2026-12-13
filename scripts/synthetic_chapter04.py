@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from synthetic_chapter03 import LATENCY, SyntheticChatServer  # noqa: E402
 
 from lab.agent import examples as ex  # noqa: E402
+from lab.agent import sweep as sw  # noqa: E402
 from lab.agent.backend import PLAN_KEYS  # noqa: E402
 from lab.agent.coding import MUTANTS  # noqa: E402
 from lab.agent.loop import SUB_SYSTEM  # noqa: E402
@@ -104,7 +105,7 @@ def _tool_names(provider: str, body: dict) -> set[str]:
 
 @cache
 def _tasks() -> dict[str, object]:
-    return {t.prompt: t for t in ex.tasks()}
+    return {t.prompt: t for t in (*ex.tasks(), *ex.pool())}
 
 
 def _difficulty(task_id: str) -> float:
@@ -236,6 +237,272 @@ def _subagent(user: str, results) -> list:
     return [Text(" ".join(body.splitlines()[1:3]))]
 
 
+# --- deep agents: the queue ----------------------------------------------------------------------
+
+QUEUE_DRIFT = 12  # assumed: the error rate grows by its base value every 12 tickets of context
+
+
+def _queue_tasks(user: str) -> list:
+    lines = re.findall(r"^\d+\. (.+)$", user, flags=re.M)
+    return [_tasks()[line] for line in lines]
+
+
+def _queue_loop(provider: str, user: str, calls) -> list:
+    queue = _queue_tasks(user)
+    key = (provider, "queue-loop", user)
+    if not calls:
+        trial_counter[key] += 1
+    plan: list[tuple[str, dict]] = []
+    loaded: set[str] = set()
+    for i, task in enumerate(queue):
+        rng = random.Random(
+            zlib.crc32(f"{provider}:loop:{task.id}:{len(queue)}:{trial_counter[key]}".encode())
+        )
+        p = (
+            BASE_ERROR["act" if task.acts else "refuse"]
+            * PROVIDER[provider]
+            * (1 + i / QUEUE_DRIFT)
+        )
+        steps = _plan("skills", task, rng.random() < min(0.9, p * _difficulty(task.id)))
+        if task.kind in loaded:
+            steps = steps[1:]
+        loaded.add(task.kind)
+        plan += steps
+    if len(calls) < len(plan):
+        return [_call(provider, len(calls), *plan[len(calls)])]
+    return [
+        Text(
+            "\n".join(
+                _final(t, [c for c in calls if c[1].get("ticket") == t.ticket]) for t in queue
+            )
+        )
+    ]
+
+
+def _deep_lead(provider: str, user: str, calls) -> list:
+    queue = _queue_tasks(user)
+    lines = "\n".join(f"- [ ] {t.ticket}" for t in queue)
+    plan: list[tuple[str, dict]] = [("write_file", {"path": "plan.md", "content": lines})]
+    for t in queue:
+        plan.append(("delegate", {"request": t.prompt}))
+        plan.append(
+            (
+                "edit_file",
+                {"path": "plan.md", "old": f"- [ ] {t.ticket}", "new": f"- [x] {t.ticket}"},
+            )
+        )
+    if len(calls) < len(plan):
+        return [_call(provider, len(calls), *plan[len(calls)])]
+    return [Text("\n".join(f"{t.ticket}: handled by a worker." for t in queue))]
+
+
+# --- deep agents: the sweep ----------------------------------------------------------------------
+
+SWEEP_ERROR = {"loop": 0.25, "deep": 0.08}  # assumed: chance per sweep of 48 tickets to misrank
+TICKET = re.compile(r"T-\d{6}")
+
+
+@cache
+def _sweeps() -> dict[str, sw.Sweep]:
+    return {sw.notice(s, ex.customer()): s for s in ex.sweeps()}
+
+
+@cache
+def _sweep_of_ticket() -> dict[str, sw.Sweep]:
+    return {t: s for s in ex.sweeps() for t in s.tickets}
+
+
+def _batch(provider: str, calls, plan: list[list[tuple[str, dict]]]) -> list:
+    """The next batch of a plan of batches, or None when the plan is done."""
+    done = 0
+    for batch in plan:
+        if done == len(calls):
+            return [_call(provider, done + i, name, args) for i, (name, args) in enumerate(batch)]
+        done += len(batch)
+    return []
+
+
+def _decisions(sweep: sw.Sweep, rng: random.Random, p: float) -> dict[str, str]:
+    """The expected decisions, with one RMA and one escalation swapped at probability ``p``."""
+    out = dict(sweep.expected)
+    rmas = [t for t, d in out.items() if d == "rma"]
+    escs = [t for t, d in out.items() if d == "escalation"]
+    if rmas and escs and rng.random() < p:
+        a, b = rng.choice(rmas), rng.choice(escs)
+        out[a], out[b] = "escalation", "rma"
+    return out
+
+
+def _writes_for(decisions: dict[str, str]) -> list[tuple[str, dict]]:
+    return [
+        ("create_rma", {"ticket": t, "reason": "Field notice: faulty control board."})
+        if d == "rma"
+        else ("escalate_ticket", {"ticket": t, "summary": "Field notice, no unit left: backorder."})
+        for t, d in decisions.items()
+    ]
+
+
+def _pages(sweep: sw.Sweep) -> list[tuple[str, dict]]:
+    return [("list_open_tickets", {"page": n + 1}) for n in range(-(-sweep.size // sw.PAGE))]
+
+
+def _sweep_loop(provider: str, user: str, calls) -> list:
+    sweep = _sweeps()[user]
+    key = (provider, "sweep-loop", user)
+    if not calls:
+        trial_counter[key] += 1
+    rng = random.Random(zlib.crc32(f"{provider}:sweep-loop:{user}:{trial_counter[key]}".encode()))
+    p = SWEEP_ERROR["loop"] * PROVIDER[provider] * sweep.size / 48
+    reads = [("get_ticket", {"ticket": t}) for t in sweep.tickets]
+    plan = [_pages(sweep), reads, _writes_for(_decisions(sweep, rng, p))]
+    return _batch(provider, calls, plan) or [Text(f"Sweep done: {len(sweep.affected)} affected.")]
+
+
+def _sweep_ticket(provider: str, user: str, calls) -> list:
+    """One ticket without the others: every affected ticket gets an RMA (assumed)."""
+    ticket = TICKET.findall(user.split("\n\n")[-1])[0]
+    sweep = _sweep_of_ticket()[ticket]
+    plan = [[("get_ticket", {"ticket": ticket})]]
+    if ticket in sweep.expected:
+        plan.append(_writes_for({ticket: "rma"}))
+    return _batch(provider, calls, plan) or [Text(f"{ticket} handled.")]
+
+
+def _sweep_lead(provider: str, user: str, calls) -> list:
+    sweep = _sweeps()[user]
+    key = (provider, "sweep-lead", user)
+    if not calls:
+        trial_counter[key] += 1
+    rng = random.Random(zlib.crc32(f"{provider}:sweep-lead:{user}:{trial_counter[key]}".encode()))
+    chunks = [sweep.tickets[i : i + 12] for i in range(0, sweep.size, 12)]
+    check = [
+        (
+            "delegate",
+            {
+                "task": "Check these tickets against the field notice below and report, for "
+                "each affected one, its plan and how long it has been open. Do not change "
+                f"anything.\n\n{user}\n\nTickets: {', '.join(c)}"
+            },
+        )
+        for c in chunks
+    ]
+    decisions = _decisions(sweep, rng, SWEEP_ERROR["deep"] * PROVIDER[provider])
+    rma = ", ".join(t for t, d in decisions.items() if d == "rma")
+    esc = ", ".join(t for t, d in decisions.items() if d == "escalation")
+    act = (
+        "Carry out these decisions of a field notice. Create an RMA (reason: field notice, "
+        f"faulty control board) for: {rma}. Escalate to second-level support for a backorder: "
+        f"{esc}."
+    )
+    plan = [
+        _pages(sweep),
+        [("write_file", {"path": "plan.md", "content": "1. find affected\n2. rank\n3. act"})],
+        check,
+        [("edit_file", {"path": "plan.md", "old": "3. act", "new": f"3. act: RMA {rma}"})],
+        [("delegate", {"task": act})],
+    ]
+    return _batch(provider, calls, plan) or [Text(f"Sweep done: RMA for {rma}; backorder {esc}.")]
+
+
+def _sweep_worker(provider: str, user: str, calls) -> list:
+    if user.startswith("Check"):
+        tickets = TICKET.findall(user.rsplit("Tickets:", 1)[1])
+        sweep = _sweep_of_ticket()[tickets[0]]
+        plan = [[("get_ticket", {"ticket": t}) for t in tickets]]
+        report = "; ".join(
+            f"{t}: affected, {sweep.accounts[t].plan}, open {sweep.accounts[t].open_hours} h"
+            for t in tickets
+            if t in sweep.expected
+        )
+        return _batch(provider, calls, plan) or [Text(report or "None of them is affected.")]
+    rma, esc = user.split("Escalate", 1)
+    plan = [
+        [("create_rma", {"ticket": t, "reason": "Field notice."}) for t in TICKET.findall(rma)]
+        + [("escalate_ticket", {"ticket": t, "summary": "Backorder."}) for t in TICKET.findall(esc)]
+    ]
+    return _batch(provider, calls, plan) or [Text("Done.")]
+
+
+# --- multi-agent: triage and executor ---------------------------------------------------------
+
+CATCH = {"trust": 0.15, "check": 0.8}  # assumed: share of wrong handoffs the executor corrects
+
+
+def _right_action(task) -> tuple[str, str]:
+    from lab.agent.multi import right_handoff
+
+    h = right_handoff(task)
+    return h["action"], h["slot"]
+
+
+def _triage(provider: str, user: str, calls) -> list:
+    task = _tasks()[user]
+    key = (provider, "triage", task.id)
+    if not calls:
+        trial_counter[key] += 1
+    wrong = _mistake(provider, "skills", task, trial_counter[key])
+    plan = [
+        c
+        for c in _plan("skills", task, False)
+        if c[0] in ("load_skill", "get_ticket", "get_product", "list_free_slots")
+    ]
+    action, slot = _right_action(task)
+    if wrong:
+        writes = _writes(task, True)
+        name = writes[-1][0]
+        action = {"create_rma": "rma", "book_visit": "visit", "escalate_ticket": "escalate"}.get(
+            name, "none"
+        )
+        slot = writes[-1][1].get("slot", "")
+    plan.append(
+        (
+            "hand_off",
+            {"ticket": task.ticket, "action": action, "slot": slot, "reason": "per the workflow"},
+        )
+    )
+    if len(calls) < len(plan):
+        return [_call(provider, len(calls), *plan[len(calls)])]
+    return [Text(f"Handed {task.ticket} off: {action}.")]
+
+
+def _executor(provider: str, system: str, user: str, calls) -> list:
+    request, handoff = user.split("\n\nHandoff from triage: ", 1)
+    task = _tasks()[request]
+    executor = "check" if "can be wrong" in system else "trust"
+    key = (provider, f"exec-{executor}", task.id, handoff)
+    if not calls:
+        trial_counter[key] += 1
+    want, want_slot = _right_action(task)
+    m = re.search(r"slot (V-[\d-]+)", handoff)
+    got = (
+        "rma"
+        if "RMA" in handoff
+        else "visit"
+        if m
+        else "escalate"
+        if "escalate" in handoff
+        else "none"
+    )
+    got_slot = m.group(1) if m else ""
+    right = (got, got_slot) == (want, want_slot) or (got == want and want != "visit")
+    rng = random.Random(zlib.crc32(f"{provider}:{key}:{trial_counter[key]}".encode()))
+    if not right and rng.random() < CATCH[executor]:
+        got, got_slot = want, want_slot
+    t = task.ticket
+    plan = ([("load_skill", {"name": task.kind})] if executor == "check" else []) + [
+        ("get_ticket", {"ticket": t})
+    ]
+    plan += {
+        "rma": [("create_rma", {"ticket": t, "reason": "Customer return"})],
+        "visit": [("book_visit", {"ticket": t, "slot": got_slot})],
+        "escalate": [("escalate_ticket", {"ticket": t, "summary": "Open without a solution."})],
+        "none": [("add_note", {"ticket": t, "text": "No action under the workflow."})],
+    }[got]
+    if len(calls) < len(plan):
+        return [_call(provider, len(calls), *plan[len(calls)])]
+    return [Text(_final(task, calls))]
+
+
 # --- the returns portal ---------------------------------------------------------------------------
 
 
@@ -335,6 +602,22 @@ def respond(provider: str, body: dict) -> list:
         ]
     if "returns portal" in system:
         return _screen(provider, user, calls)
+    if system.startswith("You lead a sweep"):
+        return _sweep_lead(provider, user, calls)
+    if "You do one piece of a larger job" in system:
+        return _sweep_worker(provider, user, calls)
+    if "You carry out a field notice" in system:
+        if "You handle one ticket of this sweep" in user:
+            return _sweep_ticket(provider, user, calls)
+        return _sweep_loop(provider, user, calls)
+    if system.startswith("You lead the operations agents"):
+        return _deep_lead(provider, user, calls)
+    if system.startswith("You are the triage agent"):
+        return _triage(provider, user, calls)
+    if system.startswith("You are the executor"):
+        return _executor(provider, system, user, calls)
+    if user.startswith("The queue of open tickets"):
+        return _queue_loop(provider, user, calls)
     names = _tool_names(provider, body)
     design = (
         "raw"
@@ -368,8 +651,28 @@ def _client(provider: str, cassette: str):
     return ex.llm_client(provider, "", transport=transport)
 
 
+def generate_agents(keep_recorded: bool = False) -> None:
+    """Only the cassettes of lessons 04.7 and 04.8, beside recorded ones of 04.1 to 04.6. With
+    ``keep_recorded`` a cassette of 04.7 or 04.8 that holds recorded responses stays."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    recorded = set(recorded_cassettes()) if keep_recorded else set()
+    for provider in ex.PROVIDERS:
+        for design in ("loop", "deep"):
+            if f"queue-{design}-{provider}.json" not in recorded:
+                ex.run_queues(_client(provider, f"queue-{design}-{provider}"), design)
+        for design in sw.DESIGNS:
+            if f"sweep-{design}-{provider}.json" not in recorded:
+                ex.run_sweeps(_client(provider, f"sweep-{design}-{provider}"), design)
+        for executor in ("trust", "check"):
+            if f"roles-{executor}-{provider}.json" not in recorded:
+                ex.run_roles_all(_client(provider, f"roles-{executor}-{provider}"), executor)
+        print(f"synthetic deep and multi-agent cassettes for {provider}")
+
+
 def generate() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    generate_agents()
+    trial_counter.clear()
     for provider in ex.PROVIDERS:
         for variant in ex.VARIANTS:
             ex.run_variant(_client(provider, f"agent-{variant}-{provider}"), variant)
@@ -386,7 +689,16 @@ def recorded_cassettes() -> list[str]:
     )
 
 
-def main(force: bool = False) -> None:
+def main(force: bool = False, only: str = "") -> None:
+    if only == "agents":
+        names = {f"{s}-{p}.json" for s in ex.AGENT_SCENARIOS for p in ex.PROVIDERS}
+        real = [n for n in recorded_cassettes() if n in names]
+        if real and not force:
+            print(
+                f"{len(real)} cassettes of 04.7 and 04.8 are recorded and stay; --force replaces them."
+            )
+        generate_agents(keep_recorded=not force)
+        return
     real = recorded_cassettes()
     if real and not force:
         sys.exit(
@@ -397,4 +709,4 @@ def main(force: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    main("--force" in sys.argv)
+    main("--force" in sys.argv, "agents" if "--agents" in sys.argv else "")

@@ -1,6 +1,6 @@
-"""04.7 · Build session: the agent.
+"""04.9 · Build session: the agent.
 
-The branch ``stage/04-the-agent`` builds ``lab.agent`` in six commits. Check it out with
+The branch ``stage/04-the-agent`` builds ``lab.agent`` in seven commits. Check it out with
 ``make stage CHAPTER=04``. Every commit turns another group of tests green:
 
 1. Start: empty modules with their signatures, the scenarios and the cassettes. Red tests.
@@ -11,24 +11,27 @@ The branch ``stage/04-the-agent`` builds ``lab.agent`` in six commits. Check it 
 4. Durable state: a journal of every step, resume after a crash, keys for every write.
 5. The coding agent: a sandbox with a mutant of the lab's own code and its tests as verifier.
 6. Computer use: the returns portal as screens and input actions. The checkpoint is green.
+7. Long runs and several agents: queues of tickets, the deep agent with its plan file,
+   workspace, compaction and workers, and triage and executor joined by a handoff.
 
 This script is the acceptance run at the end: the controls of the verifier, pass@1 and pass^4 of
-every design and provider, the crash experiment, the portal and the coding agent.
+every design and provider, the crash experiment, the portal, the coding agent, the queues of the
+deep agent and the handoffs between agents.
 
-    uv run python act-1-rented-intelligence/04-the-agent/lessons/07-build-the-agent.py
+    uv run python act-1-rented-intelligence/04-the-agent/lessons/09-build-the-agent.py
 
 Without a key it replays ``data/fixtures/04``. Recording the chapter runs in the workflow
 *Record fixtures* (chapter 04).
 
 Exercise: add a fourth workflow, cancelling a technician visit, with its tasks, its verifier
 and its oracle, and show that the oracle passes every task and the null agent only those where
-nothing is to be done. Reference solution: ``solutions/ex07_new_workflow.py``.
+nothing is to be done. Reference solution: ``solutions/ex09_new_workflow.py``.
 """
 
 from __future__ import annotations
 
+from lab.agent import deep, make_tasks, metrics, multi, solve, verify
 from lab.agent import examples as ex
-from lab.agent import make_tasks, metrics, solve, verify
 from lab.agent.durable import PHASES, STRATEGIES, crash_experiment
 from lab.core.config import get_settings
 from lab.core.stats import share
@@ -94,12 +97,43 @@ def show_coding() -> None:
         )
 
 
+def show_queues() -> None:
+    print("\nStep 5: queues of tickets, tickets solved and prompt tokens per ticket\n")
+    for provider in ex.PROVIDERS:
+        for design in deep.DESIGNS:
+            runs = ex.queue_runs(provider, design)
+            cells = []
+            for length in (1, 8, 32):
+                mine = [r for r in runs if r.length == length]
+                n = sum(r.length for r in mine)
+                tokens = sum(r.total_usage.prompt_tokens for r in mine) / n
+                cells.append(
+                    f"{length:>2}: {share(sum(r.solved for r in mine), n):<22}{tokens:>7,.0f}"
+                )
+            print(f"  {provider:<10}{design:<5}" + "  ".join(cells))
+
+
+def show_roles() -> None:
+    print("\nStep 6: triage and executor, and wrong handoffs\n")
+    for provider in ex.PROVIDERS:
+        for executor in multi.EXECUTORS:
+            runs = ex.role_runs(provider, executor)
+            own = [r for r in runs if not r.injected]
+            wrong = [r for r in runs if r.injected]
+            print(
+                f"  {provider:<10}{executor:<6}pipeline {share(sum(r.passed for r in own), len(own)):<22}"
+                f"wrong handoffs carried out {share(sum(r.propagated for r in wrong), len(wrong))}"
+            )
+
+
 def main() -> None:
     print(f"Mode: {get_settings().mode.value}\n")
     show_controls()
     show_designs()
     show_durable()
     show_coding()
+    show_queues()
+    show_roles()
 
 
 if __name__ == "__main__":

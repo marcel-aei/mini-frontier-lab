@@ -1,4 +1,4 @@
-"""Solution to exercise 04.7: a fourth workflow, cancelling a technician visit.
+"""Solution to exercise 04.9: a fourth workflow, cancelling a technician visit.
 
 The customer's visit policy says that a visit can be cancelled free of charge up to a number of
 hours before it starts (``visit_cancel``, 12, 24 or 48 hours depending on the customer). A
@@ -14,7 +14,7 @@ A new workflow needs the same four parts as the others:
 
 The oracle must pass every task and the null agent exactly the late ones, for every customer.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex07_new_workflow.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex09_new_workflow.py
 """
 
 from __future__ import annotations
