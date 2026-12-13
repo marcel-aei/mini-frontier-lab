@@ -30,7 +30,7 @@ flowchart LR
 
 ## Prerequisites
 
-Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the domain text, bits per byte and the loss on digits), the recall test of chapter 02, and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the main run of lesson 09.8 was trained on rented GPUs, and training it again needs a GCP project (`docs/gcp-and-costs.md`).
+Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the domain text, bits per byte and the loss on digits), the recall test of chapter 02, and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the GPU runs of lessons 09.8 and 09.9 were trained on rented H100s and are recorded; training them again needs a GPU provider (`docs/gpu-providers.md`), and loading the main run's model from Hugging Face needs `uv sync --extra train`.
 
 ## Lessons
 
@@ -43,8 +43,9 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 | 09.5 | [Attention for the Cache: GQA and MLA](lessons/05-attention-for-the-cache.ipynb) | Concept | Shared key-value heads and a cached latent with absorption, each against full attention at equal steps, with the cache it saves |
 | 09.6 | [Mid-Training: A Longer Context](lessons/06-mid-training-a-longer-context.ipynb) | Concept | RoPE's slow pairs, three ways to continue at 1,024 tokens, measured by the loss at each position; why chapter 02's recall test needs a model that copies |
 | 09.7 | [Evals During Training](lessons/07-evals-during-training.ipynb) | Concept | CORE with nanochat's prompts, checked task by task against GPT-2; why bits per byte ranks small models where CORE cannot |
-| 09.8 | [The Main Run](lessons/08-the-main-run.ipynb) | Concept | The run at nanochat's size on eight GPUs: the sweep that sized it, the guard, the cost, and the act number, CORE per dollar |
-| 09.9 | [Build: The Pretraining Stack](lessons/09-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
+| 09.8 | [The Main Run](lessons/08-the-main-run.ipynb) | Concept | From the CPU to eight H100: a smoke test that checks the measurement, the IsoFLOP sweep that sized the run, its learning curve and cost, and the failure that separated evaluation from training |
+| 09.9 | [What the Main Run Learned](lessons/09-what-the-main-run-learned.ipynb) | Concept | Each measure of the chapter and what it asks; the main run against GPT-2 and nanochat, copying from the context, contamination, the act number, and the model loaded from Hugging Face |
+| 09.10 | [Build: The Pretraining Stack](lessons/10-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 
@@ -59,7 +60,8 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 09.5 | The trained latent attention's scores computed by absorption, without unpacking a key, predicted, then checked | [`ex05_absorbed_scores.py`](solutions/ex05_absorbed_scores.py) |
 | 09.6 | Whether the models continued at 1,024 tokens keep their loss flat to 2,048, and which rises least, predicted, then measured | [`ex06_twice_as_long.py`](solutions/ex06_twice_as_long.py) |
 | 09.7 | How wide CORE's interval is with 500 items per task, and how many items a difference of 0.01 needs, predicted, then measured | [`ex07_core_noise.py`](solutions/ex07_core_noise.py) |
-| 09.8 | to be written with lesson 09.8 | |
+| 09.8 | The best size at twice the main run's compute from the bracketed budgets only, and the tokens per parameter it implies, predicted, then measured | [`ex08_twice_the_budget.py`](solutions/ex08_twice_the_budget.py) |
+| 09.9 | In which of the 22 tasks the main run beats GPT-2 small beyond the noise of the items, and in which it loses, predicted, then measured | [`ex09_against_gpt2.py`](solutions/ex09_against_gpt2.py) |
 
 ```bash
 make exercises CHAPTER=09
@@ -71,9 +73,9 @@ A model of 560 million parameters (the matrices that multiply a token) trains on
 
 ## The next question
 
-The facts in the customer's documents stay the expensive part. In the comparisons of lessons 09.1, 09.4 and 09.5 the digits of error codes, values and serial numbers cost between 2.7 and 3.5 bits per byte, about eight times the customer's text as a whole, and even the largest budget of the scaling sweep only brings them to 2.5; the optimizer moved them most (3.52 with AdamW, 2.93 with Muon), the mixture of experts perhaps a little (2.78 to 2.87 against 2.90 to 2.94, a difference its own seeds do not resolve), and no choice made them cheap. A fact read a few times in pretraining is not a fact the model can state reliably, so the customer's numbers will come from the documents at answer time, as in chapter 03, and not from the weights.
+The facts in the customer's documents stay the expensive part. In the comparisons of lessons 09.1, 09.4 and 09.5 the digits of error codes, values and serial numbers cost between 2.7 and 3.5 bits per byte, about eight times the customer's text as a whole, and even the largest budget of the scaling sweep only brings them to 2.5; the optimizer moved them most (3.52 with AdamW, 2.93 with Muon), the mixture of experts perhaps a little (2.78 to 2.87 against 2.90 to 2.94, a difference its own seeds do not resolve), and no choice made them cheap. The main run, which never read the customer's documents, predicts their text at 0.822 bits per byte and their digits at 2.50, more than three times the rest (lesson 09.9), and when asked for a rating it invents one. A fact read a few times in pretraining is not a fact the model can state reliably, so the customer's numbers will come from the documents at answer time, as in chapter 03, and not from the weights.
 
-The answer to the customer's decision is a calculation. A candidate the customer could run on its own hardware is Qwen3-4B: 4 billion parameters, pretrained on 36 trillion tokens according to its technical report, under the Apache 2.0 license. Pretraining it again would take $6ND$ = 8.6e23 FLOPs, about 76,000 hours of an eight-H100 machine at 40 percent of the GPUs' peak, and about 5.1 million USD at the lab's price (`lab.pretrain.gpu.pretraining_cost`; the utilization is an assumption, attention is left out). The lab's main run, at nanochat's scale, spends about 2e19 FLOPs, some forty thousand times less. The lab's scaling law cannot say how much worse a model of that budget would be: it was measured between 1e13 and 1e14 FLOPs, and ten orders of magnitude separate it from the open model's budget. What it can say is that no budget of this course buys a base model comparable to one that read 36 trillion tokens.
+The answer to the customer's decision is a calculation. A candidate the customer could run on its own hardware is Qwen3-4B: 4 billion parameters, pretrained on 36 trillion tokens according to its technical report, under the Apache 2.0 license. Pretraining it again would take $6ND$ = 8.6e23 FLOPs, about 76,000 hours of an eight-H100 machine at 40 percent of the GPUs' peak, and about 5.1 million USD at the lab's price (`lab.pretrain.gpu.pretraining_cost`; the utilization is an assumption, attention is left out). The lab's main run spent 1.4e19 FLOPs, some sixty thousand times less. The lab's scaling law cannot say how much worse a model of that budget would be: it was measured between 1e13 and 3e17 FLOPs, more than six orders of magnitude below the open model's budget. What it can say is that no budget of this course buys a base model comparable to one that read 36 trillion tokens.
 
 So chapter 10 post-trains an open-weight model on the customer's environment from chapter 05, and keeps the lab's own model as the test bench: a model whose data, steps and every training choice are known and measured, on which the same post-training pipeline is first run on verifiable tasks, where its effect can be read without the unknowns of someone else's pretraining. A base model of either kind continues text; it does not answer the customer's questions, call the tools of chapter 04 or stop when it should. Chapter 10 asks how much of what the customer needs comes from post-training.
 

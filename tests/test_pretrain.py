@@ -283,6 +283,11 @@ def test_gpu_plans_are_priced_and_capped():
     assert est["max_usd"] == pytest.approx(67.50 * 2.5)
     worst = sum(gpu.estimate(p, "europe-west4")["max_usd"] for p in gpu.PLANS.values())
     assert worst < 230  # the project's budget: every plan at its time limit still fits
+    elsewhere = gpu.estimate(gpu.PLANS["prep"], "europe-west4")["max_usd"] + sum(
+        gpu.estimate(gpu.at(gpu.PLANS[p], "nebius"), "nebius", spot=False)["max_usd"]
+        for p in ("smoke", "sweep", "main")
+    )
+    assert round(elsewhere, 2) == 124.05  # the plans on Nebius, as design 09 states
     assert gpu.seconds_for(20.0, gpu.PLANS["main"], "europe-west4") == pytest.approx(
         0.9 * 20 / 67.5 * 3600
     )
@@ -330,3 +335,17 @@ def test_pretraining_an_open_model_again_is_a_calculation_at_the_lab_price():
     assert cost["flops"] == pytest.approx(8.64e23)
     assert cost["machine_hours"] == pytest.approx(8.64e23 / (8 * 989e12 * 0.4) / 3600)
     assert cost["usd"] == pytest.approx(cost["machine_hours"] * 67.50)
+
+
+def test_the_published_tokenizer_may_name_only_its_own_class():
+    import io
+    import pickle
+
+    from lab.pretrain import gpu
+
+    class Evil:
+        def __reduce__(self):
+            return (print, ("ran",))
+
+    with pytest.raises(pickle.UnpicklingError, match="refused: builtins.print"):
+        gpu._TokenizerUnpickler(io.BytesIO(pickle.dumps(Evil()))).load()

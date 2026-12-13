@@ -24,9 +24,11 @@ the owner of the project starts by hand.
 
 from __future__ import annotations
 
+import datetime
 import json
 import math
 import os
+import pickle
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -107,6 +109,13 @@ PLANS = {
         2.5,
         "the main run on eight GPUs, size and tokens from the sweep's fit, CORE at the end",
         elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
+    ),
+    "evaluate": Plan(  # args: --of <main run id>
+        "evaluate",
+        "g2-standard-8",
+        1.5,
+        "the main run's evals again from its last checkpoint, on one GPU",
+        elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),),
     ),
 }
 
@@ -288,11 +297,14 @@ def init_dist() -> tuple[Dist, str]:
     if "RANK" not in os.environ:
         return Dist(), "cuda" if torch.cuda.is_available() else "cpu"
     d = Dist(int(os.environ["RANK"]), int(os.environ["WORLD_SIZE"]), int(os.environ["LOCAL_RANK"]))
+    # the ranks wait for rank 0 while it alone runs the final evals: CORE takes longer than
+    # the default of ten minutes
+    timeout = datetime.timedelta(hours=3)
     if torch.cuda.is_available():
         torch.cuda.set_device(d.local)
-        dist.init_process_group("nccl", device_id=torch.device("cuda", d.local))
+        dist.init_process_group("nccl", device_id=torch.device("cuda", d.local), timeout=timeout)
         return d, f"cuda:{d.local}"
-    dist.init_process_group("gloo")
+    dist.init_process_group("gloo", timeout=timeout)
     return d, "cpu"
 
 
@@ -421,11 +433,36 @@ class _null:
         return False
 
 
-def load_published(repo: str, revision: str | None = None):
+def weights(state: dict) -> dict:
+    """A checkpoint's weights without the prefixes of torch.compile and DistributedDataParallel."""
+    out = {}
+    for k, v in state.items():
+        for prefix in ("_orig_mod.", "module."):
+            k = k.removeprefix(prefix)
+        out[k] = v
+    return out
+
+
+# The main run's model as published by scripts/gpu/publish.py (the revision pins the upload).
+PUBLISHED = {
+    "repo": "MarcelDeSutter/mini-frontier-lab-base",
+    "revision": "faa10e73e0ff08fcd65bb2fff099e4514030b121",
+}
+
+
+class _TokenizerUnpickler(pickle.Unpickler):
+    """A pickle can run any code it names. The tokenizer needs exactly one class, so every
+    other name is refused: a file swapped on the hub fails instead of running."""
+
+    def find_class(self, module: str, name: str):
+        if (module, name) == ("tiktoken.core", "Encoding"):
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f"refused: {module}.{name}")
+
+
+def load_published(repo: str = PUBLISHED["repo"], revision: str | None = PUBLISHED["revision"]):
     """The main run's model and tokenizer as published by scripts/gpu/publish.py: ``repo`` is a
     Hugging Face model id or a local folder with the same files. Returns (model, encoding)."""
-    import pickle
-
     from safetensors.torch import load_file
 
     folder = Path(repo)
@@ -437,7 +474,7 @@ def load_published(repo: str, revision: str | None = None):
     model = GPT(cfg)
     model.load_state_dict(load_file(folder / "model.safetensors"))
     with open(folder / "tokenizer.pkl", "rb") as f:
-        enc = pickle.load(f)  # only from the lab's own repository: a pickle runs code
+        enc = _TokenizerUnpickler(f).load()
     return model.eval(), enc
 
 

@@ -224,7 +224,7 @@ def position_rise(
     return mean_interval(p[:, -2:].mean(1) - p[:, :2].mean(1))
 
 
-def contamination() -> tuple[str, dict[str, tuple[int, int]]]:
+def contamination(path=None) -> tuple[str, dict[str, tuple[int, int]]]:
     """13-gram overlap of every CORE item with the shard's training documents: the share of items
     that share at least one 13-gram, with its 95 percent interval, and per task with any such
     item, how many share one and how many share at least half of theirs."""
@@ -232,7 +232,7 @@ def contamination() -> tuple[str, dict[str, tuple[int, int]]]:
 
     from lab.core.stats import wilson
 
-    tasks = json.loads((T.RUNS_DIR / "contamination.json").read_text())["tasks"]
+    tasks = json.loads((path or T.RUNS_DIR / "contamination.json").read_text())["tasks"]
     k = sum(t["any"] for t in tasks.values())
     n = sum(t["with_grams"] for t in tasks.values())
     low, high = wilson(k, n)
@@ -254,3 +254,136 @@ def across_seeds(a: str, b: str, seeds=(0, 1, 2), key: str = "val_bpb") -> tuple
 def _final(name: str, key: str) -> float:
     final = record(name).final
     return final["customer_digits"]["digit_bpb"] if key == "digit_bpb" else final[key]
+
+
+# --- 09.8 the GPU runs -------------------------------------------------------------------------
+
+GPU_DIR = T.RUNS_DIR / "gpu"
+
+
+def gpu_run(kind: str) -> dict:
+    """The recorded result of the last GPU run of a plan (``smoke`` or ``main``), as the
+    workflow's collect step put it into ``data/fixtures/09/gpu/<run id>/``."""
+    import json
+
+    folder = sorted(GPU_DIR.glob(f"{kind}-*"))[-1]
+    return json.loads((folder / f"{kind}.json").read_text())
+
+
+def gpu_sweep() -> dict[float, list[scaling.Point]]:
+    """The 15 runs of the GPU IsoFLOP sweep, grouped by budget: size as nanochat counts it
+    (matrices and unembedding), tokens, compute and the final validation bits per byte."""
+    import json
+    import re
+
+    out: dict[float, list[scaling.Point]] = {}
+    folder = sorted(GPU_DIR.glob("sweep-*"))[-1]
+    for path in sorted(folder.glob("gpu-iso-*.json")):
+        budget, depth = re.search(r"iso-(.+)-d(\d+)\.json", path.name).groups()
+        rec = json.loads(path.read_text())
+        meta = rec["meta"]
+        point = scaling.Point(
+            f"d{depth}", meta["size"], meta["tokens"], meta["flops"], rec["final"]["val_bpb"]
+        )
+        out.setdefault(float(budget), []).append(point)
+    return {b: sorted(p, key=lambda q: q.n) for b, p in sorted(out.items())}
+
+
+def gpu_contamination() -> tuple[str, dict[str, tuple[int, int]]]:
+    """The 13-gram check of every CORE item against all training shards of the GPU runs."""
+    return contamination(GPU_DIR / "contamination.json")
+
+
+def generations() -> dict:
+    """Continuations of the published main-run model, recorded by
+    ``scripts/record_chapter09.py --only generations``."""
+    import json
+
+    return json.loads((GPU_DIR / "generations.json").read_text())
+
+
+def demo_prompts() -> dict[str, str]:
+    """Four prompts for the main-run model: general knowledge from the web, the start of a
+    customer manual it never saw, the same manual with a fact to copy from the context, and a
+    customer's question, which a base model continues instead of answering."""
+    from lab.data.web import customer_texts
+
+    manual = customer_texts()[0]
+    head = manual[: manual.index("Specifications")]
+    with_error = manual[: manual.index("Error E-558")]
+    return {
+        "web": "An air-to-water heat pump works by",
+        "manual": head + "Specifications\nRated output:",
+        "copy": with_error + "Summary of the error codes\nE-656 ·",
+        "question": "Customer: My Aurel HP 6 shows error E-656. What should I do?\nSupport:",
+    }
+
+
+def continue_prompts(model, enc, new_tokens: int = 48, **sampling) -> dict[str, str]:
+    """Continuations of ``demo_prompts``: greedy by default (the most likely token each step),
+    or sampled with ``temperature``, ``top_p`` and ``seed`` as in chapter 07."""
+    from lab.model.generate import generate
+
+    bos = enc.encode_single_token("<|bos|>")
+    out = {}
+    for name, prompt in demo_prompts().items():
+        gen = generate(model, [bos, *enc.encode_ordinary(prompt)], new_tokens, **sampling)
+        out[name] = enc.decode(gen.tokens)
+    return out
+
+
+def core_on_items(result: dict, like: dict) -> dict:
+    """``result`` cut to the items ``like`` was scored on. Both runs shuffle every task with
+    nanochat's seed, so a run on the first 500 items of a task is paired with the first 500 of a
+    run on all of them."""
+    from lab.pretrain import core
+
+    hits = {k: v[: len(like["hits"][k])] for k, v in result["hits"].items()}
+    centered = {
+        k: (float(np.mean(v)) - core.chance(k) / 100) / (1 - core.chance(k) / 100)
+        for k, v in hits.items()
+    }
+    return {"hits": hits, "centered": centered, "core": float(np.mean(list(centered.values())))}
+
+
+def contamination_effect(result: dict, least: int = 30) -> tuple[dict, dict]:
+    """Does reading a test help? For each task with at least ``least`` items that share half of
+    their 13-grams with the GPU training data: the accuracy on those items and on the items that
+    share none, each with its Wilson interval; and ``result`` cut to the clean items, for CORE."""
+    import json
+
+    from lab.core.stats import wilson
+
+    touched = json.loads((GPU_DIR / "contamination.json").read_text())["touched"]
+    rows, clean = {}, {}
+    for task, hits in result["hits"].items():
+        cover = dict((i, c) for i, c in touched.get(task, []))
+        clean[task] = [h for i, h in enumerate(hits) if i not in cover]
+        half = [h for i, h in enumerate(hits) if cover.get(i, 0) >= 0.5]
+        if len(half) >= least:
+            rows[task] = {
+                "half": (sum(half), len(half), *wilson(sum(half), len(half))),
+                "clean": (
+                    sum(clean[task]),
+                    len(clean[task]),
+                    *wilson(sum(clean[task]), len(clean[task])),
+                ),
+            }
+    return rows, core_on_items({"hits": clean}, {"hits": clean})
+
+
+def context_compare() -> dict[str, dict]:
+    """Recall rows and copy costs (mean bits per token of a passage seen before and of a new
+    one, by context length) for the main run and for the CPU model continued at 1,024 tokens."""
+    main = gpu_run("main")["final"]["context"]
+    cpu = context_table()["ctx-base"]["repeat"]
+    return {
+        "main run": {
+            "recall": main["recall"],
+            "copy": {int(k): np.mean(v, 0) for k, v in main["repeat"].items()},
+        },
+        "CPU model": {
+            "recall": recall_table()["ctx-base"],
+            "copy": {int(k): np.mean(v, 0) for k, v in cpu.items()},
+        },
+    }

@@ -42,7 +42,13 @@ try:  # chapter 10's plans (pt-*): post-training an open-weight model
 except ImportError:
     pass
 
-DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep writes about 25
+DISK_GB = {
+    "prep": 100,
+    "smoke": 100,
+    "sweep": 300,
+    "main": 300,
+    "evaluate": 300,
+}  # GB; prep writes about 25
 DISK_GB |= {"pt-smoke": 100, "pt-sft": 100, "pt-grpo": 100}  # a 2B model and its checkpoints
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 

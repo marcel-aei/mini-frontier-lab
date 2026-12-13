@@ -99,20 +99,30 @@ def test_core_is_computed_as_nanochat_computes_it():
 
 
 def test_the_act_number_comes_from_the_recorded_main_run():
-    path = RUNS_DIR / "gpu" / "main.json"
-    if not path.exists():
-        pytest.skip("the main run is not recorded yet (lesson 09.8)")
-    import json
-
-    main = json.loads(path.read_text())
+    main = ex.gpu_run("main")
     hours = main["meta"]["train_seconds"] / 3600
     act = gpu.act_number(
         main["final"]["core"]["core"], hours, gpu.PLANS["main"].machine, "europe-west4"
     )
-    assert act["usd"] > 0 and act["core_per_usd"] > 0
     assert act["nanochat_core_per_usd"] == pytest.approx(
         gpu.NANOCHAT["core"] / act["nanochat_usd"], rel=1e-3
     )
+    low, high = core.interval(main["final"]["core"])[1:]
+    assert low > ex.gpu_run("smoke")["gpt2_core"]["core"]  # beyond GPT-2 small
+    assert act["ratio"] > 1
+
+
+def test_the_main_run_copies_where_the_cpu_models_did_not():
+    recall = {r["length"]: r for r in ex.gpu_run("main")["final"]["context"]["recall"]}
+    assert recall[1024]["hits"] >= 60
+    assert all(r["hits"] == 0 for r in ex.recall_table()["ctx-base"])
+
+
+def test_the_sweep_brackets_the_upper_two_budgets():
+    for budget, points in ex.gpu_sweep().items():
+        valley = scaling.isoflop_valley(points, budget)
+        bracketed = points[0].n < valley.n_opt < points[-1].n
+        assert bracketed == (budget > 5e16)
 
 
 def test_the_recorded_runs_replay():

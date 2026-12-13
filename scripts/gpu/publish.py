@@ -1,4 +1,4 @@
-"""Publish the main run's model on Hugging Face, so that lesson 09.8 can load it and generate text.
+"""Publish the main run's model on Hugging Face, so that lesson 09.9 can load it and generate text.
 
 Called by the workflow "Train on GPU" (action publish) after collect. It reads the last
 checkpoint of a run and the tokenizer from the store, keeps only the weights (the optimizer's
@@ -46,22 +46,13 @@ model, enc = load_published("{repo}")
 """
 
 
-def strip(state: dict) -> dict:
-    """Weights without the prefixes of torch.compile and DistributedDataParallel."""
-    out = {}
-    for k, v in state.items():
-        for prefix in ("_orig_mod.", "module."):
-            k = k.removeprefix(prefix)
-        out[k] = v.detach().to("cpu").contiguous()
-    return out
-
-
 def main() -> None:
     import torch
     from huggingface_hub import HfApi
     from safetensors.torch import save_file
 
     from lab.core import store
+    from lab.pretrain import gpu as G
 
     p = argparse.ArgumentParser()
     p.add_argument("run_id")
@@ -79,7 +70,10 @@ def main() -> None:
         state = torch.load(d / "ckpt" / "checkpoint.pt", map_location="cpu", weights_only=False)
         up = d / "up"
         up.mkdir()
-        save_file(strip(state["model"]), up / "model.safetensors")
+        save_file(
+            {k: v.detach().cpu().contiguous() for k, v in G.weights(state["model"]).items()},
+            up / "model.safetensors",
+        )
         (up / "config.json").write_text(json.dumps(record["config"]["model"], indent=1))
         (up / "tokenizer.pkl").write_bytes((d / "tokenizer.pkl").read_bytes())
         (up / "main.json").write_text(json.dumps(record))
