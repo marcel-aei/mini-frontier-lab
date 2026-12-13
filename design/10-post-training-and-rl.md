@@ -35,7 +35,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-Distill from the frontier models' verified actions with LoRA, then GRPO against chapter 05's verifier with the variants that the cards showed to matter, with asynchronous rollouts where sampling dominates; audit the reward with the verifier on the same samples throughout.
+Distill from the frontier models' verified actions with LoRA at rank 4 to 16 and a learning rate chosen by its forgetting; then GRPO against chapter 05's verifier with dynamic sampling, the one detail that measured; asynchronous rollouts only once the GPU run shows sampling dominating; audit the reward with the verifier on the same samples throughout; and merge the result a quarter of the way back toward its start where that keeps the success and recovers web text.
 
 ```mermaid
 flowchart LR
@@ -60,14 +60,20 @@ The verifier is the component everything hangs on: it filters the teacher's trac
 | Forgetting | 32 rows of held-out FineWeb-Edu | base 6.69 bits per token, students 7.09 to 7.36 | lesson 10.1 |
 | LoRA ranks 1 / 4 / 16 / 64 against full | 1,000 tickets each, learning rate 2e-3 | 80 (802) / 87 (867) / 86 (865) / 85 (854) percent against 88 (881); rank 4 minus full -1.4 points (-3.1 to +0.4); web text 7.41 / 7.54 / 8.23 / 13.16 bits per token against 7.15 | lesson 10.2 |
 | Rank of the full update | 21 matrices | the top 16 of 128 singular directions hold 65 to 95 percent of the update's energy (mean 80), against about 33 for a random matrix | exercise 10.2 |
-| GRPO, PPO, variants, hacks, asynchronous rollouts, merges | 1,000 tickets each | pending: the CPU runs are being recorded | lessons 10.3 to 10.7 |
+| GRPO from the distilled model, 400 steps of 16 cards x 8 answers | 1,000 tickets, three seeds | 91 / 90 / 88 percent (907, 895, 885), mean 89.6, spread 2.2 points; paired against the start +2.6 (+1.1 to +4.1), +1.4 (-0.5 to +3.4), +0.4 (-1.4 to +2.2) | lesson 10.3 |
+| PPO with a critic, 128 cards x 1 answer | 1,000 tickets | 92 percent (917, 90 to 93), +3.6 points over the start (+2.1 to +5.2); against GRPO's first seed +1.0 (-0.3 to +2.3), with eight times as many distinct cards | lesson 10.3 |
+| pass@k on 300 tickets, 16 samples | 300 tickets | distilled pass@1 86.0, pass@16 90.0 percent; GRPO 87.4 and 90.7 | lesson 10.3 |
+| GRPO details, one change each | 1,000 tickets each | no spread -0.2, token mean -1.1, constant +0.8, KL 0.04 -0.2, four updates -0.8 points against the unchanged run, every interval containing zero; dynamic sampling +2.0 (+0.7 to +3.3), 93 percent (927), above all three seeds, at about nine in ten cards dropped and 67 against 44 minutes | lesson 10.4 |
+| Weak checks as reward | 1,000 tickets each | 'kind': reward 3.4 points above the verifier on the same samples at the end, evaluation -0.4 (-1.6 to +0.8) against GRPO; 'acts': 6.3 points above, evaluation -3.5 (-4.9 to -2.2), wrong writes 96 against 60, 40 of them visits escalated; an audit needs 67 ('acts') or 388 ('kind') paid answers for a 95 percent chance to see one failure | lesson 10.5 |
+| Sampler behind the learner | 1,000 tickets each | 4 behind -0.1 (-1.2 to +1.0), 16 behind -0.4 (-1.7 to +0.9), 16 behind without the correction -1.0 (-2.3 to +0.3), all inside; the naive run moved further (KL 0.088 against 0.050); on the CPU sampling is 6 percent of a GRPO step | lesson 10.6 |
+| Merging along straight lines | 1,000 tickets per point | base to distilled at three quarters: 89 percent (890, 87 to 91) at 6.88 bits per token on web text, against 88 percent at 7.15 (base 6.69); distilled to RL: rises steadily to 91 percent, beyond it 89 (1.5x) and 88 percent (2x) | lesson 10.7 |
 | The open-weight model on the agent environment | 64 tasks of chapter 05 | pending: the GPU runs | lesson 10.8 |
 
-What would have changed the decision: a verified student no better than an unfiltered one (then the verifier would not be worth its cost as a filter), LoRA far below full fine-tuning at its best rate (then full fine-tuning on a larger GPU).
+What would have changed the decision: a verified student no better than an unfiltered one (then the verifier would not be worth its cost as a filter), LoRA far below full fine-tuning at its best rate (then full fine-tuning on a larger GPU), a GRPO gain inside the seed spread in every seed (then distillation alone; one of three seeds gained beyond its interval, so RL stays, with dynamic sampling), a weak check that the evaluation catches every time (then no audit; 'kind' was not caught).
 
 ## 6. Cost and operations
 
-The CPU runs cost no money: each SFT run takes about 12 minutes and each GRPO run about an hour on one core, four at a time, with their logs and the action on every evaluation ticket recorded. The GPU runs go through the workflow *Train on GCP*, which the owner of the project starts for each run with a cost limit; the plans together cost at most 6.48 USD (§2). A model goes to the customer only with its success on the 64 tasks of chapter 05 and an audit of its reward.
+The CPU runs cost no money: each SFT run takes about 12 minutes and each GRPO run 44 to 140 minutes on one core (dynamic sampling 67, four updates per batch 140), four at a time, with their logs and the action on every evaluation ticket recorded. The GPU runs go through the workflow *Train on GCP*, which the owner of the project starts for each run with a cost limit; the plans together cost at most 6.48 USD (§2). A model goes to the customer only with its success on the 64 tasks of chapter 05 and an audit of its reward.
 
 ## 7. Trade-offs and open questions
 
@@ -77,5 +83,7 @@ The CPU runs cost no money: each SFT run takes about 12 minutes and each GRPO ru
 | Paired comparisons over tickets | two separate intervals | the same tickets are hard for both runs; the paired interval is narrower and is the right test |
 | Verified traces | all traces | the teacher's errors are copied case by case (exercise 10.1) |
 | Training tasks of other customers | the customer's own tickets | keeps the evaluation held out |
+| GRPO for the open-weight model | PPO, which measured as well or better on the cards | PPO's critic is a second 2-billion-parameter network on a 24 GB GPU; on the cards the difference to GRPO's first seed was inside its interval and confounded with card diversity |
+| Synchronous rollouts first | asynchronous from the start | on the cards staleness cost nothing measurable, but neither did it save anything; the GPU run measures the share of sampling before the loop gets more complex |
 
-Open: how much of what GRPO adds on the cards carries over to the agent environment; whether a 2-billion-parameter model reaches the frontier models' success on the 64 tasks.
+Open: how much of what GRPO adds on the cards carries over to the agent environment; whether a 2-billion-parameter model reaches the frontier models' success on the 64 tasks; whether PPO's edge on the cards is the critic or the eight times more distinct cards (a GRPO run with 128 cards of one answer each has no group; a run with 64 cards of two would separate them).
