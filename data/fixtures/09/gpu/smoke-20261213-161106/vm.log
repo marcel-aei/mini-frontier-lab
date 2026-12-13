@@ -1,0 +1,29 @@
+== smoke-20261213-161106: plan smoke at 3f0bee7cde7d0f4680a66b98214cef4c846ae97c on lab-smoke-20261213-161106-u1797184566, at most 4860 s of training
+downloading uv 0.13.15 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-280da9f8-812c-be3a-01ba-a834864d391d)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 11086.13it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (1031 > 1024). Running this sequence through the model will result in indexing errors
+GPT-2 small CORE 0.1236 (published 0.1139)
+/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"step": 1, "train_loss": 10.49511, "lr": 0.004, "grad_norm": 3.0382, "seconds": 18.2}
+{"step": 51, "train_loss": 6.53175, "lr": 0.02, "grad_norm": 0.4165, "seconds": 24.2}
+{"step": 100, "train_loss": 6.02281, "lr": 0.02, "grad_norm": 0.3474, "seconds": 30.0, "val_bpb": 1.82741}
+{"step": 101, "train_loss": 5.90141, "lr": 0.02, "grad_norm": 0.3279, "seconds": 0.1}
+{"step": 151, "train_loss": 5.70688, "lr": 0.02, "grad_norm": 0.4577, "seconds": 6.1}
+{"step": 200, "train_loss": 5.35407, "lr": 0.0005000000000000004, "grad_norm": 0.1735, "seconds": 11.9, "val_bpb": 1.60647}
+{"step": 1, "train_loss": 10.49292, "lr": 0.004, "grad_norm": 2.8002, "seconds": 0.2}
+guard: stopped at the time limit; 195,316 tokens/s
+wrote /out/smoke.json
+== exit 0
+== finishing smoke-20261213-161106

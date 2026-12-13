@@ -54,7 +54,7 @@ Nebius rents H100 on demand (prices in `lab.core.cost.MACHINES` under `nebius`);
 
 6. The bucket's key for machines outside GCP: `bash scripts/gcp/store_key.sh PROJECT_ID` once in Cloud Shell, then the variable `STORE_ENDPOINT` and the secrets `STORE_ACCESS_KEY_ID` and `STORE_SECRET_ACCESS_KEY` it prints. The key reaches the machine in its startup script and opens only the runs bucket.
 
-Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. The machine of a plan at Nebius comes from `Plan.elsewhere`; the input `machine` and `provisioning` apply to GCP only, because Nebius is rented on demand.
+Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. If Nebius refuses to attach `NEBIUS_MACHINE_SA` to the machine (the account lives in another project), the launcher starts the machine without it; the machine then powers itself off at the end instead of deleting itself, and *stop* deletes it with its disk after *collect*. The machine of a plan at Nebius comes from `Plan.elsewhere`; the input `machine` and `provisioning` apply to GCP only, because Nebius is rented on demand.
 
 ## Adding a provider
 
