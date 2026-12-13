@@ -308,10 +308,11 @@ def sweep_tools(backend: Backend, sweep: Sweep) -> list[FunctionTool]:
 # --- code without a model -------------------------------------------------------------------------
 
 
-def code_decisions(sweep: Sweep) -> dict[str, str]:
+def code_decisions(sweep: Sweep, how: str = "search") -> dict[str, str]:
     """What code decides without a model, then ranks by the notice's rule. For ``"fields"`` a
-    query on product and delivery date; for ``"text"`` the product and a search of the history
-    for the batch number, which a replaced board fools."""
+    query on product and delivery date. For ``"text"``, ``how="search"`` looks for the batch
+    number anywhere in the history, which a replaced board fools; ``how="last"`` takes the
+    board named last in the chronological history, a parser written for this sweep's phrasings."""
     accounts = sweep.accounts
     if sweep.criterion == "fields":
         hits = [
@@ -320,32 +321,46 @@ def code_decisions(sweep: Sweep) -> dict[str, str]:
             if a.sku == sweep.sku and sweep.start <= a.delivered <= sweep.end
         ]
     else:
-        number = re.compile(rf"(?<!\d){sweep.batch}(?!\d)")
-        hits = [
-            t
-            for t, a in accounts.items()
-            if a.sku == sweep.sku and any(number.search(line) for line in sweep.histories[t])
-        ]
+        number = re.compile(r"(?<!\d)(\d{4})(?!\d)")
+
+        def boards(t: str) -> list[int]:
+            return [
+                int(m.group(1))
+                for line in sweep.histories[t]
+                if "board" in line
+                for m in [number.search(line.split(" ", 2)[2])]
+                if m
+            ]
+
+        def affected(t: str) -> bool:
+            found = boards(t)
+            if how == "last":
+                return bool(found) and found[-1] == sweep.batch
+            return sweep.batch in found
+
+        hits = [t for t, a in accounts.items() if a.sku == sweep.sku and affected(t)]
     hits.sort(key=lambda t: (PLAN_ORDER.index(accounts[t].plan), -accounts[t].open_hours))
     return {t: "rma" if i < sweep.stock else "escalation" for i, t in enumerate(hits)}
 
 
 def code_summary(customer: Customer) -> list[str]:
-    """Code on every sweep of both kinds: sweeps and tickets in the expected state."""
+    """Code on every sweep: a query on the fields, and two searches of the histories."""
     lines = []
-    for criterion in ("fields", "text"):
+    for criterion, how in (("fields", "query"), ("text", "search"), ("text", "last")):
         sweeps = [
             make_sweep(customer, n, seed, criterion) for n in SIZES for seed in range(NOTICES)
         ]
-        decided = [code_decisions(s) for s in sweeps]
+        decided = [code_decisions(s, how) for s in sweeps]
         right = [
-            sum(d.get(t) == s.expected.get(t) for t in s.tickets) for s, d in zip(sweeps, decided)
+            sum(d.get(t) == s.expected.get(t) for t in s.tickets)
+            for s, d in zip(sweeps, decided, strict=True)
         ]
-        passed = sum(r == s.size for r, s in zip(right, sweeps))
-        tickets = sum(s.size for s in sweeps)
+        passed = sum(r == s.size for r, s in zip(right, sweeps, strict=True))
+        label = {"query": "query on the fields", "search": "batch anywhere in the history",
+                 "last": "last board named in the history"}[how]  # fmt: skip
         lines.append(
-            f"code, criterion in the {criterion:<7}sweeps {passed}/{len(sweeps)}  "
-            f"tickets {sum(right)}/{tickets}  0 tokens"
+            f"code, {label:<32} sweeps {passed}/{len(sweeps)}  "
+            f"tickets {sum(right)}/{sum(s.size for s in sweeps)}  0 tokens"
         )
     return lines
 

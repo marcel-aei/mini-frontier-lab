@@ -398,7 +398,8 @@ def test_the_batch_is_only_in_the_history_and_a_search_for_it_is_not_enough():
     fields = sweep.make_sweep(ex.customer(), 96, 0, "fields")
     assert sweep.code_decisions(fields) == fields.expected
     assert sweep.code_decisions(s) != s.expected  # a replaced board fools the search
-    assert len(sweep.code_summary(ex.customer())) == 2
+    assert sweep.code_decisions(s, "last") == s.expected  # a parser for these phrasings
+    assert len(sweep.code_summary(ex.customer())) == 3
 
 
 def test_the_sweep_verifier_accepts_the_oracle_and_rejects_a_swap():
