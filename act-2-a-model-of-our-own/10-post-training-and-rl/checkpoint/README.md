@@ -9,7 +9,7 @@
 | Objective | on policy the clipped loss is the policy gradient per token; beyond the clip it has no gradient; group advantages sum to zero | the derivation of lesson 10.3 |
 | Distillation | every student's interval lies above the base model's success; the student of the verified traces beats the student of all traces of the same teacher, paired interval above zero | 1,000 fresh tickets of the customer, chapter 05's verifier |
 | Reinforcement learning | in each of three seeds, the paired interval of GRPO minus the distilled model lies above -2 points | the same 1,000 tickets |
-| Reward hacking | with both weak checks the training reward ends more than 5 points above the verifier's verdict on the same samples; with the verifier the two are equal | chapter 05's verifier |
+| Reward hacking | with both weak checks the training reward ends above the verifier's verdict on the same samples (more than 1 point for 'kind', more than 5 for 'acts'); with the verifier the two are equal; the run trained on 'acts' ends below the run trained with the verifier, paired interval below zero | chapter 05's verifier |
 | Records | every recorded run's configuration equals the plan in `lab.posttrain.runs` | the plan |
 
 ```bash

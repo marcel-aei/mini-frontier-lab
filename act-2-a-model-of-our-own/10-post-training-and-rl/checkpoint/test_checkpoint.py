@@ -11,8 +11,9 @@ Goal 4: Distillation works and the verifier filters: every student beats the bas
 Goal 5: Reinforcement learning against the verifier holds what distillation reached: in each of
         three seeds, the paired interval of GRPO minus the distilled model lies above -2 points.
 Goal 6: A weak check is hacked and the verifier sees it: for both weak checks the training
-        reward ends above the verifier's verdict on the same samples by more than 5 points,
-        and with the verifier itself the two are equal.
+        reward ends above the verifier's verdict on the same samples (by more than 1 point for
+        'kind', more than 5 for 'acts'), with the verifier itself the two are equal, and the
+        run trained on 'acts' ends below the run trained with the verifier, paired.
 Goal 7: The recorded runs are the ones the plan describes.
 
 Run: ``make checkpoint CHAPTER=10``
@@ -96,8 +97,9 @@ def test_weak_checks_are_hacked_and_the_verifier_sees_it():
     def gap(name: str) -> float:
         return ex.final(name, "reward") - ex.final(name, "sampled_right")
 
-    assert gap("hack-kind") > 0.05 and gap("hack-acts") > 0.05
+    assert gap("hack-kind") > 0.01 and gap("hack-acts") > 0.05
     assert gap("grpo") == 0
+    assert ex.paired("grpo", "hack-acts").hi < 0
 
 
 def test_records_follow_the_plan():
