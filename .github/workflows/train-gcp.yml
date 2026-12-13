@@ -102,13 +102,17 @@ jobs:
         env:
           NEBIUS_CREDENTIALS: ${{ secrets.NEBIUS_CREDENTIALS }}
         run: |
+          missing=0
           for name in NEBIUS_PROJECT_ID NEBIUS_MACHINE_SA NEBIUS_CREDENTIALS STORE_ENDPOINT STORE_ACCESS_KEY_ID STORE_SECRET_ACCESS_KEY; do
-            if [ -z "${!name}" ]; then echo "::error::$name is not set (docs/gpu-providers.md)"; exit 1; fi
+            if [ -z "${!name}" ]; then echo "::error::$name is empty here: a repository secret or variable (Settings, Secrets and variables, Actions; not an environment's), docs/gpu-providers.md"; missing=1; fi
           done
+          [ "$missing" = 0 ] || exit 1
           curl -sSL https://artifacts.nebius.cloud/cli/install.sh | bash
           export PATH="$HOME/.nebius/bin:$PATH"
           mkdir -p ~/.nebius
-          printf '%s' "$NEBIUS_CREDENTIALS" > ~/.nebius/ci-credentials.json
+          # a pasted key file can arrive with real line breaks inside the private key: re-encode it
+          printf '%s' "$NEBIUS_CREDENTIALS" | python3 -c 'import json, sys; json.dump(json.loads(sys.stdin.read(), strict=False), sys.stdout)' \
+            > ~/.nebius/ci-credentials.json || { echo "::error::NEBIUS_CREDENTIALS is not the JSON of lab-runner.json"; exit 1; }
           nebius profile create --profile ci --endpoint api.nebius.cloud \
             --service-account-file ~/.nebius/ci-credentials.json --parent-id "$NEBIUS_PROJECT_ID"
           token=$(nebius iam get-access-token --profile ci)
