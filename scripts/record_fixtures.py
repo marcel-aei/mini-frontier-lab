@@ -104,10 +104,14 @@ def record_chapter03(providers: list[str]) -> None:
             ex.run_answers(client, mode)
 
 
-def record_chapter04(providers: list[str]) -> None:
+def record_chapter04(providers: list[str], only: str = "") -> None:
     """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
     six at a time, so the chapter records in about an hour instead of several; the transport
-    waits and repeats when a provider reports a rate limit or overload."""
+    waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
+    just the queues and the sweeps of lesson 04.7 and the roles of lesson 04.8 are recorded, and
+    of those only the cassettes that are still synthetic (queues and roles: about 12,000 requests,
+    about 3.40 dollars when recorded; the sweeps: about 5,900 requests and 3.20
+    dollars)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.agent import examples as ex
@@ -119,16 +123,37 @@ def record_chapter04(providers: list[str]) -> None:
             ex.run_screen(client)
         elif scenario == "coding":
             ex.run_coding(client)
+        elif scenario.startswith("queue-"):
+            ex.run_queues(client, scenario.removeprefix("queue-"))
+        elif scenario.startswith("roles-"):
+            ex.run_roles_all(client, scenario.removeprefix("roles-"))
+        elif scenario.startswith("sweep-"):
+            ex.run_sweeps(client, scenario.removeprefix("sweep-"))
         else:
             ex.run_variant(client, scenario.removeprefix("agent-"))
         return f"recorded: 04/{cassette}.json"
 
     scenarios = [f"agent-{v}" for v in ex.VARIANTS] + ["screen", "coding"]
+    scenarios = ex.AGENT_SCENARIOS if only == "agents" else scenarios + ex.AGENT_SCENARIOS
     ex.sub_tools()  # build the subagent's search index once, before the threads start
     with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(job, p, s) for s in scenarios for p in providers]
+        futures = [
+            pool.submit(job, p, s)
+            for s in scenarios
+            for p in providers
+            if only != "agents" or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
+        ]
         for future in futures:
             print(future.result(), flush=True)
+
+
+def _synthetic(path) -> bool:
+    """A cassette that is missing or synthetic, so still to be recorded."""
+    import json
+
+    if not path.exists():
+        return True
+    return json.loads(path.read_text("utf-8")).get("meta", {}).get("synthetic", True) is not False
 
 
 def record_chapter05(providers: list[str]) -> None:
@@ -455,7 +480,10 @@ def main() -> int:
     parser.add_argument("providers", nargs="*", default=list(PROVIDERS))
     parser.add_argument("--smoke", action="store_true", help="a trial run, chapter 06 only")
     parser.add_argument(
-        "--only", default="", choices=("", "gateway"), help="chapter 06: record only this part"
+        "--only",
+        default="",
+        choices=("", "gateway", "agents"),
+        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8)",
     )
     parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
     parser.add_argument(
@@ -473,6 +501,14 @@ def main() -> int:
         record_chapter06(args.providers, smoke=args.smoke, budget_usd=args.budget, fresh=args.fresh)
     elif args.smoke:
         print("--smoke exists for chapter 06 only.")
+        return 2
+    elif args.chapter == "04":
+        if args.only not in ("", "agents"):
+            print("chapter 04 knows only --only agents")
+            return 2
+        record_chapter04(args.providers, args.only)
+    elif args.only:
+        print("--only exists for chapters 04 and 06.")
         return 2
     else:
         RECORDERS[args.chapter](args.providers)

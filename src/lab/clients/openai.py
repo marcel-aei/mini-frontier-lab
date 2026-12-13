@@ -101,7 +101,7 @@ class OpenAIClient(HttpClient):
                         if c.get("type") == "output_text":
                             blocks.append(Text(c["text"]))
                 case "function_call":
-                    args = json.loads(item.get("arguments") or "{}")
+                    args = _arguments(item.get("arguments") or "{}")
                     blocks.append(ToolCall(item["call_id"], item["name"], args))
                 case "reasoning":
                     summary = " ".join(s.get("text", "") for s in item.get("summary", []))
@@ -135,3 +135,14 @@ class OpenAIClient(HttpClient):
             latency_s=latency_s,
             raw=data,
         )
+
+
+def _arguments(raw: str) -> dict[str, Any]:
+    """The arguments of a function call. A call cut off at ``max_output_tokens`` carries JSON that
+    ends in the middle; it is kept as one string, so the tool fails with an error the model sees
+    instead of the client raising."""
+    try:
+        args = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"unparsed_arguments": raw}
+    return args if isinstance(args, dict) else {"unparsed_arguments": raw}
