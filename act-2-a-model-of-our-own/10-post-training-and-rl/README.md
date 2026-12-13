@@ -50,7 +50,7 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 | 10.6 | [Asynchronous Rollouts](lessons/06-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
 | 10.7 | [Merging Models](lessons/07-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
 | 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on the frontier episodes and GRPO on the agent environment of chapter 05, against the frontier models on its 64 tasks |
-| 10.9 | Build: The Post-Training Stack | Build session | to be written: `lab.posttrain` in commits, accepted against the recorded runs |
+| 10.9 | [Build: The Post-Training Stack](lessons/09-build-the-post-training-stack.py) | Build session | `lab.posttrain` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 
