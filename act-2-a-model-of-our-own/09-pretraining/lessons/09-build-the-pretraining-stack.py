@@ -29,7 +29,7 @@ GPU run's result if it has been recorded.
 
 Everything runs on a CPU from the recordings. Training the CPU runs again needs four cores:
 ``uv run python scripts/train_chapter09.py`` (one run per core); the GPU runs need the workflow
-*Train on GCP* (`docs/gcp-and-costs.md`).
+*Train on GPU* (`docs/gcp-and-costs.md`, `docs/gpu-providers.md`).
 
 Exercise: the WSD branches continue from a snapshot of the long run. Predict, before running
 anything, what goes wrong if the optimizer's state is not part of the snapshot (only the

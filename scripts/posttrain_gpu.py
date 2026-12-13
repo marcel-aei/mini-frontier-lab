@@ -1,7 +1,7 @@
 """Chapter 10's GPU runs: an open-weight model distilled from the frontier agents of chapter 05 and
 trained with GRPO on the customer's environment (``lab.posttrain.gpu``).
 
-Started on a VM by the workflow *Train on GCP* (plans ``pt-smoke``, ``pt-sft``, ``pt-grpo``),
+Started on a VM by the workflow *Train on GPU* (plans ``pt-smoke``, ``pt-sft``, ``pt-grpo``),
 or by hand on any machine with a GPU, or on a CPU with ``--tiny`` (Qwen3.5-0.8B, a few tasks,
 a few steps; a smoke test that needs about 2 GB of download and half an hour):
 
@@ -187,11 +187,9 @@ def main() -> None:
     max_tokens = 512
     if args.plan == "pt-grpo" and args.init_run:
         local = out / "init"
-        import subprocess
+        from lab.core.store import download
 
-        subprocess.run(["gcloud", "storage", "cp", "-r",
-                        f"{args.remote.rsplit('/runs/', 1)[0]}/runs/{args.init_run}/model", str(local)],
-                       check=True)  # fmt: skip
+        download(f"{args.remote.rsplit('/runs/', 1)[0]}/runs/{args.init_run}/model", local)
         name = str(local / "model") if (local / "model").exists() else str(local)
     levels, per_step, group, batch = (1, 2, 3, 4), 4, 8, 16
     if args.plan == "pt-smoke":
@@ -218,7 +216,7 @@ def main() -> None:
             "seconds": round(time.time() - t0)}  # fmt: skip
     (out / "train.json").write_text(json.dumps(meta, indent=1) + "\n")
     if args.remote:
-        from lab.pretrain.gpu import upload
+        from lab.core.store import upload
 
         for f in ("eval.json", "train.json"):
             upload(out / f, f"{args.remote}/{f}")

@@ -13,12 +13,13 @@ changes at scale is around them:
 - **Precision and speed**: bfloat16 autocast, PyTorch's fused attention, ``torch.compile``.
 - **Several GPUs**: DistributedDataParallel; every rank applies Muon to the averaged gradient.
 - **Guard**: the loop stops on a loss that is not finite or jumps, and at a time limit derived
-  from the money the run may spend; checkpoints go to the bucket every ``save_every`` seconds,
+  from the money the run may spend; checkpoints go to the object store every ``save_every`` seconds,
   so a preempted Spot VM loses at most that much.
 
 Plans (``PLANS``) name a machine, a time limit and what runs; ``estimate`` prices them from
-``lab.core.cost.MACHINES``. Nothing here starts a machine: ``scripts/gcp/launch.py`` does,
-and only from the workflow that the owner of the project starts by hand.
+``lab.core.cost.MACHINES``, at GCP or at another provider (``at``). Nothing here starts a
+machine: ``scripts/gpu/ctl.py`` does (``lab.core.compute``), and only from the workflow that
+the owner of the project starts by hand.
 """
 
 from __future__ import annotations
@@ -26,7 +27,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import subprocess
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -35,6 +35,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from lab.core import store
 from lab.core.cost import MACHINES, machine_price
 from lab.model.gpt import GPT, GPTConfig
 from lab.pretrain.muon import make_optimizer
@@ -72,6 +73,9 @@ class Plan:
     hours: float  # the VM deletes itself after this long, whatever happens
     description: str
     shards: int = 0  # FineWeb-Edu shards the plan needs (prep downloads them)
+    # the machine at providers other than GCP, as (where, machine); where is the key of the
+    # provider's prices in lab.core.cost.MACHINES
+    elsewhere: tuple[tuple[str, str], ...] = ()
 
 
 PLANS = {
@@ -88,20 +92,35 @@ PLANS = {
         1.5,
         "CORE of GPT-2 small against its published value; 200 steps of a depth-8 model with a "
         "checkpoint, a resume and a provoked guard stop",
+        elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),),
     ),
     "sweep": Plan(
         "sweep",
         "a3-highgpu-8g",
         0.75,
         "IsoFLOP sweep: five depths at three budgets, one run per GPU",
+        elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
     ),
     "main": Plan(
         "main",
         "a3-highgpu-8g",
         2.5,
         "the main run on eight GPUs, size and tokens from the sweep's fit, CORE at the end",
+        elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
     ),
 }
+
+
+def at(plan: Plan, where: str) -> Plan:
+    """The plan at a provider's prices: ``where`` is a GCP region or another provider's key
+    in ``lab.core.cost.MACHINES``. The time limit
+    stays, because the machine has as many GPUs of the same kind or faster ones."""
+    if (plan.machine, where) in MACHINES:
+        return plan
+    machine = dict(plan.elsewhere).get(where)
+    if machine is None:
+        raise ValueError(f"the plan {plan.name} has no machine at {where}")
+    return replace(plan, machine=machine)
 
 
 def estimate(plan: Plan, region: str, spot: bool = True) -> dict:
@@ -123,7 +142,8 @@ def on_machine(plan: Plan, machine: str, region: str) -> Plan:
     that the same work fits (two H100 instead of eight: four times as long, the same cost)."""
     if machine == plan.machine:
         return plan
-    machine_price(machine, region)  # refuses a machine without a price
+    if (machine, region) not in MACHINES:
+        machine_price(machine, region)  # refuses a machine without a price, with the reason
     have, want = MACHINES[(plan.machine, region)], MACHINES[(machine, region)]
     if have.gpu != want.gpu:
         raise ValueError(f"{machine} has {want.gpu}, the plan {plan.name} needs {have.gpu}")
@@ -277,9 +297,8 @@ def init_dist() -> tuple[Dist, str]:
 
 
 def upload(local: Path, remote: str | None) -> None:
-    """Copy to the bucket with gcloud (on the VM); without a bucket, keep it local."""
-    if remote:
-        subprocess.run(["gcloud", "storage", "cp", "-r", str(local), remote], check=False)
+    """Copy to the object store (``lab.core.store``, on any provider); without one, keep it."""
+    store.upload(local, remote)
 
 
 @torch.no_grad()

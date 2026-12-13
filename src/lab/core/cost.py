@@ -102,7 +102,7 @@ def cost_per_million_requests(
     return per_request * 1_000_000
 
 
-# --- GPUs on GCP (chapter 09 on) -------------------------------------------------------------
+# --- GPU machines (chapter 09 on), per GCP region or per provider ------------------------------
 
 GPU_AS_OF = "2026-12-11"
 GPU_SOURCES = {
@@ -110,18 +110,21 @@ GPU_SOURCES = {
     "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html, "
     "a3-highgpu-2g.html and n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
+    "nebius": "https://nebius.com/prices (on demand per GPU hour, 16 vCPU and 200 GB per GPU; "
+    "checked 2026-12-13; preemptible prices move with demand and are not used)",
 }
 
 
 @dataclass(frozen=True)
 class MachinePrice:
-    """USD per hour for a whole machine, GPUs included."""
+    """USD per hour for a whole machine, GPUs included. ``region`` is a GCP region, or the key
+    of another provider that charges the same everywhere; ``spot`` is None without Spot."""
 
     machine: str
     gpus: int
     gpu: str
     on_demand: float
-    spot: float
+    spot: float | None
     region: str
 
 
@@ -141,6 +144,9 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         # no GPU: data preparation (gcloud-compute.com for both regions)
         MachinePrice("n2-standard-8", 0, "none", 0.3885, 0.233, "us-central1"),
         MachinePrice("n2-standard-8", 0, "none", 0.4277, 0.1507, "europe-west4"),
+        # Nebius: machine = platform/preset, one price in every region that has the platform
+        MachinePrice("gpu-h100-sxm/8gpu-128vcpu-1600gb", 8, "H100 80GB", 36.00, None, "nebius"),
+        MachinePrice("gpu-h100-sxm/1gpu-16vcpu-200gb", 1, "H100 80GB", 4.50, None, "nebius"),
     )
 }
 
@@ -150,4 +156,6 @@ def machine_price(machine: str, region: str, spot: bool = True) -> float:
     if (machine, region) not in MACHINES:
         raise KeyError(f"No price for {machine} in {region} (lab.core.cost.MACHINES, {GPU_AS_OF}).")
     m = MACHINES[(machine, region)]
+    if spot and m.spot is None:
+        raise ValueError(f"{machine} in {region} has no Spot price: rent it on demand.")
     return m.spot if spot else m.on_demand

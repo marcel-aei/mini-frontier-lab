@@ -29,7 +29,7 @@ All rows are calculations, from the published configurations of [Qwen3.5-2B](htt
 | Compute per request | the 4B model, every agent turn prefilled again, Haiku's median in chapter 06 of 35,322 input and 4,277 output tokens per ten-ticket request | 2 x 4.66 B x 39,599, a rough estimate: it counts the vision encoder and the embedding lookup as matrix multiplications (too high) and leaves out the attention over the context (too low) | 3.7 x 10^14 FLOPs; 1.1 x 10^19 per month |
 | The same in L4 time | 121 TFLOP/s dense bf16 ([NVIDIA](https://www.nvidia.com/en-us/data-center/l4/): 242 with sparsity) | 1.1 x 10^19 / 1.21 x 10^14 | about 25 hours a month at peak |
 
-Memory, not compute, binds the first decision. A month of requests is about a day of an L4's dense bf16 peak; whether it runs at that rate is a question of memory bandwidth during decoding, which chapter 12 bounds and chapter 13 measures.
+Memory, not compute, binds the first decision. A month of requests is about a day of an L4's dense bf16 peak; whether it runs at that rate is a question of memory bandwidth during decoding, which chapter 12 bounds and chapters 13 and 14 measure.
 
 ## 3. Options
 

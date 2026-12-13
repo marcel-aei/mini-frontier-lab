@@ -1,5 +1,5 @@
 """Chapter 10 on a GPU: the open-weight model distilled from the frontier agents and trained with
-GRPO on the customer's environment. The plans the workflow *Train on GCP* can start, and the
+GRPO on the customer's environment. The plans the workflow *Train on GPU* can start, and the
 batched episode loop GRPO samples with.
 
 Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES``:
@@ -18,12 +18,11 @@ trainer then lets them run ahead.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from lab.clients.base import Message, Response, Text, Usage
 from lab.clients.tools import execute
 from lab.evals.env import Env, EnvRun, EnvTask
 from lab.posttrain.hf import Turn, parse_calls
+from lab.pretrain.gpu import Plan
 
 MODELS = {
     "pt-smoke": "Qwen/Qwen3.5-0.8B",
@@ -32,22 +31,15 @@ MODELS = {
 }
 
 
-@dataclass(frozen=True)
-class Plan:
-    name: str
-    machine: str
-    hours: float
-    description: str
-    shards: int = 0  # the launcher's field; chapter 10 downloads no shards
-
-
 PLANS = {
     "pt-smoke": Plan("pt-smoke", "g2-standard-8", 1.0,
-                     "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps"),
+                     "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps", elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
     "pt-sft": Plan("pt-sft", "g2-standard-8", 3.0,
-                   "Qwen3.5-2B: LoRA SFT on the passed frontier episodes, then the 64 tasks"),
+                   "Qwen3.5-2B: LoRA SFT on the passed frontier episodes, then the 64 tasks",
+                   elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
     "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
-                    "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks"),
+                    "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks",
+                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
 }  # fmt: skip
 
 

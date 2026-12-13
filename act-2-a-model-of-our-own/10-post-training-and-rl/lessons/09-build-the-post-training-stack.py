@@ -27,7 +27,7 @@ and verdict of the weak checks, and the merges.
 
 Everything runs on a CPU from the recordings. Training the CPU runs again needs four cores:
 ``uv run python scripts/train_chapter10.py --workers 4`` (one run per core); the open-weight
-runs need the workflow *Train on GCP* (`docs/gcp-and-costs.md`).
+runs need the workflow *Train on GPU* (`docs/gpu-providers.md`).
 
 Exercise: the cached sampler gives a group of eight answers to one prompt by reading the prompt
 once and copying its cache. Predict, before running anything, what goes wrong if the copies

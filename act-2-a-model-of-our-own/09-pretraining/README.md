@@ -110,7 +110,7 @@ make checkpoint CHAPTER=09
 | `scripts/train_chapter09.py` | trains the recorded CPU runs again |
 | `scripts/record_chapter09.py` | records recall, copying, the loss by position and CORE of the trained models |
 | `scripts/check_core_gpt2.py` | scores GPT-2 with the lab's CORE against nanochat's numbers |
-| `scripts/pretrain_gpu.py` | the GPU runs, started by the workflow *Train on GCP* |
+| `scripts/pretrain_gpu.py` | the GPU runs, started by the workflow *Train on GPU* (`docs/gpu-providers.md`) |
 
 ## Atlas
 

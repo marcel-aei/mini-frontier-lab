@@ -1,8 +1,8 @@
 """Chapter 09's GPU runs: prep, smoke, sweep and main (``lab.pretrain.gpu``).
 
-Runs on a GCP VM that ``scripts/gcp/launch.py`` created; the VM's startup script installs the
-GPU build of PyTorch and calls this script. Every result goes to the bucket under
-``runs/<run id>/`` and comes into the repository through the workflow "Train on GCP"
+Runs on a GPU machine that ``scripts/gpu/ctl.py`` started (``lab.core.compute``); its startup
+script installs the GPU build of PyTorch and calls this script. Every result goes to the bucket under
+``runs/<run id>/`` and comes into the repository through the workflow "Train on GPU"
 (action ``collect``), as ``data/fixtures/09/gpu/*.json``.
 
     python scripts/pretrain_gpu.py prep  --data /data --remote gs://bucket/data
@@ -442,7 +442,11 @@ def main() -> None:
     p.add_argument("plan", choices=["prep", "smoke", "sweep", "main"])
     p.add_argument("--data", default="/data")
     p.add_argument("--out", default="/out")
-    p.add_argument("--remote", default=None, help="gs:// prefix for results and checkpoints")
+    p.add_argument(
+        "--remote",
+        default=None,
+        help="store prefix (gs://...) for results and checkpoints, lab.core.store",
+    )
     p.add_argument("--max-seconds", type=float, default=3600.0)
     p.add_argument("--tiny", action="store_true")
     p.add_argument("--only", default=None)

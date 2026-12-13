@@ -73,7 +73,7 @@ What would have changed the decision: a verified student no better than an unfil
 
 ## 6. Cost and operations
 
-The CPU runs cost no money: each SFT run takes about 12 minutes and each GRPO run 44 to 140 minutes on one core (dynamic sampling 67, four updates per batch 140), four at a time, with their logs and the action on every evaluation ticket recorded. The GPU runs go through the workflow *Train on GCP*, which the owner of the project starts for each run with a cost limit; the plans together cost at most 6.48 USD (§2). A model goes to the customer only with its success on the 64 tasks of chapter 05 and an audit of its reward.
+The CPU runs cost no money: each SFT run takes about 12 minutes and each GRPO run 44 to 140 minutes on one core (dynamic sampling 67, four updates per batch 140), four at a time, with their logs and the action on every evaluation ticket recorded. The GPU runs go through the workflow *Train on GPU*, which the owner of the project starts for each run with a cost limit; the plans together cost at most 6.48 USD (§2). A model goes to the customer only with its success on the 64 tasks of chapter 05 and an audit of its reward.
 
 ## 7. Trade-offs and open questions
 

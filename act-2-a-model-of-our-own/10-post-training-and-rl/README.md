@@ -32,7 +32,7 @@ flowchart LR
 
 ## Prerequisites
 
-Chapter 05 (tasks, verifier, environment and the frontier models' episodes), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the base model) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lesson 10.8 were trained on a GPU with the workflow *Train on GCP*.
+Chapter 05 (tasks, verifier, environment and the frontier models' episodes), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the base model) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lesson 10.8 were trained on a GPU with the workflow *Train on GPU*.
 
 ## Two tracks
 
@@ -107,7 +107,7 @@ make checkpoint CHAPTER=10
 | `src/lab/posttrain/gpu.py` | the GPU plans and batched rollouts in the environment |
 | `scripts/train_chapter10.py` | trains the recorded CPU runs again |
 | `scripts/merge_chapter10.py` | records the merges of lesson 10.7 |
-| `scripts/posttrain_gpu.py` | the GPU runs, started by the workflow *Train on GCP* |
+| `scripts/posttrain_gpu.py` | the GPU runs, started by the workflow *Train on GPU* (`docs/gpu-providers.md`) |
 
 ## Atlas
 

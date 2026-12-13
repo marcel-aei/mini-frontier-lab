@@ -34,4 +34,4 @@ A calculation from the plan, not a measurement; check the prices in `src/lab/cor
 | 09 | Data preparation on a CPU machine and a smoke test on one L4; an IsoFLOP sweep of 15 models (five depths at three budgets, one model per GPU); one main run at nanochat's size, about 0.5 B | a CPU Spot machine, one L4 Spot, then 8×H100 Spot for at most 0.75 and 2.5 hours | under 1 USD each for preparation and smoke test, sweep at most 51 USD, main run at most 169 USD (time limits times the Spot price in europe-west4) |
 | 10 | Own model: SFT and GRPO on verifiable tasks. Qwen3.5 2B or 4B: LoRA-SFT and GRPO on the customer environment | one A100 or H100 for a few hours | 30 to 100 USD plus API for traces |
 
-Together roughly 150 to 300 USD of GPU cost for Act II. Concrete commands arrive with chapter 09, the Terraform for the GPU platform with chapter 15.
+Together roughly 150 to 300 USD of GPU cost for Act II. Concrete commands arrive with chapter 09, the Terraform for the GPU platform with chapter 15. GPU runs go through an interface that lets the provider change: [gpu-providers.md](gpu-providers.md).
