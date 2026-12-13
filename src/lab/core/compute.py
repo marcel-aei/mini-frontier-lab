@@ -1,8 +1,8 @@
 """Rented GPU machines behind one interface, so that the provider can be exchanged.
 
-GCP is the one implementation so far. Another provider (one with on-demand GPUs and an HTTP API)
-implements ``Provider`` below, adds its prices to ``lab.core.cost.MACHINES`` under a key of its
-own, the plans' machines there (``lab.pretrain.gpu.Plan.elsewhere``), and its name to
+Two implementations: GCP (Compute Engine through ``gcloud``) and Nebius (its REST API). Another
+provider implements ``Provider`` below, adds its prices to ``lab.core.cost.MACHINES`` under a key
+of its own, the plans' machines there (``lab.pretrain.gpu.Plan.elsewhere``), and its name to
 ``PROVIDERS``; the startup script, the store and the training code stay as they are.
 
 A training or evaluation run needs four things from a provider, and nothing else:
@@ -30,9 +30,13 @@ that the owner of the project starts by hand for every run.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -234,4 +238,157 @@ class GCP(Provider):
         )
 
 
-PROVIDERS = ("gcp",)  # a second provider implements Provider and is added here
+# --- Nebius -------------------------------------------------------------------------------------
+
+NEBIUS_API = "https://api.nebius.cloud"
+NEBIUS_IMAGE_FAMILY = "ubuntu24.04-cuda13.0"  # Ubuntu with the NVIDIA driver
+_NEBIUS_CAPACITY = ("resource_exhausted", "not enough", "no capacity", "insufficient")
+
+
+class Nebius(Provider):
+    """Nebius AI Cloud through its REST API, on demand. A machine is created with a service
+    account of its own (``service_account``) whose only use is to delete the machine: the
+    startup script asks the metadata service for that account's token and the machine's id, so no
+    key travels to the machine. Nebius has no maximum run duration, so the deadline in the script
+    and the watchdog are the safeguards; ``recoveryPolicy FAIL`` keeps a crashed machine from
+    being started again."""
+
+    name = "nebius"
+    where = "nebius"  # one price everywhere: the key of lab.core.cost.MACHINES
+    spot = False  # preemptible prices move with demand, so the lab rents on demand
+
+    def __init__(
+        self,
+        project: str,
+        service_account: str,
+        token: str,
+        subnet: str = "",
+        disk_gb: int = 100,
+        call: Callable | None = None,
+        sleep: Callable = time.sleep,
+    ):
+        self.project, self.service_account, self.token = project, service_account, token
+        self.subnet, self.disk_gb, self.sleep = subnet, disk_gb, sleep
+        self.call = call or self._http
+
+    def _http(self, method: str, path: str, body: dict | None = None, query: dict | None = None):
+        url = NEBIUS_API + path + ("?" + urllib.parse.urlencode(query) if query else "")
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("Authorization", f"Bearer {self.token}")
+        req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            text = e.read().decode(errors="replace")
+            if e.code == 429 or any(c in text.lower() for c in _NEBIUS_CAPACITY):
+                raise CapacityError(f"Nebius: {text[:300]}") from e
+            raise RuntimeError(f"Nebius {method} {path}: HTTP {e.code} {text[:500]}") from e
+
+    def body(self, name: str, machine: str, script: str, plan: str) -> dict:
+        """The request that creates the machine; ``machine`` is ``platform/preset``."""
+        platform, preset = machine.split("/")
+        nic = {"name": "eth0", "ipAddress": {}, "publicIpAddress": {}}
+        if self.subnet:
+            nic["subnetId"] = self.subnet
+        return {
+            "metadata": {
+                "parentId": self.project,
+                "name": name,
+                "labels": {"lab": "training", "plan": plan},
+            },
+            "spec": {
+                "resources": {"platform": platform, "preset": preset},
+                "bootDisk": {
+                    "attachMode": "READ_WRITE",
+                    "managedDisk": {  # deleted with the machine
+                        "name": f"{name}-boot",
+                        "spec": {
+                            "type": "NETWORK_SSD",
+                            "sizeGibibytes": str(self.disk_gb),
+                            "sourceImageFamily": {"imageFamily": NEBIUS_IMAGE_FAMILY},
+                        },
+                    },
+                },
+                "networkInterfaces": [nic],
+                "cloudInitUserData": script,  # cloud-init runs a script that starts with #!
+                "serviceAccountId": self.service_account,
+                "recoveryPolicy": "FAIL",
+            },
+        }
+
+    def launch(self, name, machine, script, max_seconds, plan, dry_run=False) -> str:
+        body = self.body(name, machine, script, plan)
+        if dry_run:
+            shown = {**body, "spec": {**body["spec"], "cloudInitUserData": "<startup script>"}}
+            return json.dumps(shown, indent=1)
+        if not (self.project and self.service_account and self.token):
+            raise RuntimeError("Nebius needs NEBIUS_PROJECT_ID, NEBIUS_MACHINE_SA and a token")
+        self.call("POST", "/compute/v1/instances", body)
+        for _ in range(30):  # creation is asynchronous: wait until it runs or fails
+            self.sleep(10)
+            state = next((i.status for i in self.instances() if i.name == name), "")
+            if state == "RUNNING":
+                return "nebius"
+            if state == "ERROR":
+                raise RuntimeError(f"Nebius could not start {name}: see the console")
+        return "nebius (still starting)"
+
+    def instances(self) -> list[Instance]:
+        found, token = [], ""
+        while True:
+            query = {"parentId": self.project, "pageSize": "100"}
+            if token:
+                query["pageToken"] = token
+            page = self.call("GET", "/compute/v1/instances", None, query)
+            for v in page.get("items", []):
+                if v.get("metadata", {}).get("labels", {}).get("lab") != "training":
+                    continue
+                found.append(
+                    Instance(
+                        "nebius",
+                        v["metadata"]["id"],
+                        v["metadata"]["name"],
+                        v.get("status", {}).get("state", ""),
+                        "nebius",
+                    )
+                )
+            token = page.get("nextPageToken", "")
+            if not token:
+                return found
+
+    def terminate(self, instance: Instance) -> None:
+        self.call("DELETE", f"/compute/v1/instances/{instance.id}")
+
+    def self_terminate(self) -> str:
+        return (
+            "self_terminate() {\n"
+            '  md() { curl -sf -H "Metadata: true" "http://metadata.nebius.internal/v1/$1"; }\n'
+            '  curl -sf -X DELETE -H "Authorization: Bearer $(md iam/sa/token/access_token)" '
+            f'"{NEBIUS_API}/compute/v1/instances/$(md instance-data/id)" '
+            '|| echo "== could not delete this machine: the watchdog will"\n'
+            "}\n"
+        )
+
+
+def from_env(name: str, spot: bool = True, env=os.environ) -> Provider:
+    """The provider ``name`` with its settings from the environment (the workflow's variables)."""
+    if name == "gcp":
+        return GCP(
+            env.get("GCP_PROJECT", ""),
+            env.get("GCP_REGION", "europe-west4"),
+            env.get("GCP_TRAINER_SA", ""),
+            spot=spot,
+        )
+    if name == "nebius":
+        return Nebius(
+            env.get("NEBIUS_PROJECT_ID", ""),
+            env.get("NEBIUS_MACHINE_SA", ""),
+            env.get("NEBIUS_TOKEN", ""),
+            subnet=env.get("NEBIUS_SUBNET_ID", ""),
+        )
+    raise ValueError(f"unknown provider {name}: {PROVIDERS}")
+
+
+PROVIDERS = ("gcp", "nebius")  # a further provider implements Provider and is added here

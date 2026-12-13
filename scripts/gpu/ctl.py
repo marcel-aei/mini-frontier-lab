@@ -1,4 +1,4 @@
-"""Start, stop and watch GPU runs at a provider (``lab.core.compute``; so far GCP).
+"""Start, stop and watch GPU runs at a provider (``lab.core.compute``: GCP or Nebius).
 
 Called by the workflow "Train on GPU", which the owner of the project starts by hand for every
 run. A launch prices the plan at the provider, refuses it if its worst case exceeds what
@@ -12,9 +12,10 @@ stops the launch. ``--dry-run`` prints everything without starting.
     python scripts/gpu/ctl.py watchdog --provider gcp      # delete machines past their deadline
 
 Settings come from the environment, set by the workflow from repository variables and secrets:
-GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_TRAINER_SA for GCP, and for a machine outside GCP
-STORE_ENDPOINT, STORE_ACCESS_KEY_ID, STORE_SECRET_ACCESS_KEY to reach the bucket
-(``lab.core.store``), plus whatever its provider needs (docs/gpu-providers.md).
+GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_TRAINER_SA for GCP; NEBIUS_PROJECT_ID,
+NEBIUS_MACHINE_SA, NEBIUS_SUBNET_ID and a token in NEBIUS_TOKEN for Nebius; and for a machine
+outside GCP STORE_ENDPOINT, STORE_ACCESS_KEY_ID, STORE_SECRET_ACCESS_KEY to reach the bucket
+(``lab.core.store``). docs/gpu-providers.md lists them.
 """
 
 from __future__ import annotations
@@ -39,17 +40,11 @@ DISK_GB = {"prep": 100, "smoke": 100, "sweep": 300, "main": 300}  # GB; prep wri
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
-def provider(name: str, spot: bool = True, dry_run: bool = False) -> compute.Provider:
-    """The provider from the environment; ``dry_run`` lets a missing key pass."""
-    env = os.environ
-    if name == "gcp":
-        return compute.GCP(
-            env.get("GCP_PROJECT", ""),
-            env.get("GCP_REGION", "europe-west4"),
-            env.get("GCP_TRAINER_SA", ""),
-            spot=spot,
-        )
-    sys.exit(f"unknown provider {name}: {compute.PROVIDERS}")
+def provider(name: str, spot: bool = True) -> compute.Provider:
+    try:
+        return compute.from_env(name, spot=spot)
+    except ValueError as e:
+        sys.exit(str(e))
 
 
 def script(p: compute.Provider, settings: dict[str, str]) -> str:
@@ -61,7 +56,7 @@ def script(p: compute.Provider, settings: dict[str, str]) -> str:
 
 
 def launch(a) -> None:
-    p = provider(a.provider, spot=not a.standard, dry_run=a.dry_run)
+    p = provider(a.provider, spot=not a.standard)
     p.disk_gb = DISK_GB.get(a.plan, 100)
     plan = at(PLANS[a.plan], p.where)
     if a.machine:
@@ -150,7 +145,11 @@ def main() -> None:
     s.add_argument("--max-usd", type=float, required=True)
     s.add_argument("--machine", default="", help="another machine with the plan's GPU")
     s.add_argument("--args", default="", help="extra arguments for scripts/pretrain_gpu.py")
-    s.add_argument("--standard", action="store_true", help="GCP: on demand instead of Spot")
+    s.add_argument(
+        "--standard",
+        action="store_true",
+        help="GCP: on demand instead of Spot (Nebius: always on demand)",
+    )
     s.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     {"launch": launch, "stop": stop, "watchdog": watchdog}[a.action](a)

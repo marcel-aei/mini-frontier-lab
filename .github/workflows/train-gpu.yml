@@ -1,6 +1,6 @@
 name: Train on GPU
 
-# Starts one GPU run at a provider (lab.core.compute; so far GCP), collects the results of a
+# Starts one GPU run at a provider (lab.core.compute: GCP or Nebius), collects the results of a
 # finished run, deletes every training machine at once, or deletes the machines past their
 # deadline. Started by hand: Actions tab, "Train on GPU", "Run workflow"; every start is a
 # decision about money, so nothing here runs on a schedule or a push.
@@ -9,6 +9,8 @@ name: Train on GPU
 # repository variables it prints
 # (GCP_PROJECT, GCP_REGION, GCP_BUCKET, GCP_WIF_PROVIDER, GCP_LAUNCHER_SA, GCP_TRAINER_SA).
 # No key is stored: GitHub proves the run's identity to GCP (Workload Identity Federation).
+# Nebius needs the variables NEBIUS_PROJECT_ID and NEBIUS_MACHINE_SA (NEBIUS_SUBNET_ID optional),
+# the secret NEBIUS_CREDENTIALS, and the store's key (STORE_*); docs/gpu-providers.md.
 #
 # Order of the runs: prep (tokenizer and token shards, a CPU machine, under 1 USD), smoke (GPT-2's CORE
 # and a short run, an L4, under 1 USD), sweep (8 H100, one budget at a time), main (8 H100).
@@ -26,7 +28,7 @@ on:
       provider:
         description: "where the machine runs (docs/gpu-providers.md)"
         type: choice
-        options: [gcp]
+        options: [gcp, nebius]
         default: gcp
       plan:
         description: "launch: the plan"
@@ -75,6 +77,9 @@ jobs:
       STORE_ENDPOINT: ${{ vars.STORE_ENDPOINT }}
       STORE_ACCESS_KEY_ID: ${{ secrets.STORE_ACCESS_KEY_ID }}
       STORE_SECRET_ACCESS_KEY: ${{ secrets.STORE_SECRET_ACCESS_KEY }}
+      NEBIUS_PROJECT_ID: ${{ vars.NEBIUS_PROJECT_ID }}
+      NEBIUS_MACHINE_SA: ${{ vars.NEBIUS_MACHINE_SA }}
+      NEBIUS_SUBNET_ID: ${{ vars.NEBIUS_SUBNET_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -90,6 +95,25 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_LAUNCHER_SA }}
       - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Nebius token
+        if: inputs.provider == 'nebius' && inputs.action != 'collect'
+        env:
+          NEBIUS_CREDENTIALS: ${{ secrets.NEBIUS_CREDENTIALS }}
+        run: |
+          for name in NEBIUS_PROJECT_ID NEBIUS_MACHINE_SA NEBIUS_CREDENTIALS STORE_ENDPOINT STORE_ACCESS_KEY_ID STORE_SECRET_ACCESS_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set (docs/gpu-providers.md)"; exit 1; fi
+          done
+          curl -sSL https://artifacts.nebius.cloud/cli/install.sh | bash
+          export PATH="$HOME/.nebius/bin:$PATH"
+          mkdir -p ~/.nebius
+          printf '%s' "$NEBIUS_CREDENTIALS" > ~/.nebius/ci-credentials.json
+          nebius profile create --profile ci --endpoint api.nebius.cloud \
+            --service-account-file ~/.nebius/ci-credentials.json --parent-id "$NEBIUS_PROJECT_ID"
+          token=$(nebius iam get-access-token --profile ci)
+          echo "::add-mask::$token"
+          echo "NEBIUS_TOKEN=$token" >> "$GITHUB_ENV"
+          rm ~/.nebius/ci-credentials.json
 
       - name: Launch
         if: inputs.action == 'launch'

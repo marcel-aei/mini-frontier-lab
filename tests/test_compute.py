@@ -128,3 +128,66 @@ def test_the_composed_startup_script_is_valid_bash(tmp_path):
     assert "self_terminate()" in text and "export PLAN=smoke" in text
     (tmp_path / "s.sh").write_text(text)
     assert subprocess.run(["bash", "-n", str(tmp_path / "s.sh")]).returncode == 0
+
+
+def fake_nebius(states):
+    """A Nebius API that answers list calls with one machine in the given states, in turn."""
+    calls = []
+
+    def call(method, path, body=None, query=None):
+        calls.append((method, path, body, query))
+        if method == "GET":
+            state = states.pop(0) if states else "RUNNING"
+            item = {"metadata": {"id": "ci-1", "name": "lab-x-u1800000000"}, "status": {}}
+            item["metadata"]["labels"] = {"lab": "training"}
+            item["status"]["state"] = state
+            other = {"metadata": {"id": "ci-2", "name": "web", "labels": {}}, "status": {}}
+            return {"items": [item, other]}
+        return {}
+
+    nebius = compute.Nebius("project-1", "sa-1", "token", call=call, sleep=lambda s: None)
+    return nebius, calls
+
+
+def test_nebius_creates_a_machine_that_cannot_restart_itself():
+    nebius, calls = fake_nebius(["CREATING", "STARTING", "RUNNING"])
+    machine = "gpu-h100-sxm/8gpu-128vcpu-1600gb"
+    assert nebius.launch("lab-x-u1800000000", machine, "#!/bin/bash\n", 3600, "main") == "nebius"
+    method, path, body, _ = calls[0]
+    assert (method, path) == ("POST", "/compute/v1/instances")
+    assert body["metadata"]["labels"] == {"lab": "training", "plan": "main"}
+    assert body["spec"]["resources"] == {
+        "platform": "gpu-h100-sxm",
+        "preset": "8gpu-128vcpu-1600gb",
+    }
+    assert body["spec"]["recoveryPolicy"] == "FAIL" and body["spec"]["serviceAccountId"] == "sa-1"
+    assert len(calls) == 4  # three looks until it runs
+
+
+def test_nebius_lists_and_deletes_only_lab_machines():
+    nebius, calls = fake_nebius([])
+    found = nebius.instances()
+    assert [(i.id, i.status) for i in found] == [("ci-1", "RUNNING")]
+    nebius.terminate(found[0])
+    assert calls[-1][:2] == ("DELETE", "/compute/v1/instances/ci-1")
+    nebius, _ = fake_nebius(["ERROR"])
+    with pytest.raises(RuntimeError):
+        nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/1gpu-16vcpu-200gb", "", 600, "smoke")
+
+
+def test_every_provider_has_prices_for_the_gpu_plans():
+    from lab.pretrain.gpu import PLANS, at, estimate
+
+    for name in compute.PROVIDERS:
+        p = compute.from_env(name, env={})
+        for plan in ("smoke", "sweep", "main"):
+            est = estimate(at(PLANS[plan], p.where), p.where, spot=p.spot)
+            assert est["max_usd"] > 0
+    with pytest.raises(ValueError):
+        compute.from_env("elsewhere", env={})
+
+
+def test_nebius_self_termination_is_valid_bash(tmp_path):
+    nebius, _ = fake_nebius([])
+    (tmp_path / "s.sh").write_text(nebius.self_terminate())
+    assert subprocess.run(["bash", "-n", str(tmp_path / "s.sh")]).returncode == 0

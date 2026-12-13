@@ -110,6 +110,8 @@ GPU_SOURCES = {
     "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html, "
     "a3-highgpu-2g.html and n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
+    "nebius": "https://nebius.com/prices (on demand per GPU hour, 16 vCPU and 200 GB per GPU; "
+    "checked 2026-12-13; preemptible prices move with demand and are not used)",
 }
 
 
@@ -142,6 +144,9 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         # no GPU: data preparation (gcloud-compute.com for both regions)
         MachinePrice("n2-standard-8", 0, "none", 0.3885, 0.233, "us-central1"),
         MachinePrice("n2-standard-8", 0, "none", 0.4277, 0.1507, "europe-west4"),
+        # Nebius: machine = platform/preset, one price in every region that has the platform
+        MachinePrice("gpu-h100-sxm/8gpu-128vcpu-1600gb", 8, "H100 80GB", 36.00, None, "nebius"),
+        MachinePrice("gpu-h100-sxm/1gpu-16vcpu-200gb", 1, "H100 80GB", 4.50, None, "nebius"),
     )
 }
 

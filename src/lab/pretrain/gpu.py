@@ -92,18 +92,21 @@ PLANS = {
         1.5,
         "CORE of GPT-2 small against its published value; 200 steps of a depth-8 model with a "
         "checkpoint, a resume and a provoked guard stop",
+        elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),),
     ),
     "sweep": Plan(
         "sweep",
         "a3-highgpu-8g",
         0.75,
         "IsoFLOP sweep: five depths at three budgets, one run per GPU",
+        elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
     ),
     "main": Plan(
         "main",
         "a3-highgpu-8g",
         2.5,
         "the main run on eight GPUs, size and tokens from the sweep's fit, CORE at the end",
+        elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),),
     ),
 }
 
