@@ -11,6 +11,12 @@ the customer's documents and the model of modular addition are the same class wi
 >>> model(torch.zeros(1, 8, dtype=torch.long)).logits.shape
 torch.Size([1, 8, 256])
 
+Chapter 09 adds options that its ablations switch on, each off by default so that the models of
+chapters 07 and 08 stay as they were: normalized queries and keys and a soft cap on the logits
+(stability), multi-head latent attention (``lab.model.mla``), a mixture of experts in place of
+the MLP (``lab.model.moe``), position interpolation for longer contexts, and PyTorch's fused
+attention kernel for speed.
+
 Hook points, read or replaced through ``hooks={name: fn}`` where ``fn(tensor) -> tensor | None``:
 ``embed``, ``block{i}.attn_pattern``, ``block{i}.attn_heads`` (each head's output before the
 output projection), ``block{i}.attn_out``, ``block{i}.resid_mid``, ``block{i}.mlp_hidden``,
@@ -51,6 +57,16 @@ class GPTConfig:
     # "small": std 0.02 as in GPT-2, learned positions start at zero; "scaled": std
     # 1/sqrt(d_model) for every matrix, 1/sqrt(vocab) for the unembedding
     init: str = "small"
+    # chapter 09: stability, attention, experts, context, speed (all off by default)
+    qk_norm: bool = False  # RMS-normalize each head's queries and keys before the scores
+    softcap: float = 0.0  # > 0: logits = softcap * tanh(logits / softcap)
+    kv_latent: int = 0  # > 0: multi-head latent attention with a latent of this width
+    rope_dim: int = 0  # multi-head latent attention: width of the shared rotary key, 0 = d_head/2
+    n_experts: int = 0  # > 0: a mixture of this many experts in place of the MLP
+    top_k: int = 2  # experts per token
+    expert_hidden: int = 0  # width of one expert, 0 = hidden / top_k (active MLP as the dense one)
+    rope_interp: float = 1.0  # position interpolation: positions divided by this factor
+    sdpa: bool = False  # PyTorch's fused attention when no hook reads the pattern
 
     @property
     def d_head(self) -> int:
@@ -68,7 +84,20 @@ class GPTConfig:
             return 32 * math.ceil(8 * self.d_model / 3 / 32)
         return 4 * self.d_model
 
+    @property
+    def rotary_dim(self) -> int:
+        """Width rotated by RoPE: the head, or the shared rotary key of latent attention."""
+        if self.kv_latent:
+            return self.rope_dim or self.d_head // 2
+        return self.d_head
+
+    @property
+    def expert_size(self) -> int:
+        return self.expert_hidden or max(1, self.hidden // self.top_k)
+
     def to_dict(self) -> dict:
+        """The fields that differ from the defaults are enough to rebuild the config; all of
+        them are written, so that a recorded run states its shape completely."""
         return asdict(self)
 
 
@@ -84,10 +113,15 @@ class RMSNorm(nn.Module):
         return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
 
 
-def rope_tables(d_head: int, max_seq: int, base: float) -> tuple[torch.Tensor, torch.Tensor]:
-    """cos and sin of position times frequency, shape ``(max_seq, d_head / 2)``."""
+def rope_tables(
+    d_head: int, max_seq: int, base: float, interp: float = 1.0
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """cos and sin of position times frequency, shape ``(max_seq, d_head / 2)``. With ``interp``
+    above 1 the positions are divided by it (position interpolation): a model trained on 256
+    positions sees 1,024 positions inside the range of angles it was trained on."""
     freqs = base ** (-torch.arange(0, d_head, 2, dtype=torch.float64) / d_head)
-    angles = torch.outer(torch.arange(max_seq, dtype=torch.float64), freqs)
+    positions = torch.arange(max_seq, dtype=torch.float64) / interp
+    angles = torch.outer(positions, freqs)
     return angles.cos().float(), angles.sin().float()
 
 
@@ -124,6 +158,8 @@ class Attention(nn.Module):
         q = self.q(x).view(b, s, cfg.n_heads, cfg.d_head).transpose(1, 2)
         k = self.k(x).view(b, s, cfg.kv_heads, cfg.d_head).transpose(1, 2)
         v = self.v(x).view(b, s, cfg.kv_heads, cfg.d_head).transpose(1, 2)
+        if cfg.qk_norm:  # unit RMS per head: the scores cannot grow with the weights
+            q, k = F.rms_norm(q, (cfg.d_head,)), F.rms_norm(k, (cfg.d_head,))
         if rope is not None:
             cos, sin = rope[0][start : start + s], rope[1][start : start + s]
             q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
@@ -133,15 +169,35 @@ class Attention(nn.Module):
         if cfg.kv_heads != cfg.n_heads:  # grouped-query: each key/value head serves a group
             k = k.repeat_interleave(cfg.n_heads // cfg.kv_heads, dim=1)
             v = v.repeat_interleave(cfg.n_heads // cfg.kv_heads, dim=1)
-        t = k.shape[2]
-        scores = (q @ k.transpose(-2, -1)) / math.sqrt(cfg.d_head)
-        # causal: query at position start+i sees keys 0 .. start+i
-        mask = torch.ones(s, t, dtype=torch.bool, device=x.device).tril(diagonal=t - s)
-        scores = scores.masked_fill(~mask, float("-inf"))
-        pattern = hook("attn_pattern", scores.softmax(dim=-1))
-        heads = hook("attn_heads", pattern @ v)  # (batch, heads, seq, d_head)
+        heads = hook("attn_heads", attend(q, k, v, cfg.sdpa, hook))  # (batch, heads, seq, d)
         out = self.o(heads.transpose(1, 2).reshape(b, s, cfg.n_heads * cfg.d_head))
         return out, new_cache
+
+
+def attend(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    fused: bool,
+    hook: Callable[[str, torch.Tensor], torch.Tensor],
+) -> torch.Tensor:
+    """Causal softmax attention of queries ``(b, h, s, d)`` over keys ``(b, h, t, d)``.
+
+    Written out, the pattern passes the ``attn_pattern`` hook. ``fused`` hands the same
+    computation to PyTorch's kernel, which never stores the ``s x t`` pattern; it is used only
+    when no hook asks for the pattern."""
+    s, t = q.shape[2], k.shape[2]
+    if fused and getattr(hook, "quiet", False):
+        if s == t:
+            return F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        mask = torch.ones(s, t, dtype=torch.bool, device=q.device).tril(diagonal=t - s)
+        return F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+    scores = (q @ k.transpose(-2, -1)) / math.sqrt(q.shape[-1])
+    # causal: query at position start+i sees keys 0 .. start+i
+    mask = torch.ones(s, t, dtype=torch.bool, device=q.device).tril(diagonal=t - s)
+    scores = scores.masked_fill(~mask, float("-inf"))
+    pattern = hook("attn_pattern", scores.softmax(dim=-1))
+    return pattern @ v
 
 
 class MLP(nn.Module):
@@ -161,9 +217,14 @@ class MLP(nn.Module):
 class Block(nn.Module):
     def __init__(self, cfg: GPTConfig):
         super().__init__()
+        from lab.model.mla import LatentAttention
+        from lab.model.moe import MoE
+
         norm = RMSNorm if cfg.norm == "rms" else (lambda _d: nn.Identity())
-        self.norm1, self.attn = norm(cfg.d_model), Attention(cfg)
-        self.norm2, self.mlp = norm(cfg.d_model), MLP(cfg)
+        attn = LatentAttention(cfg) if cfg.kv_latent else Attention(cfg)
+        mlp = MoE(cfg) if cfg.n_experts else MLP(cfg)
+        self.norm1, self.attn = norm(cfg.d_model), attn
+        self.norm2, self.mlp = norm(cfg.d_model), mlp
 
 
 @dataclass
@@ -182,7 +243,7 @@ class GPT(nn.Module):
         if cfg.pos == "learned":
             self.pos = nn.Parameter(torch.zeros(cfg.max_seq, cfg.d_model))
         else:
-            cos, sin = rope_tables(cfg.d_head, cfg.max_seq, cfg.rope_base)
+            cos, sin = rope_tables(cfg.rotary_dim, cfg.max_seq, cfg.rope_base, cfg.rope_interp)
             self.register_buffer("rope_cos", cos, persistent=False)
             self.register_buffer("rope_sin", sin, persistent=False)
         self.blocks = nn.ModuleList(Block(cfg) for _ in range(cfg.n_layers))
@@ -191,13 +252,19 @@ class GPT(nn.Module):
         if cfg.tie_embeddings:
             self.unembed.weight = self.embed.weight
         self.apply(self._init)
+        for block in self.blocks:  # parameters that are not nn.Linear initialize themselves
+            if hasattr(block.mlp, "reset"):
+                block.mlp.reset(self._std(None))
         if cfg.pos == "learned" and cfg.init == "scaled":
             nn.init.normal_(self.pos, std=cfg.d_model**-0.5)
 
-    def _init(self, m: nn.Module) -> None:
-        std = 0.02
+    def _std(self, m: nn.Module | None) -> float:
         if self.cfg.init == "scaled":
-            std = self.cfg.vocab**-0.5 if m is self.unembed else self.cfg.d_model**-0.5
+            return self.cfg.vocab**-0.5 if m is self.unembed else self.cfg.d_model**-0.5
+        return 0.02
+
+    def _init(self, m: nn.Module) -> None:
+        std = self._std(m)
         if isinstance(m, nn.Linear):
             nn.init.normal_(m.weight, std=std)
             if m.bias is not None:
@@ -214,7 +281,7 @@ class GPT(nn.Module):
         """Logits for every position of ``idx`` (batch, seq). With ``cache`` the positions
         continue after the cached ones, and only the new tokens are computed."""
         cfg, hooks = self.cfg, hooks or {}
-        start = cache[0][0].shape[2] if cache else 0
+        start = cache[0][0].shape[2] if cache else 0  # latent attention keeps (b, 1, t, r)
         if start + idx.shape[1] > cfg.max_seq:
             raise ValueError(f"sequence of {start + idx.shape[1]} exceeds max_seq {cfg.max_seq}")
 
@@ -226,6 +293,7 @@ class GPT(nn.Module):
                 y = fn(x)
                 return x if y is None else y
 
+            hook.quiet = not hooks  # nothing reads or replaces: fused kernels may be used
             return hook
 
         x = self.embed(idx)
@@ -240,7 +308,10 @@ class GPT(nn.Module):
             new_cache.append(kv)
             x = hook("resid_mid", x + hook("attn_out", a))
             x = hook("resid_post", x + hook("mlp_out", block.mlp(block.norm2(x), hook)))
-        return Output(self.unembed(self.norm(x)), new_cache)
+        logits = self.unembed(self.norm(x))
+        if cfg.softcap:  # bounded logits: no single token can take all the probability mass
+            logits = cfg.softcap * torch.tanh(logits / cfg.softcap)
+        return Output(logits, new_cache)
 
     def n_params(self) -> int:
         """Parameters, each shared tensor counted once (a tied unembedding is the embedding)."""

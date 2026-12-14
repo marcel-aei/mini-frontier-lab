@@ -10,6 +10,8 @@ Chapter 06 ended with a workflow no provider can serve: the installer partners' 
 
 A model's memory and compute follow from its shapes, but only for someone who knows every tensor a forward and a backward pass create; a forgotten optimizer state doubles a budget, an attention matrix that grows with the square of the context breaks it. The lab earns the right to forecast on a model it built itself, where every forecast can be checked against a measurement, and then applies the same arithmetic to the open-weight candidates of chapter 10, where nothing can be measured yet. What a model computes is harder: for billions of parameters it can be answered only in parts. On a small model and a task with a known answer it can be answered completely, and doing it once shows what evidence about a model's inside looks like.
 
+In the course's loop (eval, verifier, environment, training, eval again), Act I built the left half; this chapter starts the right half with the object that training changes, a model small enough to look inside.
+
 ## What the lab can do afterwards
 
 Write a GPT from its parts and train it on a CPU; forecast its parameters, FLOPs and training memory from the config and confirm each with PyTorch's own counters; size serving and fine-tuning of an open-weight model for the customer's accelerators, as a calculation; choose a number format by measuring what it costs on held-out data; generate with a KV cache, sample, and check whether the model's probabilities are calibrated; and find the circuit of a small model with probes, activation patching and the restricted loss.

@@ -15,7 +15,7 @@
 # time limit on its VM and a guard in the training loop.
 #
 # Running it twice is safe: what exists is left as it is. At the end it prints the repository
-# variables that the workflow "Train on GCP" needs.
+# variables that the workflow "Train on GPU" needs.
 set -euo pipefail
 
 PROJECT=${1:?project id}
