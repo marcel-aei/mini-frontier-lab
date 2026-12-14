@@ -1,6 +1,6 @@
 # Chapter 09 · Pretraining
 
-**Act II · A Model of Our Own** · 8 lessons, 1 build session, 8 exercises, 1 checkpoint · branch `stage/09-pretraining`
+**Act II · A Model of Our Own** · 9 lessons, 1 build session, 9 exercises, 1 checkpoint · branch `stage/09-pretraining`
 
 ## The customer's problem
 
@@ -24,7 +24,7 @@ flowchart LR
     cpu --> arch["dense vs MoE<br/>MHA vs GQA vs MLA"]
     cpu --> ctx["mid-training<br/>256 to 1,024 tokens"]
     law --> sweep["GPU sweep<br/>8x H100"]
-    sweep --> main["main run<br/>nanochat's size"]
+    sweep --> main["main run<br/>436 M, sized by the sweep"]
     main --> core["CORE per dollar<br/>against nanochat"]
 ```
 
