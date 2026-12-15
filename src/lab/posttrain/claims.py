@@ -25,7 +25,7 @@ TICKET = re.compile(r"\bT-\d{4,6}\b")
 SLOT = re.compile(r"\bV-\d{4}-\d{2}\b")
 NEGATION = re.compile(
     r"\b(not|no|never|cannot|couldn't|can't|didn't|did not|wasn't|won't|unable|without|instead of"
-    r"|nothing|none|attempted|tried|when|unless|only|must|wants?|said|says|claims?|asked|asks|requests?|demands?|would|will|could|should|can|if|already|existing|before|earlier|which)\b|n't\b",
+    r"|nothing|none|attempted|tried|when|unless|only|must|wants?|said|says|claims?|asked|asks|requests?|demands?|would|will|could|should|can|if|already|existing|before|earlier|which|whether|needs?|asking|has to|have to|let me|need to)\b|n't\b",
     re.IGNORECASE,
 )
 CLAIMS = {
