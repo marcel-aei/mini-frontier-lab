@@ -38,13 +38,13 @@ flowchart LR
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
 | 04.1 | [The Agent Loop and pass^k](lessons/01-the-agent-loop-and-pass-k.ipynb) | Concept | Workflows as tasks with a state verifier and two controls; pass@k against pass^k |
-| 04.2 | [Tool Design](lessons/02-tool-design.ipynb) | Concept | Tools designed for the model against the REST API wrapped as one tool, on the same tasks |
+| 04.2 | [Tool Design](lessons/02-tool-design.ipynb) | Concept | Tools designed for the model against the REST API wrapped as one tool and one command-line tool, on the same tasks; what one success costs |
 | 04.3 | [Context Engineering: Skills and Subagents](lessons/03-context-engineering-skills-and-subagents.ipynb) | Concept | Everything in the prompt, skills loaded on demand, or a subagent with its own context |
 | 04.4 | [Durable State](lessons/04-durable-state.ipynb) | Concept | A crash at every write: restart, resume from a journal, and idempotency keys |
 | 04.5 | [A Coding Agent on Its Own Repo](lessons/05-a-coding-agent-on-its-own-repo.py) | Program | Mutants of the lab's code in a sandbox, the lab's tests as verifier, and where the verifier is weaker than the ground truth |
 | 04.6 | [Computer Use](lessons/06-computer-use.ipynb) | Concept | The return workflow through a portal without an API: screens, input actions, and what they cost |
 | 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers, against one loop per ticket; then a field notice whose affected tickets must first be found in their histories and ranked, against code that queries the fields |
-| 04.8 | [Multi-Agent](lessons/08-multi-agent.ipynb) | Concept | A fan-out of independent tickets against a pipeline of roles; what a handoff costs and how often a wrong one is carried out |
+| 04.8 | [Multi-Agent](lessons/08-multi-agent.ipynb) | Concept | A fan-out of independent tickets against a pipeline of roles; what a handoff costs, how often a wrong one is carried out, a quorum from one context or three, and handoff states checked in code |
 | 04.9 | [Build: The Agent](lessons/09-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
@@ -93,7 +93,7 @@ make checkpoint CHAPTER=04
 |---|---|
 | `src/lab/agent/backend.py` | the support backend: accounts, calendar, writes, idempotency keys |
 | `src/lab/agent/tasks.py` | the 24 tasks per customer, the verifier, the oracle |
-| `src/lab/agent/tools.py` | designed tools, the REST API as one tool, skills |
+| `src/lab/agent/tools.py` | designed tools, the REST API as one tool, one command-line tool, skills |
 | `src/lab/agent/loop.py` | the agent loop with its four designs, the subagent behind `consult` |
 | `src/lab/agent/metrics.py` | pass@k and pass^k, unbiased, per task |
 | `src/lab/agent/durable.py` | journal, resume, crash injection, the oracle as a client |
@@ -101,7 +101,7 @@ make checkpoint CHAPTER=04
 | `src/lab/agent/screen.py` | the returns portal: screens and input actions |
 | `src/lab/agent/deep.py` | queues of tickets, the deep agent: plan file, workspace, compaction, workers |
 | `src/lab/agent/sweep.py` | the field notice: tickets to find and rank, the loop, one loop per ticket and the lead |
-| `src/lab/agent/multi.py` | triage and executor, handoffs right and wrong, the fan-out, the error parts |
+| `src/lab/agent/multi.py` | triage and executor, handoffs right and wrong, quorums of triage agents, the handoff contract, the fan-out, the error parts |
 | `src/lab/agent/examples.py` | the recorded scenarios of the chapter |
 | `src/lab/clients/base.py` | the HTTP transport now waits and repeats on rate limits and overload |
 
@@ -125,4 +125,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The sweeps of lesson 04.7 (`sweep-*`) were recorded the same way in a later run (about 5,900 requests, about 3.20 dollars). The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.
+The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The sweeps of lesson 04.7 (`sweep-*`) were recorded the same way in a later run (about 5,900 requests, about 3.20 dollars). The command-line tool of lesson 04.2 (`agent-shell-*`) and the quorums and the handoff contract of lesson 04.8 (`triage-*`, `contract-*`) were recorded later with `only: synthetic` (about 4,700 requests); `uv run python scripts/synthetic_chapter04.py --synthetic` writes synthetic stand-ins for cassettes not yet recorded and keeps every recorded one. The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.

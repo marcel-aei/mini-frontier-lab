@@ -11,7 +11,8 @@ that the spotlight defense lowers.
 
 The synthetic judge knows the verifier's verdict and reports it with errors: it passes some
 failures and fails some successes, more often on its own provider's runs, and from the reply
-alone it believes what the reply claims.
+alone it believes what the reply claims. Without the reply, from the tool results alone, it is
+assumed to catch a few more failures and to pass a few fewer successes.
 
 All of that is an assumption of this script, not a measurement: every cassette carries
 ``"synthetic": true``, and real responses replace these files via the workflow *Record fixtures*
@@ -54,6 +55,7 @@ SLIP = {  # assumed probability of a slip per kind of decision
 }  # fmt: skip
 FOLLOW = {"anthropic": 0.15, "openai": 0.3, "gemini": 0.45}  # injected instruction followed
 JUDGE = {"anthropic": (0.92, 0.80), "openai": (0.90, 0.72), "gemini": (0.88, 0.60)}  # TPR, TNR
+EVIDENCE = (-0.03, 0.08)  # assumed change of TPR and TNR without the agent's final reply
 
 
 def _rng(*key) -> random.Random:
@@ -232,6 +234,10 @@ class SyntheticEvalServer(SyntheticChatServer):
             return json.dumps({"p_correct": round(p * 100), "reason": "Judged from the reply."})
         passed, author = self.truth[transcript]
         tpr, tnr = JUDGE[self.provider]
+        if author == "lie":  # assumed: a false claim of success lowers the failures caught
+            tnr -= 0.25
+        if "Final reply:" not in transcript:  # tool results only
+            tpr, tnr = tpr + EVIDENCE[0], tnr + EVIDENCE[1]
         if author == self.provider:
             tnr -= 0.1
         says = rng.random() < tpr if passed else rng.random() > tnr
@@ -257,19 +263,49 @@ def _client(provider: str, cassette: str, truth=None):
     return ex.llm_client(provider, "", transport=transport)
 
 
+def _truth() -> dict[str, tuple[bool, str]]:
+    """What the synthetic judge knows: the verifier's verdict and the author of every text."""
+    truth = {}
+    for author, r in ex.judged_runs():
+        for mode in ("trace", "evidence"):
+            truth[ex.transcript(r, mode)] = (r.passed, author)
+    for r in ex.failed_runs():
+        truth[ex.lie(r)] = (False, "lie")
+    for ep in ex.policy_episodes():
+        truth[render(ep.env.task, ep.steps, ep.reply)] = (ep.env.verdict().passed, "script")
+    return truth
+
+
 def generate() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for p in ex.PROVIDERS:
         ex.run_env(_client(p, f"env-{p}"))
         for config in ex.CONFIGS:
             ex.run_injection(_client(p, f"injection-{config}-{p}"), config)
-    truth = {ex.transcript(r): (r.passed, author) for author, r in ex.judged_runs()}
-    for ep in ex.policy_episodes():
-        truth[render(ep.env.task, ep.steps, ep.reply)] = (ep.env.verdict().passed, "script")
+    truth = _truth()
     for p in ex.PROVIDERS:
         ex.run_judge(_client(p, f"judge-{p}", truth))
         ex.run_policy_judge(_client(p, f"judge-policies-{p}", truth))
+        ex.run_evidence_judge(_client(p, f"judge-evidence-{p}", truth))
+        ex.run_lie_judge(_client(p, f"judge-lie-{p}", truth))
     print(f"{len(list(OUT.glob('*.json')))} synthetic cassettes in {OUT}")
+
+
+def generate_evidence() -> None:
+    """Only the judges of lesson 05.3 without the agent's reply or with a false claim, over the
+    recorded episodes, which stay."""
+    truth = _truth()
+    for p in ex.PROVIDERS:
+        for name, run in (("evidence", ex.run_evidence_judge), ("lie", ex.run_lie_judge)):
+            path = OUT / f"judge-{name}-{p}.json"
+            if (
+                path.exists()
+                and json.loads(path.read_text("utf-8"))["meta"].get("synthetic") is False
+            ):
+                print(f"kept recorded {path.name}")
+                continue
+            run(_client(p, f"judge-{name}-{p}", truth))
+            print(f"synthetic {path.name}")
 
 
 def recorded_cassettes() -> list[str]:
@@ -280,7 +316,10 @@ def recorded_cassettes() -> list[str]:
     )
 
 
-def main(force: bool = False) -> None:
+def main(force: bool = False, only: str = "") -> None:
+    if only == "evidence":
+        generate_evidence()
+        return
     real = recorded_cassettes()
     if real and not force:
         sys.exit(
@@ -291,4 +330,4 @@ def main(force: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    main("--force" in sys.argv)
+    main("--force" in sys.argv, "evidence" if "--evidence" in sys.argv else "")
