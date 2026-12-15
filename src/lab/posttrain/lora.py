@@ -21,8 +21,14 @@ class LoRALinear(nn.Module):
         self.base = base
         self.rank = rank
         self.scale = alpha / rank
-        self.A = nn.Parameter(torch.empty(rank, base.in_features))
-        self.B = nn.Parameter(torch.zeros(base.out_features, rank))
+        # On the device of the frozen weight; in float32 even next to a bf16 weight, so that the
+        # optimizer updates small numbers without rounding them away.
+        kw = {
+            "device": base.weight.device,
+            "dtype": torch.promote_types(base.weight.dtype, torch.float32),
+        }
+        self.A = nn.Parameter(torch.empty(rank, base.in_features, **kw))
+        self.B = nn.Parameter(torch.zeros(base.out_features, rank, **kw))
         nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))
         for p in base.parameters():
             p.requires_grad_(False)
@@ -32,11 +38,12 @@ class LoRALinear(nn.Module):
         return self.base.weight
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.base(x) + (x @ self.A.T @ self.B.T) * self.scale
+        update = (x.to(self.A.dtype) @ self.A.T @ self.B.T) * self.scale
+        return self.base(x) + update.to(x.dtype)
 
     def merged(self) -> nn.Linear:
         with torch.no_grad():
-            self.base.weight += self.scale * self.B @ self.A
+            self.base.weight += (self.scale * self.B @ self.A).to(self.base.weight.dtype)
         for p in self.base.parameters():
             p.requires_grad_(True)
         return self.base

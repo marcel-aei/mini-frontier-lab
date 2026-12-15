@@ -76,8 +76,6 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int) -> dict
 def with_lora(model, rank: int) -> tuple[list, int]:
     n = add_lora(model, rank, 2.0 * rank, targets=A.QWEN_TARGETS)
     params = lora_parameters(model)
-    for p in params:
-        p.data = p.data.float()
     if model.device.type == "cuda":
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()

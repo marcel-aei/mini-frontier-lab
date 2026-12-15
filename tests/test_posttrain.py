@@ -91,6 +91,23 @@ def test_group_sampling_shares_the_prompt():
     assert len(outs) == 8 and len({tuple(o) for o in outs}) > 1
 
 
+def test_lora_follows_the_frozen_weight_device_and_keeps_float32():
+    base = torch.nn.Linear(8, 4).to(torch.bfloat16)
+    layer = lora.LoRALinear(base, rank=2, alpha=4.0)
+    assert layer.A.dtype == layer.B.dtype == torch.float32
+    assert layer.A.device == base.weight.device
+    with torch.no_grad():
+        layer.B.fill_(0.1)
+    x = torch.randn(3, 8, dtype=torch.bfloat16)
+    y = layer(x)
+    assert y.dtype == torch.bfloat16
+    merged = layer.merged()
+    assert merged.weight.dtype == torch.bfloat16
+    assert torch.allclose(merged(x).float(), y.float(), atol=0.05)
+    meta = lora.LoRALinear(torch.nn.Linear(8, 4, device="meta"), rank=2, alpha=4.0)
+    assert meta.A.device.type == "meta"
+
+
 def test_lora_starts_at_the_base_model_and_merges():
     torch.manual_seed(0)
     m = GPT(TINY).eval()
