@@ -32,6 +32,9 @@ uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles agains
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132 || echo "== torch install failed"
 uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
 uv pip install -q --no-deps -e .
+if [ "${PLAN#pt-}" != "$PLAN" ]; then  # Qwen3.5's linear attention: Triton kernels instead of the slow reference
+  uv pip install -q flash-linear-attention || echo "== flash-linear-attention not installed: reference kernels"
+fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT

@@ -28,7 +28,6 @@ from lab.evals import examples as E
 from lab.evals.env import Env
 from lab.posttrain import agent as A
 from lab.posttrain import gpu as G
-from lab.posttrain import policy as P
 from lab.posttrain.lora import add_lora, lora_parameters, merge_lora
 from lab.posttrain.train import advantages, grpo_loss
 
@@ -43,14 +42,25 @@ def load(name: str, device: str):
 
 
 def logprobs(model, examples: list[A.Example]) -> tuple[torch.Tensor, torch.Tensor]:
-    """Token log-probabilities of every example's completion: (rows, tokens) and the mask."""
-    b = P.batch([e.prompt for e in examples], [e.completion for e in examples])
-    ids, target, mask = (t.to(model.device) for t in (b.ids, b.target, b.mask))
-    attn = (torch.arange(ids.shape[1], device=ids.device)[None] < torch.tensor(
-        [len(e.prompt) + len(e.completion) for e in examples], device=ids.device)[:, None]).long()  # fmt: skip
-    logits = model(input_ids=ids, attention_mask=attn).logits.float()
-    lp = -torch.nn.functional.cross_entropy(logits.transpose(1, 2), target, reduction="none")
-    return lp * mask, mask
+    """Token log-probabilities of every example's completion: (rows, tokens) and the mask.
+
+    One row at a time, and logits only at the completion's positions (``logits_to_keep``): a
+    prompt of 8,000 tokens times a vocabulary of 248,000 in float32 is 8 GB per row."""
+    width = max(len(e.completion) for e in examples)
+    lp = torch.zeros(len(examples), width, device=model.device)
+    mask = torch.zeros(len(examples), width, device=model.device)
+    rows = []
+    for e in examples:
+        p, c = len(e.prompt), len(e.completion)
+        ids = torch.tensor([e.prompt + e.completion], device=model.device)
+        keep = torch.arange(p - 1, p + c - 1, device=model.device)
+        logits = model(input_ids=ids, logits_to_keep=keep).logits[0].float()
+        target = torch.tensor(e.completion, device=model.device)
+        rows.append(torch.log_softmax(logits, -1).gather(1, target[:, None])[:, 0])
+    for i, row in enumerate(rows):
+        lp = lp.index_put((torch.tensor([i]), torch.arange(len(row))), row)
+        mask[i, : len(row)] = 1
+    return lp, mask
 
 
 EVAL_TEMPERATURE = (
