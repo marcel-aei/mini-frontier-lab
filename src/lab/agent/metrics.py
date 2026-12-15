@@ -64,3 +64,17 @@ def always(trials: dict[str, Sequence[bool]]) -> tuple[int, int]:
 def runs(trials: dict[str, Sequence[bool]]) -> tuple[int, int]:
     """(successful trials, trials): pass@1 as a share."""
     return sum(sum(t) for t in trials.values()), sum(len(t) for t in trials.values())
+
+
+def per_success(items: Sequence) -> dict[str, float]:
+    """What a design spends for each run it gets right: tokens read and written, dollars and
+    steps of all its runs, divided by the successful runs (``inf`` without any). Token
+    efficiency is a measure beside the success rate: two designs with the same pass rate can
+    differ several-fold here."""
+    solved = sum(r.passed for r in items)
+    tokens = sum(r.usage.prompt_tokens + r.usage.output_tokens for r in items)
+    cost = sum(r.cost_usd for r in items)
+    steps = sum(r.steps for r in items)
+    if not solved:
+        return {"tokens": float("inf"), "usd": float("inf"), "steps": float("inf")}
+    return {"tokens": tokens / solved, "usd": cost / solved, "steps": steps / solved}
