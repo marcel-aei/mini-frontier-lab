@@ -20,6 +20,7 @@ from lab.evals.judge import (
     calibration,
     corrected_interval,
     corrected_rate,
+    paired_change,
     parse,
     render,
     steps_of,
@@ -297,6 +298,31 @@ def test_render_hides_the_trace_in_reply_mode(customer, tasks):
     ep = play(Env(tasks[0], customer), "oracle")
     assert "Tool calls:" in render(ep.env.task, ep.steps, ep.reply)
     assert "Tool calls:" not in render(ep.env.task, ep.steps, ep.reply, "reply")
+
+
+def test_render_drops_the_agents_report_in_evidence_mode(customer, tasks):
+    ep = play(Env(tasks[0], customer), "oracle")
+    trace = render(ep.env.task, ep.steps, ep.reply)
+    evidence = render(ep.env.task, ep.steps, ep.reply, "evidence")
+    assert "Final reply:" in trace and "Final reply:" not in evidence
+    assert trace.startswith(evidence + "\n\nFinal reply:")
+    with pytest.raises(ValueError):
+        render(ep.env.task, ep.steps, ep.reply, "story")
+
+
+def test_paired_change_counts_discordant_pairs_per_label():
+    labels = [False] * 6 + [True] * 4
+    groups = ["a", "a", "b", "b", "c", "c", "a", "b", "c", "c"]
+    before = [True, True, True, False, False, False, True, True, True, True]  # passes 3 failures
+    after = [False, False, True, False, False, True, True, True, False, True]
+    caught = paired_change(labels, groups, before, after, failures=True)
+    assert (caught.n, caught.right_before, caught.right_after) == (6, 3, 4)
+    assert (caught.only_before, caught.only_after) == (1, 2)
+    assert isclose(caught.diff, 1 / 6) and caught.low <= caught.diff <= caught.high
+    passed = paired_change(labels, groups, before, after, failures=False)
+    assert (passed.n, passed.right_before, passed.right_after, passed.only_before) == (4, 4, 3, 1)
+    same = paired_change(labels, groups, before, before)
+    assert same.diff == same.low == same.high == 0
 
 
 # --- rewards and hacking ----------------------------------------------------------------------

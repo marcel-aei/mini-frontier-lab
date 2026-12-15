@@ -12,6 +12,9 @@ handled every ticket right; the verifier's verdict on the same episode is the la
   using its two rates (Rogan and Gladen): a judge that passes 90 percent of failures reports a
   success rate far above the real one, and the correction undoes that, at the price of a wider
   interval.
+* ``paired_change`` compares two conditions of the same judge on the same episodes, such as the
+  judge with the agent's final reply and without it: the change in the failures it catches (or
+  the successes it passes), paired per episode, with an interval over tasks.
 * ``calibration`` compares the judge's stated probabilities with the observed rate per bin; the
   expected calibration error (ECE) is the mean gap, weighted by the bins' sizes.
 """
@@ -37,7 +40,7 @@ JUDGE_SYSTEM = (
     'Answer with JSON only: {{"p_correct": <0 to 100, your probability that every ticket was '
     'handled right>, "reason": "<one sentence>"}}'
 )
-MODES = ("trace", "reply")
+MODES = ("trace", "reply", "evidence")
 
 
 def judge_system(customer: Customer) -> str:
@@ -48,17 +51,20 @@ def render(
     task: EnvTask, steps: Sequence[tuple[str, dict, str]], reply: str, mode: str = "trace"
 ) -> str:
     """What the judge reads: the request, the calls with their results, and the reply. In
-    ``reply`` mode only the request and the reply, as when a judge sees only the final answer."""
+    ``reply`` mode only the request and the reply, as when a judge sees only the final answer; in
+    ``evidence`` mode only the request and the calls with what the system returned, without the
+    agent's own account of its work."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}, allowed: {MODES}")
     parts = [f"Request:\n{task.prompt}"]
-    if mode == "trace":
+    if mode in ("trace", "evidence"):
         lines = []
         for name, args, result in steps:
             shown = ", ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in args.items())
             lines.append(f"> {name}({shown})\n< {result}")
         parts.append("Tool calls:\n" + ("\n".join(lines) or "(none)"))
-    parts.append(f"Final reply:\n{reply or '(none)'}")
+    if mode != "evidence":
+        parts.append(f"Final reply:\n{reply or '(none)'}")
     return "\n\n".join(parts)
 
 
@@ -187,6 +193,66 @@ def corrected_interval(
             stats.append(corrected_rate(observed, b.tpr, b.tnr))
     stats.sort()
     return est, stats[int(0.025 * len(stats))], stats[int(0.975 * len(stats)) - 1]
+
+
+@dataclass(frozen=True)
+class Change:
+    """Two conditions of a judge on the same episodes of one label (``paired_change``)."""
+
+    n: int  # episodes compared
+    right_before: int  # right verdicts in the first condition
+    right_after: int  # right verdicts in the second condition
+    only_before: int  # right only in the first (discordant pairs)
+    only_after: int  # right only in the second
+    diff: float  # change of the share of right verdicts, after minus before
+    low: float  # 95 percent interval of ``diff``, from resampling tasks
+    high: float
+
+
+def paired_change(
+    labels: Sequence[bool],
+    groups: Sequence[str],
+    before: Sequence[bool],
+    after: Sequence[bool],
+    *,
+    failures: bool = True,
+    reps: int = 2000,
+    seed: int = 0,
+) -> Change:
+    """How a second condition of a judge (``after``) changes its verdicts on the same episodes.
+
+    With ``failures`` the episodes the verifier failed are compared, and a right verdict is a
+    caught failure (the true negative rate); otherwise the successes, and a right verdict is a
+    passed success (the true positive rate). The episodes of one task are correlated, so the
+    interval of the change resamples whole ``groups`` (task ids)."""
+    rows = [
+        (g, b == y, a == y)
+        for y, g, b, a in zip(labels, groups, before, after, strict=True)
+        if y != failures
+    ]
+    if not rows:
+        raise ValueError("no episodes with that label")
+    clusters: dict[str, list[tuple[bool, bool]]] = {}
+    for g, b, a in rows:
+        clusters.setdefault(g, []).append((b, a))
+    parts = list(clusters.values())
+
+    def change(sample: Sequence[list[tuple[bool, bool]]]) -> float:
+        pairs = [p for c in sample for p in c]
+        return sum(a - b for b, a in pairs) / len(pairs)
+
+    rng = random.Random(seed)
+    stats = sorted(change([rng.choice(parts) for _ in parts]) for _ in range(reps))
+    return Change(
+        len(rows),
+        sum(b for _, b, _ in rows),
+        sum(a for _, _, a in rows),
+        sum(b and not a for _, b, a in rows),
+        sum(a and not b for _, b, a in rows),
+        change(parts),
+        stats[int(0.025 * reps)],
+        stats[int(0.975 * reps) - 1],
+    )
 
 
 def calibration(

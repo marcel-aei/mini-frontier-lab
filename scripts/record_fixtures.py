@@ -108,10 +108,11 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
     six at a time, so the chapter records in about an hour instead of several; the transport
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
-    just the queues and the sweeps of lesson 04.7 and the roles of lesson 04.8 are recorded, and
-    of those only the cassettes that are still synthetic (queues and roles: about 12,000 requests,
-    about 3.40 dollars when recorded; the sweeps: about 5,900 requests and 3.20
-    dollars)."""
+    just the scenarios of lessons 04.7 and 04.8 are recorded, with ``only="synthetic"`` every
+    scenario of the chapter, and with either only the cassettes that are still synthetic (the
+    shell tool of 04.2, the triage quorums and the handoff contract of 04.8: about 4,000
+    requests, about 1.5 to 4 dollars; when recorded, queues and roles cost about 3.40 dollars,
+    the sweeps 3.20)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.agent import examples as ex
@@ -123,12 +124,16 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
             ex.run_screen(client)
         elif scenario == "coding":
             ex.run_coding(client)
+        elif scenario == "contract":
+            ex.run_contracts(client)
         elif scenario.startswith("queue-"):
             ex.run_queues(client, scenario.removeprefix("queue-"))
         elif scenario.startswith("roles-"):
             ex.run_roles_all(client, scenario.removeprefix("roles-"))
         elif scenario.startswith("sweep-"):
             ex.run_sweeps(client, scenario.removeprefix("sweep-"))
+        elif scenario.startswith("triage-"):
+            ex.run_triage_all(client, scenario.removeprefix("triage-"))
         else:
             ex.run_variant(client, scenario.removeprefix("agent-"))
         return f"recorded: 04/{cassette}.json"
@@ -141,7 +146,7 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
             pool.submit(job, p, s)
             for s in scenarios
             for p in providers
-            if only != "agents" or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
+            if not only or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
         ]
         for future in futures:
             print(future.result(), flush=True)
@@ -156,10 +161,12 @@ def _synthetic(path) -> bool:
     return json.loads(path.read_text("utf-8")).get("meta", {}).get("synthetic", True) is not False
 
 
-def record_chapter05(providers: list[str]) -> None:
+def record_chapter05(providers: list[str], only: str = "") -> None:
     """The environment, the injection suite and the judges of the scripted policies run side by
     side, six cassettes at a time. The judges of the recorded episodes come last: they read the
-    environment's cassettes, which are replayed for them."""
+    environment's cassettes, which are replayed for them. With ``only="synthetic"`` just the
+    cassettes that are still synthetic are recorded (the judges without the agent's reply of
+    lesson 05.3: 1,152 requests, about 1 to 3 dollars)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.evals import examples as ex
@@ -171,19 +178,31 @@ def record_chapter05(providers: list[str]) -> None:
             ex.run_env(client)
         elif scenario == "judge":
             ex.run_judge(client)
+        elif scenario == "judge-evidence":
+            ex.run_evidence_judge(client)
         elif scenario == "judge-policies":
             ex.run_policy_judge(client)
         else:
             ex.run_injection(client, scenario.removeprefix("injection-"))
         return f"recorded: 05/{cassette}.json"
 
+    def wanted(scenario: str, provider: str) -> bool:
+        return only != "synthetic" or _synthetic(
+            FIXTURES_DIR / "05" / f"{scenario}-{provider}.json"
+        )
+
     first = ["env", *(f"injection-{c}" for c in ex.CONFIGS), "judge-policies"]
     with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(job, p, s) for s in first for p in providers]
+        futures = [pool.submit(job, p, s) for s in first for p in providers if wanted(s, p)]
         for future in futures:
             print(future.result(), flush=True)
         ex.env_runs.cache_clear()
-        futures = [pool.submit(job, p, "judge") for p in providers]
+        futures = [
+            pool.submit(job, p, s)
+            for s in ("judge", "judge-evidence")
+            for p in providers
+            if wanted(s, p)
+        ]
         for future in futures:
             print(future.result(), flush=True)
 
@@ -482,8 +501,10 @@ def main() -> int:
     parser.add_argument(
         "--only",
         default="",
-        choices=("", "gateway", "agents"),
-        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8)",
+        choices=("", "gateway", "agents", "synthetic"),
+        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8, "
+        "only what is still synthetic), synthetic (chapters 04 and 05: every cassette that is "
+        "still synthetic)",
     )
     parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
     parser.add_argument(
@@ -503,12 +524,17 @@ def main() -> int:
         print("--smoke exists for chapter 06 only.")
         return 2
     elif args.chapter == "04":
-        if args.only not in ("", "agents"):
-            print("chapter 04 knows only --only agents")
+        if args.only not in ("", "agents", "synthetic"):
+            print("chapter 04 knows only --only agents and --only synthetic")
             return 2
         record_chapter04(args.providers, args.only)
+    elif args.chapter == "05":
+        if args.only not in ("", "synthetic"):
+            print("chapter 05 knows only --only synthetic")
+            return 2
+        record_chapter05(args.providers, args.only)
     elif args.only:
-        print("--only exists for chapters 04 and 06.")
+        print("--only exists for chapters 04, 05 and 06.")
         return 2
     else:
         RECORDERS[args.chapter](args.providers)

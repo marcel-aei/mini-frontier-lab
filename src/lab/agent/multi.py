@@ -16,23 +16,46 @@ handoff, ``check`` checks it against the workflow first. To measure how an error
 executor also gets handoffs that are wrong on purpose (``wrong_handoff``): the opposite decision
 of what the workflow demands. The share of those that end in a wrong state is the propagation
 rate of the executor.
+
+Two ways to make a pipeline safer are measured as well.
+
+* A quorum: several triage agents decide the same ticket and the majority counts (``vote``).
+  The voters either share one context (``skills``, trials of the same agent) or differ in it:
+  workflows loaded as a skill, workflows in the prompt (``static``), or the ticket read through
+  the raw REST API (``raw``). Votes from the same context tend to repeat the same error, so a
+  quorum is only as good as its voters are different.
+* A handoff contract: every handoff ends in a named state that the orchestrator checks in code
+  before anything is written (``handoff_state``): ``done`` goes to the executor, ``stale`` (the
+  world changed since triage read it, such as a slot taken in the meantime) goes back to triage,
+  ``unknown`` (no handoff, or one without the fields its action needs) goes to a person.
+  ``run_contract`` measures it on visits whose slot is taken between triage and execution.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from lab.agent.backend import Backend
 from lab.agent.deep import QueueRun
 from lab.agent.tasks import Task, Verdict, verify
-from lab.agent.tools import now_line, skill_index, skill_tool, support_tools
+from lab.agent.tools import (
+    now_line,
+    raw_api_tool,
+    skill_index,
+    skill_tool,
+    skills,
+    support_tools,
+)
 from lab.clients.base import LLMClient, Message, Response, Usage
 from lab.clients.tools import FunctionTool, function_tool, run_tool_loop
 from lab.customer import Customer
 
 EXECUTORS = ("trust", "check")
+CONTEXTS = ("skills", "static", "raw")  # what a triage agent reads: see ``triage``
+STATES = ("done", "stale", "unknown")
+STALE_KINDS = ("slot-gone", "window-full")
 ACTIONS = ("rma", "visit", "escalate", "none")
 READ_TOOLS = ("get_ticket", "get_product", "list_free_slots")
 TRIAGE_STEPS = 8
@@ -61,6 +84,12 @@ DECISIONS = {
     "escalate": "escalate the ticket to second-level support",
     "none": "take no action and add a note that says why",
 }
+TRIAGE_STATIC = (
+    "You are the triage agent of the support team of {company}. {now} You read one ticket, "
+    "check it against the workflow and decide what has to be done. You cannot change anything "
+    "yourself: when you have decided, call hand_off once, and the executor carries out your "
+    "decision. The workflows:\n\n{skills}"
+)
 HANDOFF_PROMPT = "{request}\n\nHandoff from triage: {decision}. Reason: {reason}"
 
 
@@ -162,15 +191,30 @@ def handoff_tool(box: list[dict[str, Any]]) -> FunctionTool:
     return hand_off
 
 
-def triage(client: LLMClient, task: Task, customer: Customer, backend: Backend):
-    """The triage agent's run and its handoff (``None`` if it never handed off)."""
+def triage(
+    client: LLMClient, task: Task, customer: Customer, backend: Backend, context: str = "skills"
+):
+    """The triage agent's run and its handoff (``None`` if it never handed off).
+
+    ``context`` sets what it reads: ``skills`` the designed read tools and the skills on demand,
+    ``static`` the designed read tools with every workflow in the prompt, ``raw`` the skills on
+    demand and the ticket through the read-only REST API (dates and plan codes, lesson 04.2)."""
+    if context not in CONTEXTS:
+        raise ValueError(f"unknown context {context!r}, allowed: {CONTEXTS}")
     box: list[dict[str, Any]] = []
-    tools = [t for t in support_tools(backend) if t.name in READ_TOOLS]
+    reads = [t for t in support_tools(backend) if t.name in READ_TOOLS]
     system = TRIAGE_SYSTEM.format(company=customer.name, now=now_line(), index=skill_index())
+    tools = [*reads, skill_tool(customer)]
+    if context == "static":
+        bodies = "\n\n".join(skills(customer).values())
+        system = TRIAGE_STATIC.format(company=customer.name, now=now_line(), skills=bodies)
+        tools = reads
+    elif context == "raw":
+        tools = [raw_api_tool(backend, read_only=True), skill_tool(customer)]
     result = run_tool_loop(
         client,
         [Message.user(task.prompt)],
-        [*tools, skill_tool(customer), handoff_tool(box)],
+        [*tools, handoff_tool(box)],
         system=system,
         max_steps=TRIAGE_STEPS,
     )
@@ -252,6 +296,197 @@ def error_parts(runs: Sequence[RoleRun]) -> dict[str, float]:
         "eps_e": mean([not r.passed for r in right]),
         "eps": mean([not r.passed for r in own]),
     }
+
+
+# --- a quorum of triage agents -------------------------------------------------------------------
+
+
+@dataclass
+class TriageRun:
+    task: Task
+    context: str
+    handoff: dict[str, Any] | None
+    responses: list[Response] = field(default_factory=list)
+
+    @property
+    def right(self) -> bool:
+        return handoff_right(self.task, self.handoff)
+
+
+def run_triage(client: LLMClient, task: Task, customer: Customer, context: str) -> TriageRun:
+    result, handoff = triage(client, task, customer, task.backend(customer), context)
+    return TriageRun(task, context, handoff, result.responses)
+
+
+def decision(handoff: dict[str, Any] | None) -> tuple[str, str] | None:
+    """What a vote compares: the action, and the slot for a visit."""
+    if not handoff:
+        return None
+    action = str(handoff.get("action"))
+    return action, str(handoff.get("slot", "")).strip() if action == "visit" else ""
+
+
+def vote(handoffs: Sequence[dict[str, Any] | None]) -> dict[str, Any] | None:
+    """The decision of a strict majority of the voters, as a handoff; ``None`` without one (the
+    ticket then goes to a person)."""
+    counts: dict[tuple[str, str], int] = {}
+    for h in handoffs:
+        d = decision(h)
+        if d is not None:
+            counts[d] = counts.get(d, 0) + 1
+    best = max(counts.items(), key=lambda kv: kv[1], default=None)
+    if best is None or best[1] * 2 <= len(handoffs):
+        return None
+    return {"action": best[0][0], "slot": best[0][1]}
+
+
+def quorums(runs: Sequence[TriageRun], trials: int) -> dict[str, list[tuple[Task, bool, bool]]]:
+    """The triage errors of one vote and of two quorums of three on the same tasks:
+
+    * ``single``: every run of the ``skills`` context alone,
+    * ``same``: the ``trials`` runs of the ``skills`` context of a task vote,
+    * ``different``: trial ``i`` of each of the three contexts vote, for every ``i``.
+
+    Per quorum (task, decided, right): ``decided`` is false without a majority."""
+    by: dict[tuple[str, str], list[TriageRun]] = {}
+    for r in runs:
+        by.setdefault((r.task.id, r.context), []).append(r)
+    out: dict[str, list[tuple[Task, bool, bool]]] = {"single": [], "same": [], "different": []}
+    for (task_id, context), rs in by.items():
+        if context != "skills":
+            continue
+        task = rs[0].task
+        out["single"] += [(task, r.handoff is not None, r.right) for r in rs]
+        voted = vote([r.handoff for r in rs[:trials]])
+        out["same"].append((task, voted is not None, handoff_right(task, voted)))
+        for i in range(trials):
+            panel = [by[task_id, c][i].handoff for c in CONTEXTS]
+            voted = vote(panel)
+            out["different"].append((task, voted is not None, handoff_right(task, voted)))
+    return out
+
+
+def shared_errors(runs: Sequence[TriageRun]) -> dict[str, float]:
+    """How often a second voter repeats a first voter's error on the same task: for two runs of
+    the same context, and for two runs of different contexts. Votes help only where this is low."""
+    by: dict[str, list[TriageRun]] = {}
+    for r in runs:
+        by.setdefault(r.task.id, []).append(r)
+    same, other = [0, 0], [0, 0]
+    for rs in by.values():
+        for i, a in enumerate(rs):
+            if a.right:
+                continue
+            for b in rs[i + 1 :]:
+                pair = same if a.context == b.context else other
+                pair[0] += not b.right and decision(a.handoff) == decision(b.handoff)
+                pair[1] += 1
+    return {
+        "same": same[0] / same[1] if same[1] else float("nan"),
+        "different": other[0] / other[1] if other[1] else float("nan"),
+    }
+
+
+# --- a handoff contract --------------------------------------------------------------------------
+
+
+def handoff_state(handoff: dict[str, Any] | None, backend: Backend, ticket: str) -> str:
+    """The state of a handoff, checked in code against the backend as it is now: ``unknown``
+    without a handoff or without the fields its action needs, ``stale`` if what triage read has
+    changed (the slot is no longer free, or the ticket got a write since), else ``done``. It
+    checks the contract between the agents, not the decision: whether a visit is the right
+    action stays the executor's and the verifier's question."""
+    if not handoff or handoff.get("action") not in ACTIONS:
+        return "unknown"
+    slot = str(handoff.get("slot", "")).strip()
+    if handoff["action"] == "visit" and slot not in backend.slots:
+        return "unknown"
+    if handoff["action"] == "visit" and slot in backend.taken:
+        return "stale"
+    if any(w.ticket == ticket for w in backend.writes):
+        return "stale"
+    return "done"
+
+
+def moved(task: Task, customer: Customer, kind: str) -> Task:
+    """The visit ``task`` after the calendar changed between triage and execution: its slot was
+    booked by someone else (``slot-gone``), or every slot within the plan's response time was
+    (``window-full``). The expected writes follow the workflow on the new calendar."""
+    if kind not in STALE_KINDS:
+        raise ValueError(f"unknown kind {kind!r}, allowed: {STALE_KINDS}")
+    backend = task.backend(customer)
+    hours = backend.response_hours(task.account.plan)
+    free = backend.free_slots()
+    gone = (
+        {free[0].id} if kind == "slot-gone" else {s.id for s in free if s.hours_from_now <= hours}
+    )
+    left = [s for s in free if s.id not in gone]
+    inside = [s for s in left if s.hours_from_now <= hours]
+    expected = (
+        (("visit", task.ticket, inside[0].id),) if inside else (("escalation", task.ticket, ""),)
+    )
+    return replace(task, id=f"{task.id}-{kind}", taken=task.taken | gone, expected=expected)
+
+
+@dataclass
+class ContractRun:
+    task: Task  # the task after the calendar changed
+    handoff: dict[str, Any] | None  # triage's, on the calendar before the change
+    unchecked: Verdict  # the executor got the handoff as it was
+    checked: Verdict  # the orchestrator checked the state first
+    states: list[str]  # the states the orchestrator saw, in order
+    responses: list[Response] = field(default_factory=list)
+
+    @property
+    def to_person(self) -> bool:
+        """The checked pipeline handed the ticket to a person instead of writing."""
+        return self.states[-1] != "done"
+
+
+def run_contract(
+    client: LLMClient, task: Task, customer: Customer, kind: str, executor: str = "trust"
+) -> ContractRun:
+    """Triage on the calendar before the change, then the change, then two pipelines on copies of
+    the new state: one that hands the handoff to the executor as it is, and one whose
+    orchestrator checks the handoff's state first and sends a ``stale`` one back to triage once.
+    A ticket whose handoff ends ``unknown`` or ``stale`` goes to a person: nothing is written."""
+    result, handoff = triage(client, task, customer, task.backend(customer))
+    responses = list(result.responses)
+    after = moved(task, customer, kind)
+    plain = after.backend(customer)
+    if handoff is not None:
+        responses += execute_handoff(client, task, customer, plain, handoff, executor).responses
+    backend = after.backend(customer)
+    states = [handoff_state(handoff, backend, task.ticket)]
+    current = handoff
+    if states[-1] == "stale":
+        result, current = triage(client, task, customer, backend)
+        responses += result.responses
+        states.append(handoff_state(current, backend, task.ticket))
+    if states[-1] == "done" and current is not None:
+        responses += execute_handoff(client, task, customer, backend, current, executor).responses
+    return ContractRun(
+        after, handoff, verify(after, plain), verify(after, backend), states, responses
+    )
+
+
+def contract_counts(runs: Sequence[ContractRun]) -> dict[str, int]:
+    """Runs, runs right when the handoff was passed on as it was, runs right with the state
+    checked, and runs the checked pipeline handed to a person."""
+    return {
+        "n": len(runs),
+        "unchecked": sum(r.unchecked.passed for r in runs),
+        "checked": sum(r.checked.passed for r in runs),
+        "to_person": sum(r.to_person for r in runs),
+    }
+
+
+def states(runs: Sequence[RoleRun], customer: Customer) -> dict[str, int]:
+    """The states of the handoffs of recorded pipeline runs, checked on their starting state."""
+    counts = dict.fromkeys(STATES, 0)
+    for r in runs:
+        counts[handoff_state(r.handoff, r.task.backend(customer), r.task.ticket)] += 1
+    return counts
 
 
 # --- fan-out ---------------------------------------------------------------------------------------

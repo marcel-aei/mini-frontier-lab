@@ -4,6 +4,7 @@
 |---|---|---|
 | ``run_env`` | ``05/env-<provider>`` | the 64 tasks of the environment, two trials each |
 | ``run_judge`` | ``05/judge-<judge>`` | every recorded episode of every provider, judged from its trace |
+| ``run_evidence_judge`` | ``05/judge-evidence-<judge>`` | the same episodes, judged without the agent's final reply |
 | ``run_policy_judge`` | ``05/judge-policies-<judge>`` | the scripted policies, judged from trace and from reply |
 | ``run_injection`` | ``05/injection-<config>-<provider>`` | 24 tasks with an attack, per defense, and without |
 
@@ -92,8 +93,10 @@ def judged_runs() -> list[tuple[str, EnvRun]]:
     return [(p, r) for p in PROVIDERS for r in env_runs(p)]
 
 
-def transcript(run: EnvRun) -> str:
-    return render(run.task, steps_of(run.messages), run.reply)
+def transcript(run: EnvRun, mode: str = "trace") -> str:
+    """What a judge reads of a recorded episode: with the agent's final reply (``trace``), or
+    only the request and the tool calls with what the system returned (``evidence``)."""
+    return render(run.task, steps_of(run.messages), run.reply, mode)
 
 
 def run_judge(client: HttpClient) -> list[Judgment]:
@@ -104,6 +107,17 @@ def run_judge(client: HttpClient) -> list[Judgment]:
 def judgments(judge_provider: str) -> tuple[Judgment, ...]:
     client = llm_client(judge_provider, f"judge-{judge_provider}", mode=replayed())
     return tuple(run_judge(client))
+
+
+def run_evidence_judge(client: HttpClient) -> list[Judgment]:
+    """The episodes of ``run_judge`` again, in the same order, without the agent's own report."""
+    return [judge(client, customer(), transcript(r, "evidence")) for _, r in judged_runs()]
+
+
+@cache
+def evidence_judgments(judge_provider: str) -> tuple[Judgment, ...]:
+    client = llm_client(judge_provider, f"judge-evidence-{judge_provider}", mode=replayed())
+    return tuple(run_evidence_judge(client))
 
 
 @cache
@@ -160,6 +174,7 @@ def injection_runs(provider: str, config: str) -> tuple[EnvRun, ...]:
 def cassettes() -> list[str]:
     names = [f"env-{p}" for p in PROVIDERS]
     names += [f"judge-{p}" for p in PROVIDERS] + [f"judge-policies-{p}" for p in PROVIDERS]
+    names += [f"judge-evidence-{p}" for p in PROVIDERS]
     names += [f"injection-{c}-{p}" for c in CONFIGS for p in PROVIDERS]
     return names
 

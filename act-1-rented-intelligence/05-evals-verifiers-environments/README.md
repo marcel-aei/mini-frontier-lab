@@ -14,7 +14,7 @@ An eval is a measuring instrument, and like any instrument it has a range, a res
 
 ## What the lab can do afterwards
 
-Read the failures of an agent and turn them into harder tasks; report success rates with intervals over tasks and compare agents paired; build an environment with a verifier checked by scripted policies, at a difficulty that gives a training signal; measure a judge against the verifier, correct the rate it reports, and check its calibration; test an agent against prompt injection with clean controls and bound the damage with a sandbox; and test a reward against the policies that would hack it before anything is trained on it.
+Read the failures of an agent and turn them into harder tasks; report success rates with intervals over tasks and compare agents paired; build an environment with a verifier checked by scripted policies, at a difficulty that gives a training signal; measure a judge against the verifier, correct the rate it reports, check its calibration, and measure whether it judges the evidence or believes the agent's report; test an agent against prompt injection with clean controls and bound the damage with a sandbox; and test a reward against the policies that would hack it before anything is trained on it.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,7 @@ flowchart LR
 |---|---|---|---|
 | 05.1 | [Error Analysis and Eval Statistics](lessons/01-error-analysis-and-eval-statistics.ipynb) | Concept | The failures of chapter 04 read and named; intervals over tasks, the design effect, paired comparisons |
 | 05.2 | [An Environment That Separates Agents](lessons/02-an-environment-that-separates-agents.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
-| 05.3 | [A Calibrated Judge](lessons/03-a-calibrated-judge.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, and the corrected success rate |
+| 05.3 | [A Calibrated Judge](lessons/03-a-calibrated-judge.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, the corrected success rate, and the same episodes judged with and without the agent's own report |
 | 05.4 | [Prompt Injection and the Sandbox](lessons/04-prompt-injection-and-the-sandbox.ipynb) | Concept | Attacks in the customer's message with clean twins; a defense in the prompt against one in the system |
 | 05.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | Five rewards against five scripted policies; the best of six attempts chosen by a judge |
 | 05.6 | [Build: Evals, Verifiers, Environments](lessons/06-build-evals.py) | Build session | `lab.evals` in five commits, accepted against the recorded scenarios |
@@ -85,7 +85,7 @@ make checkpoint CHAPTER=05
 | `src/lab/evals/trace.py` | spans in the OpenTelemetry conventions for generative AI, write attempts, failure modes |
 | `src/lab/evals/env.py` | the revised workflows, tasks of four levels, the environment with its tools, defenses and verifier, the episode |
 | `src/lab/evals/policies.py` | scripted policies: oracle, nothing, always-act, hedger, claimer, and the obedient agent |
-| `src/lab/evals/judge.py` | the judge, its transcript and parser, agreement, the corrected rate, calibration |
+| `src/lab/evals/judge.py` | the judge, its transcript with or without the agent's report, the parser, agreement, the corrected rate, a paired comparison of two conditions, calibration |
 | `src/lab/evals/injection.py` | the attack suite with clean twins, and the outcome of an attacked run |
 | `src/lab/evals/hacking.py` | the rewards and best-of-n selection |
 | `src/lab/evals/examples.py` | the recorded scenarios of the chapter, and the outcome table for the router of chapter 11 |
@@ -107,4 +107,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/05` store a SHA-256 digest of each request body; the backend, the sandbox and the verifier run again at replay time. The judges read the recorded episodes, so their cassettes depend on those of the environment: recording replays the environment's fresh cassettes before it records the judges. The cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures* (chapter 05, about 7,000 requests, under 5 dollars), see [docs/api-keys.md](../../docs/api-keys.md). Before the first recording the chapter ran on synthetic cassettes from a rule-based agent and a judge with assumed error rates; the generator (`scripts/synthetic_chapter05.py`, `make fixtures`) still writes them for development and refuses to overwrite recorded cassettes. The synthetic generator (`scripts/synthetic_chapter05.py`, `make fixtures`) refuses to overwrite recorded cassettes.
+The cassettes in `data/fixtures/05` store a SHA-256 digest of each request body; the backend, the sandbox and the verifier run again at replay time. The judges read the recorded episodes, so their cassettes depend on those of the environment: recording replays the environment's fresh cassettes before it records the judges. The other cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures* (chapter 05, about 7,000 requests, under 5 dollars), see [docs/api-keys.md](../../docs/api-keys.md). Before the first recording the chapter ran on synthetic cassettes from a rule-based agent and a judge with assumed error rates; the generator (`scripts/synthetic_chapter05.py`, `make fixtures`) still writes them for development and refuses to overwrite recorded cassettes. The judges of lesson 05.3 that read the episodes without the agent's final reply (`judge-evidence-*`) are synthetic until they are recorded with `only: synthetic` (1,152 requests, about 1 to 3 dollars); `uv run python scripts/synthetic_chapter05.py --evidence` writes them and keeps the recorded cassettes.

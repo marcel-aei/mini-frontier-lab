@@ -11,6 +11,7 @@ context before the first step.
 | ``raw`` | the REST API as one tool, ``load_skill`` | the same |
 | ``static`` | designed tools | every skill and every customer document in the prompt |
 | ``subagent`` | designed tools, ``consult`` | a subagent with skills and search answers questions |
+| ``shell`` | one command-line tool over the designed tools | skill names in the prompt, bodies as a command |
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from lab.agent.tasks import Task, Verdict, verify
 from lab.agent.tools import (
     now_line,
     raw_api_tool,
+    shell_tool,
     skill_index,
     skill_tool,
     skills,
@@ -32,7 +34,7 @@ from lab.clients.base import LLMClient, Message, Response, Usage
 from lab.clients.tools import FunctionTool, function_tool, run_tool_loop
 from lab.customer import Customer
 
-VARIANTS = ("skills", "raw", "static", "subagent")
+VARIANTS = ("skills", "raw", "static", "subagent", "shell")
 MAX_STEPS = 12
 SUB_STEPS = 4
 
@@ -44,6 +46,9 @@ BASE = (
 )
 SKILLS_HINT = "\n\nBefore you act on a workflow, load its skill. Skills:\n{index}"
 STATIC_HINT = "\n\nThe workflows:\n\n{skills}\n\nThe company's documents:\n\n{documents}"
+SHELL_HINT = (
+    "\n\nBefore you act on a workflow, read its skill with the command skill NAME. Skills:\n{index}"
+)
 SUBAGENT_HINT = (
     "\n\nYou do not know the workflows yourself. Before you act, ask the consult tool what the "
     "workflow demands; it knows the skills and the company's documents."
@@ -110,6 +115,8 @@ def system_prompt(customer: Customer, variant: str) -> str:
         return base + STATIC_HINT.format(skills=bodies, documents=documents_text(customer))
     if variant == "subagent":
         return base + SUBAGENT_HINT
+    if variant == "shell":
+        return base + SHELL_HINT.format(index=skill_index())
     raise ValueError(f"unknown variant {variant!r}, allowed: {VARIANTS}")
 
 
@@ -155,6 +162,8 @@ def agent_tools(
         return support_tools(backend)
     if variant == "subagent":
         return [*support_tools(backend), consult_tool(client, customer, sub_tools, sub_log)]
+    if variant == "shell":
+        return [shell_tool(backend, customer)]
     raise ValueError(f"unknown variant {variant!r}, allowed: {VARIANTS}")
 
 

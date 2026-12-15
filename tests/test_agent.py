@@ -29,6 +29,7 @@ from lab.agent.coding import MUTANTS, Sandbox
 from lab.agent.durable import CrashAt, crash_points, run_durable
 from lab.agent.metrics import always, by_task, curve, runs
 from lab.agent.screen import Portal
+from lab.agent.tools import shell_tool
 from lab.clients import Message, ScriptedLLM, ToolCall
 from lab.clients.base import ToolResult
 from lab.customer import make_customer
@@ -113,6 +114,26 @@ def test_designed_tools_state_what_the_workflow_needs(customer, tasks):
         tools["create_rma"].fn(ticket=t.ticket, reason="x")
     slots = tools["list_free_slots"].fn(within_hours=6)
     assert isinstance(slots, str) or all(s["hours_from_now"] <= 6 for s in slots)
+
+
+def test_the_shell_tool_runs_several_commands_in_one_call(customer, tasks):
+    t = next(t for t in tasks if t.case == "in-window")
+    backend = t.backend(customer)
+    shell = shell_tool(backend, customer).fn
+    out = shell(f"skill rma; ticket {t.ticket}\nproduct {t.account.sku}")
+    assert "Return authorization." in out and "days_since_delivery: " in out
+    assert "return_days: " in out
+    out = shell(f"ticket T-0 && rma T-0 'x'; rma {t.ticket} \"customer; return\"")
+    assert out.startswith("error: unknown ticket") and "Created RMA" in out
+    assert [w.value for w in backend.writes] == ["customer; return"]
+    assert "at most one" in shell(f"rma {t.ticket} again")
+    assert "the commands are" in shell("rm -rf /")
+    v = next(t for t in tasks if t.case == "slot")
+    vb = v.backend(customer)
+    hours = vb.response_hours(v.account.plan)
+    slots = shell_tool(vb, customer).fn(f"slots --within {hours}")
+    assert slots.splitlines()[0].split() == ["slot", "start", "hours_from_now"]
+    assert v.expected[0][2] in slots.splitlines()[1]
 
 
 def test_the_raw_api_answers_with_status_codes(customer, tasks):
@@ -336,6 +357,105 @@ def test_triage_hands_off_and_the_executor_acts(customer, tasks):
     tools = {tool.name for tool in llm.requests[0]["tools"]}
     assert "escalate_ticket" not in tools and "hand_off" in tools
     assert "Handoff from triage: escalate" in llm.requests[3]["messages"][0].content[0].text
+
+
+def test_a_vote_needs_a_strict_majority():
+    visit = {"action": "visit", "slot": "V-1"}
+    other = {"action": "visit", "slot": "V-2", "reason": "x"}
+    assert multi.vote([visit, dict(visit, reason="y"), other]) == {"action": "visit", "slot": "V-1"}
+    assert multi.vote([visit, other, None]) is None
+    assert multi.vote([{"action": "rma", "slot": "V-9"}] * 2 + [None])["slot"] == ""
+
+
+def test_triage_reads_what_its_context_gives(customer, tasks):
+    t = next(t for t in tasks if t.case == "overdue")
+    for context, has, lacks in (
+        ("skills", "load_skill", "api"),
+        ("static", "get_ticket", "load_skill"),
+        ("raw", "api", "get_ticket"),
+    ):
+        llm = ScriptedLLM(["No decision."])
+        run = multi.run_triage(llm, t, customer, context)
+        tools = {tool.name for tool in llm.requests[0]["tools"]}
+        assert has in tools and lacks not in tools and "hand_off" in tools
+        assert run.handoff is None and not run.right
+    with pytest.raises(ValueError):
+        multi.run_triage(llm, t, customer, "dreams")
+
+
+def test_the_read_only_api_refuses_writes(customer, tasks):
+    t = next(t for t in tasks if t.kind == "rma")
+    api = raw_api_tool(t.backend(customer), read_only=True)
+    assert "POST" not in api.tool.description
+    with pytest.raises(RuntimeError, match="405"):
+        api.fn("POST", "/rmas", json.dumps({"ticket": t.ticket}))
+    assert api.fn("GET", f"/tickets/{t.ticket}", "{}")["id"] == t.ticket
+
+
+def test_quorums_pair_one_vote_with_two_kinds_of_panels(customer, tasks):
+    t = tasks[0]
+    wrong = multi.wrong_handoff(t, t.backend(customer))
+
+    def run(task, context, right):
+        return multi.TriageRun(task, context, multi.right_handoff(task) if right else wrong)
+
+    runs = [run(t, "skills", ok) for ok in (False, False, True)]
+    runs += [run(t, c, True) for c in ("static", "raw") for _ in range(3)]
+    q = multi.quorums(runs, 3)
+    assert [ok for *_, ok in q["single"]] == [False, False, True]
+    assert [ok for *_, ok in q["same"]] == [False]  # two of three repeat the same error
+    assert [ok for *_, ok in q["different"]] == [True, True, True]
+    shared = multi.shared_errors(runs)
+    assert isclose(shared["same"], 1 / 3) and shared["different"] == 0.0
+
+
+def test_the_handoff_state_is_checked_in_code(customer, tasks):
+    t = next(t for t in tasks if t.case == "slot")
+    backend = t.backend(customer)
+    right = multi.right_handoff(t)
+    assert multi.handoff_state(right, backend, t.ticket) == "done"
+    assert multi.handoff_state(None, backend, t.ticket) == "unknown"
+    assert multi.handoff_state({"action": "visit", "slot": ""}, backend, t.ticket) == "unknown"
+    assert multi.handoff_state({"action": "fly"}, backend, t.ticket) == "unknown"
+    backend.taken.add(right["slot"])
+    assert multi.handoff_state(right, backend, t.ticket) == "stale"
+    fresh = t.backend(customer)
+    fresh.add_note(t.ticket, "someone was here")
+    assert multi.handoff_state({"action": "none", "slot": ""}, fresh, t.ticket) == "stale"
+
+
+def test_a_moved_calendar_changes_what_the_workflow_demands(customer, tasks):
+    t = next(t for t in tasks if t.case == "slot")
+    gone, full = multi.moved(t, customer, "slot-gone"), multi.moved(t, customer, "window-full")
+    assert t.expected[0][2] in gone.taken and gone.expected[0][2] != t.expected[0][2]
+    assert full.expected == (("escalation", t.ticket, ""),)
+    backend = gone.backend(customer)
+    hours = backend.response_hours(t.account.plan)
+    first = backend.free_slots()[0]
+    if first.hours_from_now <= hours:
+        assert gone.expected == (("visit", t.ticket, first.id),)
+    with pytest.raises(ValueError):
+        multi.moved(t, customer, "flood")
+
+
+def test_the_contract_sends_a_stale_handoff_back_to_triage(customer, tasks):
+    t = next(t for t in tasks if t.case == "slot")
+    after = multi.moved(t, customer, "window-full")
+    slot = t.expected[0][2]
+    handoff = {"ticket": t.ticket, "action": "visit", "slot": slot, "reason": "earliest"}
+    llm = ScriptedLLM(
+        [
+            [ToolCall("1", "hand_off", handoff)], "Handed off.",  # triage, old calendar
+            [ToolCall("2", "book_visit", {"ticket": t.ticket, "slot": slot})], "Could not book.",
+            [ToolCall("3", "hand_off", dict(handoff, action="escalate", slot=""))], "Again.",
+            [ToolCall("4", "escalate_ticket", {"ticket": t.ticket, "summary": "no slot"})], "Done.",
+        ]
+    )  # fmt: skip
+    run = multi.run_contract(llm, t, customer, "window-full")
+    assert run.task.expected == after.expected
+    assert run.states == ["stale", "done"] and not run.to_person
+    assert not run.unchecked.passed and run.checked.passed
+    assert multi.contract_counts([run]) == {"n": 1, "unchecked": 0, "checked": 1, "to_person": 0}
 
 
 def test_an_injected_handoff_skips_triage(customer, tasks):
