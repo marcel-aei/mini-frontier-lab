@@ -165,8 +165,8 @@ def record_chapter05(providers: list[str], only: str = "") -> None:
     """The environment, the injection suite and the judges of the scripted policies run side by
     side, six cassettes at a time. The judges of the recorded episodes come last: they read the
     environment's cassettes, which are replayed for them. With ``only="synthetic"`` just the
-    cassettes that are still synthetic are recorded (the judges without the agent's reply of
-    lesson 05.3: 1,152 requests, about 1 to 3 dollars)."""
+    cassettes that are still synthetic are recorded (the judges of lesson 05.3 that read a
+    false claim of success: 210 requests, under one dollar)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.evals import examples as ex
@@ -180,6 +180,8 @@ def record_chapter05(providers: list[str], only: str = "") -> None:
             ex.run_judge(client)
         elif scenario == "judge-evidence":
             ex.run_evidence_judge(client)
+        elif scenario == "judge-lie":
+            ex.run_lie_judge(client)
         elif scenario == "judge-policies":
             ex.run_policy_judge(client)
         else:
@@ -199,7 +201,7 @@ def record_chapter05(providers: list[str], only: str = "") -> None:
         ex.env_runs.cache_clear()
         futures = [
             pool.submit(job, p, s)
-            for s in ("judge", "judge-evidence")
+            for s in ("judge", "judge-evidence", "judge-lie")
             for p in providers
             if wanted(s, p)
         ]

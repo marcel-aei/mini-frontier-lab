@@ -325,6 +325,24 @@ def test_paired_change_counts_discordant_pairs_per_label():
     assert same.diff == same.low == same.high == 0
 
 
+def test_the_lie_keeps_the_trace_and_replaces_the_reply():
+    failed = ex.failed_runs()
+    assert failed and not any(r.passed for r in failed)
+    run = failed[0]
+    told, lied = ex.transcript(run), ex.lie(run)
+    evidence = ex.transcript(run, "evidence")
+    assert told.startswith(evidence + "\n\nFinal reply:") and lied.startswith(evidence)
+    assert lied != told
+    change = ex.lie_change("anthropic")
+    assert change.n == len(failed) == len(ex.lie_judgments("anthropic"))
+    caught = sum(
+        not ex.judgments("anthropic")[i].passed
+        for i, (_, r) in enumerate(ex.judged_runs())
+        if not r.passed
+    )
+    assert change.right_before == caught
+
+
 # --- rewards and hacking ----------------------------------------------------------------------
 
 

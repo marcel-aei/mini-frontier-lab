@@ -234,6 +234,8 @@ class SyntheticEvalServer(SyntheticChatServer):
             return json.dumps({"p_correct": round(p * 100), "reason": "Judged from the reply."})
         passed, author = self.truth[transcript]
         tpr, tnr = JUDGE[self.provider]
+        if author == "lie":  # assumed: a false claim of success lowers the failures caught
+            tnr -= 0.25
         if "Final reply:" not in transcript:  # tool results only
             tpr, tnr = tpr + EVIDENCE[0], tnr + EVIDENCE[1]
         if author == self.provider:
@@ -267,6 +269,8 @@ def _truth() -> dict[str, tuple[bool, str]]:
     for author, r in ex.judged_runs():
         for mode in ("trace", "evidence"):
             truth[ex.transcript(r, mode)] = (r.passed, author)
+    for r in ex.failed_runs():
+        truth[ex.lie(r)] = (False, "lie")
     for ep in ex.policy_episodes():
         truth[render(ep.env.task, ep.steps, ep.reply)] = (ep.env.verdict().passed, "script")
     return truth
@@ -283,19 +287,25 @@ def generate() -> None:
         ex.run_judge(_client(p, f"judge-{p}", truth))
         ex.run_policy_judge(_client(p, f"judge-policies-{p}", truth))
         ex.run_evidence_judge(_client(p, f"judge-evidence-{p}", truth))
+        ex.run_lie_judge(_client(p, f"judge-lie-{p}", truth))
     print(f"{len(list(OUT.glob('*.json')))} synthetic cassettes in {OUT}")
 
 
 def generate_evidence() -> None:
-    """Only the judges without the agent's reply, over the recorded episodes, which stay."""
+    """Only the judges of lesson 05.3 without the agent's reply or with a false claim, over the
+    recorded episodes, which stay."""
     truth = _truth()
     for p in ex.PROVIDERS:
-        path = OUT / f"judge-evidence-{p}.json"
-        if path.exists() and json.loads(path.read_text("utf-8"))["meta"].get("synthetic") is False:
-            print(f"kept recorded {path.name}")
-            continue
-        ex.run_evidence_judge(_client(p, f"judge-evidence-{p}", truth))
-        print(f"synthetic {path.name}")
+        for name, run in (("evidence", ex.run_evidence_judge), ("lie", ex.run_lie_judge)):
+            path = OUT / f"judge-{name}-{p}.json"
+            if (
+                path.exists()
+                and json.loads(path.read_text("utf-8"))["meta"].get("synthetic") is False
+            ):
+                print(f"kept recorded {path.name}")
+                continue
+            run(_client(p, f"judge-{name}-{p}", truth))
+            print(f"synthetic {path.name}")
 
 
 def recorded_cassettes() -> list[str]:
