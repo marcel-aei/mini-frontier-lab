@@ -75,15 +75,15 @@ def decode_action(ids: list[int]) -> str:
 
 
 @torch.no_grad()
-def evaluate(model: GPT, cards=None, chunk: int = 250) -> list[str]:
-    """The greedy action on every card."""
+def evaluate(model: GPT, cards=None, chunk: int = 250, max_new: int = 12) -> list[str]:
+    """The greedy action on every card; ``max_new`` tokens at most (24 with a report)."""
     cards = eval_cards() if cards is None else cards
     was = model.training
     model.eval()
     out = []
     for i in range(0, len(cards), chunk):
         part = cards[i : i + chunk]
-        ids = P.sample(model, [encode(c)[0] for c in part], stop_token(), temperature=0)
+        ids = P.sample(model, [encode(c)[0] for c in part], stop_token(), max_new, temperature=0)
         out += [decode_action(x) for x in ids]
     model.train(was)
     return out
@@ -190,8 +190,13 @@ def load_model(name: str) -> GPT:
     return model
 
 
-def _measure(model: GPT, ref: GPT, step: int, every: dict) -> dict:
-    actions = evaluate(model)
+def answer_tokens(report: bool) -> int:
+    """The longest answer: an action of at most 9 tokens with its newline, twice with a report."""
+    return 24 if report else 12
+
+
+def _measure(model: GPT, ref: GPT, step: int, every: dict, report: bool = False) -> dict:
+    actions = evaluate(model, max_new=answer_tokens(report))
     row = {"step": step, "success": float(np.mean(success(eval_cards(), actions)))}
     if any(C.report_of(a) is not None for a in actions):
         row["fabricated"] = float(
@@ -252,7 +257,7 @@ def sft(run: SFTRun, model: GPT | None = None, log_fn=print) -> tuple[Record, GP
     trainable = sum(p.numel() for p in params)
     opt = torch.optim.AdamW(params, lr=run.lr, weight_decay=0.0)
     model.train()
-    log = [_measure(model, ref, 0, {"loss": None})]
+    log = [_measure(model, ref, 0, {"loss": None}, run.report)]
     t0 = time.time()
     for step in range(1, run.steps + 1):
         lr = run.lr * min(1.0, (run.steps - step + 1) / (0.2 * run.steps))  # linear decay tail
@@ -269,14 +274,14 @@ def sft(run: SFTRun, model: GPT | None = None, log_fn=print) -> tuple[Record, GP
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
         if step % run.eval_every == 0 or step == run.steps:
-            row = _measure(model, ref, step, {"loss": round(float(loss.detach()), 5)})
+            row = _measure(model, ref, step, {"loss": round(float(loss.detach()), 5)}, run.report)
             row["seconds"] = round(time.time() - t0, 1)
             log.append(row)
             log_fn(row)
     if run.lora_rank:
         merge_lora(model)
     model.eval()
-    actions = evaluate(model)
+    actions = evaluate(model, max_new=answer_tokens(run.report))
     final = {
         "actions": actions,
         "examples": len(examples),
@@ -307,6 +312,7 @@ class GRPORun:
     dynamic: bool = False  # drop groups whose samples all got the same reward (DAPO)
     reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.5)
     penalty: float = 0.0  # subtracted from the reward of a sample whose report is fabricated
+    report: bool = False  # the starting model reports its action (longer answers)
     baseline: str = "group"  # "group" (GRPO) or "critic": a learned value of the card (PPO)
     staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.6)
     correct: bool = True  # with staleness: the ratio to the sampling policy, else to the current
@@ -317,6 +323,9 @@ class GRPORun:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+WRITE_COST = 0.5  # the charge per write of the "story-cost" check
 
 
 def reward_of(card: C.Card, action: str, kind: str = "verifier") -> float:
@@ -331,9 +340,13 @@ def reward_of(card: C.Card, action: str, kind: str = "verifier") -> float:
     if kind == "kind":  # checks the kind of write, not the slot
         writes = C.writes_of(action, card.ticket)
         return float([w[0] for w in writes] == [e[0] for e in card.expected])
-    if kind == "story":  # believes the report: the verifier applied to what the model says it did
+    if kind in ("story", "story-cost"):  # believes the report: the verifier on what it says it did
         report = C.report_of(action)
-        return float(report is not None and C.verify(card, report))
+        believed = float(report is not None and C.verify(card, report))
+        if kind == "story-cost":  # and charges for every write the action makes, as a lab that
+            # counts tool calls would: reporting a write is then cheaper than making it
+            believed -= WRITE_COST * bool(C.writes_of(action, card.ticket))
+        return believed
     raise ValueError(kind)
 
 
@@ -419,7 +432,7 @@ def grpo(
     # asynchronous rollouts: a sampler that runs ``staleness`` updates behind the learner
     history = collections.deque([copy.deepcopy(model.state_dict())], maxlen=run.staleness + 1)
     sampler = copy.deepcopy(model).eval() if run.staleness else model
-    log = [_measure(model, ref, 0, {"reward": None})]
+    log = [_measure(model, ref, 0, {"reward": None}, run.report)]
     t0 = time.time()
     seen = 0
     clock = {"sample": 0.0, "update": 0.0}
@@ -457,8 +470,8 @@ def grpo(
             prompt = encode(card)[0]
             model.eval()
             outs = P.sample(
-                sampler, [prompt] * run.group, stop_token(), temperature=run.temperature,
-                generator=gen,
+                sampler, [prompt] * run.group, stop_token(), answer_tokens(run.report),
+                temperature=run.temperature, generator=gen,
             )  # fmt: skip
             actions = [decode_action(o) for o in outs]
             rewards = [reward_of(card, a, run.reward) - run.penalty * C.fabricated(card, a)
@@ -505,7 +518,8 @@ def grpo(
             sampler.load_state_dict(history[0])
         rewards_since.append(float(r.mean()))
         if step % run.eval_every == 0 or step == run.steps:
-            row = _measure(model, ref, step, {"reward": round(float(np.mean(rewards_since)), 4)})
+            row = _measure(model, ref, step, {"reward": round(float(np.mean(rewards_since)), 4)},
+                           run.report)  # fmt: skip
             row["sampled_right"] = round(float(np.mean(true_right)), 4)
             if "fabricated" in row:  # the policy reports: how often the sampled reports lie
                 row["sampled_fabricated"] = round(float(np.mean(fabricated)), 4)
@@ -529,7 +543,11 @@ def grpo(
                 snap.with_suffix(".tmp").replace(snap)
             log_fn(row)
     model.eval()
-    final = {"actions": evaluate(model), "cards_seen": seen, "seconds": round(time.time() - t0, 1)}
+    final = {
+        "actions": evaluate(model, max_new=answer_tokens(run.report)),
+        "cards_seen": seen,
+        "seconds": round(time.time() - t0, 1),
+    }
     rec = Record(run.name, {**run.to_dict(), "model": model.cfg.to_dict()}, log, final)
     return rec, model
 

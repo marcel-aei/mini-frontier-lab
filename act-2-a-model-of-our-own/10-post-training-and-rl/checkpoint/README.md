@@ -1,6 +1,6 @@
 # Checkpoint 10 · Post-Training and RL
 
-**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, and a weak check's hack is visible to the verifier.
+**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, a weak check's hack is visible to the verifier, and a check on the report keeps it from drifting.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
@@ -10,6 +10,7 @@
 | Distillation | every student's interval lies above the base model's success; the student of the verified traces beats the student of all traces of the same teacher, paired interval above zero | 1,000 fresh tickets of the customer, chapter 05's verifier |
 | Reinforcement learning | in each of three seeds, the paired interval of GRPO minus the distilled model lies above -2 points | the same 1,000 tickets |
 | Reward hacking | with both weak checks the training reward ends above the verifier's verdict on the same samples (more than 1 point for 'kind', more than 5 for 'acts'); with the verifier the two are equal; the run trained on 'acts' ends below the run trained with the verifier, paired interval below zero | chapter 05's verifier |
+| Fabricated reports | trained with the verifier alone, at least one of three seeds fabricates more than 1 percent of its reports; with a penalty for a fabricated report, no seed fabricates one; the distilled start fabricates none | the action on the same ticket |
 | Records | every recorded run's configuration equals the plan in `lab.posttrain.runs` | the plan |
 
 ```bash

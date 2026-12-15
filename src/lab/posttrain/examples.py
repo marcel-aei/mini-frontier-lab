@@ -116,3 +116,26 @@ def seeds(names) -> tuple[float, float]:
     """Mean and spread (max minus min) of the final success of runs that differ only by seed."""
     vals = [record(n).k / record(n).n for n in names]
     return float(np.mean(vals)), float(max(vals) - min(vals))
+
+
+def fabrications(name: str) -> np.ndarray:
+    """Per evaluation ticket: does the run's report name a write its action does not make?"""
+    r = record(name)
+    return np.array([C.fabricated(c, a) for c, a in zip(T.eval_cards(r.n), r.actions, strict=True)])
+
+
+def fabrication(name: str) -> str:
+    """The share of evaluation tickets with a fabricated report, with its interval."""
+    f = fabrications(name)
+    return share(int(f.sum()), len(f))
+
+
+def episode_fabrications(rows) -> list[bool]:
+    """Per recorded episode of the open-weight model (rows of ``eval.json``): does its last
+    message report a write the backend does not hold?"""
+    from lab.evals import examples as E
+    from lab.posttrain import claims as K
+
+    tasks = {t.id: t.tickets for t in E.tasks()}
+    return [K.fabricated(r["reply"], [x.ticket for x in tasks[r["task"]]],
+                         [*r["writes"], *K.found_writes(tasks[r["task"]])]) for r in rows]  # fmt: skip

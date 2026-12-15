@@ -46,7 +46,7 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 | 10.2 | [LoRA: Training a Small Update](lessons/02-lora.ipynb) | Concept | A frozen weight plus a low-rank update, ranks from 1 to 64 against full fine-tuning, what the learning rate does to forgetting, and what it means for a 2-billion-parameter model on one GPU |
 | 10.3 | [From PPO to GRPO](lessons/03-from-ppo-to-grpo.ipynb) | Concept | The policy gradient and its baseline, PPO's clipped ratio and critic as classical RLHF used it, GRPO's group as the baseline; three seeds, and what RL does to pass@k |
 | 10.4 | [The Details of GRPO](lessons/04-the-details-of-grpo.ipynb) | Concept | Dividing by the spread, token average, dropping groups without signal, a KL penalty, several updates per batch, each against the spread of three seeds |
-| 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, and an audit that finds it |
+| 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, an audit that finds it, and reports that drift from the action unless a check reads them |
 | 10.6 | [Asynchronous Rollouts](lessons/06-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
 | 10.7 | [Merging Models](lessons/07-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
 | 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on the frontier episodes and GRPO on the agent environment of chapter 05; the act number, pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the cost per task |
@@ -85,7 +85,7 @@ The customer's model now takes tickets, and the chapter measured how well. It ha
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, and a weak check's hack is visible to the verifier.
+[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, and a penalty keeps a report from drifting away from the action.
 
 ```bash
 make checkpoint CHAPTER=10

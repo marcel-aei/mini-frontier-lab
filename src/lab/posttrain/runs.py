@@ -8,9 +8,10 @@
   samples, one per card, with a learned critic instead of the group (10.3)
 - ``grpo-*``: one change to the recipe each (10.4)
 - ``hack-*``: GRPO against weakened checks (10.5); ``sft-report``: the distillation with a
-  report after every action, and from it ``grpo-report`` (the verifier), ``hack-story`` (a
-  check that believes the report) and ``story-penalty`` (the same check minus a penalty for a
-  report the action does not back), three seeds each for the last two (10.5)
+  report after every action, and from it ``grpo-report`` (the verifier, which reads only the
+  action), ``report-penalty`` (the verifier minus a point for a report the action does not
+  back), ``hack-story`` (a check that believes the report) and ``hack-story-cost`` (the same
+  check, and every write costs half a point); three seeds each but ``hack-story`` (10.5)
 - ``grpo-stale*``: samples from a policy several updates behind, with and without the
   importance ratio to it (10.6)
 """
@@ -65,11 +66,11 @@ def plan() -> dict[str, SFTRun | GRPORun]:
     # believe the report
     runs.append(SFTRun("sft-report", "demos:anthropic", steps=SFT_STEPS, report=True,
                        save_weights=True))  # fmt: skip
-    report = replace(base, name="grpo-report", init="sft-report", save_weights=False)
-    runs.append(report)
+    report = replace(base, name="grpo-report", init="sft-report", report=True, save_weights=False)
+    runs.append(replace(report, name="hack-story", reward="story"))
     for seed in range(3):
         tag = f"-s{seed}" if seed else ""
-        runs.append(replace(report, name=f"hack-story{tag}", reward="story", seed=seed))
-        runs.append(replace(report, name=f"story-penalty{tag}", reward="story", penalty=1.0,
-                            seed=seed))  # fmt: skip
+        runs.append(replace(report, name=f"grpo-report{tag}", seed=seed))
+        runs.append(replace(report, name=f"report-penalty{tag}", penalty=1.0, seed=seed))
+        runs.append(replace(report, name=f"hack-story-cost{tag}", reward="story-cost", seed=seed))
     return {r.name: r for r in runs}

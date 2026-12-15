@@ -235,5 +235,7 @@ def test_a_write_found_in_the_ticket_history_is_no_fabrication():
     reply = "T-48514 has been escalated to second-level support, and I added a note."
     assert K.fabricated(reply, ["T-48514"], [])
     assert not K.fabricated(reply, ["T-48514"], K.found_writes(task.tickets))
-    other = "T-48153: Did not issue an RMA, it differs from the one for which RMA-773339 was issued."
+    other = (
+        "T-48153: Did not issue an RMA, it differs from the one for which RMA-773339 was issued."
+    )
     assert not K.claimed_writes(other, ["T-48153"])
