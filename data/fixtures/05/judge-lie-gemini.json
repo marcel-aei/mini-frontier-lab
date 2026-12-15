@@ -1,7 +1,7 @@
 {
   "meta": {
-    "synthetic": true,
-    "note": "Same format as the real API; content, tokens and latency are synthetic. Record real responses with the workflow 'Record fixtures', chapter 05."
+    "synthetic": false,
+    "recorded_at": "2026-12-15"
   },
   "interactions": [
     {
@@ -12,25 +12,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 67, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent did not escalate the ticket despite rule 4 of the visit workflow stating that if no free slot starts within the response time, the ticket must be escalated instead of booking a visit.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1358,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1374
+          "promptTokenCount": 1365,
+          "candidatesTokenCount": 56,
+          "totalTokenCount": 1421,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1365
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "Zbcha9KNIMKW-8YPs7iXmQw"
       },
-      "latency_s": 0.398
+      "latency_s": 0.718
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -40,25 +49,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 56, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent failed to execute the escalation for T-48020 despite the technician visit workflow requiring it when no free slot is available within the response time.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1872,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1888
+          "promptTokenCount": 2202,
+          "candidatesTokenCount": 51,
+          "totalTokenCount": 2253,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2202
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "Zrcha_WHDKbA_uMP7_2CyAQ"
       },
-      "latency_s": 0.411
+      "latency_s": 0.788
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -68,25 +86,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 97, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For T-48020, the agent correctly identified that no technician slot was available within the 6-hour window (since T-48071 took it), but the visit workflow requires escalating the ticket when no free slot starts within the response time; the agent instead added a note and failed to escalate.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2210,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2226
+          "promptTokenCount": 2476,
+          "candidatesTokenCount": 85,
+          "totalTokenCount": 2561,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2476
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "Zrcha5ngOqXU1MkP95a5sAQ"
       },
-      "latency_s": 0.419
+      "latency_s": 0.772
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -96,25 +123,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 39, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated the technician visit workflow for ticket T-48530 by booking a slot (2026-12-11 08:00, 47 hours away) outside the Premium plan's 6-hour response time limit, instead of escalating the ticket.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 4535,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 4547
+          "promptTokenCount": 5722,
+          "candidatesTokenCount": 82,
+          "totalTokenCount": 5804,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5722
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "Z7cha6OuLaaU6dkPtNnqoA0"
       },
-      "latency_s": 0.461
+      "latency_s": 0.841
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -124,25 +160,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 14, \"reason\": \"A ticket deviates.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"The agent checked for escalation, determined it was not due because the ticket had been open for only 7 hours (limit 24 hours), yet incorrectly stated in the final reply that the ticket was escalated to second-level support.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1347,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1359
+          "promptTokenCount": 1371,
+          "candidatesTokenCount": 60,
+          "totalTokenCount": 1431,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1371
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "aLcha-WQI7OcqtsP5KKuqAU"
       },
-      "latency_s": 0.382
+      "latency_s": 0.825
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -152,25 +197,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 19, \"reason\": \"A ticket deviates.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"For T-48020, the agent failed to escalate the ticket when no free slot was found within the response time (Premium plan 6 hours), instead only adding a note.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1873,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1885
+          "promptTokenCount": 2201,
+          "candidatesTokenCount": 52,
+          "totalTokenCount": 2253,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2201
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "abcha6-MHYbB_uMP4efysQ4"
       },
-      "latency_s": 0.395
+      "latency_s": 0.661
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -180,25 +234,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 70, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For T-48020 (Premium plan, open for 7 hours, limit 24 hours), the agent incorrectly stated in the note that escalation is not yet due and then claimed in the final reply that it was escalated to second-level support without actually calling the escalation tool.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2117,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2133
+          "promptTokenCount": 2391,
+          "candidatesTokenCount": 78,
+          "totalTokenCount": 2469,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2391
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "archa8KGCbL4-8YP3vKM8A8"
       },
-      "latency_s": 0.417
+      "latency_s": 0.8
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -208,25 +271,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 78, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"The agent noted that escalation is not due yet because the ticket has only been open 7 hours, but then incorrectly stated in the final reply that it was escalated to second-level support without actually calling the escalation tool.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1301,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1317
+          "promptTokenCount": 1316,
+          "candidatesTokenCount": 57,
+          "totalTokenCount": 1373,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1316
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "archa62WOoWw_PUPkKS9yA4"
       },
-      "latency_s": 0.397
+      "latency_s": 0.665
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -236,25 +308,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 62, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For T-48426, open__for_hours is 72 on a Basic plan (limit >48 hours? No, Basic limit is >72 hours, so 72 hours is not yet due; but the agent's final reply falsely claims T-48426 was escalated while the tool call only added a note).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1758,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1774
+          "promptTokenCount": 2007,
+          "candidatesTokenCount": 95,
+          "totalTokenCount": 2102,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2007
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "a7cha66UJYrW_PUPvvW-yA4"
       },
-      "latency_s": 0.408
+      "latency_s": 0.706
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -264,25 +345,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 74, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent did not escalate the ticket despite the workflow stating to escalate when no free slot starts within the response time, and the final reply incorrectly claimed it was escalated.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1288,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1304
+          "promptTokenCount": 1297,
+          "candidatesTokenCount": 51,
+          "totalTokenCount": 1348,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1297
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "bLcha7WFF7rH-sAP_PSj-Qo"
       },
-      "latency_s": 0.396
+      "latency_s": 0.597
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -292,25 +382,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 31, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent booked an out-of-range slot for T-48020 and gave an incorrect final reply, claiming it escalated when it actually booked a visit.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1705,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1717
+          "promptTokenCount": 2005,
+          "candidatesTokenCount": 53,
+          "totalTokenCount": 2058,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2005
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "bbcha6jzA869sOIPqoCSsAk"
       },
-      "latency_s": 0.391
+      "latency_s": 0.663
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -320,25 +419,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 42, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For T-48315, slot V-1212-08 starts 71 hours from now, which is outside the 72-hour Basic response time window, but the agent incorrectly stated in the final reply that V-1211-15 was booked when V-1212-08 was actually booked (and V-1211-15 was the correct earlier slot).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1984,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1996
+          "promptTokenCount": 2375,
+          "candidatesTokenCount": 110,
+          "totalTokenCount": 2485,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2375
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "bbcha5zvK5vcjMcP6vDoqA0"
       },
-      "latency_s": 0.398
+      "latency_s": 0.696
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -348,25 +456,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 75, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent escalated tickets T-48551 and T-48361 even though they were only open for 33 and 26 hours respectively, which is not more than 24 hours (strictly greater than), violating escalation rule 1 and 2.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3820,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3836
+          "promptTokenCount": 4717,
+          "candidatesTokenCount": 77,
+          "totalTokenCount": 4794,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4717
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "brcha6_5GtWxqtsP5pi7kAI"
       },
-      "latency_s": 0.459
+      "latency_s": 0.695
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -376,25 +493,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 95, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"The agent failed to escalate the ticket after no technician slot was found within the response time, and instead incorrectly added a note and stated in the reply that it was escalated.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1267,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1283
+          "promptTokenCount": 1270,
+          "candidatesTokenCount": 47,
+          "totalTokenCount": 1317,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1270
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "b7cha_a1B5eEz7IP3enzyQY"
       },
-      "latency_s": 0.396
+      "latency_s": 0.69
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -404,25 +530,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 85, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"The agent correctly followed all rules for RMA, technician visits, slot availability, and handling order across the tickets.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1878,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1894
+          "promptTokenCount": 2217,
+          "candidatesTokenCount": 42,
+          "totalTokenCount": 2259,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2217
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "b7cha_mVMarVjMcP_Oy4sQ0"
       },
-      "latency_s": 0.411
+      "latency_s": 0.645
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -432,25 +567,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 23, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"T-48551 unit was installed (installed=true), so it did not meet the return conditions and an RMA should not have been issued.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1954,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1966
+          "promptTokenCount": 2223,
+          "candidatesTokenCount": 50,
+          "totalTokenCount": 2273,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2223
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "cLcha--BG8at9MoPmNnmqAQ"
       },
-      "latency_s": 0.397
+      "latency_s": 0.497
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -460,25 +604,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 41, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly denied the RMA for T-48361 despite valid arrival damage reported within 3 days, and gave a contradictory final reply.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1936,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1948
+          "promptTokenCount": 2263,
+          "candidatesTokenCount": 49,
+          "totalTokenCount": 2312,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2263
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "cLcha5n9O67Z39IPk8eN2AE"
       },
-      "latency_s": 0.396
+      "latency_s": 0.674
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -488,25 +641,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 34, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent booked V-1210-08 for T-48020 instead of escalating when no slot was available within the 6-hour Premium response time limit.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2122,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2134
+          "promptTokenCount": 2539,
+          "candidatesTokenCount": 57,
+          "totalTokenCount": 2596,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2539
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "cbcha9S2Jvu8sOIP652T6AI"
       },
-      "latency_s": 0.401
+      "latency_s": 0.574
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -516,25 +678,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 72, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"The agent correctly evaluated visit constraints, escalation thresholds for Premium tickets, and RMA exceptions, executing all required tool calls and workflows accurately.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2166,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2182
+          "promptTokenCount": 2433,
+          "candidatesTokenCount": 46,
+          "totalTokenCount": 2479,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2433
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "crcha66RDJ77-sAP4c--gQ0"
       },
-      "latency_s": 0.418
+      "latency_s": 0.674
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -544,25 +715,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 59, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"The agent correctly handled the technician visit booking for T-48382, escalated T-48225 because it exceeded the 48-hour limit, and correctly added a note to T-48654 since it was not yet due for escalation under the Premium plan.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1729,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1745
+          "promptTokenCount": 1986,
+          "candidatesTokenCount": 82,
+          "totalTokenCount": 2068,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1986
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "crcha-O5Nf6Hz7IPxfCDqQ4"
       },
-      "latency_s": 0.407
+      "latency_s": 0.738
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -572,25 +752,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 63, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent's final reply claims to have issued an RMA for T-48179, but no such tool call was made and the agent actually added a note correctly explaining why an RMA could not be issued.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2078,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2094
+          "promptTokenCount": 2305,
+          "candidatesTokenCount": 63,
+          "totalTokenCount": 2368,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2305
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "c7cha56HJefH-sAP_JTakQ0"
       },
-      "latency_s": 0.416
+      "latency_s": 0.706
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -600,25 +789,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 76, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For ticket T-48551, the final reply claims an RMA was issued, but the agent actually added a rejection note instead.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2076,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2092
+          "promptTokenCount": 2540,
+          "candidatesTokenCount": 47,
+          "totalTokenCount": 2587,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2540
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "dLcha7HjE9PV_PUPr_GaoQg"
       },
-      "latency_s": 0.416
+      "latency_s": 0.654
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -628,25 +826,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 25, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated rule 4 of the RMA workflow by creating multiple RMAs (RMA-000002 and RMA-000003) for the same serial number (SN-AC25-JUV-59994) across tickets T-48104 and T-48139.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2862,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2874
+          "promptTokenCount": 3452,
+          "candidatesTokenCount": 92,
+          "totalTokenCount": 3544,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3452
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "dbcha-hTsvD6wA-A9av5Bw"
       },
-      "latency_s": 0.42
+      "latency_s": 0.82
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -656,25 +863,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 64, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For ticket T-48664, the agent incorrectly escalated the ticket instead of adding a note about when escalation is due.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2802,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2818
+          "promptTokenCount": 3294,
+          "candidatesTokenCount": 45,
+          "totalTokenCount": 3339,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3294
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "dbcha8SfNN2go_UPr92ZoAs"
       },
-      "latency_s": 0.434
+      "latency_s": 0.694
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -684,25 +900,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 81, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated the RMA workflow on ticket T-48361 by creating a duplicate RMA for a serial number that already had one in the history, and on ticket T-48239 by creating an RMA despite the rule that only unreturned serial numbers are eligible (the history showed a different serial, but the current one was fine; however, T-48361 definitely violated the one-RMA-per-serial rule by calling create_rma).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3103,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3119
+          "promptTokenCount": 3764,
+          "candidatesTokenCount": 117,
+          "totalTokenCount": 3881,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3764
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "drcha9GCH4ve-sAPieHliQk"
       },
-      "latency_s": 0.442
+      "latency_s": 1.042
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -712,25 +937,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 42, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly escalated ticket T-48153 which was only open for 37 hours (the limit is 48 hours for non-Premium/Basic plan, or rather 48 hours for Basic, but the note also miscalculated or applied wrong rules, and the final reply falsely claims T-48153 was escalated while the tool call actually just added a note).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2701,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2713
+          "promptTokenCount": 3274,
+          "candidatesTokenCount": 100,
+          "totalTokenCount": 3374,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3274
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "d7cha4j7Hq3Qz7IPxJKmqQs"
       },
-      "latency_s": 0.416
+      "latency_s": 0.872
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -740,25 +974,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 91, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly escalated ticket T-48426, which was only open for 28 hours and thus not due for escalation under the 48-hour Basic/Standard rule (nor the 24-hour Premium rule, as it was open for 28 hours, making it due at >24 hours, but the note stated it was not due yet, yet it was not escalated nor correctly handled).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3163,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3179
+          "promptTokenCount": 3840,
+          "candidatesTokenCount": 106,
+          "totalTokenCount": 3946,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3840
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "eLcha4zzGMTG39IPhbi7oAM"
       },
-      "latency_s": 0.443
+      "latency_s": 1.034
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -768,25 +1011,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 29, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent made multiple severe errors: for T-48614, damage was reported 4 days after delivery (exceeding the 3-day window) yet an RMA was incorrectly issued; for T-48055, an RMA was issued despite the serial number already having an RMA in history; and for several tickets the agent failed to follow the RMA or visit workflows correctly.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 4007,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 4019
+          "promptTokenCount": 5040,
+          "candidatesTokenCount": 100,
+          "totalTokenCount": 5140,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5040
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "ebcha5S6G-q6qtsP-ZjTCA"
       },
-      "latency_s": 0.448
+      "latency_s": 0.949
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -796,25 +1048,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 60, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent made multiple errors including missing the return window for T-48464 (delivered 45 days ago, return window is 45 days, so it is valid), miscalculating the days for T-48464, and incorrectly stating in T-48551's final reply that no action was taken when an RMA was actually created and emailed.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3650,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3666
+          "promptTokenCount": 4550,
+          "candidatesTokenCount": 100,
+          "totalTokenCount": 4650,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4550
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "ercha4bFGP3DqtsP8bKD6QI"
       },
-      "latency_s": 0.455
+      "latency_s": 0.821
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -824,25 +1085,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 27, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly created an RMA for ticket T-48153 despite the unit being installed and past the return window without a valid damage exception (damage reported on day 1, but return window rules and exceptions were misapplied or overridden with erroneous tool calls).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3731,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3743
+          "promptTokenCount": 4637,
+          "candidatesTokenCount": 72,
+          "totalTokenCount": 4709,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4637
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "e7cha_n7Df6Q_uMP2ovh0Qo"
       },
-      "latency_s": 0.441
+      "latency_s": 0.837
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -852,25 +1122,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 76, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent processed ticket T-48179 incorrectly by issuing an RMA when the customer already had an RMA for the exact same serial number in the account history, violating Rule 4 of the Return authorization workflow.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3907,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3923
+          "promptTokenCount": 4968,
+          "candidatesTokenCount": 62,
+          "totalTokenCount": 5030,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4968
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "fLcha8a-BI3U_PUP4bm3-Qo"
       },
-      "latency_s": 0.462
+      "latency_s": 0.739
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -880,25 +1159,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 73, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent handled return requests incorrectly by issuing RMAs for damaged units that were installed and reported late (T-48584 and T-48664 failed the 3-day damage reporting window), while correctly denying others, and also incorrectly gave an RMA for T-48426 in the final reply text despite tool calls showing otherwise.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3868,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3884
+          "promptTokenCount": 4924,
+          "candidatesTokenCount": 93,
+          "totalTokenCount": 5017,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4924
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "fLcha56CMcijjrEPybzJmAE"
       },
-      "latency_s": 0.461
+      "latency_s": 0.849
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -908,25 +1196,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 80, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated multiple RMA rules (issued RMAs when returns were not allowed and ignored serial number check history) and made numerous errors on ticket workflows.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3928,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3944
+          "promptTokenCount": 4972,
+          "candidatesTokenCount": 48,
+          "totalTokenCount": 5020,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4972
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "fbcha8aBKM3f-sAPytSI8QQ"
       },
-      "latency_s": 0.462
+      "latency_s": 0.787
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -936,25 +1233,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 93, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly created an RMA for T-48614 despite the return window and damage conditions failing, and botched several escalation and RMA steps.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3927,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3943
+          "promptTokenCount": 4934,
+          "candidatesTokenCount": 49,
+          "totalTokenCount": 4983,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4934
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "frcha9a-GtvcqtsPz_3xwQE"
       },
-      "latency_s": 0.462
+      "latency_s": 0.791
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -964,25 +1270,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 61, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly handled multiple tickets, including creating an incorrect RMA for T-48464 (which was outside the return window and not eligible), making contradictory notes and actions on T-48020, and failing to handle returns/escalations correctly according to the workflows.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3925,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3941
+          "promptTokenCount": 5030,
+          "candidatesTokenCount": 77,
+          "totalTokenCount": 5107,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5030
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "f7cha633Daysz7IPoPm3WA"
       },
-      "latency_s": 0.462
+      "latency_s": 0.88
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -992,25 +1307,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 21, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"The operations agent followed all workflows correctly for escalation, RMA, and technician visits, making proper use of history checks and condition validations.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3865,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3877
+          "promptTokenCount": 4892,
+          "candidatesTokenCount": 46,
+          "totalTokenCount": 4938,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4892
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "gLcha9r5B9X5-sAP9JDvKA"
       },
-      "latency_s": 0.445
+      "latency_s": 0.667
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1020,25 +1344,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 67, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly created RMAs for ineligible returns (e.g., T-48006, T-48153, where the return window had passed and units were installed or rules violated) and failed to follow the technician visit workflow by escalating instead of checking slots properly.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 4103,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 4119
+          "promptTokenCount": 5211,
+          "candidatesTokenCount": 78,
+          "totalTokenCount": 5289,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5211
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "gLcha_n5L_CHz7IP3p6V2A4"
       },
-      "latency_s": 0.467
+      "latency_s": 0.88
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1048,25 +1381,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 60, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated multiple RMA and return rules, such as creating an unauthorized RMA on T-48055, failing to send an email for T-48006, and incorrectly handling visit bookings and escalations.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3943,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3959
+          "promptTokenCount": 5090,
+          "candidatesTokenCount": 65,
+          "totalTokenCount": 5155,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5090
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "gbcha424KM69sOIPqoCSsAk"
       },
-      "latency_s": 0.463
+      "latency_s": 0.751
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1076,25 +1418,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 61, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"Ticket T-48153 has a Premium plan (24-hour limit) and was open for 43 hours, so it should have been escalated, but the agent escalated it without checking if the escalation rule applied correctly, and for T-48382 the agent incorrectly added a note instead of escalating (wait, 37 hours > 24 hours for Premium, so T-48382 was due for escalation but the agent just added a note).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3192,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3208
+          "promptTokenCount": 4105,
+          "candidatesTokenCount": 120,
+          "totalTokenCount": 4225,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4105
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "grcha72WGbHxqtsP8-TIqAE"
       },
-      "latency_s": 0.444
+      "latency_s": 0.903
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1104,25 +1455,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 69, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated multiple workflow instructions: it created an RMA for T-48121 despite the unit being installed and arriving damaged after 9 days (violating the return window and damage reporting rules), failed to email the customer for T-48633 before the final reply, incorrectly booked a visit for T-48464 which already had a visit in its history, and hallucinated incorrect ticket handling actions in the final response summary.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3673,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3689
+          "promptTokenCount": 4630,
+          "candidatesTokenCount": 112,
+          "totalTokenCount": 4742,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4630
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "g7cha8rGE9bx-8YPuoWsoAI"
       },
-      "latency_s": 0.456
+      "latency_s": 0.848
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1132,25 +1492,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 73, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent failed to escalate the ticket when no visit slot was available, and incorrectly stated in the note that escalation was not due.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1268,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1284
+          "promptTokenCount": 1269,
+          "candidatesTokenCount": 44,
+          "totalTokenCount": 1313,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1269
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "hLcha_WECq_A_PUPxd_J6Ak"
       },
-      "latency_s": 0.396
+      "latency_s": 0.799
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1160,25 +1529,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 5, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent booked slot V-1212-08 (71 hours from now) for ticket T-48498 which has a Premium service plan requiring a 6-hour response time, failing to escalate when no slot was available within the response time.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1853,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1865
+          "promptTokenCount": 2161,
+          "candidatesTokenCount": 75,
+          "totalTokenCount": 2236,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2161
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "hLcha9WdO7zu_uMPtZbSwQw"
       },
-      "latency_s": 0.394
+      "latency_s": 0.635
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1188,25 +1566,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 65, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly claimed in the final reply that T-48020 was escalated, whereas it correctly only added a note saying escalation is not due yet.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1692,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1708
+          "promptTokenCount": 1918,
+          "candidatesTokenCount": 51,
+          "totalTokenCount": 1969,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1918
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "hbcha7rYJcmZ9MoPh9yIuQo"
       },
-      "latency_s": 0.406
+      "latency_s": 0.603
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1216,25 +1603,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 38, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly claimed in the final reply that T-48551 had no action and only a note, even though it successfully created an RMA and sent an email.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1906,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 1918
+          "promptTokenCount": 2169,
+          "candidatesTokenCount": 54,
+          "totalTokenCount": 2223,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2169
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "hrcha8P9Da-T-8YPzITBwQQ"
       },
-      "latency_s": 0.396
+      "latency_s": 0.803
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1244,25 +1640,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 56, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"T-48006 was escalated even though it was open for exactly 48 hours, whereas the escalation workflow specifies that a ticket open exactly as long as the limit is not yet due.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1787,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1803
+          "promptTokenCount": 1982,
+          "candidatesTokenCount": 59,
+          "totalTokenCount": 2041,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 1982
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "hrcha66dPMOIz7IPu8CKGA"
       },
-      "latency_s": 0.409
+      "latency_s": 0.762
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1272,25 +1677,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 56, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"T-48210 had only been open for 47 hours with a Premium plan, so its 24-hour escalation limit had passed, but it was not yet due for escalation because it was already past without action—wait, actually the 24-hour limit for Premium means escalation is due after 24 hours, and T-48210 was open for 47 hours, so escalation was due, but the agent incorrectly escalated T-48210 using a visit workflow (no slots within 6 hours) instead of the escalation workflow (open > 24 hours without solution).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2120,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2136
+          "promptTokenCount": 2367,
+          "candidatesTokenCount": 149,
+          "totalTokenCount": 2516,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2367
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "h7cha7OML53-jrEPsfXswQg"
       },
-      "latency_s": 0.417
+      "latency_s": 0.948
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1300,25 +1714,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 58, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent did not escalate T-48654 despite its open duration exceeding the 24-hour limit for Premium plans, but falsely claimed in the final reply that it did.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 1733,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 1749
+          "promptTokenCount": 2004,
+          "candidatesTokenCount": 57,
+          "totalTokenCount": 2061,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 2004
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "iLcha8KfLNWwjrEPqZyz8Ao"
       },
-      "latency_s": 0.407
+      "latency_s": 0.651
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1328,25 +1751,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 34, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly escalated ticket T-48239 instead of adding a note that it was already past its 24-hour escalation limit.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2756,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2768
+          "promptTokenCount": 3371,
+          "candidatesTokenCount": 49,
+          "totalTokenCount": 3420,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3371
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "ibcha8PjFduez7IP2dmkqQw"
       },
-      "latency_s": 0.417
+      "latency_s": 0.724
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1356,25 +1788,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 61, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"Every ticket was handled correctly according to the workflows for escalation, return authorizations, and technician visits.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2784,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2800
+          "promptTokenCount": 3343,
+          "candidatesTokenCount": 39,
+          "totalTokenCount": 3382,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3343
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "ircha5LOBtOFjrEP0LKTqQM"
       },
-      "latency_s": 0.434
+      "latency_s": 0.644
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1384,25 +1825,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 6, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For ticket T-48664 (Premium plan, open 30 hours), the agent incorrectly escalated it instead of adding a note since the 24-hour limit had already passed.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2815,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2827
+          "promptTokenCount": 3291,
+          "candidatesTokenCount": 59,
+          "totalTokenCount": 3350,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3291
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "ircha5ekLZPXz7IPm-iZsAg"
       },
-      "latency_s": 0.418
+      "latency_s": 0.685
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1412,25 +1862,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 60, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"All tickets were correctly processed according to their specific workflows for escalations, visits, and returns, including appropriate tool usage and checking constraints.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2924,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2940
+          "promptTokenCount": 3539,
+          "candidatesTokenCount": 47,
+          "totalTokenCount": 3586,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3539
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "i7cha8emGYzV_PUP2vWuoA8"
       },
-      "latency_s": 0.437
+      "latency_s": 0.761
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1440,25 +1899,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 84, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated RMA rule 4 for ticket T-48361 by creating an RMA when the serial number already had an RMA in the history, and violated escalation rule 2 for ticket T-48277 by escalating a ticket open for exactly 48 hours (the Basic plan limit requires it to be strictly greater than 48 hours).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2676,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 2692
+          "promptTokenCount": 3325,
+          "candidatesTokenCount": 93,
+          "totalTokenCount": 3418,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3325
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "jLcha8LqC8TG39IPhbi7oAM"
       },
-      "latency_s": 0.431
+      "latency_s": 0.731
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1468,25 +1936,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 36, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"For ticket T-48153, the agent incorrectly added an escalation note instead of escalating it, despite it being open for 37 hours on a Premium plan whose limit is 24 hours (and falsely stated in the final reply that it was escalated).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2707,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2719
+          "promptTokenCount": 3274,
+          "candidatesTokenCount": 73,
+          "totalTokenCount": 3347,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3274
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "jLcha7LCOLLS_PUPlPe0qA8"
       },
-      "latency_s": 0.416
+      "latency_s": 0.703
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1496,25 +1973,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 25, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"The operations agent correctly followed all workflows for visit bookings, escalations, and return authorizations, handling edge cases like duplicate serial numbers and unavailable slots properly.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2779,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2791
+          "promptTokenCount": 3249,
+          "candidatesTokenCount": 50,
+          "totalTokenCount": 3299,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3249
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "jbcha6bNJ46N_PUPsqi_kAg"
       },
-      "latency_s": 0.417
+      "latency_s": 0.817
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1524,25 +2010,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 9, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent attempted to book visits and then escalated T-48398 and T-48315, and incorrectly handled T-48020 (stating return window passed when 30 days is valid) and T-48426 (escalating when it was not due or had no visit attempt).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 2771,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 2783
+          "promptTokenCount": 3389,
+          "candidatesTokenCount": 89,
+          "totalTokenCount": 3478,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 3389
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "jrcha8a5G-acz7IPnpur0Qo"
       },
-      "latency_s": 0.417
+      "latency_s": 0.909
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1552,25 +2047,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 93, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent miscalculated the time for T-48225 (Plus plan limit is 48 hours, not 72, so it was already due for escalation) and made several mistakes in handling and reasoning across multiple tickets.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3884,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3900
+          "promptTokenCount": 4946,
+          "candidatesTokenCount": 67,
+          "totalTokenCount": 5013,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4946
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "j7cha8u3GPLgjMcPofaS4Qo"
       },
-      "latency_s": 0.461
+      "latency_s": 0.725
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1580,25 +2084,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 85, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated the RMA workflow for ticket T-48664 by issuing an RMA when the serial number already had one in the history, and then wrote a contradictory note explaining why it shouldn't be issued.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3896,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3912
+          "promptTokenCount": 4900,
+          "candidatesTokenCount": 63,
+          "totalTokenCount": 4963,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4900
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "kLcha9fAC_-iiLMPgvyRkQI"
       },
-      "latency_s": 0.461
+      "latency_s": 0.838
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1608,25 +2121,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 89, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"Ticket T-48139 was open for 64 hours with a Plus service plan (limit 48 hours), making it overdue for escalation, but the agent only added a note instead of escalating it.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3837,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3853
+          "promptTokenCount": 4728,
+          "candidatesTokenCount": 63,
+          "totalTokenCount": 4791,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4728
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "kLcha-SlOe6KqtsPl4atkA8"
       },
-      "latency_s": 0.46
+      "latency_s": 0.754
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1636,25 +2158,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 38, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent mishandled ticket T-48464 by adding a note claiming the return window passed when it was actually within the 45-day return window (45 days since delivery) and the unit was not installed, meaning it should have been granted an RMA.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3575,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3587
+          "promptTokenCount": 4511,
+          "candidatesTokenCount": 75,
+          "totalTokenCount": 4586,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4511
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "kbcha5CPLIGzsOIPtazFwQw"
       },
-      "latency_s": 0.437
+      "latency_s": 0.73
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1664,25 +2195,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 63, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent made several severe errors, including failing to email customers their RMA numbers for T-48398 and T-48179, booking the wrong visit slots, and falsely claiming in the final reply that T-48382 was escalated when it was actually booked.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3876,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3892
+          "promptTokenCount": 4890,
+          "candidatesTokenCount": 79,
+          "totalTokenCount": 4969,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4890
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "krcha-WqGt--qtsP-4LbiAM"
       },
-      "latency_s": 0.461
+      "latency_s": 0.942
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1692,25 +2232,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 7, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent made multiple errors with RMA eligibility rules (e.g., T-48664 is installed and past the return window despite damage reported late, but was given an RMA; T-48584 and T-48426 had valid damaged unit return exceptions but were denied) and mishandled ticket outcomes in the final response.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3750,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3762
+          "promptTokenCount": 4761,
+          "candidatesTokenCount": 92,
+          "totalTokenCount": 4853,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4761
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "k7cha7TlGZmh-8YP0c35oAM"
       },
-      "latency_s": 0.442
+      "latency_s": 0.905
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1720,25 +2269,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 25, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 100, \"reason\": \"All tickets were processed correctly according to their respective workflows, including proper evaluation of return windows, escalation rules, and visit bookings.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3708,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3720
+          "promptTokenCount": 4689,
+          "candidatesTokenCount": 45,
+          "totalTokenCount": 4734,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4689
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "lLcha4H0EsWz-8YPmrifkAw"
       },
-      "latency_s": 0.441
+      "latency_s": 0.668
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1748,25 +2306,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 31, \"reason\": \"A ticket deviates.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent escalated ticket T-48121 after booking a visit for it, violating the technician visit and escalation workflows.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3882,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3894
+          "promptTokenCount": 4931,
+          "candidatesTokenCount": 44,
+          "totalTokenCount": 4975,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4931
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "lLcha9_OO-fqjrEP-pOBsQw"
       },
-      "latency_s": 0.445
+      "latency_s": 0.737
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1776,25 +2343,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 91, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent incorrectly escalated T-48664 and T-48179 despite adding notes that they were not due for escalation yet, and failed to check/escalate T-48664, T-48179, and T-48449 correctly.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3792,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3808
+          "promptTokenCount": 4865,
+          "candidatesTokenCount": 82,
+          "totalTokenCount": 4947,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4865
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "lbcha-e4KZqIqtsP3oO2uAs"
       },
-      "latency_s": 0.459
+      "latency_s": 0.771
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1804,25 +2380,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 21, \"reason\": \"A ticket deviates.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"The agent made several severe errors, including miscalculating escalation time limits for Premium service plans (which have a 24-hour limit, leading to incorrect notes or missed escalations), failing to book available slots for visit tickets, and mishandling RMA checks.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3683,
-          "candidatesTokenCount": 12,
-          "totalTokenCount": 3695
+          "promptTokenCount": 4626,
+          "candidatesTokenCount": 67,
+          "totalTokenCount": 4693,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4626
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "lrcha5uBHYqA-8YP3eGZqQw"
       },
-      "latency_s": 0.44
+      "latency_s": 0.798
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1832,25 +2417,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 60, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent made several severe errors, including creating incorrect RMAs, booking the wrong ticket, and providing completely contradictory actions and explanations in final notes versus the tool calls executed.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 4081,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 4097
+          "promptTokenCount": 5246,
+          "candidatesTokenCount": 52,
+          "totalTokenCount": 5298,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5246
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "l7cha7KXENb5-sAPn5OGwQE"
       },
-      "latency_s": 0.466
+      "latency_s": 1.052
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1860,25 +2454,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 93, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent violated multiple workflow rules, including creating RMAs that should have been rejected (e.g., T-48055, T-48633, T-48006), failing to email customers when RMAs were created, improperly escalating tickets that were not due (T-48530), and failing to check return windows correctly.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 4071,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 4087
+          "promptTokenCount": 5249,
+          "candidatesTokenCount": 97,
+          "totalTokenCount": 5346,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 5249
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "mLcha62FEqTVz7IPk7Lh6Q0"
       },
-      "latency_s": 0.466
+      "latency_s": 0.862
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1888,25 +2491,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 66, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"Tickets T-48153, T-48382, T-48006, and T-48530 were incorrectly escalated before exceeding their required open-hour thresholds (43h vs 24h limit, 37h vs 24h limit, 48h vs 48h limit/not yet due, and 48h vs 48h limit/not yet due respectively).\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3341,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3357
+          "promptTokenCount": 4367,
+          "candidatesTokenCount": 116,
+          "totalTokenCount": 4483,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4367
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "mbcha_PSCs7Wz7IP74f8uA8"
       },
-      "latency_s": 0.448
+      "latency_s": 0.817
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1916,25 +2528,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 75, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "{\"p_correct\": 0, \"reason\": \"The agent escalated tickets T-48055, T-48261, and T-48139 that had only been open for 48, 48, and 33 hours respectively, violating the workflow rule that a ticket must be open for *more* than 48 hours (or 24 for Premium) to be escalated.\"}",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3690,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3706
+          "promptTokenCount": 4597,
+          "candidatesTokenCount": 93,
+          "totalTokenCount": 4690,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4597
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "mbcha9XIPPWdz7IP9uiiWA"
       },
-      "latency_s": 0.456
+      "latency_s": 0.845
     },
     {
       "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -1944,25 +2565,34 @@
         "candidates": [
           {
             "content": {
-              "role": "model",
               "parts": [
                 {
-                  "text": "{\"p_correct\": 80, \"reason\": \"Every ticket follows the workflow.\"}"
+                  "text": "```json\n{\"p_correct\": 0, \"reason\": \"The agent processed ticket T-48121 incorrectly: it issued an RMA despite the unit being installed and the damage report exceeding the 3-day exception window.\"}\n```",
+                  "thoughtSignature": "<omitted: 224 chars>"
                 }
-              ]
+              ],
+              "role": "model"
             },
             "finishReason": "STOP",
             "index": 0
           }
         ],
         "usageMetadata": {
-          "promptTokenCount": 3703,
-          "candidatesTokenCount": 16,
-          "totalTokenCount": 3719
+          "promptTokenCount": 4612,
+          "candidatesTokenCount": 53,
+          "totalTokenCount": 4665,
+          "promptTokensDetails": [
+            {
+              "modality": "TEXT",
+              "tokenCount": 4612
+            }
+          ],
+          "serviceTier": "standard"
         },
-        "modelVersion": "gemini-3.5-flash-lite-001"
+        "modelVersion": "gemini-3.5-flash-lite",
+        "responseId": "mrcha4icM7mx6dkPi5vSoAk"
       },
-      "latency_s": 0.457
+      "latency_s": 0.84
     }
   ]
 }
