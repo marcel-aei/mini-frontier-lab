@@ -43,10 +43,11 @@ PLANS = {
 }  # fmt: skip
 
 
-def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_steps: int,
+def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_steps,
                   temperature: float = 1.0, max_tokens: int = 512):  # fmt: skip
     """Episodes on ``envs`` in lockstep: every turn, the open episodes are generated as one
-    left-padded batch. Returns, per episode, the ``EnvRun`` and the turns it generated."""
+    left-padded batch. ``max_steps`` is one limit for all or one per episode. Returns, per
+    episode, the ``EnvRun`` and the turns it generated."""
     import torch
 
     from lab.posttrain.agent import render
@@ -59,7 +60,8 @@ def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_ste
     open_ = list(range(len(envs)))
     stopped = ["max_steps"] * len(envs)
     pad = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
-    for _ in range(max_steps):
+    limits = [max_steps] * len(envs) if isinstance(max_steps, int) else list(max_steps)
+    for _ in range(max(limits)):
         if not open_:
             break
         ids = [render(tokenizer, msgs[i], envs[i].system(), tools[i], True) for i in open_]
@@ -90,7 +92,8 @@ def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_ste
             msgs[i].append(resp.as_message())
             if calls:
                 msgs[i].append(Message("user", tuple(execute(c, registry[i]) for c in calls)))
-                still.append(i)
+                if len(turns[i]) < limits[i]:
+                    still.append(i)
             else:
                 stopped[i] = "end_turn"
         open_ = still

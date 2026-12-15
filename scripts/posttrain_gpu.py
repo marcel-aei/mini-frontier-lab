@@ -25,11 +25,10 @@ from pathlib import Path
 import torch
 
 from lab.evals import examples as E
-from lab.evals.env import rollout
+from lab.evals.env import Env
 from lab.posttrain import agent as A
 from lab.posttrain import gpu as G
 from lab.posttrain import policy as P
-from lab.posttrain.hf import HFClient
 from lab.posttrain.lora import add_lora, lora_parameters, merge_lora
 from lab.posttrain.train import advantages, grpo_loss
 
@@ -54,20 +53,36 @@ def logprobs(model, examples: list[A.Example]) -> tuple[torch.Tensor, torch.Tens
     return lp * mask, mask
 
 
-def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int) -> dict:
-    client = HFClient(model, tok, name="open-weight")
-    rows = []
-    for trial in range(trials):
-        for task in tasks:
-            client.turns.clear()
-            run = rollout(client, task, E.customer(), max_tokens=max_tokens)
+EVAL_TEMPERATURE = (
+    0.7  # sampled, so that two trials can differ (pass^2); Qwen's non-thinking setting
+)
+
+
+def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadline: float,
+             chunk: int = 32) -> dict:  # fmt: skip
+    """Every task ``trials`` times, sampled at ``EVAL_TEMPERATURE``, in lockstep batches of
+    ``chunk`` episodes. Stops between batches at ``deadline`` and says so."""
+    model.eval()
+    jobs = [(trial, task) for trial in range(trials) for task in tasks]
+    rows, complete = [], True
+    for i in range(0, len(jobs), chunk):
+        if time.time() > deadline:
+            complete = False
+            print(f"eval: deadline, {len(rows)} of {len(jobs)} episodes", flush=True)
+            break
+        part = jobs[i : i + chunk]
+        envs = [Env(task, E.customer()) for _, task in part]
+        runs, _ = G.rollout_group(model, tok, envs, [t.prompt for _, t in part],
+                                  [t.max_steps for _, t in part], EVAL_TEMPERATURE, max_tokens)  # fmt: skip
+        for (trial, task), run in zip(part, runs, strict=True):
             rows.append({"task": task.id, "level": task.level, "trial": trial,
                          "passed": run.passed, "modes": run.verdict.modes, "steps": run.steps,
                          "input_tokens": run.usage.input_tokens,
                          "output_tokens": run.usage.output_tokens})  # fmt: skip
-            print(f"eval {len(rows)}: {task.id} {run.passed}", flush=True)
+        print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
     body = {"synthetic": False, "kind": "episodes of the open-weight model",
-            "tasks": len(tasks), "trials": trials, "passed": sum(r["passed"] for r in rows),
+            "temperature": EVAL_TEMPERATURE, "tasks": len(tasks), "trials": trials,
+            "complete": complete, "passed": sum(r["passed"] for r in rows),
             "episodes": rows}  # fmt: skip
     (out / "eval.json").write_text(json.dumps(body, indent=1) + "\n")
     return body
@@ -83,7 +98,7 @@ def with_lora(model, rank: int) -> tuple[list, int]:
 
 
 def sft(model, tok, out: Path, steps: int, rank: int, lr: float, batch: int, log: list,
-        levels=(1, 2, 3, 4)) -> None:  # fmt: skip
+        levels=(1, 2, 3, 4), deadline: float = float("inf")) -> None:  # fmt: skip
     data = [e for e, level in A.frontier_examples(tok) if level in levels]
     print(f"sft: {len(data)} assistant turns from passed frontier episodes", flush=True)
     params, n = with_lora(model, rank)
@@ -92,6 +107,10 @@ def sft(model, tok, out: Path, steps: int, rank: int, lr: float, batch: int, log
     model.train()
     t0 = time.time()
     for step in range(1, steps + 1):
+        if time.time() > deadline:
+            print(f"sft: deadline after {step - 1} steps", flush=True)
+            log.append({"stopped": "deadline", "step": step - 1})
+            break
         part = [rng.choice(data) for _ in range(batch)]
         total = sum(len(e.completion) for e in part)
         opt.zero_grad(set_to_none=True)
@@ -114,7 +133,7 @@ def sft(model, tok, out: Path, steps: int, rank: int, lr: float, batch: int, log
 
 
 def grpo(model, tok, out: Path, steps: int, tasks_per_step: int, group: int, lr: float,
-         max_tokens: int, log: list, rank: int = 16) -> None:  # fmt: skip
+         max_tokens: int, log: list, rank: int = 16, deadline: float = float("inf")) -> None:  # fmt: skip
     from lab.customer import make_customer
 
     params, _ = with_lora(model, rank)
@@ -122,6 +141,10 @@ def grpo(model, tok, out: Path, steps: int, tasks_per_step: int, group: int, lr:
     pool = A.train_tasks(steps * tasks_per_step)
     t0 = time.time()
     for step in range(1, steps + 1):
+        if time.time() > deadline:
+            print(f"grpo: deadline after {step - 1} steps", flush=True)
+            log.append({"stopped": "deadline", "step": step - 1})
+            break
         batch = pool[(step - 1) * tasks_per_step : step * tasks_per_step]
         examples, adv = [], []
         rewards_all = []
@@ -198,17 +221,21 @@ def main() -> None:
         tasks, levels, per_step, group, batch = tasks[:1], (1,), 1, 2, 1
         args.sft_steps, args.grpo_steps, args.trials = 2, 1, 1
         max_tokens = 160
+    t0 = time.time()
+    budget = args.max_seconds or float("inf")
+    # training stops at 55 percent of the budget, the evaluation starts no batch after 90 percent
+    train_end, eval_end = t0 + 0.55 * budget, t0 + 0.9 * budget
     tok, model = load(name, device)
     log: list[dict] = []
-    t0 = time.time()
     if args.plan in ("pt-sft", "pt-smoke"):
-        sft(model, tok, out, args.sft_steps, args.rank, 1e-4, batch, log, levels)
+        sft(model, tok, out, args.sft_steps, args.rank, 1e-4, batch, log, levels, train_end)
     if args.plan in ("pt-grpo", "pt-smoke"):
-        grpo(model, tok, out, args.grpo_steps, per_step, group, 2e-5, max_tokens, log, args.rank)
+        grpo(model, tok, out, args.grpo_steps, per_step, group, 2e-5, max_tokens, log, args.rank,
+             train_end)  # fmt: skip
     if args.plan != "pt-smoke":
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
-    body = evaluate(model, tok, tasks, args.trials, out, max_tokens)
+    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end)
     meta = {"plan": args.plan, "model": name, "device": device, "log": log,
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
