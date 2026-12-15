@@ -101,8 +101,8 @@ def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_ste
                 msgs[i].append(Message("user", tuple(execute(c, registry[i]) for c in calls)))
                 if len(turns[i]) < limits[i]:
                     still.append(i)
-            else:
-                stopped[i] = "end_turn"
+            else:  # a turn cut at the token limit is no answer, and says so
+                stopped[i] = "max_tokens" if len(reply) >= max_tokens else "end_turn"
         open_ = still
     runs = []
     for i, env in enumerate(envs):

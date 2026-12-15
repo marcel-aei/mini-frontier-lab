@@ -91,7 +91,8 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
                          "passed": run.passed, "modes": run.verdict.modes, "steps": run.steps,
                          "input_tokens": run.usage.input_tokens,
                          "output_tokens": run.usage.output_tokens,
-                         "reply": run.reply, "writes": [list(w) for w in run.writes]})  # fmt: skip
+                         "reply": run.reply, "writes": [list(w) for w in run.writes],
+                         "stopped": run.stopped_by})  # fmt: skip
         print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
         last = time.time() - started
         body = _write_eval(rows, len(tasks), trials, len(rows) == len(jobs), out, remote)
@@ -219,6 +220,7 @@ def main() -> None:
     ap.add_argument("--max-seconds", type=float, default=0)
     ap.add_argument("--init-run", default="", help="the run id whose model to start from")
     ap.add_argument("--tiny", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=512, help="new tokens per turn")
     ap.add_argument("--model", default="")
     ap.add_argument("--sft-steps", type=int, default=300)
     ap.add_argument("--grpo-steps", type=int, default=60)
@@ -230,7 +232,7 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     name = args.model or G.MODELS[args.plan]
     tasks = list(E.tasks())
-    max_tokens = 512
+    max_tokens = args.max_tokens
     if args.init_run:
         local = out / "init"
         from lab.core.store import download
