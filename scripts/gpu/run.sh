@@ -8,7 +8,6 @@ set -uo pipefail
 LOG=/var/log/lab-run.log
 exec > >(tee -a "$LOG" /dev/console) 2>&1  # the console shows it in the provider's serial log
 
-( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; self_terminate ) &
 
 finish() {
   echo "== finishing $RUN"
@@ -20,6 +19,8 @@ finish() {
   self_terminate
 }
 trap finish EXIT
+# at the deadline: keep the log (results that the plan uploads as it goes are already there)
+( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; finish ) &
 
 echo "== $RUN: plan $PLAN at $COMMIT on $NAME, at most $MAXSEC s of training"
 export HOME=/root

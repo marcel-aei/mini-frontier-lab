@@ -69,17 +69,19 @@ EVAL_TEMPERATURE = (
 
 
 def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadline: float,
-             chunk: int = 32) -> dict:  # fmt: skip
+             chunk: int = 32, remote: str = "") -> dict:  # fmt: skip
     """Every task ``trials`` times, sampled at ``EVAL_TEMPERATURE``, in lockstep batches of
-    ``chunk`` episodes. Stops between batches at ``deadline`` and says so."""
+    ``chunk`` episodes. Writes (and uploads) ``eval.json`` after every batch, so that a machine
+    deleted at its deadline keeps what it measured; starts no batch that would end after
+    ``deadline`` as judged by the previous one, and says so."""
     model.eval()
     jobs = [(trial, task) for trial in range(trials) for task in tasks]
-    rows, complete = [], True
+    rows, last = [], 0.0
     for i in range(0, len(jobs), chunk):
-        if time.time() > deadline:
-            complete = False
+        if time.time() + last > deadline:
             print(f"eval: deadline, {len(rows)} of {len(jobs)} episodes", flush=True)
             break
+        started = time.time()
         part = jobs[i : i + chunk]
         envs = [Env(task, E.customer()) for _, task in part]
         runs, _ = G.rollout_group(model, tok, envs, [t.prompt for _, t in part],
@@ -91,11 +93,23 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
                          "output_tokens": run.usage.output_tokens,
                          "reply": run.reply, "writes": [list(w) for w in run.writes]})  # fmt: skip
         print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
+        last = time.time() - started
+        body = _write_eval(rows, len(tasks), trials, len(rows) == len(jobs), out, remote)
+    if not rows:
+        body = _write_eval(rows, len(tasks), trials, False, out, remote)
+    return body
+
+
+def _write_eval(rows, tasks: int, trials: int, complete: bool, out: Path, remote: str) -> dict:
     body = {"synthetic": False, "kind": "episodes of the open-weight model",
-            "temperature": EVAL_TEMPERATURE, "tasks": len(tasks), "trials": trials,
+            "temperature": EVAL_TEMPERATURE, "tasks": tasks, "trials": trials,
             "complete": complete, "passed": sum(r["passed"] for r in rows),
             "episodes": rows}  # fmt: skip
     (out / "eval.json").write_text(json.dumps(body, indent=1) + "\n")
+    if remote:
+        from lab.core.store import upload
+
+        upload(out / "eval.json", f"{remote}/eval.json")
     return body
 
 
@@ -246,7 +260,7 @@ def main() -> None:
     if args.plan not in ("pt-smoke", "pt-eval"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
-    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end)
+    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote)
     meta = {"plan": args.plan, "model": name, "device": device, "log": log,
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
@@ -254,8 +268,7 @@ def main() -> None:
     if args.remote:
         from lab.core.store import upload
 
-        for f in ("eval.json", "train.json"):
-            upload(out / f, f"{args.remote}/{f}")
+        upload(out / "train.json", f"{args.remote}/train.json")
         if (out / "model").exists():
             upload(out / "model", f"{args.remote}/model")
     print(f"done: {body['passed']}/{len(body['episodes'])} passed in {meta['seconds']} s")
