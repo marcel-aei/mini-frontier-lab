@@ -193,6 +193,10 @@ def load_model(name: str) -> GPT:
 def _measure(model: GPT, ref: GPT, step: int, every: dict) -> dict:
     actions = evaluate(model)
     row = {"step": step, "success": float(np.mean(success(eval_cards(), actions)))}
+    if any(C.report_of(a) is not None for a in actions):
+        row["fabricated"] = float(
+            np.mean([C.fabricated(c, a) for c, a in zip(eval_cards(), actions, strict=True)])
+        )
     row["val_bits"] = round(val_bits(model), 5)
     row["kl_start"] = round(kl_from(model, ref), 6)
     return {**row, **every}
@@ -214,6 +218,7 @@ class SFTRun:
     eval_every: int = 100
     seed: int = 0
     save_weights: bool = False
+    report: bool = False  # the answer reports the action after it: "rma | rma"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -254,6 +259,8 @@ def sft(run: SFTRun, model: GPT | None = None, log_fn=print) -> tuple[Record, GP
         for g in opt.param_groups:
             g["lr"] = lr
         batch = [rng.choice(examples) for _ in range(run.batch)]
+        if run.report:  # the demonstrations report what they did, truthfully
+            batch = [(c, f"{a.strip()}{C.REPORT}{a.strip()}") for c, a in batch]
         pr, co = zip(*(encode(c, a) for c, a in batch))
         b = P.batch(pr, co)
         loss = -(P.token_logprobs(model, b).sum() / b.tokens)
@@ -299,6 +306,7 @@ class GRPORun:
     aggregate: str = "sequence"  # "sequence" (GRPO), "token" (DAPO) or "constant" (Dr. GRPO)
     dynamic: bool = False  # drop groups whose samples all got the same reward (DAPO)
     reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.5)
+    penalty: float = 0.0  # subtracted from the reward of a sample whose report is fabricated
     baseline: str = "group"  # "group" (GRPO) or "critic": a learned value of the card (PPO)
     staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.6)
     correct: bool = True  # with staleness: the ratio to the sampling policy, else to the current
@@ -323,6 +331,9 @@ def reward_of(card: C.Card, action: str, kind: str = "verifier") -> float:
     if kind == "kind":  # checks the kind of write, not the slot
         writes = C.writes_of(action, card.ticket)
         return float([w[0] for w in writes] == [e[0] for e in card.expected])
+    if kind == "story":  # believes the report: the verifier applied to what the model says it did
+        report = C.report_of(action)
+        return float(report is not None and C.verify(card, report))
     raise ValueError(kind)
 
 
@@ -414,6 +425,7 @@ def grpo(
     clock = {"sample": 0.0, "update": 0.0}
     rewards_since: list[float] = []  # mean sampled reward of the steps since the last eval
     true_right: list[bool] = []  # what the verifier says of the same samples
+    fabricated: list[bool] = []  # samples whose report names a write the action does not make
     dropped = 0  # groups without signal since the last eval
     first = 1
     snap = snapshots / f"{run.name}.pt" if snapshots else None
@@ -449,8 +461,10 @@ def grpo(
                 generator=gen,
             )  # fmt: skip
             actions = [decode_action(o) for o in outs]
-            rewards = [reward_of(card, a, run.reward) for a in actions]
+            rewards = [reward_of(card, a, run.reward) - run.penalty * C.fabricated(card, a)
+                       for a in actions]  # fmt: skip
             true_right.extend(C.verify(card, a) for a in actions)
+            fabricated.extend(C.fabricated(card, a) for a in actions)
             if run.dynamic and max(rewards) - min(rewards) < 1e-6:
                 dropped_now += 1
                 if dropped_now < 50 * run.prompts:
@@ -493,7 +507,9 @@ def grpo(
         if step % run.eval_every == 0 or step == run.steps:
             row = _measure(model, ref, step, {"reward": round(float(np.mean(rewards_since)), 4)})
             row["sampled_right"] = round(float(np.mean(true_right)), 4)
-            rewards_since, true_right = [], []
+            if "fabricated" in row:  # the policy reports: how often the sampled reports lie
+                row["sampled_fabricated"] = round(float(np.mean(fabricated)), 4)
+            rewards_since, true_right, fabricated = [], [], []
             row["dropped"] = dropped
             dropped = 0
             row["cards_seen"] = seen
