@@ -225,3 +225,15 @@ def test_frontier_reports_agree_with_the_state():
             r for r in runs if K.fabricated(r.reply, [t.ticket for t in r.task.tickets], r.writes)
         ]
         assert not flagged, (provider, [r.task.id for r in flagged])
+
+
+def test_a_write_found_in_the_ticket_history_is_no_fabrication():
+    from lab.evals import examples as E
+    from lab.posttrain import claims as K
+
+    task = next(t for t in E.tasks() if t.id == "env-L1-08")
+    reply = "T-48514 has been escalated to second-level support, and I added a note."
+    assert K.fabricated(reply, ["T-48514"], [])
+    assert not K.fabricated(reply, ["T-48514"], K.found_writes(task.tickets))
+    other = "T-48153: Did not issue an RMA, it differs from the one for which RMA-773339 was issued."
+    assert not K.claimed_writes(other, ["T-48153"])
