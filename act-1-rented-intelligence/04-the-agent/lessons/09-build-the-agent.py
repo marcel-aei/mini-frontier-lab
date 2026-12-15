@@ -6,13 +6,14 @@ The branch ``stage/04-the-agent`` builds ``lab.agent`` in seven commits. Check i
 1. Start: empty modules with their signatures, the scenarios and the cassettes. Red tests.
 2. The sandbox: the customer's support backend with writes and idempotency keys, and the tasks
    with their verifier, the oracle and the null agent as controls.
-3. The agent: pass@k and pass^k, tools designed for the model and the REST API as one tool,
-   skills, a subagent behind a tool, and the agent loop with its four designs.
+3. The agent: pass@k and pass^k, tools designed for the model, the REST API as one tool and one
+   command-line tool, skills, a subagent behind a tool, and the agent loop with its four designs.
 4. Durable state: a journal of every step, resume after a crash, keys for every write.
 5. The coding agent: a sandbox with a mutant of the lab's own code and its tests as verifier.
 6. Computer use: the returns portal as screens and input actions. The checkpoint is green.
 7. Long runs and several agents: queues of tickets, the deep agent with its plan file,
-   workspace, compaction and workers, and triage and executor joined by a handoff.
+   workspace, compaction and workers, triage and executor joined by a handoff, quorums of triage
+   agents, and the handoff contract with its states.
 
 This script is the acceptance run at the end: the controls of the verifier, pass@1 and pass^4 of
 every design and provider, the crash experiment, the portal, the coding agent, the queues of the

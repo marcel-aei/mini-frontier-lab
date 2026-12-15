@@ -14,7 +14,7 @@ An agent changes state. A wrong answer can be read and ignored; a wrong RMA is i
 
 ## What the lab can do afterwards
 
-Turn a customer's workflow into tasks with a state verifier and controls; run an agent on them in a sandbox and report pass@k and pass^k with intervals; design tools for a model and measure them against the API they wrap; bring knowledge into the context as skills or through a subagent and measure the tokens it costs; resume an agent after a crash without repeating a write; run a coding agent on the lab's own code with its tests as verifier; operate a web application without an API through its screens; run a long queue with a deep agent (a plan file, a workspace, compaction and workers) and say from which length it pays; and split work among agents only where it pays, measuring how often an error is passed on at a handoff.
+Turn a customer's workflow into tasks with a state verifier and controls; run an agent on them in a sandbox and report pass@k and pass^k with intervals; design tools for a model and measure them against the API they wrap and against one command-line tool, by what one success costs; bring knowledge into the context as skills or through a subagent and measure the tokens it costs; resume an agent after a crash without repeating a write; run a coding agent on the lab's own code with its tests as verifier; operate a web application without an API through its screens; run a long queue with a deep agent (a plan file, a workspace, compaction and workers) and say from which length it pays; and split work among agents only where it pays, measuring how often an error is passed on at a handoff, what a quorum of voters can stop, and what a handoff state checked in code catches.
 
 ```mermaid
 flowchart LR
@@ -23,14 +23,14 @@ flowchart LR
     tasks --> loop["agent loop<br/>Claude · GPT · Gemini"]
     skills["skills<br/>load_skill"] --> loop
     sub["subagent<br/>consult"] --> loop
-    loop -- "designed tools · REST API · portal screens" --> backend
+    loop -- "designed tools · REST API · shell · portal screens" --> backend
     loop --> journal[("journal<br/>resume + keys")]
     backend --> verifier["verifier<br/>state, not words"]
     verifier --> metrics["pass@k · pass^k<br/>with interval"]
     repo["lab's own code<br/>+ one mutant"] --> coder["coding agent"] --> tests["tests as verifier"]
     queue["queue of tickets"] --> lead["lead<br/>plan.md · workspace · compaction"]
     lead -- "delegate" --> loop
-    triage["triage<br/>read tools"] -- "handoff" --> exec["executor<br/>write tools"] --> backend
+    triage["triage<br/>read tools · quorum"] -- "handoff: done · stale · unknown" --> exec["executor<br/>write tools"] --> backend
 ```
 
 ## Lessons
