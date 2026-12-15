@@ -436,6 +436,7 @@ class ContractRun:
     checked: Verdict  # the orchestrator checked the state first
     states: list[str]  # the states the orchestrator saw, in order
     responses: list[Response] = field(default_factory=list)
+    final: dict[str, Any] | None = None  # the handoff the checked pipeline ended with
 
     @property
     def to_person(self) -> bool:
@@ -466,7 +467,7 @@ def run_contract(
     if states[-1] == "done" and current is not None:
         responses += execute_handoff(client, task, customer, backend, current, executor).responses
     return ContractRun(
-        after, handoff, verify(after, plain), verify(after, backend), states, responses
+        after, handoff, verify(after, plain), verify(after, backend), states, responses, current
     )
 
 
