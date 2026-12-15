@@ -8,7 +8,10 @@ Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES`
 * ``pt-sft``: Qwen3.5-2B, LoRA rank 16 on the passed frontier episodes of chapter 05, then the
   64 tasks of chapter 05 with the distilled model;
 * ``pt-grpo``: GRPO from the distilled model (``--init-run`` names the ``pt-sft`` run) on tasks
-  of other customers, then the 64 tasks again.
+  of other customers, then the 64 tasks again;
+* ``pt-eval``: only the 64 tasks, with the model of ``--init-run`` or, without it, the base
+  model. Every evaluation keeps the agent's last message and the writes the backend holds, so
+  that a claim can be checked against the state (the fabrication rate of lesson 10.8).
 
 ``rollout_group`` runs several episodes in lockstep: at every turn the open episodes' prompts go
 to the model as one batch. That is the part of RL that costs most on a GPU; inference servers
@@ -28,6 +31,7 @@ MODELS = {
     "pt-smoke": "Qwen/Qwen3.5-0.8B",
     "pt-sft": "Qwen/Qwen3.5-2B",
     "pt-grpo": "Qwen/Qwen3.5-2B",
+    "pt-eval": "Qwen/Qwen3.5-2B",
 }
 
 
@@ -39,6 +43,9 @@ PLANS = {
                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
     "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
                     "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks",
+                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
+    "pt-eval": Plan("pt-eval", "g2-standard-8", 1.5,
+                    "the 64 tasks twice with the model of --init-run, or the base model",
                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
 }  # fmt: skip
 

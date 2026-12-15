@@ -88,7 +88,8 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
             rows.append({"task": task.id, "level": task.level, "trial": trial,
                          "passed": run.passed, "modes": run.verdict.modes, "steps": run.steps,
                          "input_tokens": run.usage.input_tokens,
-                         "output_tokens": run.usage.output_tokens})  # fmt: skip
+                         "output_tokens": run.usage.output_tokens,
+                         "reply": run.reply, "writes": [list(w) for w in run.writes]})  # fmt: skip
         print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
     body = {"synthetic": False, "kind": "episodes of the open-weight model",
             "temperature": EVAL_TEMPERATURE, "tasks": len(tasks), "trials": trials,
@@ -202,7 +203,7 @@ def main() -> None:
     ap.add_argument("--data", default="")  # the launcher passes it; chapter 10 needs no shards
     ap.add_argument("--remote", default="")
     ap.add_argument("--max-seconds", type=float, default=0)
-    ap.add_argument("--init-run", default="", help="pt-grpo: the run id of the pt-sft run")
+    ap.add_argument("--init-run", default="", help="the run id whose model to start from")
     ap.add_argument("--tiny", action="store_true")
     ap.add_argument("--model", default="")
     ap.add_argument("--sft-steps", type=int, default=300)
@@ -216,7 +217,7 @@ def main() -> None:
     name = args.model or G.MODELS[args.plan]
     tasks = list(E.tasks())
     max_tokens = 512
-    if args.plan == "pt-grpo" and args.init_run:
+    if args.init_run:
         local = out / "init"
         from lab.core.store import download
 
@@ -242,7 +243,7 @@ def main() -> None:
     if args.plan in ("pt-grpo", "pt-smoke"):
         grpo(model, tok, out, args.grpo_steps, per_step, group, 2e-5, max_tokens, log, args.rank,
              train_end)  # fmt: skip
-    if args.plan != "pt-smoke":
+    if args.plan not in ("pt-smoke", "pt-eval"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
     body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end)

@@ -34,7 +34,7 @@ on:
       plan:
         description: "launch: the plan"
         type: choice
-        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo]
+        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval]
         default: smoke
       machine:
         description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
@@ -168,7 +168,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN_ID="${RUN_ID%-u[0-9]*}"  # the machine's name works too
-          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
           dir=data/fixtures/09/gpu/"$RUN_ID"
           if [[ "$RUN_ID" == pt-* ]]; then dir=data/fixtures/10/gpu/"$RUN_ID"; fi
           mkdir -p "$dir"

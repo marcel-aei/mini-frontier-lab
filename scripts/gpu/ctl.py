@@ -49,7 +49,12 @@ DISK_GB = {
     "main": 300,
     "evaluate": 300,
 }  # GB; prep writes about 25
-DISK_GB |= {"pt-smoke": 100, "pt-sft": 100, "pt-grpo": 100}  # a 2B model and its checkpoints
+DISK_GB |= {
+    "pt-smoke": 100,
+    "pt-sft": 100,
+    "pt-grpo": 100,
+    "pt-eval": 100,
+}  # a 2B model and its checkpoints
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
