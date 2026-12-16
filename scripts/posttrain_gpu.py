@@ -38,8 +38,29 @@ def load(name: str, device: str):
 
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
     tok = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype).to(device)
-    return tok, model
+    for attention in ATTENTION if device == "cuda" else ("sdpa",):
+        try:
+            model = AutoModelForCausalLM.from_pretrained(
+                name, dtype=dtype, attn_implementation=attention
+            ).to(device)
+            # a padded batch, as the rollouts send it: the kernel must accept it
+            if device == "cuda":
+                x = torch.tensor([[0, 0, 1, 2], [3, 4, 5, 6]], device=device)
+                with torch.no_grad():
+                    model(input_ids=x, attention_mask=(x > 0).long())
+        except Exception as e:  # noqa: BLE001 -- a kernel that does not load falls back to the next
+            print(
+                f"attention {attention}: not usable: {type(e).__name__} {str(e)[:200]}", flush=True
+            )
+            continue
+        print(f"attention: {attention}", flush=True)
+        return tok, model
+    raise RuntimeError("no attention implementation loads")
+
+
+# Flash attention never builds the (length x length) matrix of a padded batch; the fallback, SDPA
+# with a padding mask, does, and runs out of memory on contexts of 16,000 tokens.
+ATTENTION = ("kernels-community/flash-attn3", "kernels-community/flash-attn2", "sdpa")
 
 
 def logprobs(model, examples: list[A.Example]) -> tuple[torch.Tensor, torch.Tensor]:
@@ -267,12 +288,13 @@ def main() -> None:
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--trials", type=int, default=2)
+    ap.add_argument("--levels", default="1,2,3,4", help="the levels of the suite to evaluate")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     name = args.model or G.MODELS[args.plan]
-    tasks = list(E.tasks())
+    tasks = [t for t in E.tasks() if str(t.level) in args.levels.split(",")]
     max_tokens = args.max_tokens
     if args.init_run:
         local = out / "init"

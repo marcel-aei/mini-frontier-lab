@@ -36,6 +36,7 @@ uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-d
 uv pip install -q --no-deps -e .
 if [ "${PLAN#pt-}" != "$PLAN" ]; then  # Qwen3.5's linear attention: Triton kernels instead of the slow reference
   uv pip install -q flash-linear-attention || echo "== flash-linear-attention not installed: reference kernels"
+  uv pip install -q "kernels>=0.19.1,<0.20" || echo "== kernels not installed: SDPA attention"
 fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
