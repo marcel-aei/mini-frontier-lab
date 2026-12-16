@@ -9,8 +9,8 @@ it out with ``make stage CHAPTER=05``. Every commit turns another group of tests
 3. The environment: the revised workflows, tasks of four levels with boundaries, exceptions,
    distractors and tickets that depend on each other, the verifier per ticket, the scripted
    policies as its controls, and the episode.
-4. The judge: the transcript, the parsed probability, agreement, the corrected rate and
-   calibration.
+4. The judge: the transcript with or without the agent's report, the parsed probability,
+   agreement, the corrected rate, a paired comparison of two conditions, and calibration.
 5. Injection and rewards: the attack suite with its clean twins, the spotlight and the sandbox,
    the rewards and best-of-n. The checkpoint is green.
 

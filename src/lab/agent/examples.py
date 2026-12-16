@@ -255,7 +255,7 @@ def run_triage_all(client: HttpClient, context: str, trials: int = TRIAGE_TRIALS
 
 @cache
 def triage_runs(provider: str) -> tuple[multi.TriageRun, ...]:
-    """Every context's triage runs of ``provider``: the voters of lesson 04.8's quorums."""
+    """Every context's triage runs of ``provider``: the voters of lesson 04.9's quorums."""
     out: list[multi.TriageRun] = []
     for context in multi.CONTEXTS:
         client = llm_client(provider, f"triage-{context}-{provider}", mode=replayed())
