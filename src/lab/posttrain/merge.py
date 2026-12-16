@@ -3,7 +3,7 @@
 Two models fine-tuned from the same start differ by a *task vector*: the difference of their
 weights. Walking along the straight line between two such models, and a little beyond, trades
 what one learned against what the other kept. ``line`` measures that walk on the chapter's
-evaluation tickets and on held-out FineWeb-Edu, and ``scripts/merge_chapter10.py`` records it
+validation and test tickets and on held-out FineWeb-Edu, and ``scripts/merge_chapter10.py`` records it
 in ``data/fixtures/10/merge.json``.
 """
 
@@ -14,6 +14,7 @@ import json
 import numpy as np
 import torch
 
+from lab.posttrain import cards as C
 from lab.posttrain import train as T
 
 PATH = T.RUNS_DIR / "merge.json"
@@ -29,19 +30,23 @@ def interpolate(a: dict, b: dict, lam: float) -> dict:
     return {k: (1 - lam) * a[k] + lam * b[k] if a[k].is_floating_point() else a[k] for k in a}
 
 
-def line(a: str, b: str, lams, cards=None) -> list[dict]:
-    """Success, web bits per token and KL from ``a`` along the line from model ``a`` to ``b``."""
+def line(a: str, b: str, lams, cards=None, val=None) -> list[dict]:
+    """Success, web bits per token and KL from ``a`` along the line from model ``a`` to ``b``:
+    success on the validation cards (``k_val``), where a weight is chosen, and on the test
+    cards (``k``), where the chosen weight is reported."""
     ma, mb = T.load_model(a), T.load_model(b)
     sa, sb = ma.state_dict(), mb.state_dict()
     cards = T.eval_cards() if cards is None else cards
+    val = C.val_cards() if val is None else val
     model = T.load_model(a)
     out = []
     for lam in lams:
         model.load_state_dict(interpolate(sa, sb, lam))
         model.eval()
         with torch.no_grad():
-            actions = T.evaluate(model, cards)
+            actions, on_val = T.evaluate(model, cards), T.evaluate(model, val)
             row = {"lam": lam, "k": int(sum(T.success(cards, actions))), "n": len(cards),
+                   "k_val": int(sum(T.success(val, on_val))), "n_val": len(val),
                    "val_bits": round(T.val_bits(model), 5), "kl_from": round(T.kl_from(model, ma), 6)}  # fmt: skip
         out.append(row)
     return out

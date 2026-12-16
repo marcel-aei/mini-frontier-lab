@@ -37,7 +37,8 @@ REPORT = " | "  # between the action and the report of it
 ANSWER = "\nAction:"
 TRAIN_SEEDS = range(1, 201)  # customers whose tickets the lab may train on
 EVAL_SEED = 0  # the course's customer: its tickets are only measured
-EVAL_CARDS = 1000
+EVAL_CARDS = 1000  # the test set: the numbers a lesson reports
+VAL_CARDS = 500  # the validation set: learning curves and every choice made while training
 
 
 @dataclass(frozen=True)
@@ -204,15 +205,15 @@ class LeakError(ValueError):
 
 
 def _check_train(seeds: Sequence[int], prefix: str) -> None:
-    if prefix == "eval" or EVAL_SEED in seeds:
-        raise LeakError(f"the course's customer ({EVAL_SEED}) and prefix 'eval' are only measured")
+    if prefix in ("eval", "val") or EVAL_SEED in seeds:
+        raise LeakError(f"the course's customer ({EVAL_SEED}) is only measured")
 
 
 def generate(seeds: Sequence[int], n: int, prefix: str = "card", start: int = 0) -> list[Card]:
     """``n`` single-ticket training cards, round robin over the customers ``seeds``; a card that
-    reads exactly like a card of the test set (``eval_prompts``) is left out."""
+    reads exactly like a card of the test or the validation set (``held_out``) is left out."""
     _check_train(seeds, prefix)
-    return _cards(seeds, n, prefix, start, eval_prompts())
+    return _cards(seeds, n, prefix, start, held_out())
 
 
 def _cards(seeds, n: int, prefix: str, start: int, skip: frozenset[str]) -> list[Card]:
@@ -227,17 +228,31 @@ def _cards(seeds, n: int, prefix: str, start: int, skip: frozenset[str]) -> list
     return out[:n]
 
 
+def _measured(prefix: str, n: int, skip: frozenset[str]) -> tuple[Card, ...]:
+    """Fresh tickets of the course's customer, each card text once and none in ``skip``."""
+    c, out, i = customer(EVAL_SEED), {}, 0
+    while len(out) < n:
+        task = _task(c, i, f"{prefix}{EVAL_SEED}")
+        for card in cards_of(task, c) if task else []:
+            if card.prompt not in skip:
+                out.setdefault(card.prompt, card)
+        i += 1
+    return tuple(list(out.values())[:n])
+
+
 @cache
 def eval_cards(n: int = EVAL_CARDS) -> tuple[Card, ...]:
     """The test set: fresh tickets of the course's customer, each card text once (two tickets
-    can read alike: the same facts on a short card). No run trains on them."""
-    c, out, i = customer(EVAL_SEED), {}, 0
-    while len(out) < n:
-        task = _task(c, i, f"eval{EVAL_SEED}")
-        for card in cards_of(task, c) if task else []:
-            out.setdefault(card.prompt, card)
-        i += 1
-    return tuple(list(out.values())[:n])
+    can read alike: the same facts on a short card). No run trains on them, no choice is made on
+    them; a lesson reports its numbers on them."""
+    return _measured("eval", n, frozenset())
+
+
+@cache
+def val_cards(n: int = VAL_CARDS) -> tuple[Card, ...]:
+    """The validation set: other fresh tickets of the course's customer, none like a test card.
+    Learning curves and every choice while training (a rate, a step, a weight) read these."""
+    return _measured("val", n, eval_prompts())
 
 
 @cache
@@ -246,18 +261,30 @@ def eval_prompts() -> frozenset[str]:
 
 
 @cache
+def held_out() -> frozenset[str]:
+    """Every card text of the test and the validation set, and every ticket of chapter 05's 64
+    requests (the open model's test set in lesson 10.8) as a card: never training data."""
+    from lab.evals import examples as E
+
+    suite = (c.prompt for t in E.tasks() for c in cards_of(t, E.customer()))
+    return eval_prompts() | frozenset(c.prompt for c in val_cards()) | frozenset(suite)
+
+
+@cache
 def eval_fingerprint() -> str:
-    """A hash of the test set, kept in every record: a record of another test set is stale."""
+    """A hash of the test and the validation set, kept in every record: a record of other sets
+    is stale."""
     import hashlib
 
-    return hashlib.sha256("\n\n".join(c.prompt for c in eval_cards()).encode()).hexdigest()[:16]
+    text = "\n\n".join(c.prompt for c in (*eval_cards(), *val_cards()))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def stream(seeds: Sequence[int], seed: int = 0, prefix: str = "card") -> Iterator[Card]:
     """An endless supply of fresh training cards for reinforcement learning (without the cards
-    of the test set)."""
+    of the test and the validation set)."""
     _check_train(seeds, prefix)
-    skip = eval_prompts()
+    skip = held_out()
     rng = random.Random(seed)
     i = 10_000 + rng.randrange(10**6)
     while True:
@@ -299,10 +326,11 @@ class Demo:
 
 def demos(provider: str) -> list[Demo]:
     """Every ticket of every recorded teacher episode of ``provider`` (requests of other
-    customers, ``lab.posttrain.teachers``), as a card; a card of the test set is left out."""
+    customers, ``lab.posttrain.teachers``), as a card; a card of the test or the validation set
+    is left out."""
     from lab.posttrain import teachers
 
-    skip = eval_prompts()
+    skip = held_out()
     out = []
     for run in teachers.runs(provider):
         if run.task.seed == EVAL_SEED:

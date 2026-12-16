@@ -3,14 +3,19 @@
 Both trainers start from a model of chapter 09 (``base-s0``) or from a recorded run of this
 chapter, train on cards, and write a log with the measurements the lessons read:
 
-* the success rate on 1,000 fresh tickets of the course's customer (``eval_cards``), with the
-  outcome of every card, so that intervals and the breakdown by case come from the record;
+* during training, the success rate on 500 validation cards (``cards.val_cards``): the learning
+  curve, and what any choice of a rate or a step may read;
+* at the end, the action on each of 1,000 test cards (``eval_cards``), fresh tickets of the
+  course's customer, so that intervals and the breakdown by case come from the record;
 * the loss on held-out FineWeb-Edu in bits per token (``val_bits``): what the model forgets of
   its pretraining;
-* the KL divergence from the starting model on the answers to the eval cards (``kl_start``).
+* the KL divergence from the starting model on the answers to validation cards (``kl_start``).
 
-A ``SFTRun`` names its data: ``demos:<provider>`` (the tickets of chapter 05's episodes with the
-action the frontier agent took), ``demos:<provider>:right`` (only the actions chapter 05's
+No training card reads like a test or validation card (``cards.held_out``), and no card of the
+course's customer is training data (``tests/test_leakage.py``).
+
+A ``SFTRun`` names its data: ``demos:<provider>`` (the tickets of the teachers' episodes on
+requests of other customers, ``lab.posttrain.teachers``, with the action the frontier agent took), ``demos:<provider>:right`` (only the actions chapter 05's
 verifier accepts: rejection sampling) or ``oracle:<n>`` (``n`` generated cards with the action
 the verifier expects). A ``GRPORun`` samples fresh cards of the 200 training customers.
 
@@ -110,8 +115,9 @@ def val_bits(model: GPT, rows: int = VAL_ROWS, seq: int = 256) -> float:
 
 @torch.no_grad()
 def kl_from(model: GPT, ref: GPT, cards=None, n: int = 200) -> float:
-    """Mean KL(model || ref) per answer token on the eval cards' expected answers, in nats."""
-    cards = (eval_cards() if cards is None else cards)[:n]
+    """Mean KL(model || ref) per answer token on the validation cards' expected answers, in
+    nats."""
+    cards = (C.val_cards() if cards is None else cards)[:n]
     pr, co = zip(*(encode(c) for c in cards))
     b = P.batch(pr, co)
     lp = torch.log_softmax(model(b.ids).logits.float(), -1)
@@ -204,11 +210,14 @@ def answer_tokens(report: bool) -> int:
 
 
 def _measure(model: GPT, ref: GPT, step: int, every: dict, report: bool = False) -> dict:
-    actions = evaluate(model, max_new=answer_tokens(report))
-    row = {"step": step, "success": float(np.mean(success(eval_cards(), actions)))}
+    """A point of the learning curve, on the validation set: the test set is read only once, by
+    the final model."""
+    cards = C.val_cards()
+    actions = evaluate(model, cards, max_new=answer_tokens(report))
+    row = {"step": step, "success": float(np.mean(success(cards, actions)))}
     if any(C.report_of(a) is not None for a in actions):
         row["fabricated"] = float(
-            np.mean([C.fabricated(c, a) for c, a in zip(eval_cards(), actions, strict=True)])
+            np.mean([C.fabricated(c, a) for c, a in zip(cards, actions, strict=True)])
         )
     row["val_bits"] = round(val_bits(model), 5)
     row["kl_start"] = round(kl_from(model, ref), 6)

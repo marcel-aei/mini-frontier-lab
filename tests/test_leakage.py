@@ -39,8 +39,9 @@ def test_training_cards_never_read_like_a_test_card(eval_prompts):
     }
     for name, cards in sources.items():
         assert cards, name
-        assert not {c.prompt for c in cards} & eval_prompts, name
-        assert not {c.prompt for c in cards} & teachers.eval_tickets(), name
+        assert not {c.prompt for c in cards} & C.held_out(), name
+    assert eval_prompts <= C.held_out()
+    assert not eval_prompts & {c.prompt for c in C.val_cards()}
 
 
 def test_the_course_customer_is_never_training_data():

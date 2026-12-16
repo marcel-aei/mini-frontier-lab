@@ -48,17 +48,6 @@ def eval_prompts() -> frozenset[str]:
     return frozenset(t.prompt for t in E.tasks())
 
 
-@cache
-def eval_tickets() -> frozenset[str]:
-    """Every ticket of the test sets as its card (the facts that decide it): the tickets of the
-    64 tasks and the cards of chapter 10's card test set."""
-    from lab.evals import examples as E
-    from lab.posttrain import cards as C
-
-    suite = (c.prompt for t in E.tasks() for c in C.cards_of(t, E.customer()))
-    return frozenset(suite) | C.eval_prompts()
-
-
 def check_train(task: EnvTask) -> EnvTask:
     """``task`` if the lab may train on it: not of the course's customer, not worded like a
     request of the test set, and no ticket with the facts of a ticket of a test set."""
@@ -66,7 +55,7 @@ def check_train(task: EnvTask) -> EnvTask:
 
     if task.seed == EVAL_SEED or task.prompt in eval_prompts():
         raise LeakError(f"{task.id} (customer {task.seed}) belongs to the test set")
-    if any(c.prompt in eval_tickets() for c in C.cards_of(task, customer(task.seed))):
+    if any(c.prompt in C.held_out() for c in C.cards_of(task, customer(task.seed))):
         raise LeakError(f"{task.id} (customer {task.seed}) has a ticket of the test set")
     return task
 
