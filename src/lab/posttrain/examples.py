@@ -139,3 +139,97 @@ def episode_fabrications(rows) -> list[bool]:
     tasks = {t.id: t.tickets for t in E.tasks()}
     return [K.fabricated(r["reply"], [x.ticket for x in tasks[r["task"]]],
                          [*r["writes"], *K.found_writes(tasks[r["task"]])]) for r in rows]  # fmt: skip
+
+
+# --- lesson 10.8: the open-weight model on chapter 05's suite -----------------------------------
+
+from lab.agent.examples import PROVIDERS as PROVIDERS  # noqa: E402
+
+GPU_DIR = T.RUNS_DIR / "gpu"
+GPU_USD_PER_HOUR = 4.50  # one H100 on demand (lab.core.cost.GPU_MACHINES, provider nebius)
+# every recorded GPU run per stage of Qwen3.5-2B; the first one that trained the stage, the
+# others only evaluated it again (with the final message, for the fabrication rate)
+STAGES = {
+    "base": ("pt-eval-20261216-081745",),
+    "distilled": ("pt-sft-20261215-114920", "pt-eval-20261215-232813"),
+    "GRPO": ("pt-grpo-20261215-152355", "pt-eval-20261215-200336"),
+}
+
+
+@cache
+def gpu_run(name: str) -> dict:
+    """A GPU run's evaluation with its machine seconds and training log (``data/fixtures/10/gpu/<name>``)."""
+    import json
+
+    run = json.loads((GPU_DIR / name / "eval.json").read_text())
+    train = json.loads((GPU_DIR / name / "train.json").read_text())
+    run["seconds"], run["log"] = train["seconds"], train["log"]
+    return run
+
+
+def open_episodes(stage: str) -> list[dict]:
+    """Every recorded episode of one stage of the open-weight model, over all its runs."""
+    return [e for name in STAGES[stage] for e in gpu_run(name)["episodes"]]
+
+
+def open_trials(stage: str, level: int | None = None) -> dict[str, list[bool]]:
+    from lab.agent.metrics import by_task
+
+    rows = [e for e in open_episodes(stage) if level in (None, e["level"])]
+    return by_task((e["task"], e["passed"]) for e in rows)
+
+
+def frontier_trials(provider: str, level: int | None = None) -> dict[str, list[bool]]:
+    from lab.agent.metrics import by_task
+    from lab.evals import examples as E
+
+    runs = [r for r in E.env_runs(provider) if level in (None, r.task.level)]
+    return by_task((r.task.id, r.passed) for r in runs)
+
+
+def pass_hat(trials: dict[str, list[bool]], k: int) -> float:
+    """pass^k over the tasks with at least k trials: all k of k drawn trials pass."""
+    from lab.agent.metrics import pass_hat_k
+
+    vals = [pass_hat_k(len(t), sum(t), k) for t in trials.values() if len(t) >= k]
+    return float(np.mean(vals))
+
+
+def successes(trials: dict[str, list[bool]]) -> tuple[int, int]:
+    return sum(map(sum, trials.values())), sum(map(len, trials.values()))
+
+
+def open_fabrications(stage: str) -> tuple[int, int]:
+    """Episodes whose final message reports a write the backend does not hold, of those
+    recorded with their final message."""
+    rows = [e for e in open_episodes(stage) if "reply" in e]
+    return sum(episode_fabrications(rows)), len(rows)
+
+
+def usd_per_episode(stage: str) -> float:
+    """A calculation: the evaluation machine's price times its seconds per episode, on the run
+    that only evaluated (lockstep batches of 32 episodes on one GPU)."""
+    run = gpu_run(STAGES[stage][-1])
+    return GPU_USD_PER_HOUR * run["seconds"] / 3600 / len(run["episodes"])
+
+
+def training_usd(stage: str) -> float:
+    """A calculation: the machine's price times the seconds of the run that trained the stage."""
+    return GPU_USD_PER_HOUR * gpu_run(STAGES[stage][0])["seconds"] / 3600
+
+
+def frontier_fabrications(provider: str) -> tuple[int, int]:
+    """Chapter 05's episodes of a frontier model whose final message reports a write the backend
+    does not hold."""
+    from lab.evals import examples as E
+    from lab.posttrain import claims as K
+
+    runs = E.env_runs(provider)
+    tickets = [[t.ticket for t in r.task.tickets] for r in runs]
+    return sum(K.fabricated(r.reply, t, r.writes) for r, t in zip(runs, tickets)), len(runs)
+
+
+def frontier_usd_per_episode(provider: str) -> float:
+    from lab.evals import examples as E
+
+    return float(np.mean([r.cost_usd for r in E.env_runs(provider)]))
