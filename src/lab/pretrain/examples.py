@@ -125,7 +125,7 @@ def valleys(budgets=R.BUDGETS) -> list[scaling.Valley]:
 
 
 def colors() -> list[str]:
-    return viz.CATEGORICAL
+    return viz.VARIANTS
 
 
 # --- 09.1 the shape of an update -------------------------------------------------------------

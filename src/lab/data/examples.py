@@ -95,7 +95,7 @@ def draw_tokens(ax, rows: list[tuple[str, list[str]]]) -> None:
             ax.text(
                 x, y, shown, family=viz.CODE_FONT, fontsize=10, va="center",
                 bbox={"boxstyle": "square,pad=0.15", "lw": 0,
-                      "fc": viz.CATEGORICAL[k % 2] + "40"},
+                      "fc": viz.VARIANTS[1 + k % 2] + "40"},
             )  # fmt: skip
             x += char * (len(shown) + 0.6)
 
@@ -284,25 +284,36 @@ def web_passes(rec: mix.MixRecord) -> float:
 
 
 def draw_mixture(axes, records: list[mix.MixRecord]) -> None:
-    """Left: loss on the customer's documents during training; right: final losses by share."""
+    """Left: loss on the customer's documents during training; right: final losses by share.
+
+    During training only the first ``eval_tiles`` windows of the customer's documents are
+    scored, to keep the run fast; the diamond at the end of each curve is the final value on
+    all windows, the number the right panel and the text use.
+    """
     from lab.core import viz
 
-    for r, color in zip(records, viz.CATEGORICAL):
+    colors = viz.VARIANTS[: len(records)]
+    for r, color in zip(records, colors):
         rows = [row for row in r.log if "customer_bpb" in row]
         steps, bpb = [row["step"] for row in rows], [row["customer_bpb"] for row in rows]
         axes[0].plot(steps, bpb, color=color, label=f"domain share {r.domain_share:.0%}")
+        axes[0].plot(steps[-1], r.final["customer_bpb"], "D", color=color, mfc=viz.SURFACE, mew=1.5)
+    axes[0].plot([], [], "D", color=viz.TEXT_MUTED, mfc=viz.SURFACE, mew=1.5,
+                 label="after training, all windows")  # fmt: skip
     axes[0].set(yscale="log", xlabel="step", ylabel="bits per byte")
+    viz.better(axes[0])
     axes[0].set_title("The customer's documents during training")
-    axes[0].legend()
+    axes[0].legend(loc="center", bbox_to_anchor=(0.62, 0.58))
     x, w = np.arange(len(records)), 0.27
     bars = {
         "web pages": [r.final["web_bpb"] for r in records],
         "customer: facts": [r.final["customer_digits"]["digit_bpb"] for r in records],
         "customer: the rest": [r.final["customer_digits"]["other_bpb"] for r in records],
     }
-    for j, ((label, values), color) in enumerate(zip(bars.items(), viz.CATEGORICAL)):
+    for j, ((label, values), color) in enumerate(zip(bars.items(), viz.VARIANTS)):
         axes[1].bar(x + (j - 1) * w, values, w, color=color, label=label)
     axes[1].set(xticks=x, xlabel="domain share", ylabel="bits per byte", title="After 2,000 steps")
+    viz.better(axes[1])
     axes[1].set_xticklabels([f"{r.domain_share:.0%}" for r in records])
     axes[1].legend()
 
@@ -314,10 +325,9 @@ def draw_f1_curve(ax, curve: list[dict], ref: dict) -> None:
     n = [r["n"] for r in curve]
     f1 = [r["f1"] for r in curve]
     yerr = np.array([[r["f1"] - r["f1_ci"][0], r["f1_ci"][1] - r["f1"]] for r in curve]).T
-    ax.errorbar(n, f1, yerr=yerr, fmt="o-", capsize=3, color=viz.CATEGORICAL[0])
-    ax.axhline(ref["f1"], ls="--", color=viz.TEXT_MUTED)
+    ax.errorbar(n, f1, yerr=yerr, fmt="o-", capsize=3, color=viz.VARIANTS[1])
     label = f"FineWeb-Edu classifier, about 400,000 pages: {ref['f1']:.2f}"
-    ax.text(n[0], ref["f1"] + 0.015, label, color=viz.TEXT_MUTED)
-    ax.set(xscale="log", xticks=n, xlabel="training pages", ylabel="F1, kept class", ylim=(0, 0.8))
-    ax.set_xticklabels([f"{x:,}" for x in n])
+    viz.reference(ax, ref["f1"], label, at=0.02)
+    ax.set(xscale="log", xlabel="training pages", ylabel="F1, kept class", ylim=(0, 0.8))
+    viz.log_ticks(ax.xaxis, n)
     ax.set_title("The distilled filter against its teacher")
