@@ -110,7 +110,7 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
     just the scenarios of lessons 04.7 and 04.8 are recorded, with ``only="synthetic"`` every
     scenario of the chapter, and with either only the cassettes that are still synthetic (the
-    shell tool of 04.2, the triage quorums and the handoff contract of 04.8: about 4,000
+    shell tool of 04.2, the triage quorums and the handoff contract of 04.9: about 4,000
     requests, about 1.5 to 4 dollars; when recorded, queues and roles cost about 3.40 dollars,
     the sweeps 3.20)."""
     from concurrent.futures import ThreadPoolExecutor

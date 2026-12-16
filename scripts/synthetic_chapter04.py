@@ -480,7 +480,7 @@ def _first_free(result: str, hours: int) -> str:
 
 
 def _triage(provider: str, system: str, user: str, calls, results, names) -> list:
-    """Triage in one of three contexts (lesson 04.8): skills, workflows in the prompt (static),
+    """Triage in one of three contexts (lesson 04.9): skills, workflows in the prompt (static),
     or the ticket through the read-only REST API (raw). A visit is decided from the slots the
     read returned, so a triage on a changed calendar picks the slot that is free now."""
     task = _tasks()[user]
