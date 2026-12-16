@@ -17,6 +17,7 @@ weights of ``pt-sft`` and ``pt-grpo`` go to ``<out>/model`` (and the bucket).
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import random
 import time
@@ -85,6 +86,11 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
         part = jobs[i : i + chunk]
         runs = _episodes(model, tok, part, max_tokens)
         for (trial, task), run in zip(part, runs, strict=True):
+            if run is None:
+                rows.append({"task": task.id, "level": task.level, "trial": trial, "passed": False,
+                             "modes": {}, "steps": 0, "input_tokens": 0, "output_tokens": 0,
+                             "reply": "", "writes": [], "stopped": "out_of_memory"})  # fmt: skip
+                continue
             rows.append({"task": task.id, "level": task.level, "trial": trial,
                          "passed": run.passed, "modes": run.verdict.modes, "steps": run.steps,
                          "input_tokens": run.usage.input_tokens,
@@ -99,34 +105,41 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
     return body
 
 
-_FITS = 1 << 30  # the largest batch that has fitted in memory since the last out-of-memory error
+_FITS = 1 << 30  # the batch size to try: halved on running out of memory, doubled when it fits
 
 
 def _episodes(model, tok, part, max_tokens: int) -> list:
-    """The episodes of ``part`` in one lockstep batch; if the batch's prompts outgrow the GPU's
-    memory, the two halves one after the other (again and again, down to single episodes)."""
+    """The episodes of ``part`` in one lockstep batch; if the batch outgrows the GPU's memory,
+    the two halves one after the other, down to single episodes. An episode whose context
+    outgrows the GPU alone is returned as ``None`` (counted as failed, ``stopped``
+    ``out_of_memory``). The retry happens outside the ``except`` block, so that the failed
+    attempt's tensors, still referenced by the exception, are freed first."""
     global _FITS
     if len(part) > _FITS:  # a smaller batch already ran out of memory: start at what fitted
-        return [
-            r
-            for i in range(0, len(part), _FITS)
-            for r in _episodes(model, tok, part[i : i + _FITS], max_tokens)
-        ]
+        size = _FITS  # read once: the calls below may lower it
+        return [r for i in range(0, len(part), size)
+                for r in _episodes(model, tok, part[i : i + size], max_tokens)]  # fmt: skip
     envs = [Env(task, E.customer()) for _, task in part]
     try:
         runs, _ = G.rollout_group(model, tok, envs, [t.prompt for _, t in part],
                                   [t.max_steps for _, t in part], EVAL_TEMPERATURE, max_tokens)  # fmt: skip
+        if len(part) == _FITS:  # fitted: let the next batch try twice as many again
+            _FITS *= 2
         return runs
     except torch.OutOfMemoryError:
-        if len(part) == 1:
-            raise
-        torch.cuda.empty_cache()
-        print(f"eval: out of memory with {len(part)} episodes, splitting the batch", flush=True)
-        half = len(part) // 2
-        _FITS = min(_FITS, half)
-        return _episodes(model, tok, part[:half], max_tokens) + _episodes(
-            model, tok, part[half:], max_tokens
-        )
+        pass
+    del envs
+    gc.collect()
+    torch.cuda.empty_cache()
+    if len(part) == 1:
+        print(f"eval: {part[0][1].id} alone does not fit in memory, counted as failed", flush=True)
+        return [None]
+    print(f"eval: out of memory with {len(part)} episodes, splitting the batch", flush=True)
+    half = len(part) // 2
+    _FITS = min(_FITS, half)
+    return _episodes(model, tok, part[:half], max_tokens) + _episodes(
+        model, tok, part[half:], max_tokens
+    )
 
 
 def _write_eval(rows, tasks: int, trials: int, complete: bool, out: Path, remote: str) -> dict:

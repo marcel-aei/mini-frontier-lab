@@ -5,6 +5,7 @@
 # the GPU build of PyTorch, fetches the data from the store, runs the plan, copies the results
 # back and deletes the machine; at DEADLINE it deletes the machine whatever is still running.
 set -uo pipefail
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True  # long contexts of varying length
 LOG=/var/log/lab-run.log
 exec > >(tee -a "$LOG" /dev/console) 2>&1  # the console shows it in the provider's serial log
 
