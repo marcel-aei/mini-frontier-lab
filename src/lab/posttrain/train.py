@@ -42,7 +42,7 @@ from lab.posttrain.lora import add_lora, lora_parameters, merge_lora
 ROOT = Path(__file__).resolve().parents[3]
 RUNS_DIR = ROOT / "data" / "fixtures" / "10"
 BASE = "base-s0"  # chapter 09's dense model at the best Muon rate
-EVAL_CARDS = 1000
+EVAL_CARDS = C.EVAL_CARDS
 VAL_ROWS = 32
 
 
@@ -59,10 +59,9 @@ def stop_token() -> int:
     return tok().encode("\n")[-1]
 
 
-@cache
 def eval_cards(n: int = EVAL_CARDS) -> tuple[C.Card, ...]:
-    """Fresh tickets of the course's customer: no run trains on them."""
-    return tuple(C.generate([C.EVAL_SEED], n, prefix="eval"))
+    """Fresh tickets of the course's customer, each card text once: no run trains on them."""
+    return C.eval_cards(n)
 
 
 def encode(card: C.Card, action: str | None = None) -> tuple[list[int], list[int]]:
@@ -159,11 +158,20 @@ def save(record: Record, model: GPT | None = None) -> None:
         "kind": "training run",
         "data": "cards of the synthetic customers; FineWeb-Edu for the forgetting measurement",
         **{k: v for k, v in asdict(record).items() if k != "name"},
+        "split": split(),
     }
     (RUNS_DIR / f"{record.name}.json").write_text(json.dumps(body, indent=1) + "\n")
     if model is not None:
         arrays = {k: v.detach().cpu().numpy() for k, v in model.state_dict().items()}
         np.savez_compressed(RUNS_DIR / f"{record.name}.npz", **arrays)
+
+
+def split() -> dict:
+    """What a run was measured on and taught with (``cards.eval_fingerprint``,
+    ``teachers.fingerprint``): the leak test compares them with the current files."""
+    from lab.posttrain import teachers
+
+    return {"eval_set": C.eval_fingerprint(), "teachers": teachers.fingerprint()}
 
 
 def load(name: str) -> Record:

@@ -2,8 +2,9 @@
 
 The same pipeline as on the cards, on chapter 05's environment with tools and several turns:
 
-* **SFT on frontier traces.** Every recorded episode of chapter 05 that the verifier passed
-  (rejection sampling) becomes training data: each assistant turn is one example, the prompt is
+* **SFT on frontier traces.** Every recorded teacher episode that the verifier passed
+  (rejection sampling; chapter 05's agents on requests of other customers,
+  ``lab.posttrain.teachers``) becomes training data: each assistant turn is one example, the prompt is
   the conversation before it rendered with the open model's chat template, the completion is the
   turn as that template writes it. The loss covers only the completion.
 * **GRPO on the environment.** A group of episodes per task, sampled from the model itself
@@ -13,7 +14,8 @@ The same pipeline as on the cards, on chapter 05's environment with tools and se
   same verifier: success rate with interval, against the frontier models' recorded runs.
 
 Training tasks come from other customers (``TRAIN_SEEDS``), whose workflows have other numbers;
-the measurement is on the course's customer.
+the measurement is on the course's customer. ``teachers.check_train`` refuses every training
+request of the course's customer or worded like a request of the test set.
 """
 
 from __future__ import annotations
@@ -24,8 +26,10 @@ from dataclasses import dataclass
 from lab.customer import make_customer
 from lab.evals.env import Env, EnvRun, EnvTask, make_task
 from lab.posttrain.hf import hf_messages, hf_tools
+from lab.posttrain.teachers import TRAIN_SEEDS, check_train, trainable
+from lab.posttrain.teachers import customer as customer_of
 
-TRAIN_SEEDS = range(1, 201)
+__all__ = ["TRAIN_SEEDS"]
 
 
 @dataclass(frozen=True)
@@ -59,15 +63,16 @@ def sft_examples(tokenizer, run: EnvRun, customer) -> list[Example]:
 
 
 def frontier_examples(tokenizer, providers: Sequence[str] = ("anthropic", "openai")):
-    """The SFT data: the turns of the passed episodes of the frontier agents of chapter 05, each
-    with the level of its task."""
-    from lab.evals import examples as E
+    """The SFT data: the turns of the passed teacher episodes (requests of other customers),
+    each with the level of its task."""
+    from lab.posttrain import teachers
 
     out = []
     for p in providers:
-        for run in E.env_runs(p):
+        for run in teachers.runs(p):
             if run.passed:
-                out += [(e, run.task.level) for e in sft_examples(tokenizer, run, E.customer())]
+                c = customer_of(check_train(run.task).seed)
+                out += [(e, run.task.level) for e in sft_examples(tokenizer, run, c)]
     return out
 
 
@@ -78,9 +83,11 @@ def train_tasks(n: int, seed: int = 0, levels: Sequence[int] = (1, 2)) -> list[t
         s = TRAIN_SEEDS[(seed * 7919 + i) % len(TRAIN_SEEDS)]
         level = levels[i % len(levels)]
         try:
-            out.append((make_task(make_customer(s), level, 1000 + i, prefix="train"), s))
+            task = make_task(make_customer(s), level, 1000 + i, prefix="train")
         except StopIteration:  # a calendar without a free slot
             continue
+        if trainable(task):
+            out.append((task, s))
     return out
 
 

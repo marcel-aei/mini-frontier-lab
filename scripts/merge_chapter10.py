@@ -11,11 +11,12 @@ import platform
 import torch
 
 from lab.posttrain import merge as M
+from lab.posttrain import train as T
 
 torch.set_num_threads(1)
 out = {"synthetic": False, "kind": "merges of recorded models",
        "data": "1,000 evaluation cards of the synthetic customer; FineWeb-Edu held-out rows",
-       "meta": {"machine": platform.machine(), "torch": torch.__version__}, "lines": []}  # fmt: skip
+       "meta": {"machine": platform.machine(), "torch": torch.__version__}, "lines": [], "split": T.split()}  # fmt: skip
 for (a, b), lams in M.LINES.items():
     rows = M.line(a, b, lams)
     for r in rows:

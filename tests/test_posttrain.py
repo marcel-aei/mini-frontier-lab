@@ -39,12 +39,9 @@ def test_actions_map_to_writes():
     assert C.writes_of("", "T-1")[0][0] == "invalid"
 
 
-def test_cards_are_deterministic_and_eval_is_held_out():
-    a = C.generate([0], 10, prefix="eval")
-    b = C.generate([0], 10, prefix="eval")
+def test_cards_are_deterministic():
+    a, b = C.generate([1, 2], 10), C.generate([1, 2], 10)
     assert [x.text for x in a] == [x.text for x in b]
-    train_ids = {c.id for c in C.generate([0], 50, prefix="card")}
-    assert not train_ids & {c.id for c in a}
     assert 0 not in C.TRAIN_SEEDS
 
 

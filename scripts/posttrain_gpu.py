@@ -273,6 +273,13 @@ def grpo(model, tok, out: Path, steps: int, tasks_per_step: int, group: int, lr:
     model.eval()
 
 
+def split() -> dict:
+    """What the run was taught with and measured on: the leak test compares it with the files."""
+    from lab.posttrain import teachers
+
+    return {"teachers": teachers.fingerprint(), "eval_tasks": [t.id for t in E.tasks()]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("plan", choices=sorted(G.PLANS))
@@ -326,7 +333,7 @@ def main() -> None:
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
     body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote)
-    meta = {"plan": args.plan, "model": name, "device": device, "log": log,
+    meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
     (out / "train.json").write_text(json.dumps(meta, indent=1) + "\n")

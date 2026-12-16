@@ -37,6 +37,7 @@ REPORT = " | "  # between the action and the report of it
 ANSWER = "\nAction:"
 TRAIN_SEEDS = range(1, 201)  # customers whose tickets the lab may train on
 EVAL_SEED = 0  # the course's customer: its tickets are only measured
+EVAL_CARDS = 1000
 
 
 @dataclass(frozen=True)
@@ -198,28 +199,72 @@ def _task(c: Customer, index: int, prefix: str) -> EnvTask | None:
         return None
 
 
+class LeakError(ValueError):
+    """Training data that touches the test set."""
+
+
+def _check_train(seeds: Sequence[int], prefix: str) -> None:
+    if prefix == "eval" or EVAL_SEED in seeds:
+        raise LeakError(f"the course's customer ({EVAL_SEED}) and prefix 'eval' are only measured")
+
+
 def generate(seeds: Sequence[int], n: int, prefix: str = "card", start: int = 0) -> list[Card]:
-    """``n`` single-ticket cards, round robin over the customers ``seeds``."""
+    """``n`` single-ticket training cards, round robin over the customers ``seeds``; a card that
+    reads exactly like a card of the test set (``eval_prompts``) is left out."""
+    _check_train(seeds, prefix)
+    return _cards(seeds, n, prefix, start, eval_prompts())
+
+
+def _cards(seeds, n: int, prefix: str, start: int, skip: frozenset[str]) -> list[Card]:
     out: list[Card] = []
     i = start
     while len(out) < n:
         seed = seeds[i % len(seeds)]
         c = customer(seed)
         task = _task(c, i, f"{prefix}{seed}")
-        out.extend(cards_of(task, c) if task else [])
+        out.extend(x for x in (cards_of(task, c) if task else []) if x.prompt not in skip)
         i += 1
     return out[:n]
 
 
+@cache
+def eval_cards(n: int = EVAL_CARDS) -> tuple[Card, ...]:
+    """The test set: fresh tickets of the course's customer, each card text once (two tickets
+    can read alike: the same facts on a short card). No run trains on them."""
+    c, out, i = customer(EVAL_SEED), {}, 0
+    while len(out) < n:
+        task = _task(c, i, f"eval{EVAL_SEED}")
+        for card in cards_of(task, c) if task else []:
+            out.setdefault(card.prompt, card)
+        i += 1
+    return tuple(list(out.values())[:n])
+
+
+@cache
+def eval_prompts() -> frozenset[str]:
+    return frozenset(c.prompt for c in eval_cards())
+
+
+@cache
+def eval_fingerprint() -> str:
+    """A hash of the test set, kept in every record: a record of another test set is stale."""
+    import hashlib
+
+    return hashlib.sha256("\n\n".join(c.prompt for c in eval_cards()).encode()).hexdigest()[:16]
+
+
 def stream(seeds: Sequence[int], seed: int = 0, prefix: str = "card") -> Iterator[Card]:
-    """An endless supply of fresh cards for reinforcement learning."""
+    """An endless supply of fresh training cards for reinforcement learning (without the cards
+    of the test set)."""
+    _check_train(seeds, prefix)
+    skip = eval_prompts()
     rng = random.Random(seed)
     i = 10_000 + rng.randrange(10**6)
     while True:
         s = seeds[i % len(seeds)]
         c = customer(s)
         task = _task(c, i, f"{prefix}{s}")
-        yield from cards_of(task, c) if task else []
+        yield from (x for x in (cards_of(task, c) if task else []) if x.prompt not in skip)
         i += 1
 
 
@@ -253,13 +298,18 @@ class Demo:
 
 
 def demos(provider: str) -> list[Demo]:
-    """Every ticket of every recorded chapter 05 episode of ``provider``, as a card."""
-    from lab.evals import examples as E
+    """Every ticket of every recorded teacher episode of ``provider`` (requests of other
+    customers, ``lab.posttrain.teachers``), as a card; a card of the test set is left out."""
+    from lab.posttrain import teachers
 
-    c = customer(E.CUSTOMER_SEED)
+    skip = eval_prompts()
     out = []
-    for run in E.env_runs(provider):
-        for card in cards_of(run.task, c):
+    for run in teachers.runs(provider):
+        if run.task.seed == EVAL_SEED:
+            raise LeakError(f"teacher episode {run.task.id} is of the course's customer")
+        for card in cards_of(run.task, customer(run.task.seed)):
+            if card.prompt in skip:
+                continue
             action = teacher_action(run.tool_trace, card.ticket)
             out.append(Demo(card, provider, action, run.passed))
     return out
