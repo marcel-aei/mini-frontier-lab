@@ -83,9 +83,7 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
             break
         started = time.time()
         part = jobs[i : i + chunk]
-        envs = [Env(task, E.customer()) for _, task in part]
-        runs, _ = G.rollout_group(model, tok, envs, [t.prompt for _, t in part],
-                                  [t.max_steps for _, t in part], EVAL_TEMPERATURE, max_tokens)  # fmt: skip
+        runs = _episodes(model, tok, part, max_tokens)
         for (trial, task), run in zip(part, runs, strict=True):
             rows.append({"task": task.id, "level": task.level, "trial": trial,
                          "passed": run.passed, "modes": run.verdict.modes, "steps": run.steps,
@@ -99,6 +97,36 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
     if not rows:
         body = _write_eval(rows, len(tasks), trials, False, out, remote)
     return body
+
+
+_FITS = 1 << 30  # the largest batch that has fitted in memory since the last out-of-memory error
+
+
+def _episodes(model, tok, part, max_tokens: int) -> list:
+    """The episodes of ``part`` in one lockstep batch; if the batch's prompts outgrow the GPU's
+    memory, the two halves one after the other (again and again, down to single episodes)."""
+    global _FITS
+    if len(part) > _FITS:  # a smaller batch already ran out of memory: start at what fitted
+        return [
+            r
+            for i in range(0, len(part), _FITS)
+            for r in _episodes(model, tok, part[i : i + _FITS], max_tokens)
+        ]
+    envs = [Env(task, E.customer()) for _, task in part]
+    try:
+        runs, _ = G.rollout_group(model, tok, envs, [t.prompt for _, t in part],
+                                  [t.max_steps for _, t in part], EVAL_TEMPERATURE, max_tokens)  # fmt: skip
+        return runs
+    except torch.OutOfMemoryError:
+        if len(part) == 1:
+            raise
+        torch.cuda.empty_cache()
+        print(f"eval: out of memory with {len(part)} episodes, splitting the batch", flush=True)
+        half = len(part) // 2
+        _FITS = min(_FITS, half)
+        return _episodes(model, tok, part[:half], max_tokens) + _episodes(
+            model, tok, part[half:], max_tokens
+        )
 
 
 def _write_eval(rows, tasks: int, trials: int, complete: bool, out: Path, remote: str) -> dict:
