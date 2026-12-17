@@ -5,10 +5,11 @@ batched episode loop GRPO samples with.
 Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES``:
 
 * ``pt-smoke``: Qwen3.5-0.8B, a few tasks of every step (eval, SFT, GRPO), to prove the path;
-* ``pt-sft``: Qwen3.5-2B, LoRA rank 16 on the passed frontier episodes of chapter 05, then the
-  64 tasks of chapter 05 with the distilled model;
+* ``pt-sft``: Qwen3.5-2B, LoRA rank 16 on the passed teacher episodes (``lab.posttrain.teachers``:
+  requests of other customers), then the 64 tasks of chapter 05 with the distilled model
+  (``--trials 0``: no evaluation, the model only);
 * ``pt-grpo``: GRPO from the distilled model (``--init-run`` names the ``pt-sft`` run) on tasks
-  of other customers, then the 64 tasks again;
+  of other customers, then the 64 tasks again (``--trials 0`` as above);
 * ``pt-eval``: only the 64 tasks, with the model of ``--init-run`` or, without it, the base
   model. Every evaluation keeps the agent's last message and the writes the backend holds, so
   that a claim can be checked against the state (the fabrication rate of lesson 10.8).
@@ -39,7 +40,7 @@ PLANS = {
     "pt-smoke": Plan("pt-smoke", "g2-standard-8", 1.0,
                      "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps", elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
     "pt-sft": Plan("pt-sft", "g2-standard-8", 3.0,
-                   "Qwen3.5-2B: LoRA SFT on the passed frontier episodes, then the 64 tasks",
+                   "Qwen3.5-2B: LoRA SFT on the passed teacher episodes, then the 64 tasks",
                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
     "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
                     "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks",

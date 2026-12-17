@@ -322,6 +322,8 @@ def main() -> None:
     budget = args.max_seconds or float("inf")
     # training stops at 55 percent of the budget, the evaluation starts no batch after 90 percent
     train_end, eval_end = t0 + 0.55 * budget, t0 + 0.9 * budget
+    if args.trials == 0:  # no evaluation: training may use the whole budget but the upload
+        train_end = t0 + 0.9 * budget
     tok, model = load(name, device)
     log: list[dict] = []
     if args.plan in ("pt-sft", "pt-smoke"):
@@ -334,6 +336,7 @@ def main() -> None:
         tok.save_pretrained(out / "model")
     body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote)
     meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
+            "init_run": args.init_run,
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
     (out / "train.json").write_text(json.dumps(meta, indent=1) + "\n")

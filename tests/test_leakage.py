@@ -86,5 +86,7 @@ def test_every_gpu_run_was_taught_by_these_teachers_and_measured_on_the_suite():
     want = {"teachers": teachers.fingerprint(), "eval_tasks": [t.id for t in E.tasks()]}
     for runs in X.STAGES.values():
         for name in runs:
-            body = json.loads((X.GPU_DIR / name / "train.json").read_text())
-            assert body.get("split") == want, f"{name} is stale: run it again"
+            while name:  # the evaluation, then the run that trained its model, back to the base
+                body = json.loads((X.GPU_DIR / name / "train.json").read_text())
+                assert body.get("split") == want, f"{name} is stale: run it again"
+                name = body.get("init_run", "")
