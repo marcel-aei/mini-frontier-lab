@@ -110,6 +110,20 @@ def fingerprint() -> str:
     return h.hexdigest()[:16]
 
 
+def require_recorded() -> None:
+    """Refuse to train on synthetic teachers: a recorded run must learn from real responses."""
+    import json
+
+    from lab.core.config import FIXTURES_DIR
+
+    for p in ("anthropic", "openai", "gemini"):
+        meta = json.loads((FIXTURES_DIR / "10" / f"teach-{p}.json").read_text())["meta"]
+        if meta.get("synthetic") is not False or meta.get("complete") is False:
+            raise RuntimeError(
+                f"10/teach-{p}.json is not a complete recording: run Record fixtures, chapter 10"
+            )
+
+
 def run(c: HttpClient) -> list[EnvRun]:
     """Every teacher task once."""
     return [rollout(c, check_train(t), customer(t.seed)) for t in tasks()]

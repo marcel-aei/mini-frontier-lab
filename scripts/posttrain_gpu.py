@@ -187,8 +187,11 @@ def with_lora(model, rank: int) -> tuple[list, int]:
 
 def sft(model, tok, out: Path, steps: int, rank: int, lr: float, batch: int, log: list,
         levels=(1, 2, 3, 4), deadline: float = float("inf")) -> None:  # fmt: skip
+    from lab.posttrain import teachers
+
+    teachers.require_recorded()
     data = [e for e, level in A.frontier_examples(tok) if level in levels]
-    print(f"sft: {len(data)} assistant turns from passed frontier episodes", flush=True)
+    print(f"sft: {len(data)} assistant turns from passed teacher episodes", flush=True)
     params, n = with_lora(model, rank)
     opt = torch.optim.AdamW(params, lr=lr)
     rng = random.Random(0)

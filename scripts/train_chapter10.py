@@ -61,6 +61,9 @@ def main() -> None:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--snapshots", type=Path, default=None)
     args = ap.parse_args()
+    from lab.posttrain import teachers
+
+    teachers.require_recorded()
     names = [
         n for n in plan()
         if (not args.only or any(n.startswith(p) for p in args.only))
