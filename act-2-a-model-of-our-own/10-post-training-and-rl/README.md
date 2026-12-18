@@ -77,7 +77,7 @@ A linear layer maps width 2,048 to 6,144: how many parameters does a LoRA update
 
 ## The next question
 
-The customer's model now takes tickets, and the chapter measured how well. It has not been asked what it must refuse. A model trained to act on every ticket will also act on a request it should decline, and a model trained to decline will decline what it should do. Nor does the chat app know which requests to send to the customer's model and which to the frontier API. Chapter 11 trains the model on preferences instead of verdicts, measures refusal and over-refusal, looks inside it for the direction that decides a refusal, and builds the router as a calibrated decision model.
+The customer's model now takes tickets, and the chapter measured how well: it passes every single-ticket task and few of the batches, 44 percent of the suite against 95 for the frontier models, and a third of its failed episodes end with a report of a write it never made. It does not replace the API; it can take part of the traffic, if something decides which part, and its reports have to be checked against the state. Nor has it been asked what it must refuse. A model trained to act on every ticket will also act on a request it should decline, and a model trained to decline will decline what it should do. The chat app does not yet know which requests to send to the customer's model and which to the frontier API. Chapter 11 trains the model on preferences instead of verdicts, measures refusal and over-refusal, looks inside it for the direction that decides a refusal, and builds the router as a calibrated decision model.
 
 ## Design doc
 
@@ -85,7 +85,7 @@ The customer's model now takes tickets, and the chapter measured how well. It ha
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, the verifier does not read the report while no run's reports drift from the action, and the customer's model gains at every stage on chapter 05's suite.
+[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, the verifier does not read the report while no run's reports drift from the action on the cards, and the customer's model gains at every stage on chapter 05's suite.
 
 ```bash
 make checkpoint CHAPTER=10

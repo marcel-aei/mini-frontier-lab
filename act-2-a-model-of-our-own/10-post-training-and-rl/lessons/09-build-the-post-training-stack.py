@@ -6,7 +6,7 @@ out with ``make stage CHAPTER=10``. Every commit turns another group of tests gr
 1. Start: empty modules with their signatures, the recorded runs in ``data/fixtures/10``.
    Red tests.
 2. Cards: one ticket of chapter 05's environment as text, the action it is answered with, the
-   verifier, and the frontier teachers' actions read from chapter 05's episodes. The card tests
+   verifier, and the frontier teachers' actions on requests of other customers. The card tests
    are green.
 3. The policy: batches with a loss on the answer only, log-probabilities, sampling with the
    cache and with one prompt shared by a group. The sampling tests are green.

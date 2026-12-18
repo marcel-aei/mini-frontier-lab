@@ -1,7 +1,7 @@
 """Exercise 10.1: does a student copy its teacher's errors, or only its error rate?
 
 Gemini Flash-Lite was wrong on 117 of its 600 teacher cards, 88 of them wrong writes, and its
-student makes 209 wrong writes on the 1,000 fresh tickets. They are not spread evenly: 143 of
+student makes 209 wrong writes on the 1,000 test tickets. They are not spread evenly: 143 of
 them sit in the five cases where the teacher wrote wrongly on a fifth of its cards or more, and in
 all five the student writes wrongly more often than the teacher did. On an installed unit the
 teacher created an RMA on half of its cards, its student on three quarters; on returns that came

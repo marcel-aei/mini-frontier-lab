@@ -1,6 +1,6 @@
 # Checkpoint 10 · Post-Training and RL
 
-**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, a weak check's hack is visible to the verifier, the reports stay true although the verifier does not read them, and the customer's model gains at every stage while its reports are checked against the state.
+**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, a weak check's hack is visible to the verifier, the reports on the cards stay true although the verifier does not read them, and the customer's model gains at every stage while its reports are checked against the state.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
