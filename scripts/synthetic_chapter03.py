@@ -377,7 +377,13 @@ def answers(provider: str, mode: str) -> None:
     client = ex.llm_client(
         provider, "", transport=_transport(SyntheticChatServer(provider), cassette)
     )
-    ex.run_answers(client, mode)
+    best = None
+    if mode == "best":  # the tool's query embeddings, from the synthetic embedding server
+        server = SyntheticEmbedServer("gemini")
+        best = ex.best_tools(
+            provider, transport=_transport(server, f"embed-best-{provider}-gemini")
+        )
+    ex.run_answers(client, mode, best)
 
 
 def recorded_cassettes() -> list[str]:

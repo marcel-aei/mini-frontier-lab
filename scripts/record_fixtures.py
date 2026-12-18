@@ -105,9 +105,13 @@ def record_chapter03(providers: list[str], only: str = "") -> None:
         ex.run_rerank(ex.llm_client("anthropic", "rerank-anthropic", mode=Mode.RECORD))
     for provider in providers:
         for mode in ex.ANSWER_MODES:
-            if todo(f"answer-{mode}-{provider}"):
+            embed_missing = mode == "best" and _synthetic(
+                FIXTURES_DIR / "03" / f"embed-best-{provider}-gemini.json"
+            )
+            if todo(f"answer-{mode}-{provider}") or (only and embed_missing):
                 client = ex.llm_client(provider, f"answer-{mode}-{provider}", mode=Mode.RECORD)
-                ex.run_answers(client, mode)
+                best = ex.best_tools(provider, mode=Mode.RECORD) if mode == "best" else None
+                ex.run_answers(client, mode, best)
 
 
 def record_chapter04(providers: list[str], only: str = "") -> None:
