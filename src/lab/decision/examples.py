@@ -27,7 +27,7 @@ the own model's episodes replace the stand-in without a change here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 import numpy as np
@@ -41,6 +41,7 @@ from lab.evals.judge import agreement
 
 FRONTIER = "anthropic"
 STAND_IN = "gemini"  # stands in for the own model until chapter 10's evaluation is recorded
+BETTER = "openai"  # stands in for a better own model in the break-even
 FOLDS = 8
 TARGETS = {"max_error": 0.05, "max_escalated_pass": 0.2}
 
@@ -215,12 +216,18 @@ def deployment(own: str = STAND_IN) -> Deployment:
     )  # fmt: skip
 
 
-def sensitivity_curve(own: str = STAND_IN, shares=(0.0, 0.25, 0.5, 0.75, 1.0), seed: int = 0):
+def sensitivity_curve(
+    own: str = STAND_IN, shares=(0.0, 0.25, 0.5, 0.75, 1.0), seed: int = 0, oracle: bool = False
+):
     """``lab.decision.residency.simulate`` with a growing share of the tasks marked sensitive
-    (drawn once, so each share contains the smaller ones)."""
+    (drawn once, so each share contains the smaller ones). ``oracle`` replaces the judge's bands
+    by the verifier's verdict: the bound for a local judge that is never wrong."""
+    from lab.decision.bands import ACCEPT, ESCALATE
     from lab.decision.residency import simulate
 
     d = deployment(own)
+    if oracle:
+        d = replace(d, band=np.where(d.own_right, ACCEPT, ESCALATE))
     names = sorted(set(d.tasks))
     order = {t: i for i, t in enumerate(np.random.default_rng(seed).permutation(names))}
     return {

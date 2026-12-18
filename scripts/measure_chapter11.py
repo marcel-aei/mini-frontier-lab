@@ -15,6 +15,7 @@ from lab.decision import router as R
 from lab.decision.bands import pipeline, summary
 from lab.decision.features import AFTER
 from lab.decision.model import DecisionModel
+from lab.decision.residency import break_even, saved
 
 
 def main() -> None:
@@ -58,8 +59,24 @@ def main() -> None:
         print(f"  {label:>6s}: right {q.success}/{q.n}, to API {q.to_api}, {q.usd:.3f} USD")
 
     print(f"\n== sensitive share: {args.own} as the own model, frontier through the gateway ==")
-    for s, outcome in X.sensitivity_curve(args.own).items():
-        print(f"  {s:4.2f} sensitive: {outcome}")
+    print("tickets for a person per request, by own model and judge:")
+    print("  sensitive  " + "  ".join(f"{o + ' ' + j:>18s}" for o in (args.own, X.BETTER)
+                                       for j in ("judge", "oracle")))  # fmt: skip
+    curves = {(o, j): X.sensitivity_curve(o, oracle=j == "oracle")
+              for o in (args.own, X.BETTER) for j in ("judge", "oracle")}  # fmt: skip
+    for s in curves[(args.own, "judge")]:
+        cells = "  ".join(f"{c[s].human_tickets / c[s].n:18.2f}" for c in curves.values())
+        print(f"  {s:9.2f}  {cells}")
+    print(
+        f"{X.BETTER} instead of {args.own}: tickets saved per request, and the break-even cost of a"
+    )
+    print("person per ticket for each extra USD per request the better model costs (1 / saved):")
+    for s in curves[(args.own, "judge")]:
+        cells = []
+        for j in ("judge", "oracle"):
+            a, b = curves[(args.own, j)][s], curves[(X.BETTER, j)][s]
+            cells.append(f"{j} {saved(a, b):+.2f}, {break_even(a, b, 1.0):5.2f} USD")
+        print(f"  {s:4.2f} sensitive: " + "; ".join(cells))
 
 
 if __name__ == "__main__":

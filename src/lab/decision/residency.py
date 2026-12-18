@@ -9,7 +9,10 @@ systems, or free text the gateway cannot clean (06.6). Such a request is marked 
 for it the fallback is a person instead of the frontier model.
 
 Sensitivity is a rule, not a learned weight: a contract is not a probability. ``simulate``
-measures what it costs as the sensitive share of the traffic grows.
+measures what it costs as the sensitive share of the traffic grows, in two currencies that are
+not converted: machine dollars, and tickets a person handles. Their exchange rate is the
+customer's cost of a person per ticket, which the lab does not know. ``break_even`` gives the
+rate above which a better own model pays for what it costs more.
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from lab.core.cost import EU_ENDPOINT_FACTOR, HUMAN_USD_PER_TICKET
+from lab.core.cost import EU_ENDPOINT_FACTOR
 from lab.core.stats import share
 from lab.decision.bands import ACCEPT, ESCALATE, REVISE
 
@@ -30,11 +33,25 @@ class Outcome:
     frontier: int  # requests handed to the frontier model, through the gateway
     human: int  # requests handled by a person
     wrong: int  # results that went out wrong
-    usd: float  # own model, frontier calls and people together
+    machine_usd: float  # own model and frontier calls
+    human_tickets: int  # tickets in the requests a person handles
 
     def __str__(self) -> str:
         return (f"person {share(self.human, self.n)}, wrong out {share(self.wrong, self.n)}, "
-                f"{self.usd / self.n:.3f} USD per request")  # fmt: skip
+                f"{self.machine_usd / self.n:.3f} USD and "
+                f"{self.human_tickets / self.n:.2f} tickets for a person per request")  # fmt: skip
+
+
+def saved(own: Outcome, better: Outcome) -> float:
+    """Tickets per request that ``better`` takes away from people."""
+    return own.human_tickets / own.n - better.human_tickets / better.n
+
+
+def break_even(own: Outcome, better: Outcome, extra_usd: float) -> float:
+    """The cost of a person per ticket above which ``better``, at ``extra_usd`` more per request
+    (its training and serving, spread over the requests), is the cheaper deployment."""
+    s = saved(own, better)
+    return extra_usd / s if s > 0 else float("inf")
 
 
 def simulate(
@@ -46,12 +63,11 @@ def simulate(
     masked_right: Sequence[bool],
     masked_usd: Sequence[float],
     tickets: Sequence[int],
-    human_usd_per_ticket: float = HUMAN_USD_PER_TICKET,
 ) -> Outcome:
     """Per request: the router's decision ``to_own``, the judge's band of the own model's result,
     and the frontier model's run of the same task through the gateway (``masked_*``). What the
     own model does not keep goes to the frontier model, or to a person if it is sensitive or the
-    judge escalates it. A person is assumed to handle a ticket right (an assumption)."""
+    judge escalates it. A person is assumed to handle a ticket right."""
     sensitive, to_own = np.asarray(sensitive, bool), np.asarray(to_own, bool)
     band = np.asarray(band, dtype=object)
     accepted = to_own & (band == ACCEPT)
@@ -60,6 +76,6 @@ def simulate(
     human = (to_own & (band == ESCALATE)) | (handed_on & sensitive)
     wrong = (accepted & ~np.asarray(own_right, bool)) | (frontier & ~np.asarray(masked_right, bool))
     usd = (np.asarray(own_usd, float)[to_own].sum()
-           + EU_ENDPOINT_FACTOR * np.asarray(masked_usd, float)[frontier].sum()
-           + human_usd_per_ticket * np.asarray(tickets, float)[human].sum())  # fmt: skip
-    return Outcome(len(to_own), int(frontier.sum()), int(human.sum()), int(wrong.sum()), float(usd))
+           + EU_ENDPOINT_FACTOR * np.asarray(masked_usd, float)[frontier].sum())  # fmt: skip
+    return Outcome(len(to_own), int(frontier.sum()), int(human.sum()), int(wrong.sum()),
+                   float(usd), int(np.asarray(tickets)[human].sum()))  # fmt: skip

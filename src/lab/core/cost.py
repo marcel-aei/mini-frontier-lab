@@ -84,10 +84,6 @@ EU_ENDPOINT_SOURCES = (
 )
 EU_ENDPOINT_FACTOR = 1.1
 
-# An assumption, not a price: what it costs the customer when a person of its second-level
-# support handles a ticket instead of the agent.
-HUMAN_USD_PER_TICKET = 2.0
-
 
 def price_for(model: str) -> Price:
     if model in PRICES:

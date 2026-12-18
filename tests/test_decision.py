@@ -247,14 +247,27 @@ def test_sensitive_requests_go_to_a_person_instead_of_the_frontier():
         to_own=[True, True, True, False], band=[ACCEPT, REVISE, ESCALATE, ACCEPT],
         own_right=[False, True, True, True], own_usd=[1, 1, 1, 1],
         masked_right=[True, False, True, True], masked_usd=[10, 10, 10, 10],
-        tickets=[1, 2, 3, 4], human_usd_per_ticket=100,
+        tickets=[1, 2, 3, 4],
     )  # fmt: skip
     open_ = simulate([False] * 4, **args)
     # revise (row 2) and not routed (row 4) go to the frontier, escalate (row 3) to a person
     assert (open_.frontier, open_.human, open_.wrong) == (2, 1, 2)
-    assert isclose(open_.usd, 3 + 1.1 * 20 + 300)
+    assert isclose(open_.machine_usd, 3 + 1.1 * 20) and open_.human_tickets == 3
     closed = simulate([True] * 4, **args)
     assert (closed.frontier, closed.human, closed.wrong) == (0, 3, 1)
+    assert closed.human_tickets == 2 + 3 + 4
+
+
+def test_break_even_is_the_price_of_a_person_where_two_deployments_cost_the_same():
+    from lab.decision.residency import Outcome, break_even, saved
+
+    own = Outcome(10, 0, 5, 0, machine_usd=1.0, human_tickets=20)
+    better = Outcome(10, 0, 1, 0, machine_usd=1.0, human_tickets=4)
+    assert isclose(saved(own, better), 1.6)
+    h = break_even(own, better, extra_usd=0.4)
+    assert isclose(h, 0.25)
+    assert isclose(h * 20 / 10, 0.4 + h * 4 / 10)  # equal cost per request at h
+    assert break_even(better, own, 0.4) == float("inf")
 
 
 def test_more_sensitive_traffic_never_needs_fewer_people():
