@@ -131,3 +131,22 @@ def test_the_verifier_does_not_read_the_report_and_the_reports_stay_true():
     ]
     for name in names:
         assert ex.fabrications(name).sum() == 0, name
+
+
+def test_the_customers_model_gains_at_every_stage_and_reports_are_checked():
+    from lab.evals import stats as S
+
+    trials = {stage: ex.open_trials(stage) for stage in ex.STAGES}
+    # every stage measured on the whole suite, two trials per task, on the same code
+    assert all(len(t) == 64 and all(len(v) == 2 for v in t.values()) for t in trials.values())
+    # each training stage adds to the one before, paired over tasks
+    for before, after in [("base", "distilled"), ("distilled", "GRPO")]:
+        _, low, _ = S.paired_bootstrap(trials[after], trials[before])
+        assert low > 0, (before, after)
+    # the report is checked against the state: frontier reports hold, no passed episode lies
+    for p in ex.PROVIDERS:
+        assert ex.frontier_fabrications(p)[0] == 0
+    for stage in ex.STAGES:
+        rows = ex.open_episodes(stage)
+        flags = ex.episode_fabrications(rows)
+        assert not any(f for r, f in zip(rows, flags, strict=True) if r["passed"])

@@ -1,6 +1,6 @@
 # Checkpoint 10 · Post-Training and RL
 
-**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, a weak check's hack is visible to the verifier, and the reports stay true although the verifier does not read them.
+**Goal:** the training signal sits on the answer and the sampler is exact, LoRA starts at the base model and merges exactly, the clipped objective behaves as derived, distillation works and the verifier filters, reinforcement learning against the verifier holds what distillation reached, a weak check's hack is visible to the verifier, the reports stay true although the verifier does not read them, and the customer's model gains at every stage while its reports are checked against the state.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
@@ -11,6 +11,7 @@
 | Reinforcement learning | in each of three seeds, the paired interval of GRPO minus the distilled model lies above -2 points | the same 1,000 tickets |
 | Reward hacking | with both weak checks the training reward ends above the verifier's verdict on the same samples (more than 1 point for 'kind', more than 5 for 'acts'); with the verifier the two are equal; the run trained on 'acts' ends below the run trained with the verifier, paired interval below zero | chapter 05's verifier |
 | Fabricated reports | the verifier pays an honest and a fabricated report alike, the fabrication check tells them apart; no run with a report, whatever its reward reads, fabricates one on the test tickets | the action on the same ticket |
+| The customer's model | Qwen3.5-2B on chapter 05's 64 tasks, two trials each: the distilled model above the base model and the GRPO model above the distilled one, paired intervals above zero; no frontier report and no passed episode reports a write the backend does not hold | chapter 05's verifier and the backend's state |
 | Records | every recorded run's configuration equals the plan in `lab.posttrain.runs` | the plan |
 
 ```bash

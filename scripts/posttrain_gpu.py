@@ -299,8 +299,12 @@ def main() -> None:
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--trials", type=int, default=2)
-    ap.add_argument("--first-trial", type=int, default=0,
-                    help="number of the first trial, to continue an evaluation cut at its deadline")
+    ap.add_argument(
+        "--first-trial",
+        type=int,
+        default=0,
+        help="number of the first trial, to continue an evaluation cut at its deadline",
+    )
     ap.add_argument("--levels", default="1,2,3,4", help="the levels of the suite to evaluate")
     args = ap.parse_args()
     out = Path(args.out)
@@ -340,8 +344,17 @@ def main() -> None:
     if args.plan not in ("pt-smoke", "pt-eval"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
-    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote,
-                    first_trial=args.first_trial)
+    body = evaluate(
+        model,
+        tok,
+        tasks,
+        args.trials,
+        out,
+        max_tokens,
+        eval_end,
+        remote=args.remote,
+        first_trial=args.first_trial,
+    )
     meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
             "init_run": args.init_run,
             "passed": body["passed"], "episodes": len(body["episodes"]),

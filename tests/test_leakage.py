@@ -84,9 +84,21 @@ def test_every_gpu_run_was_taught_by_these_teachers_and_measured_on_the_suite():
     from lab.posttrain import examples as X
 
     want = {"teachers": teachers.fingerprint(), "eval_tasks": [t.id for t in E.tasks()]}
-    for runs in X.STAGES.values():
+    for stage, runs in X.STAGES.items():
         for name in runs:
-            while name:  # the evaluation, then the run that trained its model, back to the base
-                body = json.loads((X.GPU_DIR / name / "train.json").read_text())
-                assert body.get("split") == want, f"{name} is stale: run it again"
-                name = body.get("init_run", "")
+            _check_lineage(X, want, stage, name)
+        trials = {(e["task"], e["trial"]) for e in X.open_episodes(stage)}
+        assert len(trials) == len(X.open_episodes(stage)), f"{stage}: a trial was recorded twice"
+
+
+def _check_lineage(X, want, stage, name):
+    chain = []
+    while name:  # the evaluation, then the run that trained its model, back to the base
+        body = json.loads((X.GPU_DIR / name / "train.json").read_text())
+        assert body.get("split") == want, f"{name} is stale: run it again"
+        chain.append(name)
+        name = body.get("init_run", "")
+    # the evaluation measured the stage it names: trained by its runs and the stages before it
+    stages = list(X.STAGES)[: list(X.STAGES).index(stage) + 1]
+    lineage = [run for s in stages for run in X.TRAINING.get(s, ())]
+    assert chain[1:] == lineage[::-1], (stage, chain)
