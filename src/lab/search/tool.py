@@ -130,5 +130,7 @@ def answer_agent(
         max_tokens=1024,
     )
     searches = [str(next(iter(args.values()), "")) for _, args in result.tool_trace]
-    outputs = [b.content for m in result.messages for b in m.content if isinstance(b, ToolResult)]
+    # After the step limit the last tool outputs were never sent to the model: leave them out.
+    seen = result.messages[:-1] if result.stopped_by == "max_steps" else result.messages
+    outputs = [b.content for m in seen for b in m.content if isinstance(b, ToolResult)]
     return Answered(question, result.responses, searches, outputs)
