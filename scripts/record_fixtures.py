@@ -82,26 +82,32 @@ def record_chapter02(providers: list[str]) -> None:
         ex.run_stream(client(p, f"stream-{p}"))
 
 
-def record_chapter03(providers: list[str]) -> None:
+def record_chapter03(providers: list[str], only: str = "") -> None:
     """Contexts and reranking with Anthropic, embeddings with OpenAI and Gemini, answers with
-    all three. Order matters: the embeddings of the contextual chunks need the contexts."""
+    all three. Order matters: the embeddings of the contextual chunks need the contexts. With
+    ``only="synthetic"`` just the cassettes that are still synthetic, for example the answers
+    without an index (``answer-grep-*``) next to a chapter that is otherwise recorded."""
     from lab.search import examples as ex
 
-    def note(cassette: str) -> str:
+    def todo(cassette: str) -> bool:
+        if only and not _synthetic(FIXTURES_DIR / "03" / f"{cassette}.json"):
+            return False
         print(f"recording: 03/{cassette}.json", flush=True)
-        return cassette
+        return True
 
-    ex.run_contexts(ex.llm_client("anthropic", note("context-anthropic"), mode=Mode.RECORD))
+    if todo("context-anthropic"):
+        ex.run_contexts(ex.llm_client("anthropic", "context-anthropic", mode=Mode.RECORD))
     for provider in ex.EMBED_PROVIDERS:
         for texts in (*ex.VARIANTS, "queries"):
-            client = ex.embedder(provider, texts, mode=Mode.RECORD)
-            note(f"embed-{texts}-{provider}")
-            ex.run_embeddings(client, texts)
-    ex.run_rerank(ex.llm_client("anthropic", note("rerank-anthropic"), mode=Mode.RECORD))
+            if todo(f"embed-{texts}-{provider}"):
+                ex.run_embeddings(ex.embedder(provider, texts, mode=Mode.RECORD), texts)
+    if todo("rerank-anthropic"):
+        ex.run_rerank(ex.llm_client("anthropic", "rerank-anthropic", mode=Mode.RECORD))
     for provider in providers:
-        for mode in ("rag", "agent"):
-            client = ex.llm_client(provider, note(f"answer-{mode}-{provider}"), mode=Mode.RECORD)
-            ex.run_answers(client, mode)
+        for mode in ex.ANSWER_MODES:
+            if todo(f"answer-{mode}-{provider}"):
+                client = ex.llm_client(provider, f"answer-{mode}-{provider}", mode=Mode.RECORD)
+                ex.run_answers(client, mode)
 
 
 def record_chapter04(providers: list[str], only: str = "") -> None:
@@ -505,8 +511,8 @@ def main() -> int:
         default="",
         choices=("", "gateway", "agents", "synthetic"),
         help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8, "
-        "only what is still synthetic), synthetic (chapters 04 and 05: every cassette that is "
-        "still synthetic)",
+        "only what is still synthetic), synthetic (chapters 03, 04 and 05: every cassette that "
+        "is still synthetic)",
     )
     parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
     parser.add_argument(
@@ -530,13 +536,18 @@ def main() -> int:
             print("chapter 04 knows only --only agents and --only synthetic")
             return 2
         record_chapter04(args.providers, args.only)
+    elif args.chapter == "03":
+        if args.only not in ("", "synthetic"):
+            print("chapter 03 knows only --only synthetic")
+            return 2
+        record_chapter03(args.providers, args.only)
     elif args.chapter == "05":
         if args.only not in ("", "synthetic"):
             print("chapter 05 knows only --only synthetic")
             return 2
         record_chapter05(args.providers, args.only)
     elif args.only:
-        print("--only exists for chapters 04, 05 and 06.")
+        print("--only exists for chapters 03, 04, 05 and 06.")
         return 2
     else:
         RECORDERS[args.chapter](args.providers)

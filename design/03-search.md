@@ -22,6 +22,7 @@ All rows are calculations.
 | Index size, a large customer | 10 million chunks, 1,536 dimensions, float32 | 10^7 x 1,536 x 4 bytes | 61 GB; 2.6 GB at 256 dimensions in int8 |
 | Embedding the corpus, large customer | 300 tokens per chunk, 0.02 USD per million tokens | 3 x 10^9 tokens | 60 USD, once |
 | Contexts for long manuals | 30 manuals of 20,000 tokens, 60 sections, claude-haiku-5-5 | exercise 03.3 | 3.72 USD without caching, 0.55 USD with the manual as cached prefix |
+| The whole corpus in the prompt | 107 documents, 76,000 characters, about 4 characters per token | 76,000 / 4 | about 19,000 tokens: fits in any current context window; lesson 04.3 measures the cost of everything in the prompt |
 | Rerank per question | 20 candidates of about 80 tokens | about 1,700 input tokens per call | about 1,000 times the cost of embedding the question |
 
 ## 3. Options
@@ -36,6 +37,7 @@ All rows are calculations.
 | Model-written context | a model situates each section in its document | one call per chunk at indexing | cost grows with document length; caching fixes most of it |
 | Reranker | a model reorders the top 20 | one call per question | latency, cost; cannot find what retrieval missed |
 | Search as a tool | the model searches as often as it needs | a request per search | loops; more tokens per question |
+| No index: grep and read | the model greps the documents and reads whole ones, like a coding agent on a repository | a request per call, whole documents in the context | finds only what the model spells the way the documents do |
 
 ## 4. Decision
 
@@ -85,6 +87,7 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | Reranking, recall@1 before and after | 220 | 62% (136/220, 55-68%) against 83% (183/220, 78-88%) | lesson 03.4 |
 | Two-hop questions, one search against search as a tool | 20 per provider | 0% (0/20, 0-16%) for all three against 95%, 90%, 90% (19 or 18 of 20) | lesson 03.5 |
 | Single-hop questions, one search against search as a tool | 20 per provider | 60 to 65% against 75% (15/20, 53-89%), inside the intervals | lesson 03.5 |
+| Search as a tool against grep and read without an index | 20 + 20 per provider | synthetic cassettes until recorded; the recorded numbers replace this cell | lesson 03.5 |
 
 What would change the decision: Gemini with context below a hybrid on the customer's own questions, or identifiers that it misses and BM25 finds, for example error codes typed as `E417` or `error 417`, which the test set does not contain (interview question of lesson 03.1).
 
@@ -101,6 +104,7 @@ Failure modes: a document changes and its contexts and vectors are stale (re-ind
 | One dense retriever, BM25 as fallback | RRF of both | fused with Gemini, RRF with k = 60 found fewer chunks than Gemini alone in every version of the chunks; fused with OpenAI it helped; exercise 03.4 shows how k moves the kinds |
 | Contexts written at indexing time | query rewriting (HyDE, multi-query) | paid once per chunk, not per question |
 | 256 dimensions | the full size of each model | brute force over 446 chunks is instant either way; at scale, size decides |
+| An index behind a search tool | no index, grep and read | to be decided by the measurement of lesson 03.5 once it is recorded |
 | Own MCP server | the provider's hosted file search | the customer's documents stay where the customer runs the server |
 
 Open: identifiers in the users' own spellings, which the test set does not cover; an eval of whole answers rather than retrieval, for which chapter 05 builds the judge but does not yet apply it to search.

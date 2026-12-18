@@ -36,6 +36,7 @@ The common names of agent patterns, and where the course builds and measures eac
 | Evaluator and optimizer, reflection | 05.3, 05.5 | a calibrated judge and its two error rates, with and without the agent's own report and against a false claim of success; best-of-n against a judge, and how the optimizer finds the judge's errors |
 | Handoffs, a pipeline of roles | 04.8, 04.9 | triage and executor: the error that travels across a handoff, with and without a check; handoff states (done, stale, unknown) checked in code |
 | Tool design, one command-line tool | 04.2 | designed tools against the raw REST API and against one shell tool with the same results: success, pass^2 and the cost of one success |
+| Agentic search without an index (grep and read) | 03.5 | the agent with grep and reading over the documents against the agent with a search tool, on the same one- and two-hop questions |
 | Skills, context loaded on demand | 04.3 | tokens and accuracy against everything in the prompt |
 | Compaction and memory | 02.5, 04.7 | four strategies on long chats; clearing old tool results in a long run |
 | Durable execution, checkpoint and resume | 04.4 | a journal, resume after a crash and idempotency keys at every crash point |
