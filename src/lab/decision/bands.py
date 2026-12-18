@@ -140,3 +140,38 @@ def pipeline(band: Sequence[str], y: Sequence[bool], revised_y: Sequence[bool]) 
     wrong = ((band == ACCEPT) & ~y) | ((band == REVISE) & ~r)
     return Pipeline(len(y), int(wrong.sum()), int((band == REVISE).sum()),
                     int((band == ESCALATE).sum()))  # fmt: skip
+
+
+def nested_apply(
+    train_rows: Sequence[Mapping[str, float]],
+    y: Sequence[bool],
+    train_groups: Sequence[str],
+    test_rows: Sequence[Mapping[str, float]],
+    test_groups: Sequence[str],
+    names: Sequence[str],
+    k: int = 8,
+    l2: float = 1.0,
+    seed: int = 0,
+    **targets: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """``nested`` for other episodes of the same tasks: model and thresholds fitted on the
+    training rows of other tasks, applied to the test rows."""
+    y, train_groups = np.asarray(y, bool), np.asarray(train_groups)
+    names_all = sorted(set(train_groups) | set(test_groups))
+    fold_of = dict(zip(names_all, folds_by_group(names_all, k, seed), strict=True))
+    train_fold = np.array([fold_of[g] for g in train_groups])
+    test_fold = np.array([fold_of[g] for g in test_groups])
+    p = np.empty(len(test_rows))
+    band = np.empty(len(test_rows), dtype=object)
+    for f in range(k):
+        test = test_fold == f
+        if not test.any():
+            continue
+        keep = train_fold != f
+        rows = [r for r, m in zip(train_rows, keep, strict=True) if m]
+        inner = cross_fit(rows, y[keep], list(train_groups[keep]), names, k - 1, l2, seed)
+        bands = choose(inner, y[keep], **targets)
+        model = DecisionModel(names, l2).fit(rows, y[keep])
+        p[test] = model.predict([r for r, m in zip(test_rows, test, strict=True) if m])
+        band[test] = bands.assign(p[test])
+    return p, band

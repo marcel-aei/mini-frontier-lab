@@ -166,3 +166,97 @@ def router_table(own: str = STAND_IN) -> RouterTable:
 
 def router_probabilities(table: RouterTable) -> np.ndarray:
     return cross_fit(table.rows, table.own_right, table.tasks, BEFORE, FOLDS)
+
+
+# --- residency: the deployed suite of chapter 06, with and without the gateway -------------------
+
+
+@dataclass(frozen=True)
+class Deployment:
+    """Chapter 06's suite on the signed rules, per task and trial, in the same order: the own
+    model's run, the frontier model's run plainly and through the gateway, and the router's and
+    the judge's view of the own model's run. Router and judge are fitted on chapter 05's
+    episodes of *other* tasks, so they meet each task of the suite for the first time."""
+
+    p_route: np.ndarray
+    p_judge: np.ndarray
+    band: np.ndarray
+    own_right: np.ndarray
+    own_usd: np.ndarray
+    frontier_right: np.ndarray
+    frontier_usd: np.ndarray
+    masked_right: np.ndarray
+    masked_usd: np.ndarray
+    tickets: np.ndarray
+
+
+@cache
+def deployment(own: str = STAND_IN) -> Deployment:
+    from lab.decision.bands import nested_apply
+    from lab.decision.model import cross_apply
+    from lab.gateway import examples as G
+    from lab.handover import examples as H
+
+    own_runs = H.suite_runs(H.SMALL[own])
+    plain = H.suite_runs(H.SMALL[FRONTIER])
+    masked = G.gateway_runs(H.SMALL[FRONTIER]).runs
+    assert (
+        [r.task.id for r in own_runs] == [r.task.id for r in plain] == [r.task.id for r in masked]
+    )
+    groups = [r.task.id for r in own_runs]
+
+    t = router_table(own)  # chapter 05: the own model's outcomes, as the router's training data
+    p_route = cross_apply(t.rows, t.own_right, t.tasks, [before(r.task.prompt) for r in own_runs],
+                          groups, BEFORE, FOLDS)  # fmt: skip
+    rows, y, judged, _ = judge_table()
+    p_judge, band = nested_apply(rows, y, judged, [after(Trace.of(r)) for r in own_runs], groups,
+                                 AFTER, FOLDS, **TARGETS)  # fmt: skip
+    arr = lambda runs, f: np.array([f(r) for r in runs])  # noqa: E731
+    return Deployment(
+        p_route, p_judge, band,
+        arr(own_runs, lambda r: r.passed), arr(own_runs, lambda r: r.cost_usd),
+        arr(plain, lambda r: r.passed), arr(plain, lambda r: r.cost_usd),
+        arr(masked, lambda r: r.passed), arr(masked, lambda r: r.cost_usd),
+        arr(own_runs, lambda r: len(r.task.tickets)),
+    )  # fmt: skip
+
+
+ROUTE_THRESHOLD = 0.5
+
+
+def residency(
+    channel: str = "tickets",
+    own: str = STAND_IN,
+    threshold: float = ROUTE_THRESHOLD,
+    human_usd_per_ticket: float | None = None,
+):
+    """Every level of ``lab.decision.residency`` on the deployed suite."""
+    from lab.decision.residency import LEVELS, simulate
+
+    d = deployment(own)
+    extra = {} if human_usd_per_ticket is None else {"human_usd_per_ticket": human_usd_per_ticket}
+    return [
+        simulate(
+            level,
+            channel,
+            d.p_route >= threshold,
+            d.band,
+            d.own_right,
+            d.own_usd,
+            d.frontier_right,
+            d.frontier_usd,
+            d.masked_right,
+            d.masked_usd,
+            d.tickets,
+            **extra,
+        )  # fmt: skip
+        for level in LEVELS
+    ]
+
+
+def residency_curve(channel: str = "tickets", own: str = STAND_IN, thresholds=None):
+    """``residency`` for every router threshold: per level, the trade between people, errors and
+    cost as more of the traffic is kept away from the own model."""
+    if thresholds is None:
+        thresholds = [*np.round(np.linspace(0, 1, 11), 1), 1.01]
+    return {float(t): residency(channel, own, float(t)) for t in thresholds}

@@ -235,3 +235,52 @@ def test_router_table_pairs_each_trial_with_the_frontier():
     assert len(t.rows) == len(t.own_right) == len(t.api_right) == 2 * len(X.E.tasks())
     p = X.router_probabilities(t)
     assert ((p > 0) & (p < 1)).all()
+
+
+# --- residency ---------------------------------------------------------------------------------
+
+
+def _simulate(level, channel="tickets"):
+    from lab.decision.residency import simulate
+
+    #            routed to own        judge band of the own result
+    to_own = [True, True, True, False]
+    band = [ACCEPT, REVISE, ESCALATE, ACCEPT]
+    return simulate(
+        level, channel, to_own, band,
+        own_right=[False, True, True, True], own_usd=[1, 1, 1, 1],
+        frontier_right=[True, True, True, True], frontier_usd=[10, 10, 10, 10],
+        masked_right=[True, False, True, True], masked_usd=[10, 10, 10, 10],
+        tickets=[1, 2, 3, 4], human_usd_per_ticket=100,
+    )  # fmt: skip
+
+
+def test_residency_levels_send_the_rest_where_they_allow():
+    from lab.decision.residency import LEVELS
+
+    anywhere, eu, pseudo, none = (_simulate(lv) for lv in LEVELS)
+    # revise (row 2) and not routed (row 4) go to the frontier, escalate (row 3) to a person
+    assert (anywhere.own, anywhere.frontier, anywhere.human, anywhere.wrong) == (1, 2, 1, 1)
+    assert isclose(anywhere.usd, 3 + 20 + 300)
+    assert isclose(eu.usd, 3 + 22 + 300)  # the EU endpoint's premium
+    assert pseudo.wrong == 2  # the masked frontier run of row 2 failed
+    assert (none.frontier, none.human) == (0, 3) and isclose(none.usd, 3 + 100 * (2 + 3 + 4))
+
+
+def test_free_text_gets_nothing_out_at_the_pseudonym_level():
+    from lab.decision.residency import LEVELS, frontier_allowed
+
+    assert frontier_allowed(LEVELS[2], "tickets") and not frontier_allowed(LEVELS[2], "free text")
+    a, b = _simulate(LEVELS[2], "free text"), _simulate(LEVELS[3], "free text")
+    assert {**a.__dict__, "level": ""} == {**b.__dict__, "level": ""}
+    with pytest.raises(ValueError):
+        frontier_allowed(LEVELS[0], "email")
+
+
+def test_stricter_levels_never_need_fewer_people_on_the_deployed_suite():
+    outcomes = X.residency("tickets")
+    humans = [o.human for o in outcomes]
+    assert humans == sorted(humans)
+    assert outcomes[-1].frontier == 0
+    d = X.deployment()
+    assert len(d.p_route) == len(d.band) == len(d.own_right) == 2 * len(X.E.tasks())

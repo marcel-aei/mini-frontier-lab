@@ -74,6 +74,26 @@ DEFAULT_MODELS = {
 }
 
 
+# --- where the frontier model runs (chapter 11) -------------------------------------------------
+# Factor on every token price, by where inference may run. The provider's own API offers no EU
+# location (Anthropic: inference_geo "global" or "us" only, "us" at 1.1x); the cloud platforms
+# do, at a premium over their global endpoints.
+REGION_AS_OF = "2026-12-18"
+REGION_SOURCES = {
+    "anthropic api": "https://platform.claude.com/docs/en/build-with-claude/data-residency",
+    "vertex eu": "https://platform.claude.com/docs/en/api/claude-on-vertex-ai",
+    "bedrock eu": "https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html",
+}
+REGION_FACTOR = {
+    "global": 1.0,  # provider API or a cloud's global endpoint: inference anywhere
+    "eu": 1.1,  # Vertex AI multi-region "eu" (+10 percent); Bedrock's EU profile, about +10 percent
+}
+
+# Not a price but an assumption, stated as one: what it costs the customer when a person of its
+# second-level support handles a ticket instead of the agent. Chapter 11 varies it.
+HUMAN_USD_PER_TICKET = 2.0
+
+
 def price_for(model: str) -> Price:
     if model in PRICES:
         return PRICES[model]

@@ -93,3 +93,32 @@ def cross_fit(
         model = DecisionModel(names, l2).fit(train, y[~test])
         out[test] = model.predict([r for r, t in zip(rows, test, strict=True) if t])
     return out
+
+
+def cross_apply(
+    train_rows: Sequence[Mapping[str, float]],
+    y: Sequence[bool],
+    train_groups: Sequence[str],
+    test_rows: Sequence[Mapping[str, float]],
+    test_groups: Sequence[str],
+    names: Sequence[str],
+    k: int = 8,
+    l2: float = 1.0,
+    seed: int = 0,
+) -> np.ndarray:
+    """Predictions for other episodes of the same tasks (another deployment, say): each test row
+    comes from a model fitted on the training rows of *other* tasks only."""
+    y, train_groups = np.asarray(y, bool), list(train_groups)
+    fold_of = dict(zip(sorted(set(train_groups) | set(test_groups)),
+                       folds_by_group(sorted(set(train_groups) | set(test_groups)), k, seed)))  # fmt: skip
+    train_fold = np.array([fold_of[g] for g in train_groups])
+    test_fold = np.array([fold_of[g] for g in test_groups])
+    out = np.empty(len(test_rows))
+    for f in range(k):
+        test = test_fold == f
+        if not test.any():
+            continue
+        keep = train_fold != f
+        model = DecisionModel(names, l2).fit([r for r, m in zip(train_rows, keep) if m], y[keep])
+        out[test] = model.predict([r for r, m in zip(test_rows, test) if m])
+    return out
