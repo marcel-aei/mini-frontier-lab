@@ -1,10 +1,10 @@
 """Exercise 10.3: the tickets that GRPO cannot learn from directly.
 
-On 30 of the first 300 evaluation tickets, none of 16 samples of the distilled model is right:
+On 36 of the first 300 evaluation tickets, none of 16 samples of the distilled model is right:
 a group of such cards has no right answer, every advantage is zero, and GRPO gets no signal
-from it. They are spread over the cases, most of them returns inside or past the window and
-visits that need a particular slot, the comparisons of numbers the model is weakest at. GRPO
-still answers 7 of the 30 right: it never trained on these tickets (the evaluation is held out),
+from it. They are spread over the cases, most of them returns inside the window or recently
+delivered, and visits with no free slot, the comparisons of numbers the model is weakest at. GRPO
+still answers 13 of the 36 right: it never trained on these tickets (the evaluation is held out),
 but on cards of the same cases where some samples were right, and what it learned there carries
 over. Reinforcement learning sharpens what the model can sometimes do; a ticket type that no
 sample ever gets right stays out of reach, which is what distillation or more data is for.

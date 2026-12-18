@@ -1,15 +1,15 @@
 """Exercise 10.1: does a student copy its teacher's errors, or only its error rate?
 
-Gemini Flash-Lite was wrong on 99 of its 592 cards in chapter 05, 66 of them wrong writes, and
-its student makes 127 wrong writes on the 1,000 fresh tickets. They are not spread evenly: 94 of
+Gemini Flash-Lite was wrong on 117 of its 600 teacher cards, 88 of them wrong writes, and its
+student makes 209 wrong writes on the 1,000 fresh tickets. They are not spread evenly: 143 of
 them sit in the five cases where the teacher wrote wrongly on a fifth of its cards or more, and in
-four of the five the student writes wrongly more often than the teacher did. On returns that came
-too late the teacher created an RMA on a third of its cards, its student on three quarters; on
-damage reported too late, a third against almost two thirds. A label is a
-label, and a pattern that appears in a third of a case's examples is, for a model that cannot
-tell why, the pattern of that case. The student of the verified cards keeps far fewer of these
-wrong writes; those that remain (returns too late, repeated RMAs) are the student's own trouble
-with comparing numbers, not the teacher's.
+all five the student writes wrongly more often than the teacher did. On an installed unit the
+teacher created an RMA on half of its cards, its student on three quarters; on returns that came
+too late, 44 against 76 percent. A label is a label, and a pattern that appears in a third of a
+case's examples is, for a model that cannot tell why, the pattern of that case. The student of the
+verified cards keeps 54 of the 143 in these cases (none for an installed unit or a ticket at the
+limit); those that remain, and its wrong writes elsewhere, are the student's own trouble with
+comparing numbers, not the teacher's.
 
     uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex01_copied_errors.py
 """
@@ -52,7 +52,7 @@ def main() -> None:
         f"cases where the student writes wrongly more often than its teacher: {sorted(amplified)}"
     )
     assert {"too-late", "damage-late"} <= set(amplified)
-    assert sum(verified.values()) < 0.5 * sum(student.values())
+    assert sum(verified[k] for k in copied) < 0.5 * inside
 
 
 if __name__ == "__main__":
