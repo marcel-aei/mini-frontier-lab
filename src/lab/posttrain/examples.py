@@ -57,7 +57,12 @@ class Difference:
 
 def paired(a: str, b: str, draws: int = 4000, seed: int = 0) -> Difference:
     """Success of ``b`` minus ``a`` on the same tickets, with a 95 percent bootstrap interval."""
-    x, y = outcomes(a).astype(float), outcomes(b).astype(float)
+    return paired_arrays(a, b, outcomes(a), outcomes(b), draws, seed)
+
+
+def paired_arrays(a: str, b: str, x, y, draws: int = 4000, seed: int = 0) -> Difference:
+    """``paired`` on two outcome arrays over the same tickets."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(x), (draws, len(x)))
     d = (y[idx] - x[idx]).mean(1)

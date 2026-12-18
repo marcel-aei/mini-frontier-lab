@@ -5,8 +5,8 @@ or a visit that costs money, an escalation that costs trust) is worse than no wr
 missed ticket comes back to a person and a wrong write has already happened. Between two
 failures the verifier is silent; a preference is not. ``RANK`` is that spec as an order.
 
-* ``preference_pairs``: a policy samples several actions per training card; the best and the
-  worst by ``RANK`` form a pair, if they differ.
+* ``preference_pairs``: a policy samples several actions per training card; one pair the spec
+  orders, drawn at random among all such pairs, if the actions differ in rank.
 * ``RewardModel`` with ``bradley_terry_loss``: the RLHF route. A scalar head on chapter 09's
   base model learns P(chosen beats rejected) = sigmoid(r_chosen - r_rejected) from the pairs.
 * ``dpo``: the direct route (Rafailov et al. 2023). The policy's own log-ratio to a frozen

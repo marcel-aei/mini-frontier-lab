@@ -27,6 +27,7 @@ from lab.posttrain import train as T
 
 HOOK = "block2.resid_post"  # between the third and the last block
 MODEL = "grpo"  # chapter 10's card model after GRPO
+GPT_WIDTH = 128  # its residual stream
 
 
 class TopKSAE(nn.Module):
@@ -175,6 +176,29 @@ def without_latent(sae: TopKSAE, latent: int):
         return x - z[..., latent : latent + 1] * sae.dec.weight[:, latent]
 
     return hook
+
+
+def with_latent(sae: TopKSAE, latent: int, value: float):
+    """A hook that sets one latent to ``value`` at every token (the rest stays as it was): the
+    intervention that tests whether the latent can steer the model."""
+
+    def hook(x):
+        z = sae.encode(x)
+        return x + (value - z[..., latent : latent + 1]) * sae.dec.weight[:, latent]
+
+    return hook
+
+
+def load() -> tuple[T.Record, TopKSAE]:
+    """The recorded run and its autoencoder."""
+    from lab.align.preference import RUNS_DIR
+    from lab.align.preference import load as load_record
+
+    rec = load_record("sae")
+    sae = TopKSAE(GPT_WIDTH, rec.config["latents"], rec.config["k"])
+    with np.load(RUNS_DIR / "sae.npz") as f:
+        sae.load_state_dict({k: torch.from_numpy(f[k].copy()) for k in f.files})
+    return rec, sae.eval()
 
 
 def selective(z: torch.Tensor, cases: list[str]) -> dict[str, tuple[int, float]]:
