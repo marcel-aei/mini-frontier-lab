@@ -16,7 +16,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from lab.clients.base import LLMClient, Message, Response
+from lab.clients.base import LLMClient, Message, Response, ToolResult
 from lab.clients.tools import FunctionTool, function_tool, run_tool_loop
 from lab.customer import Chunk, Question, answer_matches
 from lab.search.bm25 import BM25
@@ -78,7 +78,8 @@ AGENT_HINT = " Search as often as you need; search for one thing at a time."
 class Answered:
     question: Question
     responses: list[Response] = field(default_factory=list)
-    searches: list[str] = field(default_factory=list)
+    searches: list[str] = field(default_factory=list)  # the argument of every tool call
+    results: list[str] = field(default_factory=list)  # what the model read: results, tool outputs
 
     @property
     def text(self) -> str:
@@ -108,7 +109,7 @@ def answer_rag(
     response = client.complete(
         [Message.user(prompt)], system=INSTRUCTIONS.format(company=company), max_tokens=1024
     )
-    return Answered(question, [response], [question.text])
+    return Answered(question, [response], [question.text], [results])
 
 
 def answer_agent(
@@ -118,7 +119,8 @@ def answer_agent(
     company: str,
     max_steps: int = 6,
 ) -> Answered:
-    """Let the model search with the tool until it answers, at most ``max_steps`` requests."""
+    """Let the model call the tools until it answers, at most ``max_steps`` requests. Any tools
+    work: ``search_documents``, or ``grep_documents`` and ``read_document`` (``lab.search.files``)."""
     result = run_tool_loop(
         client,
         [Message.user(question.text)],
@@ -127,5 +129,8 @@ def answer_agent(
         max_steps=max_steps,
         max_tokens=1024,
     )
-    searches = [str(args.get("query", "")) for _, args in result.tool_trace]
-    return Answered(question, result.responses, searches)
+    searches = [str(next(iter(args.values()), "")) for _, args in result.tool_trace]
+    # After the step limit the last tool outputs were never sent to the model: leave them out.
+    seen = result.messages[:-1] if result.stopped_by == "max_steps" else result.messages
+    outputs = [b.content for m in seen for b in m.content if isinstance(b, ToolResult)]
+    return Answered(question, result.responses, searches, outputs)

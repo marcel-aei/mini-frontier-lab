@@ -21,6 +21,7 @@ make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 make record CHAPTER=04    # about 20,000 requests, about 10 to 15 dollars, six cassettes at a time
+make record CHAPTER=03 RECORD_ARGS="--only synthetic"  # only the cassettes of chapter 03 that are still synthetic
 make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.7 and 04.8 only: only cassettes that are still synthetic; all are recorded (queues and roles about 3.40, sweeps about 3.20 dollars)
 make record CHAPTER=04 RECORD_ARGS="--only synthetic"  # every cassette of chapter 04 that is still synthetic
 make record CHAPTER=05    # about 8,000 requests, under 5 dollars
