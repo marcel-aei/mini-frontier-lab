@@ -89,13 +89,13 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | Single-hop questions, one search against search as a tool | 20 per provider | 60 to 65% against 75% (15/20, 53-89%), inside the intervals | lesson 03.5 |
 | Search as a tool against grep and read without an index, single-hop | 20 per provider, pooled 60 | 75% (45/60, 63-84%) against 85% (51/60, 74-92%), inside the intervals; error codes 7/12 (32-81%) against 12/12 (76-100%), inside the intervals | lesson 03.5 |
 | Search as a tool against grep and read without an index, two-hop | 20 per provider, pooled 60 | 92% (55/60, 82-96%) against 90% (54/60, 80-95%); Gemini's six misses with grep all hit the step limit | lesson 03.5 |
-| Search as a tool over the chosen pipeline (Gemini with context) against grep and read | 20 + 20 per provider | synthetic cassettes until recorded; the recorded numbers replace this cell | lesson 03.5 |
+| Search as a tool over the chosen pipeline (Gemini with context) against grep and read | 20 + 20 per provider, pooled 60 + 60 | single-hop 88% (53/60, 78-94%) against 85% (51/60, 74-92%); two-hop 100% (60/60, 94-100%) against 90% (54/60, 80-95%); intervals overlap; answering section returned for 40/40 per provider; 1.6 to 2.0 against 2.6 to 3.8 lookups | lesson 03.5 |
 
 What would change the decision: Gemini with context below a hybrid on the customer's own questions, or identifiers that it misses and BM25 finds, for example error codes typed as `E417` or `error 417`, which the test set does not contain (interview question of lesson 03.1).
 
 ## 6. Cost and operations
 
-Indexing, once per document change: contexts for 446 chunks 4.4 ct with claude-haiku-5-5 (0.01 ct per chunk, 0.9 s per call); chunk embeddings 0.03 ct (OpenAI) and 0.27 ct (Gemini). Per question: embedding the question about 0.00003 ct; a rerank call 0.045 ct and 2.2 s; an answer with one search 0.007 to 0.021 ct, with the tool 0.028 to 0.10 ct, because every search resends the conversation, with grep and reading 0.03 to 0.17 ct, because whole documents enter the conversation (lesson 03.5, providers' default models).
+Indexing, once per document change: contexts for 446 chunks 4.4 ct with claude-haiku-5-5 (0.01 ct per chunk, 0.9 s per call); chunk embeddings 0.03 ct (OpenAI) and 0.27 ct (Gemini). Per question: embedding the question about 0.00003 ct; a rerank call 0.045 ct and 2.2 s; an answer with one search 0.007 to 0.021 ct, with the tool 0.028 to 0.10 ct, because every search resends the conversation, with the tool over the chosen pipeline 0.02 to 0.07 ct, with grep and reading 0.03 to 0.17 ct, because whole documents enter the conversation (lesson 03.5, providers' default models).
 
 Failure modes: a document changes and its contexts and vectors are stale (re-index the document, keep the old version searchable until the new one is ready); the embedding model is replaced (every vector must be recomputed, vectors of two models are not comparable); a tool loop that never answers (step limit, results that say what was searched).
 
@@ -106,7 +106,7 @@ Failure modes: a document changes and its contexts and vectors are stale (re-ind
 | One dense retriever, BM25 as fallback | RRF of both | fused with Gemini, RRF with k = 60 found fewer chunks than Gemini alone in every version of the chunks; fused with OpenAI it helped; exercise 03.4 shows how k moves the kinds |
 | Contexts written at indexing time | query rewriting (HyDE, multi-query) | paid once per chunk, not per question |
 | 256 dimensions | the full size of each model | brute force over 446 chunks is instant either way; at scale, size decides |
-| An index behind a search tool | no index, grep and read | on these 107 documents grep matched the tool's accuracy (intervals overlap) at the same or higher cost, so it is a defensible start for a customer of this size; the index stays for scale and for users' own words, and was measured only in its weaker form without a model call |
+| An index behind a search tool | no index, grep and read | on these 107 documents grep matched both search tools within the intervals, so it is a defensible start for a customer of this size; the chosen index needed fewer lookups and cost less per question (0.02 to 0.07 ct against 0.03 to 0.17 ct), and it is the one that scales and bridges users' own words |
 | Own MCP server | the provider's hosted file search | the customer's documents stay where the customer runs the server |
 
 Open: identifiers in the users' own spellings, which the test set does not cover; an eval of whole answers rather than retrieval, for which chapter 05 builds the judge but does not yet apply it to search.
