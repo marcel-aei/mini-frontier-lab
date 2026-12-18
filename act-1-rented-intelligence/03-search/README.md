@@ -14,7 +14,7 @@ A search system is judged by one number that the customer never sees: whether th
 
 ## What the lab can do afterwards
 
-Search the customer's documents with BM25, a two-tower model trained in NumPy, and the embedding models of OpenAI and Gemini; add document context to every chunk; fuse and rerank; give the search to a model as a tool; and serve it as an MCP server that any MCP host can use. Every technique is measured as recall@10 with its interval on 220 questions with ground truth.
+Search the customer's documents with BM25, a two-tower model trained in NumPy, and the embedding models of OpenAI and Gemini; add document context to every chunk; fuse and rerank; give the search to a model as a tool, over the lab's search and over the chosen pipeline, and measure both against an agent that has no index at all, only grep and reading; and serve it as an MCP server that any MCP host can use. Every technique is measured as recall@10 with its interval on 220 questions with ground truth.
 
 ```mermaid
 flowchart LR
@@ -28,6 +28,9 @@ flowchart LR
     fuse --> rerank["listwise reranker"]
     rerank --> eval["recall@10 with interval"]
     fuse --> tool["search_documents tool"]
+    dense -- "chosen: Gemini + context" --> tool
+    docs -- "no index" --> files["grep_documents, read_document"]
+    files --> loop
     tool --> mcp["MCP server<br/>stdio, 2026-07-28"]
     tool --> loop["tool loop<br/>Claude · GPT · Gemini"]
 ```
@@ -40,7 +43,7 @@ flowchart LR
 | 03.2 | [Contrastive Embeddings](lessons/02-contrastive-embeddings.ipynb) | Concept | A two-tower model trained with InfoNCE, against the embedding models of two providers |
 | 03.3 | [Contextual Retrieval](lessons/03-contextual-retrieval.ipynb) | Concept | A section that does not name its product: the title, or a context written by a model |
 | 03.4 | [Hybrid Search and Reranking](lessons/04-hybrid-search-and-reranking.ipynb) | Concept | Reciprocal rank fusion, a listwise reranker, and the full ablation |
-| 03.5 | [Search as a Tool](lessons/05-search-as-a-tool.ipynb) | Concept | One search before answering against a model that searches as often as it needs |
+| 03.5 | [Search as a Tool](lessons/05-search-as-a-tool.ipynb) | Concept | One search before answering against a model that searches as often as it needs, over the lab's search or the chosen one, and against one with no index, only grep and reading |
 | 03.6 | [The Search as an MCP Server](lessons/06-mcp-search-server.py) | Program | JSON-RPC over stdio from scratch, stateless protocol revision, used by the tool loop and Claude Code |
 | 03.7 | [Build: Search](lessons/07-build-search.py) | Build session | `lab.customer` and `lab.search` in seven commits, accepted against the recorded scenarios |
 
@@ -94,7 +97,8 @@ make checkpoint CHAPTER=03
 | `src/lab/search/twotower.py` | two-tower model with InfoNCE, gradients by hand, Adam |
 | `src/lab/search/dense.py`, `fusion.py`, `metrics.py` | cosine search, reciprocal rank fusion, recall@k by kind |
 | `src/lab/search/contextual.py`, `rerank.py` | model-written chunk contexts, listwise reranker |
-| `src/lab/search/tool.py` | `Searcher`, the `search_documents` tool, answers with one search and with the tool |
+| `src/lab/search/tool.py` | `Searcher` and `EmbeddingSearcher`, the `search_documents` tool, answers with one search and with the tool |
+| `src/lab/search/files.py` | no index: `grep_documents` and `read_document` over the documents |
 | `src/lab/search/mcp.py`, `server.py` | MCP server and client over stdio; `python -m lab.search.server` |
 | `src/lab/search/examples.py` | the recorded scenarios of the chapter and the ablation |
 
@@ -117,4 +121,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/03` store a SHA-256 digest of each request body, and embedding vectors as float32 in base64 instead of long lists of numbers. The chunk contexts and chunk embeddings are part of the index: they are recorded once and always replayed, also with `EXTERNAL_MODE=live`, so that a live run only pays for the questions. Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it. Real responses are recorded with the workflow *Record fixtures* (chapter 03), see [docs/api-keys.md](../../docs/api-keys.md).
+The cassettes in `data/fixtures/03` store a SHA-256 digest of each request body, and embedding vectors as float32 in base64 instead of long lists of numbers. The chunk contexts and chunk embeddings are part of the index: they are recorded once and always replayed, also with `EXTERNAL_MODE=live`, so that a live run only pays for the questions. Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it. Real responses are recorded with the workflow *Record fixtures* (chapter 03), see [docs/api-keys.md](../../docs/api-keys.md); with `only` set to `synthetic` it records just the cassettes that are still synthetic.

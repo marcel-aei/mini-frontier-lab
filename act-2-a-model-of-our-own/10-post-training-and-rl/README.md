@@ -49,7 +49,7 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 | 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, an audit that finds it, and whether a report drifts from the action when the verifier does not read it |
 | 10.6 | [Asynchronous Rollouts](lessons/06-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
 | 10.7 | [Merging Models](lessons/07-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
-| 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on frontier episodes of other customers and GRPO on the agent environment of chapter 05; the act number, pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the cost per task |
+| 10.8 | [The Customer's Model](lessons/08-the-customers-model.ipynb) | Concept | Qwen3.5-2B distilled with LoRA from frontier episodes of other customers and trained with GRPO on the agent environment of chapter 05; the act number: pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the fabrication rate and the cost per task |
 | 10.9 | [Build: The Post-Training Stack](lessons/09-build-the-post-training-stack.py) | Build session | `lab.posttrain` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
@@ -65,7 +65,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 10.5 | When the evaluation catches each hack, and how much of the hole a slot check closes | [`ex05_audit.py`](solutions/ex05_audit.py) |
 | 10.6 | How far the policy moves in 16 updates, from the recorded KL | [`ex06_lag.py`](solutions/ex06_lag.py) |
 | 10.7 | Which failures the half-way merge of base and distilled model makes | [`ex07_half_merge.py`](solutions/ex07_half_merge.py) |
-| 10.8 | to be written with lesson 10.8 | |
+| 10.8 | Where the trained model's gap to the best frontier model is largest, in pass@1 and in pass^2, and how many tasks it always or never passes | [`ex08_customer_model.py`](solutions/ex08_customer_model.py) |
 
 ```bash
 make exercises CHAPTER=10
@@ -77,7 +77,7 @@ A linear layer maps width 2,048 to 6,144: how many parameters does a LoRA update
 
 ## The next question
 
-The customer's model now takes tickets, and the chapter measured how well. It has not been asked what it must refuse. A model trained to act on every ticket will also act on a request it should decline, and a model trained to decline will decline what it should do. Nor does the chat app know which requests to send to the customer's model and which to the frontier API. Chapter 11 trains the model on preferences instead of verdicts, measures refusal and over-refusal, looks inside it for the direction that decides a refusal, and builds the router as a calibrated decision model.
+The customer's model now takes tickets, and the chapter measured how well: it passes every single-ticket task and few of the batches, 44 percent of the suite against 95 for the frontier models, and a third of its failed episodes end with a report of a write it never made. It does not replace the API; it can take part of the traffic, if something decides which part, and its reports have to be checked against the state. Nor has it been asked what it must refuse. A model trained to act on every ticket will also act on a request it should decline, and a model trained to decline will decline what it should do. The chat app does not yet know which requests to send to the customer's model and which to the frontier API. Chapter 11 trains the model on preferences instead of verdicts, measures refusal and over-refusal, looks inside it for the direction that decides a refusal, and builds the router as a calibrated decision model.
 
 ## Design doc
 
@@ -85,7 +85,7 @@ The customer's model now takes tickets, and the chapter measured how well. It ha
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, and the verifier does not read the report while no run's reports drift from the action.
+[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, the verifier does not read the report while no run's reports drift from the action on the cards, and the customer's model gains at every stage on chapter 05's suite.
 
 ```bash
 make checkpoint CHAPTER=10

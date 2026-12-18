@@ -1,85 +1,0 @@
-== pt-grpo-20261215-152355: plan pt-grpo at db539ad188b4c83fb4b9377da072fb119fe398f4 on lab-pt-grpo-20261215-152355-u1797377935, at most 25920 s of training
-downloading uv 0.13.15 x86_64-unknown-linux-gnu
-installing to /root/.local/bin
-  uv
-  uvx
-everything's installed!
-
-To add $HOME/.local/bin to your PATH, either restart your shell or run:
-
-    source $HOME/.local/bin/env (sh, bash, zsh)
-    source $HOME/.local/bin/env.fish (fish)
-GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-092c9a14-1e7e-5b7b-b4f7-5814584894e6)
-Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 10374.24it/s]
-/opt/lab/.gpu/lib/python3.12/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
-  warnings.warn(
-[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
-/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
-  warn_once(FP_FUSION_DEFAULT_WARNING)
-[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files:   5%|▍         | 1/21 [00:00<00:02,  7.18it/s]Fetching 21 files:  43%|████▎     | 9/21 [00:00<00:00, 37.44it/s]Fetching 21 files:  86%|████████▌ | 18/21 [00:00<00:00, 51.15it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 48.43it/s]
-Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files:   1%|          | 2/335 [00:00<00:23, 14.20it/s]Fetching 335 files:   3%|▎         | 10/335 [00:00<00:08, 37.74it/s]Fetching 335 files:   5%|▌         | 18/335 [00:00<00:06, 46.57it/s]Fetching 335 files:   8%|▊         | 26/335 [00:00<00:06, 51.00it/s]Fetching 335 files:  10%|█         | 34/335 [00:00<00:05, 54.19it/s]Fetching 335 files:  13%|█▎        | 42/335 [00:00<00:05, 55.39it/s]Fetching 335 files:  15%|█▍        | 50/335 [00:00<00:05, 56.07it/s]Fetching 335 files:  17%|█▋        | 58/335 [00:01<00:04, 57.20it/s]Fetching 335 files:  20%|█▉        | 66/335 [00:01<00:04, 58.41it/s]Fetching 335 files:  22%|██▏       | 74/335 [00:01<00:04, 58.87it/s]Fetching 335 files:  24%|██▍       | 82/335 [00:01<00:04, 59.18it/s]Fetching 335 files:  27%|██▋       | 90/335 [00:01<00:04, 57.95it/s]Fetching 335 files:  29%|██▉       | 98/335 [00:01<00:04, 58.13it/s]Fetching 335 files:  31%|███       | 104/335 [00:01<00:04, 56.73it/s]Fetching 335 files:  33%|███▎      | 112/335 [00:02<00:03, 57.72it/s]Fetching 335 files:  36%|███▌      | 120/335 [00:02<00:03, 57.82it/s]Fetching 335 files:  38%|███▊      | 128/335 [00:02<00:03, 58.16it/s]Fetching 335 files:  41%|████      | 136/335 [00:02<00:03, 58.66it/s]Fetching 335 files:  43%|████▎     | 144/335 [00:02<00:03, 59.07it/s]Fetching 335 files:  45%|████▌     | 152/335 [00:02<00:03, 59.04it/s]Fetching 335 files:  48%|████▊     | 160/335 [00:02<00:02, 58.76it/s]Fetching 335 files:  50%|█████     | 168/335 [00:02<00:02, 59.08it/s]Fetching 335 files:  53%|█████▎    | 176/335 [00:03<00:02, 58.85it/s]Fetching 335 files:  55%|█████▍    | 184/335 [00:03<00:02, 58.76it/s]Fetching 335 files:  57%|█████▋    | 192/335 [00:03<00:02, 58.73it/s]Fetching 335 files:  60%|█████▉    | 200/335 [00:03<00:02, 58.58it/s]Fetching 335 files:  62%|██████▏   | 208/335 [00:03<00:02, 58.06it/s]Fetching 335 files:  64%|██████▍   | 216/335 [00:03<00:02, 57.43it/s]Fetching 335 files:  67%|██████▋   | 224/335 [00:03<00:01, 58.41it/s]Fetching 335 files:  69%|██████▉   | 232/335 [00:04<00:01, 58.26it/s]Fetching 335 files:  72%|███████▏  | 240/335 [00:04<00:01, 58.50it/s]Fetching 335 files:  74%|███████▍  | 248/335 [00:04<00:01, 59.03it/s]Fetching 335 files:  76%|███████▋  | 256/335 [00:04<00:01, 59.15it/s]Fetching 335 files:  79%|███████▉  | 264/335 [00:04<00:01, 59.28it/s]Fetching 335 files:  81%|████████  | 272/335 [00:04<00:01, 58.52it/s]Fetching 335 files:  84%|████████▎ | 280/335 [00:04<00:00, 58.63it/s]Fetching 335 files:  86%|████████▌ | 288/335 [00:05<00:00, 59.06it/s]Fetching 335 files:  88%|████████▊ | 296/335 [00:05<00:00, 59.36it/s]Fetching 335 files:  91%|█████████ | 304/335 [00:05<00:00, 58.61it/s]Fetching 335 files:  93%|█████████▎| 312/335 [00:05<00:00, 58.22it/s]Fetching 335 files:  95%|█████████▌| 319/335 [00:05<00:00, 56.57it/s]Fetching 335 files:  98%|█████████▊| 327/335 [00:05<00:00, 57.80it/s]Fetching 335 files: 100%|██████████| 335/335 [00:05<00:00, 58.61it/s]Fetching 335 files: 100%|██████████| 335/335 [00:05<00:00, 57.31it/s]
-Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2527.27it/s]
-Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files:   2%|▏         | 1/43 [00:00<00:22,  1.89it/s]Fetching 43 files:  21%|██        | 9/43 [00:00<00:01, 17.41it/s]Fetching 43 files:  37%|███▋      | 16/43 [00:00<00:01, 26.96it/s]Fetching 43 files:  53%|█████▎    | 23/43 [00:00<00:00, 34.08it/s]Fetching 43 files:  70%|██████▉   | 30/43 [00:01<00:00, 39.44it/s]Fetching 43 files:  86%|████████▌ | 37/43 [00:01<00:00, 43.08it/s]Fetching 43 files: 100%|██████████| 43/43 [00:17<00:00,  1.16it/s]Fetching 43 files: 100%|██████████| 43/43 [00:17<00:00,  2.39it/s]
-Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2482.61it/s]
-Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files: 100%|██████████| 43/43 [00:00<00:00, 2918.32it/s]
-Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2506.13it/s]
-Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 3381.47it/s]
-Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 14.32it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  6.07it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  6.34it/s]
-[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
-grpo {'step': 1, 'reward': 0.5417, 'turns': 143, 'sample_seconds': 803.7, 'update_seconds': 191.9, 'seconds': 1028.3}
-Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2225.32it/s]
-Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 3410.33it/s]
-grpo {'step': 2, 'reward': 0.7292, 'turns': 137, 'sample_seconds': 475.5, 'update_seconds': 55.3, 'seconds': 1560.1}
-grpo {'step': 3, 'reward': 0.6458, 'turns': 147, 'sample_seconds': 640.3, 'update_seconds': 55.9, 'seconds': 2256.3}
-grpo {'step': 4, 'reward': 0.6354, 'turns': 147, 'sample_seconds': 502.7, 'update_seconds': 57.7, 'seconds': 2816.6}
-grpo {'step': 5, 'reward': 0.5, 'turns': 142, 'sample_seconds': 434.6, 'update_seconds': 55.4, 'seconds': 3306.7}
-grpo {'step': 6, 'reward': 0.5104, 'turns': 140, 'sample_seconds': 521.3, 'update_seconds': 51.8, 'seconds': 3879.9}
-grpo {'step': 7, 'reward': 0.75, 'turns': 140, 'sample_seconds': 395.9, 'update_seconds': 43.2, 'seconds': 4319.0}
-grpo {'step': 8, 'reward': 0.6458, 'turns': 162, 'sample_seconds': 469.7, 'update_seconds': 44.5, 'seconds': 4833.2}
-grpo {'step': 9, 'reward': 0.6563, 'turns': 182, 'sample_seconds': 623.6, 'update_seconds': 62.5, 'seconds': 5519.3}
-grpo {'step': 10, 'reward': 0.5417, 'turns': 159, 'sample_seconds': 424.2, 'update_seconds': 59.0, 'seconds': 6002.5}
-grpo {'step': 11, 'reward': 0.5938, 'turns': 151, 'sample_seconds': 335.9, 'update_seconds': 54.7, 'seconds': 6393.0}
-grpo {'step': 12, 'reward': 0.8854, 'turns': 171, 'sample_seconds': 305.1, 'update_seconds': 50.1, 'seconds': 6748.3}
-grpo {'step': 13, 'reward': 0.8229, 'turns': 158, 'sample_seconds': 304.0, 'update_seconds': 44.1, 'seconds': 7096.4}
-grpo {'step': 14, 'reward': 0.9063, 'turns': 159, 'sample_seconds': 241.0, 'update_seconds': 30.7, 'seconds': 7368.1}
-grpo {'step': 15, 'reward': 0.8958, 'turns': 182, 'sample_seconds': 284.9, 'update_seconds': 39.4, 'seconds': 7692.4}
-grpo {'step': 16, 'reward': 0.8958, 'turns': 178, 'sample_seconds': 234.9, 'update_seconds': 49.2, 'seconds': 7976.6}
-grpo {'step': 17, 'reward': 0.9792, 'turns': 157, 'sample_seconds': 153.4, 'update_seconds': 11.6, 'seconds': 8141.6}
-grpo {'step': 18, 'reward': 0.875, 'turns': 170, 'sample_seconds': 196.7, 'update_seconds': 37.7, 'seconds': 8376.0}
-grpo {'step': 19, 'reward': 0.8646, 'turns': 158, 'sample_seconds': 200.4, 'update_seconds': 42.6, 'seconds': 8619.0}
-grpo {'step': 20, 'reward': 0.8542, 'turns': 166, 'sample_seconds': 204.4, 'update_seconds': 38.5, 'seconds': 8862.0}
-grpo {'step': 21, 'reward': 0.8646, 'turns': 182, 'sample_seconds': 233.5, 'update_seconds': 47.5, 'seconds': 9143.0}
-grpo {'step': 22, 'reward': 0.8542, 'turns': 147, 'sample_seconds': 143.3, 'update_seconds': 35.1, 'seconds': 9321.5}
-grpo {'step': 23, 'reward': 0.875, 'turns': 167, 'sample_seconds': 237.1, 'update_seconds': 34.3, 'seconds': 9593.0}
-grpo {'step': 24, 'reward': 0.875, 'turns': 197, 'sample_seconds': 230.3, 'update_seconds': 44.9, 'seconds': 9868.2}
-grpo {'step': 25, 'reward': 0.7708, 'turns': 179, 'sample_seconds': 253.1, 'update_seconds': 45.9, 'seconds': 10167.1}
-grpo {'step': 26, 'reward': 0.9583, 'turns': 177, 'sample_seconds': 213.5, 'update_seconds': 29.3, 'seconds': 10410.0}
-grpo {'step': 27, 'reward': 0.8021, 'turns': 142, 'sample_seconds': 174.3, 'update_seconds': 36.1, 'seconds': 10620.4}
-grpo {'step': 28, 'reward': 0.9271, 'turns': 151, 'sample_seconds': 199.9, 'update_seconds': 29.9, 'seconds': 10850.1}
-grpo {'step': 29, 'reward': 0.9167, 'turns': 208, 'sample_seconds': 251.8, 'update_seconds': 47.4, 'seconds': 11149.3}
-grpo {'step': 30, 'reward': 0.6875, 'turns': 187, 'sample_seconds': 178.9, 'update_seconds': 17.0, 'seconds': 11345.3}
-grpo {'step': 31, 'reward': 0.9167, 'turns': 170, 'sample_seconds': 202.4, 'update_seconds': 33.2, 'seconds': 11580.8}
-grpo {'step': 32, 'reward': 0.5521, 'turns': 169, 'sample_seconds': 165.0, 'update_seconds': 29.0, 'seconds': 11774.9}
-grpo {'step': 33, 'reward': 0.8854, 'turns': 162, 'sample_seconds': 213.1, 'update_seconds': 41.4, 'seconds': 12029.4}
-grpo {'step': 34, 'reward': 0.7917, 'turns': 171, 'sample_seconds': 187.6, 'update_seconds': 38.1, 'seconds': 12255.2}
-grpo {'step': 35, 'reward': 0.8542, 'turns': 158, 'sample_seconds': 196.6, 'update_seconds': 38.4, 'seconds': 12490.2}
-grpo {'step': 36, 'reward': 0.8229, 'turns': 181, 'sample_seconds': 215.2, 'update_seconds': 34.2, 'seconds': 12739.7}
-grpo {'step': 37, 'reward': 0.9583, 'turns': 145, 'sample_seconds': 189.7, 'update_seconds': 28.6, 'seconds': 12958.0}
-grpo {'step': 38, 'reward': 0.75, 'turns': 206, 'sample_seconds': 234.9, 'update_seconds': 64.7, 'seconds': 13257.6}
-grpo {'step': 39, 'reward': 0.8646, 'turns': 163, 'sample_seconds': 203.7, 'update_seconds': 31.1, 'seconds': 13492.5}
-grpo {'step': 40, 'reward': 0.9375, 'turns': 186, 'sample_seconds': 189.6, 'update_seconds': 33.9, 'seconds': 13716.0}
-grpo {'step': 41, 'reward': 0.8333, 'turns': 158, 'sample_seconds': 192.4, 'update_seconds': 33.9, 'seconds': 13942.3}
-grpo {'step': 42, 'reward': 0.7604, 'turns': 180, 'sample_seconds': 197.8, 'update_seconds': 43.4, 'seconds': 14183.5}
-grpo {'step': 43, 'reward': 0.8333, 'turns': 198, 'sample_seconds': 201.7, 'update_seconds': 54.1, 'seconds': 14439.3}
-grpo: deadline after 43 steps
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.93s/it]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.93s/it]
-eval 32/128: 27 passed
-eval 64/128: 41 passed
-eval 96/128: 70 passed
-eval 128/128: 84 passed
-done: 84/128 passed in 15245 s
-== exit 0
-== finishing pt-grpo-20261215-152355

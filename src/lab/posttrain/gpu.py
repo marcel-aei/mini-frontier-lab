@@ -45,7 +45,7 @@ PLANS = {
     "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
                     "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks",
                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "pt-eval": Plan("pt-eval", "g2-standard-8", 8.0,
+    "pt-eval": Plan("pt-eval", "g2-standard-8", 12.0,
                     "the 64 tasks twice with the model of --init-run, or the base model",
                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
 }  # fmt: skip

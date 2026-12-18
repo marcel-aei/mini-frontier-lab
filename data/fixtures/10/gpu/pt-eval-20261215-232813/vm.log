@@ -1,23 +1,0 @@
-== pt-eval-20261215-232813: plan pt-eval at c057fb0f413712c97ef13237f9733ca96ad9722a on lab-pt-eval-20261215-232813-u1797383593, at most 4860 s of training
-downloading uv 0.13.15 x86_64-unknown-linux-gnu
-installing to /root/.local/bin
-  uv
-  uvx
-everything's installed!
-
-To add $HOME/.local/bin to your PATH, either restart your shell or run:
-
-    source $HOME/.local/bin/env (sh, bash, zsh)
-    source $HOME/.local/bin/env.fish (fish)
-GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-346e77ad-0a5a-7d76-9f30-9349e4fae780)
-Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 10792.50it/s]
-[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
-/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
-  warn_once(FP_FUSION_DEFAULT_WARNING)
-[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
-eval 32/128: 12 passed
-eval 64/128: 18 passed
-eval: deadline, 64 of 128 episodes
-done: 18/64 passed in 2689 s
-== exit 0
-== finishing pt-eval-20261215-232813

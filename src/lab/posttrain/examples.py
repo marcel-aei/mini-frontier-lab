@@ -147,12 +147,18 @@ from lab.agent.examples import PROVIDERS as PROVIDERS  # noqa: E402
 
 GPU_DIR = T.RUNS_DIR / "gpu"
 GPU_USD_PER_HOUR = 4.50  # one H100 on demand (lab.core.cost.GPU_MACHINES, provider nebius)
-# every recorded GPU run per stage of Qwen3.5-2B; the first one that trained the stage, the
-# others only evaluated it again (with the final message, for the fabrication rate)
+# the evaluations of each stage of Qwen3.5-2B, on the same code: the 64 tasks twice at 4,096
+# tokens per turn, in one run or, where a run reached its deadline after the first trial, a second
+# run for the second trial; each evaluation's train.json names the run that trained its model
 STAGES = {
-    "base": ("pt-eval-20261216-081745",),
-    "distilled": ("pt-sft-20261215-114920", "pt-eval-20261215-232813"),
-    "GRPO": ("pt-grpo-20261215-152355", "pt-eval-20261215-200336"),
+    "base": ("pt-eval-20261218-073714", "pt-eval-20261218-142326"),
+    "distilled": ("pt-eval-20261218-075125", "pt-eval-20261218-135833"),
+    "GRPO": ("pt-eval-20261218-073903",),
+}
+# the runs that trained each stage, on tasks of other customers only
+TRAINING = {
+    "distilled": ("pt-sft-20261217-192712",),
+    "GRPO": ("pt-grpo-20261217-201720",),
 }
 
 
@@ -168,7 +174,7 @@ def gpu_run(name: str) -> dict:
 
 
 def open_episodes(stage: str) -> list[dict]:
-    """Every recorded episode of one stage of the open-weight model, over all its runs."""
+    """Every recorded episode of one stage of the open-weight model's evaluation, over its runs."""
     return [e for name in STAGES[stage] for e in gpu_run(name)["episodes"]]
 
 
@@ -209,13 +215,27 @@ def open_fabrications(stage: str) -> tuple[int, int]:
 def usd_per_episode(stage: str) -> float:
     """A calculation: the evaluation machine's price times its seconds per episode, on the run
     that only evaluated (lockstep batches of 32 episodes on one GPU)."""
-    run = gpu_run(STAGES[stage][-1])
-    return GPU_USD_PER_HOUR * run["seconds"] / 3600 / len(run["episodes"])
+    seconds = sum(gpu_run(name)["seconds"] for name in STAGES[stage])
+    return GPU_USD_PER_HOUR * seconds / 3600 / len(open_episodes(stage))
 
 
 def training_usd(stage: str) -> float:
     """A calculation: the machine's price times the seconds of the run that trained the stage."""
-    return GPU_USD_PER_HOUR * gpu_run(STAGES[stage][0])["seconds"] / 3600
+    return sum(GPU_USD_PER_HOUR * training_run(name)["seconds"] / 3600 for name in TRAINING[stage])
+
+
+@cache
+def training_run(name: str) -> dict:
+    """A GPU training run's log and seconds (``train.json``; it evaluated nothing)."""
+    import json
+
+    return json.loads((GPU_DIR / name / "train.json").read_text())
+
+
+def sampling_share(name: str) -> tuple[float, float]:
+    """Seconds spent sampling episodes and updating the policy over a GPU GRPO run."""
+    log = training_run(name)["log"]
+    return sum(e["sample_seconds"] for e in log), sum(e["update_seconds"] for e in log)
 
 
 def frontier_fabrications(provider: str) -> tuple[int, int]:
