@@ -6,7 +6,8 @@ chapter 02 (about 1.9 million tokens on the three small default models): under o
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
 prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
-judges of its episodes): under 5 dollars, chapter 06 (the suite on three small and three
+judges of its episodes): under 5 dollars, chapter 10 (the teachers on requests of other
+customers, 384 episodes): under 3 dollars, chapter 06 (the suite on three small and three
 frontier models, then the handover test, the pilot and the flywheel on the small models; about
 25 to 60 dollars, with a smoke run and a budget limit first): see ``record_chapter06``.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
@@ -495,6 +496,24 @@ def record_chapter06_gateway(
             )
 
 
+def record_chapter10(providers: list[str]) -> None:
+    """The frontier teachers on requests of other customers (``lab.posttrain.teachers``): 128
+    episodes per provider, about as many tokens as chapter 05's environment, under 3 dollars."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.posttrain import teachers
+
+    def job(provider: str) -> str:
+        runs = teachers.run(teachers.client(provider, mode=Mode.RECORD))
+        return (
+            f"recorded: 10/teach-{provider}.json ({sum(r.passed for r in runs)}/{len(runs)} passed)"
+        )
+
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        for line in pool.map(job, providers):
+            print(line, flush=True)
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
@@ -502,6 +521,7 @@ RECORDERS = {
     "04": record_chapter04,
     "05": record_chapter05,
     "06": record_chapter06,
+    "10": record_chapter10,
 }
 
 

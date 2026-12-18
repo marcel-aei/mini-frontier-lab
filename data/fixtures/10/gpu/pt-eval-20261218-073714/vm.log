@@ -1,0 +1,35 @@
+== pt-eval-20261218-073714: plan pt-eval at de0854a9e2d7ecd7374359ef62ac046ea083d80c on lab-pt-eval-20261218-073714-u1797609134, at most 25920 s of training
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-8e595e87-9cd3-9aa6-4a1a-9c4d4efa54e4)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 14.49it/s]Fetching 8 files: 100%|██████████| 8/8 [00:11<00:00,  1.58s/it]Fetching 8 files: 100%|██████████| 8/8 [00:11<00:00,  1.47s/it]
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 11185.84it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+attention: kernels-community/flash-attn3
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[W1218 07:48:29.962405035 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 4390912, total: 85017493504).
+[W1218 07:48:29.407028196 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10682368, total: 85017493504).
+[W1218 07:51:26.710201803 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+eval 32/128: 1 passed
+[W1218 08:33:20.217572161 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 19070976, total: 85017493504).
+[W1218 08:33:20.378718880 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 12779520, total: 85017493504).
+[W1218 08:33:20.381273502 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 12779520, total: 85017493504).
+eval: out of memory with 32 episodes, splitting the batch
+[transformers] This is a friendly reminder - the current text generation call has exceeded the model's predefined maximum length (262144). Depending on the model, you may observe exceptions, performance degradation, or nothing at all.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (266493 > 262144). Running this sequence through the model will result in indexing errors
+eval 64/128: 1 passed
+eval: deadline, 64 of 128 episodes
+done: 1/64 passed in 23582 s
+== exit 0
+== finishing pt-eval-20261218-073714

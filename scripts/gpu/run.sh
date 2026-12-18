@@ -5,10 +5,10 @@
 # the GPU build of PyTorch, fetches the data from the store, runs the plan, copies the results
 # back and deletes the machine; at DEADLINE it deletes the machine whatever is still running.
 set -uo pipefail
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True  # long contexts of varying length
 LOG=/var/log/lab-run.log
 exec > >(tee -a "$LOG" /dev/console) 2>&1  # the console shows it in the provider's serial log
 
-( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; self_terminate ) &
 
 finish() {
   echo "== finishing $RUN"
@@ -20,6 +20,8 @@ finish() {
   self_terminate
 }
 trap finish EXIT
+# at the deadline: keep the log (results that the plan uploads as it goes are already there)
+( sleep $(( DEADLINE - $(date +%s) )); echo "== deadline reached"; finish ) &
 
 echo "== $RUN: plan $PLAN at $COMMIT on $NAME, at most $MAXSEC s of training"
 export HOME=/root
@@ -32,10 +34,14 @@ uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles agains
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132 || echo "== torch install failed"
 uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
 uv pip install -q --no-deps -e .
+if [ "${PLAN#pt-}" != "$PLAN" ]; then  # Qwen3.5's linear attention: Triton kernels instead of the slow reference
+  uv pip install -q flash-linear-attention || echo "== flash-linear-attention not installed: reference kernels"
+  uv pip install -q "kernels>=0.19.1,<0.20" || echo "== kernels not installed: SDPA attention"
+fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
-if [ "$PLAN" != "prep" ] && [ -n "$BUCKET" ]; then
+if [ "$PLAN" != "prep" ] && [ "${PLAN#pt-}" = "$PLAN" ] && [ -n "$BUCKET" ]; then  # pt-*: no shards
   python -m lab.core.store down "$BUCKET/data" $DATA
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
@@ -45,6 +51,7 @@ if [ "$LEFT" -lt "$MAXSEC" ]; then echo "== training limit cut from $MAXSEC to $
 COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"
 [ -n "$BUCKET" ] && COMMON="$COMMON --remote $BUCKET/runs/$RUN"
 case "$PLAN" in
+  pt-*)  python scripts/posttrain_gpu.py "$PLAN" $COMMON $ARGS ;;
   prep)  python scripts/pretrain_gpu.py prep --data $DATA ${BUCKET:+--remote $BUCKET/data} $ARGS ;;
   main)  OMP_NUM_THREADS=8 torchrun --standalone --nproc_per_node "$GPUS" scripts/pretrain_gpu.py main $COMMON $ARGS ;;
   *)     python scripts/pretrain_gpu.py "$PLAN" $COMMON $ARGS ;;
