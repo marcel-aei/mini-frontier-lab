@@ -89,6 +89,7 @@ Recall@10 on 220 test questions of the customer with seed 0 (lesson 03.4, checkp
 | Single-hop questions, one search against search as a tool | 20 per provider | 60 to 65% against 75% (15/20, 53-89%), inside the intervals | lesson 03.5 |
 | Search as a tool against grep and read without an index, single-hop | 20 per provider, pooled 60 | 75% (45/60, 63-84%) against 85% (51/60, 74-92%), inside the intervals; error codes 7/12 (32-81%) against 12/12 (76-100%), inside the intervals | lesson 03.5 |
 | Search as a tool against grep and read without an index, two-hop | 20 per provider, pooled 60 | 92% (55/60, 82-96%) against 90% (54/60, 80-95%); Gemini's six misses with grep all hit the step limit | lesson 03.5 |
+| Search as a tool over the chosen pipeline (Gemini with context) against grep and read | 20 + 20 per provider | synthetic cassettes until recorded; the recorded numbers replace this cell | lesson 03.5 |
 
 What would change the decision: Gemini with context below a hybrid on the customer's own questions, or identifiers that it misses and BM25 finds, for example error codes typed as `E417` or `error 417`, which the test set does not contain (interview question of lesson 03.1).
 

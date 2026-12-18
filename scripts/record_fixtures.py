@@ -107,7 +107,8 @@ def record_chapter03(providers: list[str], only: str = "") -> None:
         for mode in ex.ANSWER_MODES:
             if todo(f"answer-{mode}-{provider}"):
                 client = ex.llm_client(provider, f"answer-{mode}-{provider}", mode=Mode.RECORD)
-                ex.run_answers(client, mode)
+                best = ex.best_tools(provider, mode=Mode.RECORD) if mode == "best" else None
+                ex.run_answers(client, mode, best)
 
 
 def record_chapter04(providers: list[str], only: str = "") -> None:
