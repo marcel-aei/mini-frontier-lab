@@ -5,7 +5,7 @@
 | ``run_contexts`` | ``03/context-anthropic`` | one context per chunk, written by a model |
 | ``run_embeddings`` | ``03/embed-<texts>-<provider>`` | API embeddings of chunks and questions |
 | ``run_rerank`` | ``03/rerank-anthropic`` | the top 20 of the hybrid search, reordered |
-| ``run_answers`` | ``03/answer-<rag,agent>-<provider>`` | answers from one search against search as a tool |
+| ``run_answers`` | ``03/answer-<rag,agent,grep>-<provider>`` | answers from one search, from search as a tool, and from grep and reading without an index |
 
 The customer is ``make_customer(0)``; the two-tower model trains on the ``train`` questions of
 customers 1 to 4, so it never sees the test company or the wording of a test question.
@@ -29,6 +29,7 @@ from lab.customer import Customer, Question, make_customer
 from lab.search.bm25 import BM25
 from lab.search.contextual import contextualize, with_context
 from lab.search.dense import DenseIndex
+from lab.search.files import file_tools
 from lab.search.fusion import rrf
 from lab.search.rerank import rerank
 from lab.search.tool import Answered, Searcher, answer_agent, answer_rag, search_tool
@@ -221,6 +222,12 @@ def tools() -> list[FunctionTool]:
     return [search_tool(searcher())]
 
 
+def grep_tools() -> list[FunctionTool]:
+    """No index: grep over the documents and reading a whole document (``lab.search.files``)."""
+    return file_tools(customer().documents)
+
+
+ANSWER_MODES = ("rag", "agent", "grep")  # one search, search as a tool, no index
 ANSWER_SINGLE = 4  # single-hop questions per kind
 ANSWER_HOPS = 20
 
@@ -237,12 +244,14 @@ def answer_questions() -> tuple[Question, ...]:
 def run_answers(
     client: HttpClient, mode: str, tool_list: list[FunctionTool] | None = None
 ) -> list[Answered]:
-    """Answer every question of ``answer_questions`` with one search (``rag``) or with search
-    as a tool (``agent``)."""
+    """Answer every question of ``answer_questions`` with one search (``rag``), with search
+    as a tool (``agent``), or with grep and reading over the documents, without an index
+    (``grep``)."""
     company = customer().name
     if mode == "rag":
         return [answer_rag(client, q, searcher(), company) for q in answer_questions()]
-    tool_list = tools() if tool_list is None else tool_list
+    if tool_list is None:
+        tool_list = grep_tools() if mode == "grep" else tools()
     return [answer_agent(client, q, tool_list, company) for q in answer_questions()]
 
 
@@ -256,12 +265,9 @@ def accuracy(items: list[Answered], hops: int) -> tuple[int, int]:
 
 
 def gold_found(items: list[Answered]) -> list[bool]:
-    """Per question: did any search return the chunk that answers it?"""
-    out = []
-    for a in items:
-        found = {c.id for query in a.searches for c in searcher().search(query)}
-        out.append(a.question.gold[-1] in found)
-    return out
+    """Per question: did any search or tool output show the model the section that answers it?"""
+    chunk = customer().chunk
+    return [any(chunk(a.question.gold[-1]).text in r for r in a.results) for a in items]
 
 
 def mean(values) -> float:
