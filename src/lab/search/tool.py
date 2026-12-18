@@ -6,7 +6,9 @@ names no product, so the product's warranty section cannot match. Given search a
 model looks up the code, reads the product's name, and searches again.
 
 ``Searcher`` is the lab's search engine without any API: BM25 and the two-tower model, fused with
-RRF, over chunks with their context. ``search_tool`` wraps it for ``run_tool_loop``; chapter 03's
+RRF, over chunks with their context. ``EmbeddingSearcher`` is the search of design doc 03: an
+embedding API over chunks with their context, one API call per query. ``search_tool`` wraps
+either for ``run_tool_loop``; chapter 03's
 MCP server serves the same tool to any MCP host.
 """
 
@@ -16,7 +18,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from lab.clients.base import LLMClient, Message, Response, ToolResult
+from lab.clients.embeddings import Embedder
 from lab.clients.tools import FunctionTool, function_tool, run_tool_loop
 from lab.customer import Chunk, Question, answer_matches
 from lab.search.bm25 import BM25
@@ -48,11 +53,24 @@ class Searcher:
         return [self.chunks[i] for i in rrf([lexical, dense], top=k)]
 
 
+class EmbeddingSearcher:
+    """Dense search over fixed chunk vectors; each query is embedded with an embedding API."""
+
+    def __init__(self, chunks: Sequence[Chunk], vectors: np.ndarray, embedder: Embedder):
+        self.chunks = {c.id: c for c in chunks}
+        self.dense = DenseIndex([c.id for c in chunks], vectors)
+        self.embedder = embedder
+
+    def search(self, query: str, k: int = 5) -> list[Chunk]:
+        vector = self.embedder.embed([query], side="query").vectors
+        return [self.chunks[i] for i in self.dense.rank_vectors(vector, k)[0]]
+
+
 def format_results(chunks: Sequence[Chunk]) -> str:
     return "\n\n".join(f"[{c.doc_title} · {c.heading}]\n{c.text}" for c in chunks)
 
 
-def search_tool(searcher: Searcher, k: int = 5) -> FunctionTool:
+def search_tool(searcher: Searcher | EmbeddingSearcher, k: int = 5) -> FunctionTool:
     @function_tool(
         "search_documents",
         SEARCH_DESCRIPTION,
