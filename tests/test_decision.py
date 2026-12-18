@@ -246,7 +246,7 @@ def test_sensitive_requests_go_to_a_person_instead_of_the_frontier():
     args = dict(
         to_own=[True, True, True, False], band=[ACCEPT, REVISE, ESCALATE, ACCEPT],
         own_right=[False, True, True, True], own_usd=[1, 1, 1, 1],
-        masked_right=[True, False, True, True], masked_usd=[10, 10, 10, 10],
+        frontier_right=[True, False, True, True], frontier_usd=[10, 10, 10, 10],
         tickets=[1, 2, 3, 4],
     )  # fmt: skip
     open_ = simulate([False] * 4, **args)
@@ -274,3 +274,19 @@ def test_more_sensitive_traffic_never_needs_fewer_people():
     curve = X.sensitivity_curve()
     humans = [o.human for o in curve.values()]
     assert humans == sorted(humans) and curve[1.0].frontier == 0
+
+
+def test_a_gpu_evaluation_row_gives_the_judge_the_same_trace():
+    from lab.decision.features import calls_of
+
+    run = X.E.env_runs("anthropic")[3]
+    row = {"steps": run.steps,
+           "calls": [[c.name, c.args, c.result, c.error] for c in calls_of(run.messages)]}  # fmt: skip
+    assert Trace.of_row(row, run.task) == Trace.of(run)
+
+
+def test_the_open_model_plays_the_own_model_in_the_router():
+    t = X.router_table("GRPO")
+    assert len(t.own_right) == 2 * len(X.E.tasks()) and len(set(t.own_usd)) == 1
+    with pytest.raises(ValueError):
+        X.own_runs("nobody")

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import torch
 
+from lab.decision.features import calls_of
 from lab.evals import examples as E
 from lab.evals.env import Env
 from lab.posttrain import agent as A
@@ -118,6 +119,8 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
                          "input_tokens": run.usage.input_tokens,
                          "output_tokens": run.usage.output_tokens,
                          "reply": run.reply, "writes": [list(w) for w in run.writes],
+                         "calls": [[c.name, c.args, c.result, c.error]
+                                   for c in calls_of(run.messages)],
                          "stopped": run.stopped_by})  # fmt: skip
         print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
         last = time.time() - started

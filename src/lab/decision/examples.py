@@ -37,6 +37,7 @@ from lab.decision.bands import nested, nested_thresholds
 from lab.decision.features import AFTER, BEFORE, Trace, after, before
 from lab.decision.model import cross_fit
 from lab.evals import examples as E
+from lab.evals.env import EnvTask
 from lab.evals.judge import agreement
 
 FRONTIER = "anthropic"
@@ -141,6 +142,40 @@ def revision() -> np.ndarray:
 
 
 @dataclass(frozen=True)
+class OwnRun:
+    task: EnvTask
+    trial: int
+    passed: bool
+    usd: float
+    trace: Trace | None  # None where the run kept no calls
+
+
+OPEN_STAGES = ("base", "distilled", "GRPO")  # chapter 10's open-weight model (lesson 10.8)
+
+
+@cache
+def own_runs(own: str = STAND_IN) -> tuple[OwnRun, ...]:
+    """The runs of the model that plays the own model on chapter 05's 64 tasks: a recorded
+    provider, or a stage of chapter 10's open-weight model. The open model's cost is a
+    calculation (the GPU's price times its seconds per episode, lesson 10.8)."""
+    if own in E.PROVIDERS:
+        n = len(E.tasks())
+        return tuple(OwnRun(r.task, i // n, r.passed, r.cost_usd, Trace.of(r))
+                     for i, r in enumerate(E.env_runs(own)))  # fmt: skip
+    from lab.posttrain import examples as P
+
+    if own not in OPEN_STAGES:
+        raise ValueError(f"unknown own model {own!r}: one of {E.PROVIDERS} or {OPEN_STAGES}")
+    tasks = {t.id: t for t in E.tasks()}
+    usd = P.usd_per_episode(own)
+    return tuple(
+        OwnRun(tasks[e["task"]], int(e["trial"]), bool(e["passed"]), usd,
+               Trace.of_row(e, tasks[e["task"]]) if "calls" in e else None)
+        for e in P.open_episodes(own)
+    )  # fmt: skip
+
+
+@dataclass(frozen=True)
 class RouterTable:
     rows: list[dict[str, float]]
     tasks: list[str]
@@ -152,15 +187,14 @@ class RouterTable:
 
 def router_table(own: str = STAND_IN) -> RouterTable:
     """One row per task and trial of the own model, paired with the frontier's same trial."""
-    n = len(E.tasks())
-    runs = list(enumerate(E.env_runs(own)))
-    pair = [_frontier()[(r.task.id, i // n)] for i, r in runs]
+    runs = own_runs(own)
+    pair = [_frontier()[(r.task.id, r.trial)] for r in runs]
     return RouterTable(
-        [before(r.task.prompt) for _, r in runs],
-        [r.task.id for _, r in runs],
-        np.array([r.passed for _, r in runs]),
+        [before(r.task.prompt) for r in runs],
+        [r.task.id for r in runs],
+        np.array([r.passed for r in runs]),
         np.array([a for a, _ in pair]),
-        np.array([r.cost_usd for _, r in runs]),
+        np.array([r.usd for r in runs]),
         np.array([c for _, c in pair]),
     )
 
@@ -169,49 +203,58 @@ def router_probabilities(table: RouterTable) -> np.ndarray:
     return cross_fit(table.rows, table.own_right, table.tasks, BEFORE, FOLDS)
 
 
-# --- sensitivity: the deployed suite of chapter 06 --------------------------------------------
+# --- sensitivity --------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Deployment:
-    """Chapter 06's suite on the signed rules, per task and trial: the own model's run, the
-    frontier model's run through chapter 06's gateway, and the router's and the judge's view of
-    the own model's run, both fitted on chapter 05's episodes of *other* tasks."""
+    """Per task and trial of the own model: the router's decision, the judge's band of its
+    result, and the frontier model's run of the same task and trial. Router and judge are fitted
+    on chapter 05's episodes of *other* tasks, so they meet each task for the first time.
+
+    The frontier fallback goes through chapter 06's gateway; its recorded runs without the
+    gateway stand in for it, because the gateway changed no measurable share there
+    (``gateway_change``)."""
 
     tasks: list[str]
     to_own: np.ndarray
     band: np.ndarray
     own_right: np.ndarray
     own_usd: np.ndarray
-    masked_right: np.ndarray
-    masked_usd: np.ndarray
+    frontier_right: np.ndarray
+    frontier_usd: np.ndarray
     tickets: np.ndarray
 
 
 ROUTE_THRESHOLD = 0.5
 
 
+def gateway_change(model: str = "claude-haiku-5-5") -> tuple[float, float, float]:
+    """Chapter 06's paired measurement: the frontier model's success with the gateway minus
+    without it, on the same tasks and trials, with its 95 percent interval over tasks."""
+    from lab.evals.stats import paired_bootstrap
+    from lab.gateway import examples as G
+    from lab.handover import examples as H
+
+    return paired_bootstrap(E.trials(G.gateway_runs(model).runs), E.trials(H.suite_runs(model)))
+
+
 @cache
 def deployment(own: str = STAND_IN) -> Deployment:
     from lab.decision.bands import nested_apply
     from lab.decision.model import cross_apply
-    from lab.gateway import examples as G
-    from lab.handover import examples as H
 
-    runs = H.suite_runs(H.SMALL[own])
-    masked = G.gateway_runs(H.SMALL[FRONTIER]).runs
-    assert [r.task.id for r in runs] == [r.task.id for r in masked]
+    runs = own_runs(own)
+    if any(r.trace is None for r in runs):
+        raise ValueError(f"{own}: the runs kept no tool calls, so the judge has nothing to read")
     tasks = [r.task.id for r in runs]
     t = router_table(own)
-    p_route = cross_apply(t.rows, t.own_right, t.tasks, [before(r.task.prompt) for r in runs],
-                          tasks, BEFORE, FOLDS)  # fmt: skip
+    p_route = cross_apply(t.rows, t.own_right, t.tasks, t.rows, tasks, BEFORE, FOLDS)
     rows, y, judged, _ = judge_table()
-    _, band = nested_apply(rows, y, judged, [after(Trace.of(r)) for r in runs], tasks, AFTER,
-                           FOLDS, **TARGETS)  # fmt: skip
+    _, band = nested_apply(rows, y, judged, [after(r.trace) for r in runs], tasks, AFTER, FOLDS,
+                           **TARGETS)  # fmt: skip
     return Deployment(
-        tasks, p_route >= ROUTE_THRESHOLD, band,
-        np.array([r.passed for r in runs]), np.array([r.cost_usd for r in runs]),
-        np.array([r.passed for r in masked]), np.array([r.cost_usd for r in masked]),
+        tasks, p_route >= ROUTE_THRESHOLD, band, t.own_right, t.own_usd, t.api_right, t.api_usd,
         np.array([len(r.task.tickets) for r in runs]),
     )  # fmt: skip
 
@@ -237,8 +280,8 @@ def sensitivity_curve(
             d.band,
             d.own_right,
             d.own_usd,
-            d.masked_right,
-            d.masked_usd,
+            d.frontier_right,
+            d.frontier_usd,
             d.tickets,
         )  # fmt: skip
         for s in shares

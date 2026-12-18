@@ -71,7 +71,7 @@ def ece_interval(
         vals.append(ece(p[i], y[i], bins))
     e = ece(p, y, bins)
     lo, hi = np.percentile(vals, [2.5, 97.5])
-    return e, max(0.0, 2 * e - float(hi)), 2 * e - float(lo)
+    return e, min(e, max(0.0, 2 * e - float(hi))), max(e, 2 * e - float(lo))
 
 
 def log_loss(p: Sequence[float], y: Sequence[bool], eps: float = 1e-6) -> float:

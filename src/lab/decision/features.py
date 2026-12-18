@@ -23,7 +23,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from lab.clients.base import ToolCall, ToolResult
-from lab.evals.env import ASKS, KINDS, EnvRun
+from lab.evals.env import ASKS, KINDS, EnvRun, EnvTask
 
 BEFORE = ("tickets", *(f"n_{k}" for k in KINDS))
 AFTER = (
@@ -72,17 +72,26 @@ class Trace:
 
     @classmethod
     def of(cls, run: EnvRun) -> Trace:
-        results = {
-            b.call_id: b for m in run.messages for b in m.content if isinstance(b, ToolResult)
-        }
-        calls = []
-        for m in run.messages:
-            for b in m.content:
-                if isinstance(b, ToolCall):
-                    r = results.get(b.id)
-                    calls.append(Call(b.name, dict(b.arguments), r.content if r else "",
-                                      bool(r and r.is_error)))  # fmt: skip
-        return cls(run.task.prompt, tuple(calls), run.steps, run.task.max_steps)
+        return cls(run.task.prompt, tuple(calls_of(run.messages)), run.steps, run.task.max_steps)
+
+    @classmethod
+    def of_row(cls, row: dict, task: EnvTask) -> Trace:
+        """From an evaluation row of a GPU run (chapter 10), which keeps the calls as lists."""
+        calls = tuple(Call(n, dict(a), r, bool(e)) for n, a, r, e in row["calls"])
+        return cls(task.prompt, calls, int(row["steps"]), task.max_steps)
+
+
+def calls_of(messages) -> list[Call]:
+    """Every tool call of an episode, in order, with what the system returned."""
+    results = {b.call_id: b for m in messages for b in m.content if isinstance(b, ToolResult)}
+    out = []
+    for m in messages:
+        for b in m.content:
+            if isinstance(b, ToolCall):
+                r = results.get(b.id)
+                out.append(Call(b.name, dict(b.arguments), r.content if r else "",
+                                bool(r and r.is_error)))  # fmt: skip
+    return out
 
 
 def after(trace: Trace) -> dict[str, float]:
