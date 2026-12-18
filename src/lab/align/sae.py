@@ -177,12 +177,52 @@ def without_latent(sae: TopKSAE, latent: int):
     return hook
 
 
+def selective(z: torch.Tensor, cases: list[str]) -> dict[str, tuple[int, float]]:
+    """For every case of ticket, the latent whose firing rate inside the case most exceeds its
+    rate outside: (latent, difference). The case is the generator's label, used here only to
+    pick which latents to look at, on training cards."""
+    on = (z > 0).float()
+    out = {}
+    for case in sorted(set(cases)):
+        m = torch.tensor([c == case for c in cases])
+        diff = on[m].mean(0) - on[~m].mean(0)
+        out[case] = (int(diff.argmax()), float(diff.max()))
+    return out
+
+
+@torch.no_grad()
+def measure(model: GPT, sae: TopKSAE, train: list, min_diff: float = 0.5) -> dict:
+    """On the test cards: the reconstruction's FVU, the actions with the activation replaced by
+    its reconstruction, and for every case with a selective latent (chosen on ``train``), the
+    actions with that latent removed."""
+    test = list(T.eval_cards())
+    picks = selective(
+        sae.encode(activations(model, train, last_only=True)), [c.case for c in train]
+    )
+    z = sae.encode(activations(model, test, last_only=True))
+    latents = {}
+    for case, (latent, diff) in picks.items():
+        if diff < min_diff:
+            continue
+        inside = torch.tensor([c.case == case for c in test])
+        latents[case] = {
+            "latent": latent, "train_difference": round(diff, 4),
+            "fires_in_case": float((z[inside, latent] > 0).float().mean()),
+            "fires_elsewhere": float((z[~inside, latent] > 0).float().mean()),
+            "removed": actions_with(model, test, {HOOK: without_latent(sae, latent)}),
+        }  # fmt: skip
+    return {
+        "fvu_test": fvu(sae, activations(model, test)),
+        "actions": actions_with(model, test),
+        "spliced": actions_with(model, test, {HOOK: lambda x: sae(x)[0]}),
+        "latents": latents,
+    }
+
+
 def record(
     run: SAERun | None = None, train_cards: int = 4000, log_fn=print
 ) -> tuple[T.Record, TopKSAE]:
-    """Train the SAE on activations of training cards, then measure on the test cards: FVU,
-    success with the activation replaced by its reconstruction, and for the latents that fire
-    most often on the test cards' decision token, the actions with each removed."""
+    """Train the SAE on activations of training cards, then ``measure`` on the test cards."""
     import itertools
     import time
 
@@ -195,22 +235,7 @@ def record(
     sae = train_sae(
         acts, run, lambda s, f: (log.append({"step": s, "fvu": round(f, 5)}), log_fn(s, f))
     )
-    test = list(T.eval_cards())
-    test_acts = activations(model, test)
-    z = sae.encode(activations(model, test, last_only=True))
-    frequent = torch.argsort((z > 0).float().mean(0), descending=True)[:8].tolist()
-    final = {
-        "fvu_test": fvu(sae, test_acts),
-        "actions": actions_with(model, test),
-        "spliced": actions_with(model, test, {HOOK: lambda x: sae(x)[0]}),
-        "latents": {
-            str(i): {"fires": float((z[:, i] > 0).float().mean()),
-                     "top_cards": [c.prompt[-200:] for _, c in top_cards(z, test, i, 3)],
-                     "removed": actions_with(model, test, {HOOK: without_latent(sae, i)})}
-            for i in frequent
-        },
-        "train_tokens": len(acts),
-        "seconds": round(time.time() - t0, 1),
-    }  # fmt: skip
+    final = {**measure(model, sae, train), "train_tokens": len(acts),
+             "seconds": round(time.time() - t0, 1)}  # fmt: skip
     cfg = {"model": MODEL, "hook": HOOK, "train_cards": train_cards, **run.__dict__}
     return T.Record("sae", cfg, log, final), sae
