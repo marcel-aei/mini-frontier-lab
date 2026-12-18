@@ -82,17 +82,7 @@ def cross_fit(
     seed: int = 0,
 ) -> np.ndarray:
     """Out-of-fold probabilities: each row is predicted by a model fitted without its group."""
-    y = np.asarray(y, bool)
-    fold = folds_by_group(groups, k, seed)
-    out = np.empty(len(rows))
-    for f in range(k):
-        test = fold == f
-        if not test.any():
-            continue
-        train = [r for r, t in zip(rows, test, strict=True) if not t]
-        model = DecisionModel(names, l2).fit(train, y[~test])
-        out[test] = model.predict([r for r, t in zip(rows, test, strict=True) if t])
-    return out
+    return cross_apply(rows, y, groups, rows, groups, names, k, l2, seed)
 
 
 def cross_apply(

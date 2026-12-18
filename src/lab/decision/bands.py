@@ -73,21 +73,7 @@ def nested(
 ) -> tuple[np.ndarray, np.ndarray]:
     """(probability, band) per row, both from a model and thresholds fitted without its task.
     The thresholds of each outer fold are chosen on the out-of-fold predictions of the others."""
-    y, groups = np.asarray(y, bool), np.asarray(groups)
-    fold = folds_by_group(list(groups), k, seed)
-    p = np.empty(len(rows))
-    band = np.empty(len(rows), dtype=object)
-    for f in range(k):
-        test = fold == f
-        if not test.any():
-            continue
-        train_rows = [r for r, t in zip(rows, test, strict=True) if not t]
-        inner = cross_fit(train_rows, y[~test], list(groups[~test]), names, k - 1, l2, seed)
-        bands = choose(inner, y[~test], **targets)
-        model = DecisionModel(names, l2).fit(train_rows, y[~test])
-        p[test] = model.predict([r for r, t in zip(rows, test, strict=True) if t])
-        band[test] = bands.assign(p[test])
-    return p, band
+    return nested_apply(rows, y, groups, rows, groups, names, k, l2, seed, **targets)
 
 
 def nested_thresholds(

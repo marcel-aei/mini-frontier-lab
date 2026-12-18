@@ -15,7 +15,6 @@ from lab.decision import router as R
 from lab.decision.bands import pipeline, summary
 from lab.decision.features import AFTER
 from lab.decision.model import DecisionModel
-from lab.decision.residency import CHANNELS
 
 
 def main() -> None:
@@ -58,19 +57,9 @@ def main() -> None:
     for label, q in points:
         print(f"  {label:>6s}: right {q.success}/{q.n}, to API {q.to_api}, {q.usd:.3f} USD")
 
-    print(f"\n== residency: {args.own} as the own model, router threshold {X.ROUTE_THRESHOLD} ==")
-    d = X.deployment(args.own)
-    print("judge bands on the own model's deployed runs:")
-    for band, (n, _, s) in summary(d.band, d.own_right).items():
-        print(f"  {band:9s} n={n:3d}  verifier pass {s}")
-    for channel in CHANNELS:
-        print(f"channel {channel}:")
-        for o in X.residency(channel, args.own):
-            print(f"  {o}")
-    print("tickets, every router threshold:")
-    for t, outcomes in X.residency_curve("tickets", args.own).items():
-        for o in outcomes:
-            print(f"  {t:4.2f} {o}")
+    print(f"\n== sensitive share: {args.own} as the own model, frontier through the gateway ==")
+    for s, outcome in X.sensitivity_curve(args.own).items():
+        print(f"  {s:4.2f} sensitive: {outcome}")
 
 
 if __name__ == "__main__":
