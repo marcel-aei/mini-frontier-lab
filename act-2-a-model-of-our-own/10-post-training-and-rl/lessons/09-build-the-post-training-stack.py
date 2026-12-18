@@ -10,7 +10,7 @@ out with ``make stage CHAPTER=10``. Every commit turns another group of tests gr
    are green.
 3. The policy: batches with a loss on the answer only, log-probabilities, sampling with the
    cache and with one prompt shared by a group. The sampling tests are green.
-4. SFT and LoRA: supervised fine-tuning from the demonstrations, the evaluation on 1,000 fresh
+4. SFT and LoRA: supervised fine-tuning from the demonstrations, the evaluation on 1,000 test
    tickets, the forgetting on web text, and the low-rank update with its merge.
 5. GRPO and PPO: group advantages, the clipped loss with its three aggregations and the KL
    penalty, the critic, dynamic sampling, a sampler that runs behind the learner, the weak

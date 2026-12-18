@@ -8,7 +8,7 @@ The installer batches of chapter 06 must stay on systems the customer controls i
 
 ## The problem
 
-A base model continues text; it does not answer a ticket with an action. Two signals can teach it to. A *label* says what the right answer is, and supervised fine-tuning imitates it: here the labels are the actions of frontier models on chapter 05's tasks, so fine-tuning is distillation, and the student copies whatever the teacher does, its errors included. A *verdict* says only whether an answer was right, and reinforcement learning raises the probability of what was judged right: here the verdict is chapter 05's verifier, so the lab can train on tickets nobody labeled, as long as the verifier is right. Each signal has its failure: a student is never better than what it copies, and a policy optimizes the check, not the intention behind it.
+A base model continues text; it does not answer a ticket with an action. Two signals can teach it to. A *label* says what the right answer is, and supervised fine-tuning imitates it: here the labels are the actions of frontier models on requests of other customers in chapter 05's environment, so fine-tuning is distillation, and the student copies whatever the teacher does, its errors included. A *verdict* says only whether an answer was right, and reinforcement learning raises the probability of what was judged right: here the verdict is chapter 05's verifier, so the lab can train on tickets nobody labeled, as long as the verifier is right. Each signal has its failure: a student is never better than what it copies, and a policy optimizes the check, not the intention behind it.
 
 In the course's loop (eval, verifier, environment, training, eval again), this chapter is where the loop closes: the environment from Act I becomes the training signal, and the eval of chapter 05 measures the result.
 
@@ -18,7 +18,7 @@ Distill a frontier model into a small one with a loss on the answer only, filter
 
 ```mermaid
 flowchart LR
-    traces["frontier traces<br/>of chapter 05"] --> sft["SFT<br/>distillation"]
+    traces["frontier traces<br/>other customers"] --> sft["SFT<br/>distillation"]
     verifier["verifier<br/>of chapter 05"] --> sft
     base["base model<br/>of chapter 09"] --> sft
     sft --> lora["LoRA<br/>rank, learning rate"]
@@ -32,11 +32,11 @@ flowchart LR
 
 ## Prerequisites
 
-Chapter 05 (tasks, verifier, environment and the frontier models' episodes), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the base model) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lesson 10.8 were trained on a GPU with the workflow *Train on GPU*.
+Chapter 05 (tasks, verifier and environment), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the base model) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lesson 10.8 were trained on a GPU with the workflow *Train on GPU*.
 
 ## Two tracks
 
-The lab's own model has 1.9 million parameters and a context of 256 tokens; it cannot run chapter 05's multi-turn agent episodes. It gets a *card*: one ticket of chapter 05's environment as text, with what the tools would have returned already filled in, and answers with one action that the same verifier checks (`lab.posttrain.cards`). On cards, every training choice is a CPU run with 1,000 fresh tickets as the evaluation, and two runs compare paired on the same tickets. The open-weight model (Qwen3.5, Apache 2.0) runs the full environment of chapter 05 through the same `LLMClient` interface as the frontier models; lesson 10.8 trains it with the choices the cards selected.
+The lab's own model has 1.9 million parameters and a context of 256 tokens; it cannot run chapter 05's multi-turn agent episodes. It gets a *card*: one ticket of chapter 05's environment as text, with what the tools would have returned already filled in, and answers with one action that the same verifier checks (`lab.posttrain.cards`). On cards, every training choice is a CPU run. Its teachers answered requests of other customers; 500 validation tickets of the customer follow the run and choose between its variants, and 1,000 test tickets, never trained on and never used to choose, give the final number. Two runs compare paired on the same test tickets. The open-weight model (Qwen3.5, Apache 2.0) runs the full environment of chapter 05 through the same `LLMClient` interface as the frontier models; lesson 10.8 trains it with the choices the cards selected.
 
 ## Lessons
 
@@ -46,10 +46,10 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 | 10.2 | [LoRA: Training a Small Update](lessons/02-lora.ipynb) | Concept | A frozen weight plus a low-rank update, ranks from 1 to 64 against full fine-tuning, what the learning rate does to forgetting, and what it means for a 2-billion-parameter model on one GPU |
 | 10.3 | [From PPO to GRPO](lessons/03-from-ppo-to-grpo.ipynb) | Concept | The policy gradient and its baseline, PPO's clipped ratio and critic as classical RLHF used it, GRPO's group as the baseline; three seeds, and what RL does to pass@k |
 | 10.4 | [The Details of GRPO](lessons/04-the-details-of-grpo.ipynb) | Concept | Dividing by the spread, token average, dropping groups without signal, a KL penalty, several updates per batch, each against the spread of three seeds |
-| 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, an audit that finds it, and reports that drift from the action unless a check reads them |
+| 10.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not, an audit that finds it, and whether a report drifts from the action when the verifier does not read it |
 | 10.6 | [Asynchronous Rollouts](lessons/06-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
 | 10.7 | [Merging Models](lessons/07-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
-| 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on the frontier episodes and GRPO on the agent environment of chapter 05; the act number, pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the cost per task |
+| 10.8 | The Customer's Model | Concept | to be written with the GPU runs: Qwen3.5-2B, LoRA SFT on frontier episodes of other customers and GRPO on the agent environment of chapter 05; the act number, pass@1 and pass^2 on the hardened suite per level, paired against the frontier models, with the cost per task |
 | 10.9 | [Build: The Post-Training Stack](lessons/09-build-the-post-training-stack.py) | Build session | `lab.posttrain` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
@@ -85,7 +85,7 @@ The customer's model now takes tickets, and the chapter measured how well. It ha
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, and a penalty keeps a report from drifting away from the action.
+[checkpoint/README.md](checkpoint/README.md): the loss is on the answer only, the cached sampler equals recomputation, LoRA starts at the base model and merges exactly, the clipped loss has no gradient beyond the clip, distillation beats the base model and RL holds the distilled model's success with paired intervals, a weak check's hack is visible to the verifier, and the verifier does not read the report while no run's reports drift from the action.
 
 ```bash
 make checkpoint CHAPTER=10
