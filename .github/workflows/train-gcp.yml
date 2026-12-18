@@ -62,7 +62,9 @@ permissions:
   id-token: write # Workload Identity Federation
 
 concurrency:
-  group: train-gpu-${{ inputs.action }}
+  # one group per action; launches each get their own, because GitHub keeps only one pending run per group
+  # and cancels the one before it, so three launches in a row would lose the middle one
+  group: train-gpu-${{ inputs.action }}-${{ inputs.action == 'launch' && github.run_id || 'serial' }}
   cancel-in-progress: false
 
 jobs:
