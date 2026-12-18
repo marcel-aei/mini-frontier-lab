@@ -9,7 +9,7 @@ a few steps; a smoke test that needs about 2 GB of download and half an hour):
     python scripts/posttrain_gpu.py pt-grpo --init-run pt-sft-20261214-101500 --out /out
     HF_HUB_DISABLE_XET=1 uv run --with "transformers>=5" python scripts/posttrain_gpu.py pt-smoke --tiny --out /tmp/pt
 
-Every plan ends with the 64 tasks of chapter 05 (two trials each, greedy) and writes
+Every plan ends with the 64 tasks of chapter 05 (two trials each, sampled) and writes
 ``eval.json``: per episode the task, the trial, passed, the failure modes and the tokens. The
 weights of ``pt-sft`` and ``pt-grpo`` go to ``<out>/model`` (and the bucket).
 """
@@ -91,13 +91,14 @@ EVAL_TEMPERATURE = (
 
 
 def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadline: float,
-             chunk: int = 32, remote: str = "") -> dict:  # fmt: skip
+             chunk: int = 32, remote: str = "", first_trial: int = 0) -> dict:  # fmt: skip
     """Every task ``trials`` times, sampled at ``EVAL_TEMPERATURE``, in lockstep batches of
     ``chunk`` episodes. Writes (and uploads) ``eval.json`` after every batch, so that a machine
     deleted at its deadline keeps what it measured; starts no batch that would end after
-    ``deadline`` as judged by the previous one, and says so."""
+    ``deadline`` as judged by the previous one, and says so. ``first_trial`` numbers the trials
+    of a run that continues an earlier one on the same model (its trials are drawn afresh)."""
     model.eval()
-    jobs = [(trial, task) for trial in range(trials) for task in tasks]
+    jobs = [(trial, task) for trial in range(first_trial, first_trial + trials) for task in tasks]
     rows, last = [], 0.0
     for i in range(0, len(jobs), chunk):
         if time.time() + last > deadline:
@@ -298,6 +299,8 @@ def main() -> None:
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--trials", type=int, default=2)
+    ap.add_argument("--first-trial", type=int, default=0,
+                    help="number of the first trial, to continue an evaluation cut at its deadline")
     ap.add_argument("--levels", default="1,2,3,4", help="the levels of the suite to evaluate")
     args = ap.parse_args()
     out = Path(args.out)
@@ -337,7 +340,8 @@ def main() -> None:
     if args.plan not in ("pt-smoke", "pt-eval"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
-    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote)
+    body = evaluate(model, tok, tasks, args.trials, out, max_tokens, eval_end, remote=args.remote,
+                    first_trial=args.first_trial)
     meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
             "init_run": args.init_run,
             "passed": body["passed"], "episodes": len(body["episodes"]),
