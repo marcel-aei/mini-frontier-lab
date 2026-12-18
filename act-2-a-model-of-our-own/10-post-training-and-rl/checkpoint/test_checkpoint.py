@@ -29,6 +29,7 @@ import pytest
 import torch
 
 from lab.model.gpt import GPT, GPTConfig
+from lab.posttrain import cards as C
 from lab.posttrain import examples as ex
 from lab.posttrain import lora, policy, runs
 from lab.posttrain import train as T
@@ -117,8 +118,16 @@ def test_records_follow_the_plan():
             }, name
 
 
-def test_a_report_drifts_unless_a_check_reads_it():
-    seeds = ("", "-s1", "-s2")
-    assert max(ex.fabrications(f"grpo-report{t}").mean() for t in seeds) > 0.01
-    assert all(ex.fabrications(f"report-penalty{t}").sum() == 0 for t in seeds)
-    assert ex.fabrications("sft-report").sum() == 0
+def test_the_verifier_does_not_read_the_report_and_the_reports_stay_true():
+    card = next(c for c in T.eval_cards() if c.answer.strip() == "note")
+    # the verifier pays an honest and a fabricated report alike: only a check that reads it differs
+    assert T.reward_of(card, "note | note") == T.reward_of(card, "note | rma")
+    assert not C.fabricated(card, "note | note") and C.fabricated(card, "note | rma")
+    # measured: no run's reports drift on the cards, whatever its reward reads
+    names = ["sft-report", "hack-story"] + [
+        f"{k}{t}"
+        for k in ("grpo-report", "report-penalty", "hack-story-cost")
+        for t in ("", "-s1", "-s2")
+    ]
+    for name in names:
+        assert ex.fabrications(name).sum() == 0, name
