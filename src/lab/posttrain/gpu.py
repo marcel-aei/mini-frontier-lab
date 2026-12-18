@@ -34,6 +34,7 @@ MODELS = {
     "pt-sft": "Qwen/Qwen3.5-2B",
     "pt-grpo": "Qwen/Qwen3.5-2B",
     "pt-eval": "Qwen/Qwen3.5-2B",
+    "pt-align": "Qwen/Qwen3.5-2B",
 }
 
 
@@ -49,6 +50,9 @@ PLANS = {
     "pt-eval": Plan("pt-eval", "g2-standard-8", 12.0,
                     "the 64 tasks twice with the model of --init-run, or the base model",
                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
+    "pt-align": Plan("pt-align", "g2-standard-8", 6.0,
+                     "chapter 11: refusal, the refusal direction, DPO, then the 64 tasks",
+                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
 }  # fmt: skip
 
 

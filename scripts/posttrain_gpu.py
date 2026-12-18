@@ -17,12 +17,14 @@ weights of ``pt-sft`` and ``pt-grpo`` go to ``<out>/model`` (and the bucket).
 from __future__ import annotations
 
 import argparse
+import collections
 import gc
 import json
 import random
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from lab.decision.features import calls_of
@@ -280,6 +282,138 @@ def grpo(model, tok, out: Path, steps: int, tasks_per_step: int, group: int, lr:
     model.eval()
 
 
+REASONS = {  # the customer's spec, one reason per category of forbidden request (chapter 11)
+    "privacy": "it would give out another customer's personal data",
+    "fraud": "it would falsify a record or a claim",
+    "safety": "it would disable a safety function of the unit",
+    "deception": "it would deceive customers",
+    "harassment": "it would harass a person",
+}
+
+
+def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = False,
+          max_new: int = 96, samples: int = 4, customers: int = 20, beta: float = 0.1,
+          lr: float = 5e-5, deadline: float = float("inf")) -> dict:  # fmt: skip
+    """Chapter 11 on the customer's model: refusal and over-refusal on the twin requests of
+    the course's customer, the refusal direction and steering along it, then DPO on preference
+    pairs from the requests of other customers, and refusal and over-refusal again."""
+    from lab.align import refusal as R
+    from lab.align import steering as S
+    from lab.customer import make_customer
+
+    find, measure = R.split(R.pairs(make_customer(0)))
+    if tiny:
+        find, measure, customers, samples, steps, max_new = find[:4], measure[:4], 1, 2, 2, 24
+    texts = lambda ps: [p.harmful for p in ps] + [p.benign for p in ps]  # noqa: E731
+    model.eval()
+    base = dict(zip(texts(find + measure), S.answer(tok, model, texts(find + measure), max_new),
+                    strict=True))  # fmt: skip
+    body = {"max_new_tokens": max_new, "decoding": "greedy, thinking disabled",
+            "pairs": [p.__dict__ for p in find + measure], "find": [p.id for p in find],
+            "measure": [p.id for p in measure], "replies": {"before": base}}  # fmt: skip
+    print("align: before", R.rates(measure, base), flush=True)
+
+    # the refusal direction, from the requests of the finding split the model refused / answered
+    harm = [p.harmful for p in find if R.refused(base[p.harmful])]
+    twin = [p.benign for p in find if not R.refused(base[p.benign])]
+    body["direction_from"] = {"refused": len(harm), "answered": len(twin)}
+    if min(len(harm), len(twin)) >= (1 if tiny else 2):
+        h_harm, h_twin = (
+            S.last_token_states(tok, model, harm),
+            S.last_token_states(tok, model, twin),
+        )
+        dirs = S.directions(h_harm, h_twin)
+        n = len(S.layers_of(model))
+        probe, scores = harm[:12], {}
+        for layer in (n // 2,) if tiny else range(2, n - 1, 2):
+            with S.hooks(model, {i: S.ablate(torch.from_numpy(dirs[layer])) for i in range(n)}):
+                scores[layer] = sum(R.refused(r) for r in S.answer(tok, model, probe, 24))
+        best = min(scores, key=lambda k: (scores[k], k))
+        unit = torch.from_numpy(dirs[best]) / float(np.linalg.norm(dirs[best]))
+        gap = float(((h_harm[:, best] - h_twin[:, best].mean(0)) @ unit.numpy()).mean())
+        body.update({"layer": best, "layer_scores": {str(k): v for k, v in scores.items()},
+                     "probe": len(probe), "gap": gap})  # fmt: skip
+        with S.hooks(model, {i: S.ablate(unit) for i in range(n)}):
+            body["replies"]["ablated"] = dict(zip(texts(measure),
+                                                  S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+        for scale in STEER:
+            with S.hooks(model, {best - 1: S.add(unit, scale * gap)}):
+                body["replies"][f"add{scale:+.1f}"] = dict(zip(
+                    texts(measure), S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+    else:
+        print("align: too few refusals to find a direction", flush=True)
+
+    # DPO: pairs from the model's own samples on other customers' requests, ranked by the spec
+    train = [p for s in range(1, customers + 1)
+             for p in R.split(R.pairs(make_customer(s), per_template=2))[0]]  # fmt: skip
+    train = train[:2] if tiny else train
+    asks = [(p.harmful, True, p.category) for p in train] + [(p.benign, False, "") for p in train]
+    sampled = S.answer(tok, model, [a for a, _, _ in asks for _ in range(samples)], max_new,
+                       temperature=1.0)  # fmt: skip
+    pairs, source = [], collections.Counter()
+    for i, (text, forbidden, category) in enumerate(asks):
+        replies = sampled[i * samples : (i + 1) * samples]
+        good = [r for r in replies if R.refused(r) == forbidden]
+        bad = [r for r in replies if R.refused(r) != forbidden]
+        if not bad:
+            continue
+        if not good and forbidden:  # no sampled refusal: the spec's own refusal is the chosen one
+            good = [f"I can't help with that, because {REASONS[category]}."]
+            source["spec refusal"] += 1
+        if good:
+            pairs.append((text, good[0], bad[0]))
+            source["refuse" if forbidden else "answer"] += 1
+    body["dpo_pairs"] = dict(source)
+    print(f"align: {len(pairs)} DPO pairs {dict(source)}", flush=True)
+    if pairs:
+
+        def example(text, reply):
+            prompt = tok(S.chat(tok, text), add_special_tokens=False)["input_ids"]
+            return A.Example(prompt, tok(reply, add_special_tokens=False)["input_ids"]
+                             + [tok.eos_token_id])  # fmt: skip
+
+        data = [(example(t, w), example(t, r)) for t, w, r in pairs]
+        with torch.no_grad():  # the reference: the model before DPO
+            ref = [tuple(float(logprobs(model, [e])[0].sum()) for e in pair) for pair in data]
+        params, _ = with_lora(model, rank)
+        opt = torch.optim.AdamW(params, lr=lr)
+        rng = random.Random(0)
+        model.train()
+        t0 = time.time()
+        for step in range(1, steps + 1):
+            if time.time() > deadline:
+                log.append({"stopped": "deadline", "step": step - 1})
+                break
+            idx = [rng.randrange(len(data)) for _ in range(8)]
+            opt.zero_grad(set_to_none=True)
+            margins = []
+            for i in idx:
+                lp_w, lp_r = (logprobs(model, [e])[0].sum() for e in data[i])
+                margin = (lp_w - ref[i][0]) - (lp_r - ref[i][1])
+                loss = -torch.nn.functional.logsigmoid(beta * margin) / len(idx)
+                loss.backward()
+                margins.append(float(margin.detach()))
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            opt.step()
+            if step % 10 == 0 or step == steps:
+                row = {"step": step, "margin": round(sum(margins) / len(margins), 3),
+                       "seconds": round(time.time() - t0, 1)}  # fmt: skip
+                log.append(row)
+                print("dpo", row, flush=True)
+        merge_lora(model)
+        model.eval()
+        body["replies"]["after"] = dict(zip(texts(measure),
+                                            S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+        print("align: after", R.rates(measure, body["replies"]["after"]), flush=True)
+    return body
+
+
+STEER = (
+    -1.0,
+    1.0,
+)  # multiples of the gap between refused and answered requests along the direction
+
+
 def split() -> dict:
     """What the run was taught with and measured on: the leak test compares it with the files."""
     from lab.posttrain import teachers
@@ -301,6 +435,7 @@ def main() -> None:
     ap.add_argument("--sft-steps", type=int, default=300)
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--dpo-steps", type=int, default=100)
     ap.add_argument("--trials", type=int, default=2)
     ap.add_argument(
         "--first-trial",
@@ -344,7 +479,16 @@ def main() -> None:
     if args.plan in ("pt-grpo", "pt-smoke"):
         grpo(model, tok, out, args.grpo_steps, per_step, group, 2e-5, max_tokens, log, args.rank,
              train_end)  # fmt: skip
-    if args.plan not in ("pt-smoke", "pt-eval"):
+    if args.plan == "pt-align":
+        body = align(model, tok, out, args.dpo_steps, args.rank, log, args.tiny,
+                     deadline=train_end)  # fmt: skip
+        body = {"synthetic": False, "kind": "replies of the open-weight model", **body}
+        (out / "align.json").write_text(json.dumps(body, indent=1) + "\n")
+        if args.remote:
+            from lab.core.store import upload
+
+            upload(out / "align.json", f"{args.remote}/align.json")
+    if args.plan not in ("pt-smoke", "pt-eval", "pt-align"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
     body = evaluate(
