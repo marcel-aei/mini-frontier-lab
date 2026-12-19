@@ -1,8 +1,8 @@
-"""The scenarios of lessons 06.5 to 06.7, shared by lessons, checkpoint, recorder and synthetic data.
+"""The scenarios of lessons 06.9 to 06.14, shared by lessons, checkpoint, recorder and synthetic data.
 
 | Scenario | File | What it measures |
 |---|---|---|
-| ``gateway_runs`` | ``06/gateway-suite-<model>.json`` (cassette) | the suite of lesson 06.2 on the small models, through the gateway |
+| ``gateway_runs`` | ``06/gateway-suite-<model>.json`` (cassette) | the suite of lesson 06.3 on the small models, through the gateway |
 | ``batch_results`` | none (generated) | the detector on the installer batches, against their ground truth |
 | ``guard_rows`` | the stores and suite cassettes of chapter 06 | the write guard on every recorded episode |
 | ``demand`` | none (calculation) | an assumed day of traffic of four tenants, sized from the recorded episodes |
@@ -100,7 +100,7 @@ def gateway_client(
 
 
 def run_gateway_suite(gateway: Gateway, tasks: list[EnvTask] | None = None) -> list[EnvRun]:
-    """The suite of lesson 06.2, two trials, on the signed rules, every request through
+    """The suite of lesson 06.3, two trials, on the signed rules, every request through
     ``gateway``."""
     tasks = ex.suite_tasks() if tasks is None else tasks
     return [ex.run(gateway, task) for _ in range(ex.TRIALS["small"]) for task in tasks]
@@ -152,14 +152,14 @@ def pieces_per_batch(n: int = BATCHES) -> float:
     return sum(len(b.spans) for b in batches(n)) / n
 
 
-# --- the named-entity model (lesson 06.7) ------------------------------------------------------
+# --- the named-entity model (lesson 06.13) ------------------------------------------------------
 
 DETECTORS = ("rules", "model", "rules + model")
 ERROR_CODE = re.compile(r"\bE-\d+\b")
 
 
 def detector_spans(name: str, i: int, text: str, threshold: float = ner.THRESHOLD) -> list:
-    """The spans of one detector in batch ``i``: the rules of lesson 06.6, the recorded model, or
+    """The spans of one detector in batch ``i``: the rules of lesson 06.12, the recorded model, or
     both, with ``repeat`` over every name either found."""
     if name == "rules":
         return Detector(RULES).find(text)
@@ -174,12 +174,12 @@ def ner_results(name: str, threshold: float = ner.THRESHOLD) -> tuple[BatchResul
     )
 
 
-DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.7
+DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.14
 
 
 @cache
 def deployed_results() -> tuple[BatchResult, ...]:
-    """Rules and model at the setting the exercise of lesson 06.7 chooses: threshold 0.3, the
+    """Rules and model at the setting the exercise of lesson 06.14 chooses: threshold 0.3, the
     model's serial numbers ignored (the pattern catches them and the model mistakes error codes
     for them)."""
     t, kinds = DEPLOYED

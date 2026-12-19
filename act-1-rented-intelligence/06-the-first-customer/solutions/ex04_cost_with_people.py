@@ -1,4 +1,4 @@
-"""Exercise 06.2: the cost per task when a person handles what the agent gets wrong.
+"""Exercise 06.4: the cost per task when a person handles what the agent gets wrong.
 
 A ticket the agent does not solve still has to be handled: a person needs six minutes at 45 USD
 per hour (assumptions of the report). Per model, from the recorded suite: the model cost per task,
@@ -10,7 +10,7 @@ task as its provider's small model:
 
 with ``h`` the person's cost per ticket.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex02_cost_with_people.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex04_cost_with_people.py
 """
 
 from __future__ import annotations

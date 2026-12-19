@@ -41,8 +41,8 @@ The common names of agent patterns, and where the course builds and measures eac
 | Compaction and memory | 02.5, 04.10 | four strategies on long chats; clearing old tool results in a long run |
 | Durable execution, checkpoint and resume | 04.7 | a journal, resume after a crash and idempotency keys at every crash point |
 | Computer use | 04.9 | screens and input actions against designed tools, in steps and tokens |
-| Human in the loop | 06.3, 06.4 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
-| Guardrails on actions | 06.5 | a guard on the signed invariants of every write, before it happens |
+| Human in the loop | 06.5, 06.7 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
+| Guardrails on actions | 06.9 | a guard on the signed invariants of every write, before it happens |
 | Self-improvement | 16 | an agent that improves the lab's own runs and harness against a held-out verifier |
 
 ## Topics without a lesson
@@ -53,8 +53,8 @@ The common names of agent patterns, and where the course builds and measures eac
 | Approximate nearest-neighbour indexes, vector quantization | 03, 14 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
 | Late interaction and learned sparse retrieval | 03 | [ColBERT](https://arxiv.org/abs/2004.12832), [SPLADE](https://arxiv.org/abs/2107.05720) | Between a two-tower model and a cross-encoder; chapter 03 measures the two ends |
 | Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch, and lesson 04.10 names what a framework takes over and what it hides |
-| Trained recognizers for personal data | 06 | [Microsoft Presidio](https://github.com/microsoft/presidio) | Pattern rules and trained recognizers in one framework; lesson 06.6 measures rules alone, lesson 06.7 adds a named-entity model, both against the batches' ground truth |
-| Tamper-evident logs beyond a hash chain | 06 | [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf) | Proofs for single entries and for consistency between versions; the chain of lesson 06.5 is the simplest case |
+| Trained recognizers for personal data | 06 | [Microsoft Presidio](https://github.com/microsoft/presidio) | Pattern rules and trained recognizers in one framework; lesson 06.12 measures rules alone, lesson 06.13 adds a named-entity model, both against the batches' ground truth |
+| Tamper-evident logs beyond a hash chain | 06 | [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf) | Proofs for single entries and for consistency between versions; the chain of lesson 06.10 is the simplest case |
 | Multi-agent deep research | 04 | [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | A product architecture, built on the subagents and the fan-out of chapter 04 (lessons 04.6, 04.10, 04.13) |
 | Agent benchmarks with state verifiers | 04 | [τ-bench (Yao et al., 2024)](https://arxiv.org/abs/2406.12045) | Simulated customer service with database checks and pass^k, the model of the tasks in chapter 04 |
 | Durable execution | 04 | [Temporal: Workflows](https://docs.temporal.io/workflows) | The journal and resume of lesson 04.7 as infrastructure, with retries and timers |

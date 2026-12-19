@@ -8,7 +8,7 @@ here is synthetic: the names, streets and numbers come from lists and a random g
 real person is meant.
 
 ``make_batch`` writes batches of that shape from a seed and records where every piece of personal
-data stands (``Batch.spans``), so that a detector can be measured instead of trusted. Lesson 06.6
+data stands (``Batch.spans``), so that a detector can be measured instead of trusted. Lesson 06.12
 measures it in front of a model provider (``lab.gateway.pii`` replaces what it finds by tokens);
 lesson 08.5 measures it in front of training (``lab.data.pii``).
 

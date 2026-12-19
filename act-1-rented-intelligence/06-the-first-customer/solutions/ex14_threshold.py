@@ -1,4 +1,4 @@
-"""Exercise 06.7: the model's threshold, between leaked names and lost error codes.
+"""Exercise 06.14: the model's threshold, between leaked names and lost error codes.
 
 Rules and model together, at the thresholds 0.3 to 0.9. A lower threshold catches more of the
 names the model is unsure of, the table form above all, and marks more error codes as serial
@@ -9,7 +9,7 @@ numbers. Then no error code is lost at any threshold, and the lowest threshold i
 It still does not reach the 2,995 clean batches in a row, without a single leak, that 99.9 percent
 needs.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex07_threshold.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex14_threshold.py
 """
 
 from __future__ import annotations

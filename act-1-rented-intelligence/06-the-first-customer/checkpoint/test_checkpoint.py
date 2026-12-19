@@ -152,7 +152,7 @@ def test_the_flywheel_measures_the_new_cases_before_and_after(provider):
 def test_the_report_and_the_deployment_follow_from_the_measurements():
     for path, text in ex.deployment_files().items():
         assert path.read_text(encoding="utf-8") == text, (
-            f"{path.name} is out of date: run 08-report-and-deployment.py --write"
+            f"{path.name} is out of date: run 15-report-and-deployment.py --write"
         )
     import json
 

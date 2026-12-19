@@ -1,4 +1,4 @@
-"""Exercise 06.6: two rules for the places where the partners write names, measured on the same batches.
+"""Exercise 06.12: two rules for the places where the partners write names, measured on the same batches.
 
 Every name the detector misses stands in one of two places: at the start of a numbered request in
 the table form ("Okonkwo, Rosa - "), or after a label ("Customer: ", "The end customer, "), with a
@@ -12,7 +12,7 @@ undo the two rules.
 From the recall per piece r, a batch with m pieces is clean with probability r^m, so 99.9 percent
 allows at most log(0.999) / log(r) pieces per batch.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex06_detector_rule.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex12_detector_rule.py
 """
 
 from __future__ import annotations

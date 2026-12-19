@@ -1,11 +1,11 @@
-"""Exercise 06.4: how long a pilot must run to see a rare case, and what the team's errors show.
+"""Exercise 06.7: how long a pilot must run to see a rare case, and what the team's errors show.
 
 A case with share s among a workflow's tickets appears in n tickets a binomial number of times.
 The smallest n with P(at least 5) >= 0.95 is the pilot size for that case. Then, from the recorded
 pilot: of the tickets the team got wrong, how many did the agent get right, so that the shadow
 comparison would have caught them?
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex04_pilot_size.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex07_pilot_size.py
 """
 
 from __future__ import annotations

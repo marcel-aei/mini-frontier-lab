@@ -1,4 +1,4 @@
-"""06.9 · Build session: the handover.
+"""06.16 · Build session: the handover.
 
 The branch ``stage/06-the-first-customer`` builds ``lab.handover`` and ``lab.gateway`` in six
 commits. Check it out
@@ -24,7 +24,7 @@ This script is the acceptance run at the end: the plan, the suite of six models,
 workflow, the pilot, the flywheel, the gateway and whether the report and the deployment files
 are current.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/09-build-the-handover.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/lessons/16-build-the-handover.py
 
 Without a key it replays ``data/fixtures/06``. Recording the chapter runs in the workflow *Record
 fixtures* (chapter 06).

@@ -1,11 +1,11 @@
-"""Exercise 06.3: what the next attempt at the handover test costs, and what it would bring.
+"""Exercise 06.5: what the next attempt at the handover test costs, and what it would bring.
 
 Assume a fix halves every workflow's measured failure rate. The next test then passes with
 probability (1 - q/2)^n over the plan's n runs, and it costs its expected runs, which a test that
 stops at its first failure keeps small for a bad workflow. The share of the customer's tickets the
 agent would handle alone counts the workflows that would pass with 80 percent or more.
 
-    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex03_next_attempt.py
+    uv run python act-1-rented-intelligence/06-the-first-customer/solutions/ex05_next_attempt.py
 """
 
 from __future__ import annotations
