@@ -200,6 +200,14 @@ def router_table(own: str = STAND_IN) -> RouterTable:
     )
 
 
+def judge_probabilities_own(own: str) -> np.ndarray:
+    """The local judge (trace features only) fitted on the own model's episodes, each predicted
+    without its task (cross-fitted)."""
+    runs = own_runs(own)
+    return cross_fit([after(r.trace) for r in runs], np.array([r.passed for r in runs]),
+                     [r.task.id for r in runs], AFTER, FOLDS)  # fmt: skip
+
+
 def router_probabilities(table: RouterTable) -> np.ndarray:
     return cross_fit(table.rows, table.own_right, table.tasks, BEFORE, FOLDS)
 

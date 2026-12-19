@@ -12,10 +12,14 @@ Goal 4: The router reads only the request and is calibrated: on chapter 10's mod
         0.1 with its interval's upper end below 0.15, and AUC above 0.8.
 Goal 5: The decision model calibrates the LLM judge: with the judge's score as a feature, its
         ECE interval lies below the LLM judge's own estimate, at an AUC no lower than 0.98.
-Goal 6: The SAE reconstructs and reads: FVU below 5 percent on the test cards, and for at least
+Goal 6: A judge is calibrated for the model it learned from: on the customer's model, the local
+        judge fitted on its own episodes has an ECE interval entirely below that of the same
+        judge fitted on the frontier episodes; under residency, a person never handles fewer
+        requests than the model fails.
+Goal 7: The SAE reconstructs and reads: FVU below 5 percent on the test cards, and for at least
         twelve cases a latent that fires on 70 percent of the case and on at most 30 percent of
         the rest.
-Goal 7: The recorded runs are the ones the plan describes.
+Goal 8: The recorded runs are the ones the plan describes.
 
 Run: ``make checkpoint CHAPTER=11``
 """
@@ -77,6 +81,22 @@ def test_the_decision_model_calibrates_the_llm_judge():
     llm = D.scores(D.llm_probabilities(D.FRONTIER), y, groups)
     both = D.scores(D.judge_probabilities(D.FRONTIER), y, groups)
     assert both.ece[2] < llm.ece[0] and both.auc >= 0.98
+
+
+def test_a_judge_is_calibrated_for_the_model_it_learned_from():
+    import numpy as np
+
+    from lab.decision.features import AFTER, after
+    from lab.decision.model import DecisionModel
+
+    runs = D.own_runs("GRPO")
+    y, tasks = np.array([r.passed for r in runs]), [r.task.id for r in runs]
+    moved = DecisionModel(AFTER).fit(*D.judge_table()[:2]).predict([after(r.trace) for r in runs])
+    own = D.judge_probabilities_own("GRPO")
+    assert D.scores(own, y, tasks).ece[2] < D.scores(moved, y, tasks).ece[1]
+    for share, out in D.sensitivity_curve("GRPO").items():
+        floor = D.sensitivity_curve("GRPO", oracle=True)[share]
+        assert out.human >= floor.human
 
 
 def test_the_sae_reconstructs_and_reads():
