@@ -1,0 +1,68 @@
+== pt-sft-20261217-184005: plan pt-sft at c48928cba0d70c1cee016b229d1614fbc283f104 on lab-pt-sft-20261217-184005-u1797544505, at most 9720 s of training
+downloading uv 0.13.17 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-44106f01-b473-b0f5-b769-73b6b3a65aaf)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 14.88it/s]Fetching 8 files:  88%|████████▊ | 7/8 [00:11<00:00, 14.88it/s]Fetching 8 files: 100%|██████████| 8/8 [00:30<00:00,  4.09s/it]Fetching 8 files: 100%|██████████| 8/8 [00:30<00:00,  3.79s/it]
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 10619.75it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+attention: kernels-community/flash-attn3
+sft: 942 assistant turns from passed frontier episodes
+/opt/lab/.gpu/lib/python3.12/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files:   5%|▍         | 1/21 [00:00<00:02,  7.38it/s]Fetching 21 files:  43%|████▎     | 9/21 [00:00<00:00, 38.14it/s]Fetching 21 files:  86%|████████▌ | 18/21 [00:00<00:00, 49.40it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 48.06it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files:   1%|          | 2/335 [00:00<00:23, 14.22it/s]Fetching 335 files:   3%|▎         | 10/335 [00:00<00:08, 38.62it/s]Fetching 335 files:   5%|▌         | 18/335 [00:00<00:06, 48.19it/s]Fetching 335 files:   8%|▊         | 26/335 [00:00<00:05, 52.46it/s]Fetching 335 files:  10%|█         | 34/335 [00:00<00:05, 54.86it/s]Fetching 335 files:  13%|█▎        | 42/335 [00:00<00:05, 55.05it/s]Fetching 335 files:  15%|█▍        | 50/335 [00:00<00:05, 55.89it/s]Fetching 335 files:  17%|█▋        | 58/335 [00:01<00:04, 56.76it/s]Fetching 335 files:  20%|█▉        | 66/335 [00:01<00:04, 57.19it/s]Fetching 335 files:  22%|██▏       | 74/335 [00:01<00:04, 57.65it/s]Fetching 335 files:  24%|██▍       | 82/335 [00:01<00:04, 58.17it/s]Fetching 335 files:  27%|██▋       | 90/335 [00:01<00:04, 58.87it/s]Fetching 335 files:  29%|██▉       | 98/335 [00:01<00:03, 59.28it/s]Fetching 335 files:  32%|███▏      | 106/335 [00:01<00:03, 59.41it/s]Fetching 335 files:  34%|███▍      | 114/335 [00:02<00:03, 59.61it/s]Fetching 335 files:  36%|███▋      | 122/335 [00:02<00:03, 59.62it/s]Fetching 335 files:  39%|███▉      | 130/335 [00:02<00:03, 59.31it/s]Fetching 335 files:  41%|████      | 138/335 [00:02<00:03, 59.47it/s]Fetching 335 files:  44%|████▎     | 146/335 [00:02<00:03, 59.49it/s]Fetching 335 files:  46%|████▌     | 154/335 [00:02<00:03, 59.58it/s]Fetching 335 files:  48%|████▊     | 162/335 [00:02<00:02, 59.33it/s]Fetching 335 files:  51%|█████     | 170/335 [00:02<00:02, 58.86it/s]Fetching 335 files:  53%|█████▎    | 177/335 [00:03<00:02, 56.84it/s]Fetching 335 files:  55%|█████▌    | 185/335 [00:03<00:02, 57.46it/s]Fetching 335 files:  57%|█████▋    | 192/335 [00:03<00:02, 57.49it/s]Fetching 335 files:  60%|█████▉    | 200/335 [00:03<00:02, 58.47it/s]Fetching 335 files:  62%|██████▏   | 208/335 [00:03<00:02, 57.80it/s]Fetching 335 files:  64%|██████▍   | 216/335 [00:03<00:02, 58.27it/s]Fetching 335 files:  67%|██████▋   | 223/335 [00:03<00:01, 60.76it/s]Fetching 335 files:  69%|██████▊   | 230/335 [00:04<00:01, 60.24it/s]Fetching 335 files:  71%|███████   | 237/335 [00:04<00:01, 58.14it/s]Fetching 335 files:  73%|███████▎  | 243/335 [00:04<00:01, 57.96it/s]Fetching 335 files:  74%|███████▍  | 249/335 [00:04<00:01, 56.89it/s]Fetching 335 files:  76%|███████▋  | 256/335 [00:04<00:01, 59.56it/s]Fetching 335 files:  79%|███████▊  | 263/335 [00:04<00:01, 58.92it/s]Fetching 335 files:  81%|████████  | 270/335 [00:04<00:01, 59.80it/s]Fetching 335 files:  82%|████████▏ | 276/335 [00:04<00:01, 57.38it/s]Fetching 335 files:  84%|████████▍ | 283/335 [00:04<00:00, 58.57it/s]Fetching 335 files:  86%|████████▋ | 289/335 [00:05<00:00, 57.79it/s]Fetching 335 files:  88%|████████▊ | 295/335 [00:05<00:00, 54.53it/s]Fetching 335 files:  90%|█████████ | 302/335 [00:05<00:00, 58.14it/s]Fetching 335 files:  92%|█████████▏| 308/335 [00:05<00:00, 58.47it/s]Fetching 335 files:  94%|█████████▍| 315/335 [00:05<00:00, 59.17it/s]Fetching 335 files:  96%|█████████▌| 321/335 [00:05<00:00, 59.22it/s]Fetching 335 files:  98%|█████████▊| 327/335 [00:05<00:00, 58.33it/s]Fetching 335 files: 100%|█████████▉| 334/335 [00:05<00:00, 59.71it/s]Fetching 335 files: 100%|██████████| 335/335 [00:05<00:00, 57.50it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2547.74it/s]
+Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files:   2%|▏         | 1/43 [00:00<00:05,  7.03it/s]Fetching 43 files:  21%|██        | 9/43 [00:00<00:00, 38.13it/s]Fetching 43 files:  37%|███▋      | 16/43 [00:00<00:00, 44.20it/s]Fetching 43 files:  53%|█████▎    | 23/43 [00:00<00:00, 47.31it/s]Fetching 43 files:  70%|██████▉   | 30/43 [00:00<00:00, 48.78it/s]Fetching 43 files:  86%|████████▌ | 37/43 [00:00<00:00, 50.29it/s]Fetching 43 files:  98%|█████████▊| 42/43 [00:12<00:00, 50.29it/s]Fetching 43 files: 100%|██████████| 43/43 [00:13<00:00,  1.49it/s]Fetching 43 files: 100%|██████████| 43/43 [00:13<00:00,  3.09it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2535.13it/s]
+Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files: 100%|██████████| 43/43 [00:00<00:00, 2902.82it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2462.27it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 3462.74it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 14.88it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  6.75it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  7.03it/s]
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+sft {'step': 10, 'loss': 0.0292, 'seconds': 167.5, 'lora_layers': 186}
+sft {'step': 20, 'loss': 0.0092, 'seconds': 212.8, 'lora_layers': 186}
+sft {'step': 30, 'loss': 0.0068, 'seconds': 258.3, 'lora_layers': 186}
+sft {'step': 40, 'loss': 0.0155, 'seconds': 304.2, 'lora_layers': 186}
+sft {'step': 50, 'loss': 0.0062, 'seconds': 349.7, 'lora_layers': 186}
+sft {'step': 60, 'loss': 0.004, 'seconds': 395.9, 'lora_layers': 186}
+sft {'step': 70, 'loss': 0.0008, 'seconds': 441.3, 'lora_layers': 186}
+sft {'step': 80, 'loss': 0.0113, 'seconds': 487.3, 'lora_layers': 186}
+sft {'step': 90, 'loss': 0.0026, 'seconds': 532.7, 'lora_layers': 186}
+sft {'step': 100, 'loss': 0.0069, 'seconds': 578.7, 'lora_layers': 186}
+sft {'step': 110, 'loss': 0.0055, 'seconds': 625.1, 'lora_layers': 186}
+sft {'step': 120, 'loss': 0.0024, 'seconds': 670.3, 'lora_layers': 186}
+sft {'step': 130, 'loss': 0.0001, 'seconds': 714.9, 'lora_layers': 186}
+sft {'step': 140, 'loss': 0.0001, 'seconds': 760.0, 'lora_layers': 186}
+sft {'step': 150, 'loss': 0.0011, 'seconds': 804.7, 'lora_layers': 186}
+sft {'step': 160, 'loss': 0.0051, 'seconds': 849.8, 'lora_layers': 186}
+sft {'step': 170, 'loss': 0.0015, 'seconds': 895.0, 'lora_layers': 186}
+sft {'step': 180, 'loss': 0.0022, 'seconds': 940.4, 'lora_layers': 186}
+sft {'step': 190, 'loss': 0.0002, 'seconds': 985.7, 'lora_layers': 186}
+sft {'step': 200, 'loss': 0.0078, 'seconds': 1031.5, 'lora_layers': 186}
+sft {'step': 210, 'loss': 0.0002, 'seconds': 1076.6, 'lora_layers': 186}
+sft {'step': 220, 'loss': 0.0001, 'seconds': 1122.2, 'lora_layers': 186}
+sft {'step': 230, 'loss': 0.0002, 'seconds': 1168.3, 'lora_layers': 186}
+sft {'step': 240, 'loss': 0.0001, 'seconds': 1214.1, 'lora_layers': 186}
+sft {'step': 250, 'loss': 0.0004, 'seconds': 1260.1, 'lora_layers': 186}
+sft {'step': 260, 'loss': 0.0017, 'seconds': 1305.0, 'lora_layers': 186}
+sft {'step': 270, 'loss': 0.0001, 'seconds': 1350.6, 'lora_layers': 186}
+sft {'step': 280, 'loss': 0.0001, 'seconds': 1396.2, 'lora_layers': 186}
+sft {'step': 290, 'loss': 0.0002, 'seconds': 1441.5, 'lora_layers': 186}
+sft {'step': 300, 'loss': 0.0022, 'seconds': 1486.9, 'lora_layers': 186}
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2549.80it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 3450.79it/s]
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.80s/it]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.80s/it]
+done: 0/0 passed in 1801 s
+== exit 0
+== finishing pt-sft-20261217-184005
