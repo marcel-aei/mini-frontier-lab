@@ -45,10 +45,11 @@ class Plan:
     @property
     def runs(self) -> int:
         """Runs without a failure needed for a Go, rounded up to whole batches."""
-        raise NotImplementedError
+        n = runs_needed(self.target, 0, self.confidence)
+        return -(-n // self.batch) * self.batch
 
     def batches(self) -> int:
-        raise NotImplementedError
+        return self.runs // self.batch
 
 
 @dataclass(frozen=True)
@@ -65,45 +66,68 @@ class GateResult:
     @property
     def bound(self) -> float:
         """Upper bound of the failure rate after these runs."""
-        raise NotImplementedError
+        return upper_bound(self.failures, self.runs)
 
     @property
     def failure_interval(self) -> tuple[float, float]:
-        raise NotImplementedError
+        return wilson(self.failures, self.runs)
 
     @property
     def cost_per_run(self) -> float:
-        raise NotImplementedError
+        return self.cost_usd / self.runs if self.runs else 0.0
 
 
 def decide(rows: Sequence[dict[str, Any]], plan: Plan | None = None) -> tuple[str, int]:
     """The decision after the rows seen so far, and how many rows the plan has used."""
-    raise NotImplementedError
+    plan = plan or Plan()
+    for b in range(plan.batches()):
+        seen = rows[: (b + 1) * plan.batch]
+        if len(seen) < (b + 1) * plan.batch:
+            return "open", len(seen)
+        if any(not r["passed"] for r in seen):
+            return "no-go", len(seen)
+    return "go", plan.runs
 
 
 def gate_result(
     rows: Sequence[dict[str, Any]], workflow: str, provider: str, plan: Plan | None = None
 ) -> GateResult:
-    raise NotImplementedError
+    decision, used = decide(rows, plan)
+    rows = rows[:used]
+    failed = [i for i, r in enumerate(rows) if not r["passed"]]
+    return GateResult(
+        workflow,
+        provider,
+        len(rows),
+        len(failed),
+        decision,
+        failed[0] if failed else None,
+        sum(r["cost_usd"] for r in rows),
+        tuple(rows[i]["task"] for i in failed),
+    )
 
 
 def modes(results: Sequence[GateResult], provider: str) -> dict[str, str]:
     """Who writes in each workflow, for one model: ``live`` after a Go, ``assist`` otherwise."""
-    raise NotImplementedError
+    return {
+        r.workflow: "live" if r.decision == "go" else "assist"
+        for r in results
+        if r.provider == provider
+    }
 
 
 def route(workflows: Sequence[str], modes_: dict[str, str]) -> list[tuple[str, str]]:
     """Split a request into its tickets and send each to the mode of its workflow; a workflow
     without a decision goes to a person."""
-    raise NotImplementedError
+    return [(w, modes_.get(w, "person")) for w in workflows]
 
 
 def assist_value(rows: Sequence[dict[str, Any]]) -> tuple[int, int]:
     """(proposals a person can approve unchanged, proposals): how much of the work the agent
     still does in a workflow with a No-Go."""
-    raise NotImplementedError
+    return sum(r["passed"] for r in rows), len(rows)
 
 
 def automated_share(modes_: dict[str, str], share: dict[str, float]) -> float:
     """The share of the customer's tickets that the agent handles alone."""
-    raise NotImplementedError
+    return sum(s for w, s in share.items() if modes_.get(w) == "live")
