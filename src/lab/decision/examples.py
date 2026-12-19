@@ -41,7 +41,7 @@ from lab.evals.env import EnvTask
 from lab.evals.judge import agreement
 
 FRONTIER = "anthropic"
-STAND_IN = "gemini"  # stands in for the own model until chapter 10's evaluation is recorded
+STAND_IN = "gemini"  # a frontier model in the role of the own model, for comparison
 BETTER = "openai"  # stands in for a better own model in the break-even
 FOLDS = 8
 TARGETS = {"max_error": 0.05, "max_escalated_pass": 0.2}
@@ -167,11 +167,12 @@ def own_runs(own: str = STAND_IN) -> tuple[OwnRun, ...]:
     if own not in OPEN_STAGES:
         raise ValueError(f"unknown own model {own!r}: one of {E.PROVIDERS} or {OPEN_STAGES}")
     tasks = {t.id: t for t in E.tasks()}
-    usd = P.usd_per_episode(own)
+    traced = own in P.TRACED  # chapter 11's evaluation with the tool calls, where there is one
+    usd = P.usd_per_episode(own)  # lesson 10.8's calculation, also for the traced evaluation
     return tuple(
         OwnRun(tasks[e["task"]], int(e["trial"]), bool(e["passed"]), usd,
                Trace.of_row(e, tasks[e["task"]]) if "calls" in e else None)
-        for e in P.open_episodes(own)
+        for e in P.open_episodes(own, traced)
     )  # fmt: skip
 
 
@@ -240,8 +241,11 @@ def gateway_change(model: str = "claude-haiku-5-5") -> tuple[float, float, float
 
 
 @cache
-def deployment(own: str = STAND_IN) -> Deployment:
-    from lab.decision.bands import nested_apply
+def deployment(own: str = STAND_IN, judge_on: str = "own") -> Deployment:
+    """``judge_on``: the episodes the local judge (trace features only) is fitted on, the own
+    model's (``"own"``, cross-fitted by task) or the frontier episodes of chapter 05
+    (``"frontier"``), whose pass rate is not the own model's."""
+    from lab.decision.bands import nested, nested_apply
     from lab.decision.model import cross_apply
 
     runs = own_runs(own)
@@ -250,9 +254,12 @@ def deployment(own: str = STAND_IN) -> Deployment:
     tasks = [r.task.id for r in runs]
     t = router_table(own)
     p_route = cross_apply(t.rows, t.own_right, t.tasks, t.rows, tasks, BEFORE, FOLDS)
-    rows, y, judged, _ = judge_table()
-    _, band = nested_apply(rows, y, judged, [after(r.trace) for r in runs], tasks, AFTER, FOLDS,
-                           **TARGETS)  # fmt: skip
+    traces = [after(r.trace) for r in runs]
+    if judge_on == "own":
+        _, band = nested(traces, t.own_right, tasks, AFTER, FOLDS, **TARGETS)
+    else:
+        rows, y, judged, _ = judge_table()
+        _, band = nested_apply(rows, y, judged, traces, tasks, AFTER, FOLDS, **TARGETS)
     return Deployment(
         tasks, p_route >= ROUTE_THRESHOLD, band, t.own_right, t.own_usd, t.api_right, t.api_usd,
         np.array([len(r.task.tickets) for r in runs]),
@@ -260,17 +267,22 @@ def deployment(own: str = STAND_IN) -> Deployment:
 
 
 def sensitivity_curve(
-    own: str = STAND_IN, shares=(0.0, 0.25, 0.5, 0.75, 1.0), seed: int = 0, oracle: bool = False
+    own: str = STAND_IN,
+    shares=(0.0, 0.25, 0.5, 0.75, 1.0),
+    seed: int = 0,
+    oracle: bool = False,
+    judge_on: str = "own",
 ):
     """``lab.decision.residency.simulate`` with a growing share of the tasks marked sensitive
     (drawn once, so each share contains the smaller ones). ``oracle`` replaces the judge's bands
-    by the verifier's verdict: the bound for a local judge that is never wrong."""
-    from lab.decision.bands import ACCEPT, ESCALATE
+    by the verifier's verdict, accepting what passed and handing on what failed: the bound for a
+    local judge that is never wrong."""
+    from lab.decision.bands import ACCEPT, REVISE
     from lab.decision.residency import simulate
 
-    d = deployment(own)
+    d = deployment(own, judge_on)
     if oracle:
-        d = replace(d, band=np.where(d.own_right, ACCEPT, ESCALATE))
+        d = replace(d, band=np.where(d.own_right, ACCEPT, REVISE))
     names = sorted(set(d.tasks))
     order = {t: i for i, t in enumerate(np.random.default_rng(seed).permutation(names))}
     return {

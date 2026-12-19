@@ -254,8 +254,9 @@ def test_sensitive_requests_go_to_a_person_instead_of_the_frontier():
     assert (open_.frontier, open_.human, open_.wrong) == (2, 1, 2)
     assert isclose(open_.machine_usd, 3 + 1.1 * 20) and open_.human_tickets == 3
     closed = simulate([True] * 4, **args)
-    assert (closed.frontier, closed.human, closed.wrong) == (0, 3, 1)
-    assert closed.human_tickets == 2 + 3 + 4
+    # sensitive: the own model tries every request, revise and escalate go to a person
+    assert (closed.frontier, closed.human, closed.wrong) == (0, 2, 1)
+    assert isclose(closed.machine_usd, 4) and closed.human_tickets == 2 + 3
 
 
 def test_break_even_is_the_price_of_a_person_where_two_deployments_cost_the_same():

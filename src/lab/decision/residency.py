@@ -67,8 +67,10 @@ def simulate(
     """Per request: the router's decision ``to_own``, the judge's band of the own model's result,
     and the frontier model's run of the same task (``frontier_*``). What the
     own model does not keep goes to the frontier model, or to a person if it is sensitive or the
-    judge escalates it. A person is assumed to handle a ticket right."""
-    sensitive, to_own = np.asarray(sensitive, bool), np.asarray(to_own, bool)
+    judge escalates it. A sensitive request goes to the own model whatever the router says,
+    because its only other path is a person. A person is assumed to handle a ticket right."""
+    sensitive = np.asarray(sensitive, bool)
+    to_own = np.asarray(to_own, bool) | sensitive
     band = np.asarray(band, dtype=object)
     accepted = to_own & (band == ACCEPT)
     handed_on = ~to_own | (to_own & (band == REVISE))

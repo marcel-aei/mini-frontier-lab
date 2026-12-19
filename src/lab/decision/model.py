@@ -46,7 +46,7 @@ class DecisionModel:
             p = 1 / (1 + np.exp(-x @ w))
             grad = x.T @ (p - y) + penalty @ w
             hess = (x * (p * (1 - p))[:, None]).T @ x + penalty
-            step = np.linalg.solve(hess, grad)
+            step = np.linalg.solve(hess + 1e-9 * np.eye(len(w)), grad)  # all-pass folds
             w -= step
             if np.abs(step).max() < 1e-10:
                 break
