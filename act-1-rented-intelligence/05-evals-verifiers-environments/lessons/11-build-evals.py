@@ -1,4 +1,4 @@
-"""05.6 · Build session: evals, verifiers, environments.
+"""05.11 · Build session: evals, verifiers, environments.
 
 The branch ``stage/05-evals-verifiers-environments`` builds ``lab.evals`` in five commits. Check
 it out with ``make stage CHAPTER=05``. Every commit turns another group of tests green:
@@ -18,7 +18,7 @@ This script is the acceptance run at the end: the controls of the verifier on fi
 the solve rate per level and provider, the judges against the verifier, the injection suite per
 defense, and the rewards against the scripted policies.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/lessons/06-build-evals.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/lessons/11-build-evals.py
 
 Without a key it replays ``data/fixtures/05``. Recording the chapter runs in the workflow
 *Record fixtures* (chapter 05).
@@ -27,7 +27,7 @@ Exercise: the customer adds a rule, an escalation summary must state how many ho
 has been open. Extend the verifier, adapt the oracle, and show on five customers that the old
 oracle now fails exactly the tasks with an escalation, the new one passes all, and the agent that
 does nothing still passes exactly the tasks without a write. Reference solution:
-``solutions/ex06_new_rule.py``.
+``solutions/ex11_new_rule.py``.
 """
 
 from __future__ import annotations

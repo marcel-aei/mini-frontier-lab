@@ -1,11 +1,11 @@
-"""Exercise 05.3: the threshold of a judge.
+"""Exercise 05.5: the threshold of a judge.
 
 For each judge, on the first trials: the threshold on its stated probability that maximizes
 kappa against the verifier, and the lowest threshold at which it passes at most 10 percent of
 the failures, with what that costs in successes it fails. Both thresholds are then applied to the
 second trials.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex03_judge_threshold.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex05_judge_threshold.py
 """
 
 from __future__ import annotations

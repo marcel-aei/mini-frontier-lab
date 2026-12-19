@@ -1,10 +1,10 @@
-"""Exercise 05.5: three judges vote.
+"""Exercise 05.10: three judges vote.
 
 For each task, the attempt that the most judges pass, ties broken by the mean stated
 probability, against the best single judge. Then, per judge: on how many of the tasks where some
 attempt passes it picks a failure, and how many of its picks are failures it rated above 0.8.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex05_judges_vote.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex10_judges_vote.py
 """
 
 from __future__ import annotations

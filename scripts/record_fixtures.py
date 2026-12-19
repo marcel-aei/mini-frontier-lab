@@ -176,7 +176,7 @@ def record_chapter05(providers: list[str], only: str = "") -> None:
     """The environment, the injection suite and the judges of the scripted policies run side by
     side, six cassettes at a time. The judges of the recorded episodes come last: they read the
     environment's cassettes, which are replayed for them. With ``only="synthetic"`` just the
-    cassettes that are still synthetic are recorded (the judges of lesson 05.3 that read a
+    cassettes that are still synthetic are recorded (the judges of lesson 05.6 that read a
     false claim of success: 210 requests, under one dollar)."""
     from concurrent.futures import ThreadPoolExecutor
 

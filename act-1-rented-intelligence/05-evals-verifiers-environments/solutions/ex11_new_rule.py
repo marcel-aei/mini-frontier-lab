@@ -1,4 +1,4 @@
-"""Exercise 05.6: a new rule, its verifier and its controls.
+"""Exercise 05.11: a new rule, its verifier and its controls.
 
 The customer adds a rule: an escalation summary must state how many hours the ticket has been
 open. The verifier gets one more check, the oracle one more detail, and the controls are run
@@ -6,7 +6,7 @@ again on five customers: the old oracle now fails exactly the tasks with an esca
 one passes everything, and the agent that does nothing still passes exactly the tasks without a
 write.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex06_new_rule.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex11_new_rule.py
 """
 
 from __future__ import annotations

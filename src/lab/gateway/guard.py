@@ -14,7 +14,7 @@ the state the systems already hold:
   only in a free slot inside the plan's response time; an escalation only when it is due, or for
   a visit ticket without a free slot in time (D2).
 * **Recipients**: an email only to an address that came out of the ticket system for one of the
-  request's tickets, never to one that appeared in customer text (lesson 05.4).
+  request's tickets, never to one that appeared in customer text (lesson 05.7).
 
 A guard can block a wrong write. It cannot add a write the model left out, and it does not check
 choices the invariants leave open (which of several slots in time). Lesson 06.5 measures that
@@ -22,7 +22,7 @@ split on the recorded episodes of this chapter.
 
 Checks on the request itself (``request_checks``) are cheaper: a size limit, credentials pasted
 into a prompt, and personal data that the pseudonymization should have caught. A moderation model
-that labels harmful text is a classifier like the judges of lesson 05.3 and is measured the same
+that labels harmful text is a classifier like the judges of lesson 05.5 and is measured the same
 way; it is named in ``docs/state-of-the-art.md``, not built here.
 """
 

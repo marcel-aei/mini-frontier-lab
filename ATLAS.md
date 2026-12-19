@@ -30,10 +30,10 @@ The common names of agent patterns, and where the course builds and measures eac
 | Prompt chaining | 03.4 to 03.6 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
 | Routing | 03.7 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
 | Parallelization: sectioning | 04.13 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.13) |
-| Parallelization: voting | 04.15, 05.5 (exercise) | a quorum of three triage agents from one context or from three, and why errors tied to a context survive the vote; three judges vote on the best of six attempts |
+| Parallelization: voting | 04.15, 05.10 (exercise) | a quorum of three triage agents from one context or from three, and why errors tied to a context survive the vote; three judges vote on the best of six attempts |
 | Orchestrator and workers | 04.6, 04.10 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
 | Plan and execute | 04.10 | a plan file written first and marked as the work proceeds, which survives compaction |
-| Evaluator and optimizer, reflection | 05.3, 05.5 | a calibrated judge and its two error rates, with and without the agent's own report and against a false claim of success; best-of-n against a judge, and how the optimizer finds the judge's errors |
+| Evaluator and optimizer, reflection | 05.5, 05.10 | a calibrated judge and its two error rates, with and without the agent's own report and against a false claim of success; best-of-n against a judge, and how the optimizer finds the judge's errors |
 | Handoffs, a pipeline of roles | 04.14, 04.16 | triage and executor: the error that travels across a handoff, with and without a check; handoff states (done, stale, unknown) checked in code |
 | Tool design, one command-line tool | 04.3, 04.4 | designed tools against the raw REST API and against one shell tool with the same results: success, pass^2 and the cost of one success |
 | Agentic search without an index (grep and read) | 03.8 | the agent with grep and reading over the documents against the agent with a search tool, on the same one- and two-hop questions |

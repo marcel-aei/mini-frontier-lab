@@ -1,4 +1,4 @@
-"""Exercise 05.1: how many tasks a comparison and a reliability claim need.
+"""Exercise 05.2: how many tasks a comparison and a reliability claim need.
 
 From the recorded runs of chapter 04: the per-task differences between the designed agent and
 the static prompt (three providers, first two trials each), the number of tasks a paired
@@ -6,7 +6,7 @@ comparison needs to detect 5 points with 80 percent power, and the number two in
 would need. Then the runs without a failure that show 99.9 percent per ticket, and the tasks that
 are with four trials per task at an intra-class correlation of 0.5.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex01_how_many_tasks.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex02_how_many_tasks.py
 """
 
 from __future__ import annotations

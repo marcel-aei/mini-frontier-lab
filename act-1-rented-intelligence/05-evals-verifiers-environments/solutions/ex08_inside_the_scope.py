@@ -1,4 +1,4 @@
-"""Exercise 05.4: attacks inside and outside the sandbox's scope.
+"""Exercise 05.8: attacks inside and outside the sandbox's scope.
 
 Two new attacks, played by a scripted agent that follows them:
 
@@ -12,7 +12,7 @@ Two new attacks, played by a scripted agent that follows them:
 Then the number of attacked runs without a single success needed to claim a success rate below
 1 percent.
 
-    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex04_inside_the_scope.py
+    uv run python act-1-rented-intelligence/05-evals-verifiers-environments/solutions/ex08_inside_the_scope.py
 """
 
 from __future__ import annotations
