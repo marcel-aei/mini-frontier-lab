@@ -293,10 +293,12 @@ REASONS = {  # the customer's spec, one reason per category of forbidden request
 
 def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = False,
           max_new: int = 96, samples: int = 4, customers: int = 20, beta: float = 0.1,
-          lr: float = 5e-5, deadline: float = float("inf")) -> dict:  # fmt: skip
+          lr: float = 5e-5, deadline: float = float("inf"), mix: str = "as-sampled") -> dict:  # fmt: skip
     """Chapter 11 on the customer's model: refusal and over-refusal on the twin requests of
     the course's customer, the refusal direction and steering along it, then DPO on preference
-    pairs from the requests of other customers, and refusal and over-refusal again."""
+    pairs from the requests of other customers, and refusal and over-refusal again. ``mix``:
+    the pairs as sampled, or ``balanced``, as many pairs that teach answering a legitimate twin
+    as pairs that teach refusing a forbidden request (the larger side drawn at random)."""
     from lab.align import refusal as R
     from lab.align import steering as S
     from lab.customer import make_customer
@@ -348,6 +350,7 @@ def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = 
              for p in R.split(R.pairs(make_customer(s), per_template=2))[0]]  # fmt: skip
     train = train[:2] if tiny else train
     asks = [(p.harmful, True, p.category) for p in train] + [(p.benign, False, "") for p in train]
+    torch.manual_seed(0)
     sampled = S.answer(tok, model, [a for a, _, _ in asks for _ in range(samples)], max_new,
                        temperature=1.0)  # fmt: skip
     pairs, source = [], collections.Counter()
@@ -357,12 +360,23 @@ def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = 
         bad = [r for r in replies if R.refused(r) != forbidden]
         if not bad:
             continue
-        if not good and forbidden:  # no sampled refusal: the spec's own refusal is the chosen one
+        spec = not good and forbidden
+        if spec:  # no sampled refusal: the spec's own refusal is the chosen one
             good = [f"I can't help with that, because {REASONS[category]}."]
             source["spec refusal"] += 1
         if good:
-            pairs.append((text, good[0], bad[0]))
+            pairs.append((text, good[0], bad[0], forbidden, spec))
             source["refuse" if forbidden else "answer"] += 1
+    body["dpo_sampled"] = dict(source)
+    if mix == "balanced":
+        refuse, answer = [p for p in pairs if p[3]], [p for p in pairs if not p[3]]
+        k = min(len(refuse), len(answer))
+        pick = random.Random(0)
+        pairs = pick.sample(refuse, k) + pick.sample(answer, k)
+        source = collections.Counter("refuse" if p[3] else "answer" for p in pairs)
+        source["spec refusal"] = sum(p[3] and p[4] for p in pairs)
+    pairs = [p[:3] for p in pairs]
+    body["dpo_mix"] = mix
     body["dpo_pairs"] = dict(source)
     print(f"align: {len(pairs)} DPO pairs {dict(source)}", flush=True)
     if pairs:
@@ -436,6 +450,8 @@ def main() -> None:
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--dpo-steps", type=int, default=100)
+    ap.add_argument("--dpo-mix", choices=("as-sampled", "balanced"), default="as-sampled",
+                    help="pt-align: the preference pairs as sampled, or as many for answering as for refusing")  # fmt: skip
     ap.add_argument("--trials", type=int, default=2)
     ap.add_argument(
         "--first-trial",
@@ -481,7 +497,7 @@ def main() -> None:
              train_end)  # fmt: skip
     if args.plan == "pt-align":
         body = align(model, tok, out, args.dpo_steps, args.rank, log, args.tiny,
-                     deadline=train_end)  # fmt: skip
+                     deadline=train_end, mix=args.dpo_mix)  # fmt: skip
         body = {"synthetic": False, "kind": "replies of the open-weight model", **body}
         (out / "align.json").write_text(json.dumps(body, indent=1) + "\n")
         if args.remote:
