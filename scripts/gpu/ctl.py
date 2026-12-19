@@ -35,6 +35,12 @@ try:
     from lab.pretrain.gpu import PLANS, at, estimate, on_machine, seconds_for
 except ImportError:  # the plans arrive with chapter 09's code
     sys.exit("lab.pretrain.gpu is missing: start the workflow from the branch of chapter 09")
+try:  # chapter 10's plans (pt-*): post-training an open-weight model
+    from lab.posttrain.gpu import PLANS as POSTTRAIN_PLANS
+
+    PLANS = {**PLANS, **POSTTRAIN_PLANS}
+except ImportError:
+    pass
 
 DISK_GB = {
     "prep": 100,
@@ -43,6 +49,13 @@ DISK_GB = {
     "main": 300,
     "evaluate": 300,
 }  # GB; prep writes about 25
+DISK_GB |= {
+    "pt-smoke": 100,
+    "pt-sft": 100,
+    "pt-grpo": 100,
+    "pt-eval": 100,
+    "pt-align": 100,
+}  # a 2B model and its checkpoints
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 

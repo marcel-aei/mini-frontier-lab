@@ -397,8 +397,10 @@ class Nebius(Provider):
             '  md() { curl -sf -H "Metadata: true" "http://metadata.nebius.internal/v1/$1"; }\n'
             '  curl -sf -A lab-gpu-ctl/1.0 -X DELETE -H "Authorization: Bearer $(md iam/sa/token/access_token)" '
             f'"{NEBIUS_API}/compute/v1/instances/$(md instance-data/id)" '
-            '|| { echo "== could not delete this machine: powering off, the watchdog deletes it"; '
-            "shutdown -h now; }\n"
+            '|| echo "== could not delete this machine: powering off, the watchdog deletes it"\n'
+            # A delete the API accepts can still leave the machine running (seen: the plan went
+            # on for half an hour past its deadline); powered off, a machine costs no GPU time.
+            "  sleep 30; shutdown -h now\n"
             "}\n"
         )
 
