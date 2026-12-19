@@ -376,7 +376,7 @@ def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = 
         source = collections.Counter("refuse" if p[3] else "answer" for p in pairs)
         source["spec refusal"] = sum(p[3] and p[4] for p in pairs)
     pairs = [p[:3] for p in pairs]
-    body["dpo_mix"] = mix
+    body["dpo_mix"], body["dpo_lr"], body["dpo_beta"] = mix, lr, beta
     body["dpo_pairs"] = dict(source)
     print(f"align: {len(pairs)} DPO pairs {dict(source)}", flush=True)
     if pairs:
@@ -450,6 +450,8 @@ def main() -> None:
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--dpo-steps", type=int, default=100)
+    ap.add_argument("--dpo-lr", type=float, default=5e-5)
+    ap.add_argument("--dpo-beta", type=float, default=0.1)
     ap.add_argument("--dpo-mix", choices=("as-sampled", "balanced"), default="as-sampled",
                     help="pt-align: the preference pairs as sampled, or as many for answering as for refusing")  # fmt: skip
     ap.add_argument("--trials", type=int, default=2)
@@ -497,7 +499,8 @@ def main() -> None:
              train_end)  # fmt: skip
     if args.plan == "pt-align":
         body = align(model, tok, out, args.dpo_steps, args.rank, log, args.tiny,
-                     deadline=train_end, mix=args.dpo_mix)  # fmt: skip
+                     deadline=train_end, mix=args.dpo_mix, lr=args.dpo_lr,
+                     beta=args.dpo_beta)  # fmt: skip
         body = {"synthetic": False, "kind": "replies of the open-weight model", **body}
         (out / "align.json").write_text(json.dumps(body, indent=1) + "\n")
         if args.remote:
