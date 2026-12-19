@@ -1,7 +1,7 @@
 """Exercise 09.15: what the evaluation on one rank would have cost with eight GPUs waiting.
 
 CORE on all items took 3,273 seconds on rank 0. Had the barrier waited, the eight-H100 machine
-would have run for those 55 minutes at 36 USD per hour: 32.73 USD, seven eighths of it for GPUs
+would have run for those 3,273 seconds at 36 USD per hour: 32.73 USD, seven eighths of it for GPUs
 doing nothing, more than half of what the training loop cost. Run as its own job on one H100 at
 4.50 USD per hour, the same evaluation cost 4.09 USD. These are calculations from the measured
 seconds and the prices in ``lab.core.cost``.

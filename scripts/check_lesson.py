@@ -9,6 +9,8 @@ Rules for notebooks:
 * at most 2 display LaTeX formulas ($$ ... $$), each on its own lines with blank lines around
 * only LaTeX commands that render in KaTeX and MathJax (Colab, VS Code, GitHub)
 * at most 80 lines of code (excluding blank lines and pure comments)
+* at most 800 words of text from Motivation up to Key takeaways, formulas not counted: one
+  question per lesson, and a second question is a second lesson
 * no speaker notes: the notebook is what the viewer sees, the narration lives outside it
 Rules for .py lessons: docstring with title "NN.M · ..."
 Rules for .excalidraw: valid JSON with a title text "NN.M · ..."
@@ -30,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLE = re.compile(r"\d\d\.\d+ · ")
 MAX_CODE_LINES = 80
 MAX_FORMULAS = 2
+MAX_WORDS = 800
 # Commands that break in at least one of KaTeX (VS Code) and MathJax (Colab, GitHub).
 UNSAFE_LATEX = re.compile(
     r"\\(?:mathbb\{\d|newcommand|def\b|DeclareMathOperator|usepackage|bm\{|mathds|textsc|"
@@ -47,6 +50,14 @@ STAGE_DIRECTION = re.compile(
     r"|\bnext (?:video|short|episode)\b|\bspeaker\b|\bvoice-?over\b",
     re.I,
 )
+
+
+def words(md: str) -> int:
+    """Words of the lesson's text from Motivation up to Key takeaways, without formulas."""
+    body = re.split(r"^## Key takeaways", md, flags=re.M)[0].split("## Motivation", 1)[-1]
+    body = re.sub(r"\$\$.*?\$\$", "X", body, flags=re.S)
+    body = re.sub(r"\$[^$]*\$", "X", body)
+    return len(re.findall(r"[A-Za-z0-9][\w'\-.]*", body))
 
 
 def check_notebook(path: Path) -> list[str]:
@@ -99,6 +110,11 @@ def check_notebook(path: Path) -> list[str]:
     )
     if code_lines > MAX_CODE_LINES:
         errors.append(f"{code_lines} lines of code, at most {MAX_CODE_LINES} allowed")
+    n_words = words(md)
+    if n_words > MAX_WORDS:
+        errors.append(
+            f"{n_words} words of text, at most {MAX_WORDS}: shorten it or split the lesson"
+        )
     return errors
 
 

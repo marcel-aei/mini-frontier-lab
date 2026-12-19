@@ -13,9 +13,9 @@ A lesson is one file. The extension shows the medium.
 | Design doc | `design/NN-slug.md` from `templates/design-doc.md` | Problem, options, decision, measurement, cost, with the chapter's own numbers |
 | Interview exercise | `solutions/interview_slug.py`, marked "without AI" in the chapter README | Solved without assistance, as in the coding and deep-dive rounds at the labs; the solution is for comparing afterwards |
 
-A chapter has five to eight lessons, one build session and the other parts listed above. It starts from a problem of the course's customer, a synthetic mid-sized company generated from a seed; the chapter README states it under "The customer's problem". A lesson without a reason at the customer goes to `ATLAS.md` instead.
+A chapter has as many lessons as it has questions, one build session and the other parts listed above. It starts from a problem of the course's customer, a synthetic mid-sized company generated from a seed; the chapter README states it under "The customer's problem". A lesson without a reason at the customer goes to `ATLAS.md` instead.
 
-A concept lesson explains one idea and stays short. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
+A concept lesson asks one question and answers it with one measurement. Its text, from Motivation up to Key takeaways and without formulas, has at most 800 words (500 to 700 is the usual length); `make check` counts them. A lesson that needs more is two questions, and two lessons. Anything that gets built belongs in the build session; the concept lesson only explains the idea behind it.
 
 ## Structure of a concept lesson
 
@@ -27,7 +27,7 @@ A concept lesson explains one idea and stays short. Anything that gets built bel
 | Formula | At most two display LaTeX formulas, using the same names as the code |
 | Measurement | At most 80 lines of code in total, the logic comes from `lab` |
 | Result | Result plot and one paragraph with the number to remember |
-| Key takeaways | Three bullets: what the reader can do now |
+| Key takeaways | Two or three bullets: what the reader can do now |
 | Exercises | One or two tasks with a link to the reference solution, then one interview question: an open question for practice without a reference solution, unlike the chapter's interview exercise without AI |
 
 ## Tone

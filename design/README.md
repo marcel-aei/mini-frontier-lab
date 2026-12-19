@@ -12,5 +12,8 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 | 06 | [The First Customer](06-the-first-customer.md) | Signed workflows, a model chosen on the suite, a sequential test per workflow on fresh tickets, assist mode for the rest, a shadow pilot, a gateway that keeps personal data in the customer's systems and checks every write, and a deployment that starts in shadow |
 | 07 | [Transformer and Arithmetic](07-transformer-and-arithmetic.md) | One L4 per replica in the EU with bf16 weights for serving, LoRA on an L4 or a full fine-tune on one 80 GB accelerator, with the memory forecasts the lab's own model confirmed |
 | 08 | [Data](08-data.md) | FineWeb-Edu as delivered, the customer's documents deduplicated and its tickets redacted as a small domain share, installer batches never in pretraining, a tokenizer equal to rustbpe, and a contamination check before every run |
+| 09 | [Pretraining](09-pretraining.md) | Muon, QK-norm and a warmup-stable-decay schedule, a dense main run sized by a GPU sweep, the mixture of experts as the first change to try at scale, and no pretraining for the customer: an open-weight model is post-trained instead |
+| 10 | [Post-Training and RL](10-post-training-and-rl.md) | Distillation from verified frontier episodes with LoRA, then GRPO against the verifier with dynamic sampling, the reward audited against the verifier, and the reports checked against the state |
+| 11 | [Preferences, Alignment and Interpretability](11-preferences-alignment-and-interpretability.md) | DPO with an NLL term from the customer's spec but no refusal run shipped yet, forbidden requests stopped at the gateway, and a calibrated router and judge with sensitive requests kept on the customer's systems |
 
-The design docs of chapters 09 to 16 are written with their chapters.
+The design docs of chapters 12 to 16 are written with their chapters.
