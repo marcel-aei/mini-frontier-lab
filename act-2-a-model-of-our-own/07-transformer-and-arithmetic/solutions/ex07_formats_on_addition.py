@@ -1,4 +1,4 @@
-"""Exercise 07.4: which formats keep the modular-addition model right, and what they save.
+"""Exercise 07.7: which formats keep the modular-addition model right, and what they save.
 
 Store the weights of the recorded modular-addition model in bf16, fp8, int8 and int4 and measure
 its accuracy on the pairs it never saw, with an interval. Then: in which formats do the weights
@@ -10,7 +10,7 @@ in fp32 the right answer's logit lies at least 11.7 above the next one on every 
 17.3); rounding the weights by a tenth moves the logits, not their order. The documents model of this lesson paid for int4 in
 its loss, because its loss counts every probability, not only the top one.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex04_formats_on_addition.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex07_formats_on_addition.py
 """
 
 from __future__ import annotations

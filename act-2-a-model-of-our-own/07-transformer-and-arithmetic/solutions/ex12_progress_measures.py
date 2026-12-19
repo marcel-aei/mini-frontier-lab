@@ -1,4 +1,4 @@
-"""Exercise 07.6: which signal moves first on the way to generalization?
+"""Exercise 07.12: which signal moves first on the way to generalization?
 
 Three quantities change between memorization and generalization: the weight norm falls from its
 peak, the embedding's share on the frequencies the run uses at its end grows, and the test
@@ -12,7 +12,7 @@ after step 6,000). Half of the way, the order changes: the frequency share comes
 the share grows fully only once the lookup table, which the norm spends on all frequencies, is
 gone. The weights announce the algorithm early; they do not say when it will be finished.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex06_progress_measures.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex12_progress_measures.py
 """
 
 from __future__ import annotations

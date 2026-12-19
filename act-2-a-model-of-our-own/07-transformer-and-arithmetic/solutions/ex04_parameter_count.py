@@ -1,4 +1,4 @@
-"""Exercise 07.2: count the parameters of the documents model by hand, part by part.
+"""Exercise 07.4: count the parameters of the documents model by hand, part by part.
 
 Embedding, attention, MLP, norms and unembedding of the recorded documents model, each from its
 shapes, checked against the model itself. Then: what share of the parameters would sit in the
@@ -9,7 +9,7 @@ matrices of d times 4d against four of d times d in attention); with 50,000 toke
 unembedding would hold 94 percent instead of 8: a small model with a large vocabulary is mostly
 lookup table, which is one reason small models tie the two matrices.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex02_parameter_count.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex04_parameter_count.py
 """
 
 from __future__ import annotations

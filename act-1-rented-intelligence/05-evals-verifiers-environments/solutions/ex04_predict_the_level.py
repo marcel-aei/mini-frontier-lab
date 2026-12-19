@@ -4,7 +4,7 @@ Per provider, the share of tickets handled right in levels 1 and 2, the product 
 prediction for levels 3 and 4 (6 and 10 tickets), the measurement, and the number of tickets per
 request at which the best provider's predicted solve rate is near 20 percent. Then the share of
 tickets handled right in each level on its own: for Haiku and GPT it rises with the length of the
-request, because their few failures sit on single tickets of the short levels; for Gemini
+request, because their few failures sit on single tickets of the shorter levels; for Gemini
 Flash-Lite it falls (0.94 at level 1, 0.75 at level 4), so it gets worse later in a long
 request, and its level 4 lies below the prediction from the short levels. The prediction that a
 40-ticket level 5 would bring the best model near 20 percent rests on a per-ticket rate that the

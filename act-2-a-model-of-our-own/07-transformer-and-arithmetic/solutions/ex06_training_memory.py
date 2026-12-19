@@ -1,4 +1,4 @@
-"""Exercise 07.3: the training memory of the documents model at a longer context.
+"""Exercise 07.6: the training memory of the documents model at a longer context.
 
 Forecast weights, gradients, AdamW state and activations for 8 sequences of 512 bytes, check the
 forecast against the measurement, and say which part dominates. Then double the context: by
@@ -8,7 +8,7 @@ The exercise asks for the factor first. The answer: 2.84, not 2 and not 4. Every
 token doubles; the attention pattern and its mask, kept per pair of positions, quadruple; at
 512 bytes they are about two fifths of the activations, so the total lands in between.
 
-    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex03_training_memory.py
+    uv run python act-2-a-model-of-our-own/07-transformer-and-arithmetic/solutions/ex06_training_memory.py
 """
 
 from __future__ import annotations
