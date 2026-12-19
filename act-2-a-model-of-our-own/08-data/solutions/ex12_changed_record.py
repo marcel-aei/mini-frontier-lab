@@ -1,4 +1,4 @@
-"""Exercise 08.8: change the record, keep the number.
+"""Exercise 08.12: change the record, keep the number.
 
 If the model had learned the record as a whole, a changed name would break the association and
 the exposure of the phone number would fall. If it had learned the number on its own, the
@@ -14,7 +14,7 @@ the eight for 7 of 8 records (6 of 8 in the run without domain text). The model 
 and only partly which record they belong to. For the pipeline this means: removing the name
 from a ticket does not remove what the model learns from it; the number has to go.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex08_changed_record.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex12_changed_record.py
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Chapter 08 · Data
 
-**Act II · A Model of Our Own** · 8 lessons, 1 build session, 8 exercises, 1 checkpoint · branch `stage/08-data`
+**Act II · A Model of Our Own** · 12 lessons, 1 build session, 12 exercises, 1 checkpoint · branch `stage/08-data`
 
 ## The customer's problem
 
@@ -37,14 +37,18 @@ Chapter 07 (the GPT and its costs per token), the statistics of chapters 05 and 
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
 | 08.1 | [BPE from Scratch](lessons/01-bpe-from-scratch.ipynb) | Concept | Byte-pair encoding in twenty lines, equal to nanochat's trainer merge for merge; what a web tokenizer makes of the customer's manual |
-| 08.2 | [The Vocabulary and the Customer's Text](lessons/02-the-vocabulary-and-the-customers-text.ipynb) | Concept | Bytes per token against vocabulary size on four kinds of text, the parameters a vocabulary costs, digits, and how the candidates' tokenizer counts an installer request |
-| 08.3 | [Quality: Distilling the Judge](lessons/03-quality-distilling-the-judge.ipynb) | Concept | A classifier trained on an LLM judge's verdicts, measured on held-out verdicts and against FineWeb-Edu's classifier; which F1 to report |
-| 08.4 | [Deduplication: MinHash](lessons/04-deduplication-minhash.ipynb) | Concept | Signatures, banding and the S-curve, predicted and measured; the web sample is already clean; in the domain text, checked candidates remove only the policies and workflows, unchecked clusters and digit normalization remove much more |
-| 08.5 | [Personal Data: What May Go In](lessons/05-personal-data.ipynb) | Concept | The gateway's detector of chapter 06 measured per piece: every format, 98 percent of the names with the named-entity model, 406 names left in 3,000 batches; the batches stay out of pretraining, the tickets go in through the detector; how many checked names a claim needs |
-| 08.6 | [Contamination](lessons/06-contamination.ipynb) | Concept | An n-gram index of every test, planted items found and missed, short items, and the held-out documents that the domain text half contains |
-| 08.7 | [The Mixture](lessons/07-the-mixture.ipynb) | Concept | The pipeline put together on the domain text; recorded runs at four shares of domain text: loss on the web and on the customer's documents, the facts separately |
-| 08.8 | [Memorization](lessons/08-memorization.ipynb) | Concept | Planted records read back by repetition, by exposure and by extraction; what the lab tells the data protection officer |
-| 08.9 | [Build: The Data Pipeline](lessons/09-build-the-data-pipeline.py) | Build session | `lab.data` in six commits, accepted against the recorded sample and runs |
+| 08.2 | [Bytes per Token on the Customer's Text](lessons/02-bytes-per-token-on-the-customers-text.ipynb) | Concept | Bytes per token against vocabulary size on four kinds of text, and how the candidates' tokenizer counts an installer batch |
+| 08.3 | [What the Vocabulary Costs the Model](lessons/03-what-the-vocabulary-costs-the-model.ipynb) | Concept | The share of the parameters in the embedding and unembedding (calculation); what a rule that splits every digit costs and buys |
+| 08.4 | [Distilling the Judge](lessons/04-distilling-the-judge.ipynb) | Concept | A classifier trained on an LLM judge's verdicts, measured on held-out verdicts and against FineWeb-Edu's classifier; which F1 to report |
+| 08.5 | [What the Filter Keeps](lessons/05-what-the-filter-keeps.ipynb) | Concept | The pages the classifier keeps, by the judge's score: its mistakes sit at the judge's boundary |
+| 08.6 | [MinHash and the S-Curve](lessons/06-minhash-and-the-s-curve.ipynb) | Concept | Signatures, banding and the S-curve, predicted and measured on near copies; the web sample is already clean |
+| 08.7 | [What to Do with Candidates](lessons/07-what-to-do-with-candidates.ipynb) | Concept | In the domain text, checked candidates remove only the policies and workflows; unchecked clusters chain unlike documents together |
+| 08.8 | [Personal Data: What May Go In](lessons/08-personal-data.ipynb) | Concept | The gateway's detector of chapter 06 measured per piece: every format, 98 percent of the names with the named-entity model, 406 names left in 3,000 batches; the batches stay out of pretraining, the tickets go in through the detector; how many checked names a claim needs |
+| 08.9 | [Contamination](lessons/09-contamination.ipynb) | Concept | An n-gram index of every test, planted items found and missed, short items, and the held-out documents that the domain text half contains |
+| 08.10 | [The Domain Share](lessons/10-the-domain-share.ipynb) | Concept | The pipeline put together on the domain text; recorded runs at four shares of domain text: what the share buys on the customer's documents and costs on the web |
+| 08.11 | [Template or Facts](lessons/11-template-or-facts.ipynb) | Concept | The loss on the customer's documents split into digits and the rest: the domain text taught the template, the facts stay expensive |
+| 08.12 | [Memorization](lessons/12-memorization.ipynb) | Concept | Planted records read back by repetition, by exposure and by extraction; what the lab tells the data protection officer |
+| 08.13 | [Build: The Data Pipeline](lessons/13-build-the-data-pipeline.py) | Build session | `lab.data` in six commits, accepted against the recorded sample and runs |
 
 ## Exercises and solutions
 
@@ -53,13 +57,17 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | No. | Exercise | Solution |
 |---|---|---|
 | 08.1 | Four merges by hand on five words, predicted, then trained | [`ex01_four_merges.py`](solutions/ex01_four_merges.py) |
-| 08.2 | How many tokens two four-digit numbers take with and without single-digit splitting, predicted, then counted | [`ex02_digits.py`](solutions/ex02_digits.py) |
-| 08.3 | What a stricter threshold does to precision, recall and F1, predicted, then measured | [`ex03_threshold.py`](solutions/ex03_threshold.py) |
-| 08.4 | Where the S-curve of 20 bands of 5 rows has its middle, predicted, then measured on near copies | [`ex04_bands.py`](solutions/ex04_bands.py) |
-| 08.5 | The recall on names with a list that knows every name of the generator, on its names and on others, predicted, then measured | [`ex05_gazetteer.py`](solutions/ex05_gazetteer.py) |
-| 08.6 | What 8-grams find and flag compared with 13-grams, predicted, then measured | [`ex06_ngram_size.py`](solutions/ex06_ngram_size.py) |
-| 08.7 | Which kind of the customer's documents the run with 20 percent domain text predicts best and worst, for the facts and the rest, predicted, then measured | [`ex07_by_kind.py`](solutions/ex07_by_kind.py) |
-| 08.8 | Whether the model still ranks a memorized phone number first when the name in the record is changed, and what another record's number scores, predicted, then measured | [`ex08_changed_record.py`](solutions/ex08_changed_record.py) |
+| 08.2 | From which vocabulary size the lab's tokenizer takes fewer tokens than Qwen's, per kind of text, predicted, then measured | [`ex02_vocabulary_against_qwen.py`](solutions/ex02_vocabulary_against_qwen.py) |
+| 08.3 | How many tokens two four-digit numbers take with and without single-digit splitting, predicted, then counted | [`ex03_digits.py`](solutions/ex03_digits.py) |
+| 08.4 | The classifier's F1 averaged over both classes against the F1 of the kept class, predicted, then computed | [`ex04_macro_f1.py`](solutions/ex04_macro_f1.py) |
+| 08.5 | What a stricter threshold does to precision, recall and F1, predicted, then measured | [`ex05_threshold.py`](solutions/ex05_threshold.py) |
+| 08.6 | Where the S-curve of 20 bands of 5 rows has its middle, predicted, then measured on near copies | [`ex06_bands.py`](solutions/ex06_bands.py) |
+| 08.7 | What setting every digit to 0 does to the domain text, with clusters and with checked candidates, predicted, then measured | [`ex07_digits_as_zero.py`](solutions/ex07_digits_as_zero.py) |
+| 08.8 | The recall on names with a list that knows every name of the generator, on its names and on others, predicted, then measured | [`ex08_gazetteer.py`](solutions/ex08_gazetteer.py) |
+| 08.9 | What 8-grams find and flag compared with 13-grams, predicted, then measured | [`ex09_ngram_size.py`](solutions/ex09_ngram_size.py) |
+| 08.10 | How many steps and domain tokens each run needs before the customer's documents cost less than half a bit per byte | [`ex10_domain_tokens_to_half_a_bit.py`](solutions/ex10_domain_tokens_to_half_a_bit.py) |
+| 08.11 | Which kind of the customer's documents the run with 20 percent domain text predicts best and worst, for the facts and the rest, predicted, then measured | [`ex11_by_kind.py`](solutions/ex11_by_kind.py) |
+| 08.12 | Whether the model still ranks a memorized phone number first when the name in the record is changed, and what another record's number scores, predicted, then measured | [`ex12_changed_record.py`](solutions/ex12_changed_record.py) |
 
 ```bash
 make exercises CHAPTER=08
@@ -71,7 +79,7 @@ Learn three BPE merges by hand on "aaabdaaabac" and write the string in the resu
 
 ## The next question
 
-The lab now has a tokenizer, a pipeline and a measured answer to what may go in. The model of lesson 08.7 has 3.34 million parameters and read 8.2 million tokens. Chapter 09 asks the question the customer will ask of any training run: how much model for how much money? It fits its own scaling law, trains a model at the scale of nanochat's runs on GPUs, sized by that law, and compares architectures at equal compute, with the data of this chapter and the contamination check run against every item of the eval it reports.
+The lab now has a tokenizer, a pipeline and a measured answer to what may go in. The model of lesson 08.10 has 3.34 million parameters and read 8.2 million tokens. Chapter 09 asks the question the customer will ask of any training run: how much model for how much money? It fits its own scaling law, trains a model at the scale of nanochat's runs on GPUs, sized by that law, and compares architectures at equal compute, with the data of this chapter and the contamination check run against every item of the eval it reports.
 
 ## Design doc
 
@@ -110,10 +118,10 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [karpathy/nanochat](https://github.com/karpathy/nanochat) and its trainer [rustbpe](https://pypi.org/project/rustbpe/): the reference of lesson 08.1
 - [Petrov et al.: Language model tokenizers introduce unfairness between languages (2023)](https://arxiv.org/abs/2305.15425): the same text costs different numbers of tokens
 - [Penedo et al.: The FineWeb datasets (2024)](https://arxiv.org/abs/2406.17557): the filters, the deduplication and FineWeb-Edu's classifier
-- [FineWeb-Edu classifier](https://huggingface.co/HuggingFaceFW/fineweb-edu-classifier) and its [annotations](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-llama3-annotations): the reference and the data of lesson 08.3
+- [FineWeb-Edu classifier](https://huggingface.co/HuggingFaceFW/fineweb-edu-classifier) and its [annotations](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-llama3-annotations): the reference and the data of lesson 08.4
 - [Rae et al.: Scaling language models, Gopher (2021)](https://arxiv.org/abs/2112.11446): the heuristic quality rules FineWeb applies before the classifier
 - [Lee et al.: Deduplicating training data makes language models better (2021)](https://arxiv.org/abs/2107.06499): what copies do to training
-- [Kandpal et al.: Deduplicating training data mitigates privacy risks in language models (2022)](https://arxiv.org/abs/2202.06539): repetition and memorization, the argument of lesson 08.8
+- [Kandpal et al.: Deduplicating training data mitigates privacy risks in language models (2022)](https://arxiv.org/abs/2202.06539): repetition and memorization, the argument of lesson 08.12
 - [Carlini et al.: The secret sharer (2019)](https://arxiv.org/abs/1802.08232): canaries and exposure
 - [Carlini et al.: Extracting training data from large language models (2021)](https://arxiv.org/abs/2012.07805) and [Quantifying memorization across neural language models (2022)](https://arxiv.org/abs/2202.07646): memorization grows with repetition and model size
 - [Lukas et al.: Analyzing leakage of personally identifiable information in language models (2023)](https://arxiv.org/abs/2302.00539): redaction and what it leaves

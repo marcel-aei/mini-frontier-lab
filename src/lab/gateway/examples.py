@@ -125,7 +125,7 @@ def paired(model: str) -> tuple[list[bool], list[bool]]:
 
 @cache
 def batches(n: int = BATCHES, tickets: int = 6) -> tuple[Batch, ...]:
-    """The installer batches of lesson 08.5, with seeds from 0: the same text in both lessons."""
+    """The installer batches of lesson 08.8, with seeds from 0: the same text in both lessons."""
     return tuple(make_batch(s, tickets=tickets) for s in range(n))
 
 

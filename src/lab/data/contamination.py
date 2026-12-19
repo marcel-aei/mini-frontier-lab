@@ -6,7 +6,7 @@ is flagged, and an item is contaminated when a large share of its n-grams occur 
 text. GPT-3 used 13-grams; shorter n-grams catch more but also flag ordinary phrases.
 
 The tests of the course: the customer's held-out documents (the measurement of chapter 07 and
-lesson 08.7), the agent suite of chapter 05 (each task's request and the tickets' messages), and
+lesson 08.10), the agent suite of chapter 05 (each task's request and the tickets' messages), and
 the retrieval questions of chapter 03.
 """
 

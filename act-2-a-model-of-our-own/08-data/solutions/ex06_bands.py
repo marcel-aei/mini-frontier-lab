@@ -1,4 +1,4 @@
-"""Exercise 08.4: 20 bands of 5 rows instead of 14 of 8.
+"""Exercise 08.6: 20 bands of 5 rows instead of 14 of 8.
 
 The chance of becoming candidates is one half where (1 - s^5)^20 = 1/2, at s = 0.51; the
 rule of thumb (1/b)^(1/r) = 0.55 places the steep part of the curve, not its middle. With 14
@@ -8,7 +8,7 @@ band make agreement in a band easier, so the curve moves to the left: more near 
 found, and more pairs of merely similar pages become candidates that a later exact check has
 to reject.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex04_bands.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex06_bands.py
 """
 
 from __future__ import annotations

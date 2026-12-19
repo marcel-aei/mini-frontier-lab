@@ -1,4 +1,4 @@
-"""Exercise 08.2: how many tokens do "4821 and 4812" take?
+"""Exercise 08.3: how many tokens do "4821 and 4812" take?
 
 With the usual split pattern, digits are chunked three at a time: "482", "1", " and", " ",
 "481", "2". Within those chunks BPE could merge digits, so the expectation is fewer than ten
@@ -10,7 +10,7 @@ web pages, a vocabulary of this size holds only a few digit pairs ("22" is one),
 "482" and "481" fall apart into single digits anyway. The split rule decides at larger
 vocabularies, or wherever digit pairs are frequent; at 4,096 tokens the data decided first.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex02_digits.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex03_digits.py
 """
 
 from __future__ import annotations

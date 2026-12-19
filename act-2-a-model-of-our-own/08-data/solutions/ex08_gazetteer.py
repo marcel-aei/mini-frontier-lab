@@ -1,4 +1,4 @@
-"""Exercise 08.5: a list that knows every name of the generator, on names it does not know.
+"""Exercise 08.8: a list that knows every name of the generator, on names it does not know.
 
 First prediction: with all 40 first names and all 30 last names in the list, every name the
 generator writes is known, so the recall on its batches should be complete. Measured: 754 of
@@ -12,7 +12,7 @@ the names written "Mr Last" or "Ms Last", and not one of the others.
 A list measured on the names it was built from measures itself. The recall that matters is the
 one on names the list has never seen, and it is what the rules without a list can do.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex05_gazetteer.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex08_gazetteer.py
 """
 
 from __future__ import annotations

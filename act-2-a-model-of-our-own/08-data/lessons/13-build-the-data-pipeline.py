@@ -1,4 +1,4 @@
-"""08.9 · Build session: the data pipeline.
+"""08.13 · Build session: the data pipeline.
 
 The branch ``stage/08-data`` builds ``lab.data`` in six commits. Check it out with
 ``make stage CHAPTER=08``. Every commit turns another group of tests green:
@@ -22,7 +22,7 @@ The branch ``stage/08-data`` builds ``lab.data`` in six commits. Check it out wi
 This script is the acceptance run at the end: the tokenizer against the reference, the filters
 and the check on the recorded sample, the pipeline on the domain text, and the recorded runs.
 
-    uv run python act-2-a-model-of-our-own/08-data/lessons/09-build-the-data-pipeline.py
+    uv run python act-2-a-model-of-our-own/08-data/lessons/13-build-the-data-pipeline.py
 
 Everything runs on a CPU from the recordings. Training the runs again needs four CPU cores, one
 run per core: ``uv run python scripts/train_chapter08.py``.

@@ -1,4 +1,4 @@
-"""Exercise 08.6: 8-grams instead of 13-grams.
+"""Exercise 08.9: 8-grams instead of 13-grams.
 
 Shorter n-grams survive more edits: a reworded text keeps runs of eight unchanged words more
 often than runs of thirteen. The prediction is more reworded items found, and a few clean web
@@ -10,7 +10,7 @@ numbers, the company's phrasing) that no web page shares eight words in a row wi
 the customer's tests 8-grams are the better setting; for public benchmarks, whose sentences
 often are ordinary phrases, the false alarms would decide.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex06_ngram_size.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex09_ngram_size.py
 """
 
 from __future__ import annotations

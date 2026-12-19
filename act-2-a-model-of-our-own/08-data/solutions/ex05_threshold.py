@@ -1,4 +1,4 @@
-"""Exercise 08.3: raise the threshold until the filter keeps half as many pages.
+"""Exercise 08.5: raise the threshold until the filter keeps half as many pages.
 
 Prediction: a stricter filter keeps the pages it is surest about, so precision rises and recall
 falls, roughly in proportion to how many pages are dropped. F1 can go either way; it falls if
@@ -9,7 +9,7 @@ at this quality of classifier, the pages it is surest about are not much more of
 judge's than the ones near the boundary. A stricter threshold buys cleaner data at the price of
 less of it, which chapter 09 has to pay in tokens.
 
-    uv run python act-2-a-model-of-our-own/08-data/solutions/ex03_threshold.py
+    uv run python act-2-a-model-of-our-own/08-data/solutions/ex05_threshold.py
 """
 
 from __future__ import annotations
