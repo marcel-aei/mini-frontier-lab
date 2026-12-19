@@ -58,8 +58,8 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 |---|---|---|
 | 11.1 | On which cases of ticket the reward model orders pairs wrongly | [`ex01_reward_model_errors.py`](solutions/ex01_reward_model_errors.py) |
 | 11.2 | What plain DPO answers where it gives no action, and what the distilled model answered there | [`ex02_displacement.py`](solutions/ex02_displacement.py) |
-| 11.3 | PENDING | PENDING |
-| 11.4 | PENDING | PENDING |
+| 11.3 | Which legitimate twins the customer's model refused before DPO, and why | [`ex03_over_refusal_by_category.py`](solutions/ex03_over_refusal_by_category.py) |
+| 11.4 | Which refusals survive when the refusal direction is removed | [`ex04_surviving_refusals.py`](solutions/ex04_surviving_refusals.py) |
 | 11.5 | Whether the latent of booked visits can steer the card model | [`ex05_clamp_latent.py`](solutions/ex05_clamp_latent.py) |
 | 11.6 | Which feature of the request lowers the router's prediction most | [`ex06_router_weights.py`](solutions/ex06_router_weights.py) |
 | 11.7 | What a request costs with the slower evaluation's seconds, and how far serving must fall | [`ex07_serving_cost.py`](solutions/ex07_serving_cost.py) |

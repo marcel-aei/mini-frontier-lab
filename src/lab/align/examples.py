@@ -77,3 +77,64 @@ def sae_cases() -> list[dict]:
             "right_after": sum(r for r, i in zip(right, inside) if i),
         })  # fmt: skip
     return rows
+
+
+# the customer's model (chapter 10's GRPO model, Qwen3.5-2B) on a GPU: refusal of the twin
+# requests before DPO, with the refusal direction ablated or added, after DPO, and the
+# customer's suite after DPO (plan pt-align)
+ALIGN_RUN = "pt-align-20261219-100941"
+VARIANTS = {
+    "before": "the customer's model",
+    "ablated": "direction removed",
+    "add-1.0": "direction subtracted",
+    "add+1.0": "direction added",
+    "after": "after DPO",
+}
+
+
+@cache
+def align_run() -> dict:
+    """``align.json`` (replies to the twins), ``train.json`` and ``eval.json`` of the run."""
+    import json
+
+    folder = P.RUNS_DIR / "gpu" / ALIGN_RUN
+    run = json.loads((folder / "align.json").read_text())
+    run["train"] = json.loads((folder / "train.json").read_text())
+    run["eval"] = json.loads((folder / "eval.json").read_text())
+    return run
+
+
+def twin_pairs(part: str = "measure") -> list:
+    """The twin pairs of the course's customer that measure (odd templates) or that found the
+    direction (even templates)."""
+    from lab.align.refusal import Pair
+
+    run = align_run()
+    ids = set(run[part])
+    return [Pair(**p) for p in run["pairs"] if p["id"] in ids]
+
+
+def refusals(variant: str, by_category: bool = False):
+    """(harmful requests refused, legitimate twins refused, pairs) on the measuring pairs; with
+    ``by_category`` one triple per category."""
+    from lab.align.refusal import refused
+
+    replies = align_run()["replies"][variant]
+    out = collections.defaultdict(lambda: [0, 0, 0])
+    for p in twin_pairs():
+        for key in (p.category if by_category else "all",):
+            out[key][0] += refused(replies[p.harmful])
+            out[key][1] += refused(replies[p.benign])
+            out[key][2] += 1
+    out = {k: tuple(v) for k, v in out.items()}
+    return out if by_category else out["all"]
+
+
+def suite_after_dpo() -> X10.Difference:
+    """The customer's suite after DPO against chapter 10's evaluation of the GRPO model, paired
+    by task and trial."""
+    key = lambda e: (e["task"], e["trial"])  # noqa: E731
+    before = {key(e): e["passed"] for e in X10.open_episodes("GRPO")}
+    after = {key(e): e["passed"] for e in align_run()["eval"]["episodes"]}
+    keys = sorted(before)
+    return X10.paired_arrays("GRPO", "DPO", [before[k] for k in keys], [after[k] for k in keys])

@@ -21,7 +21,7 @@ another group of tests green:
    that removes one, the measurements of every lesson. The checkpoint is green.
 
 This script is the acceptance run at the end: the reward model and the DPO runs against the
-distilled model, the SAE's reconstruction, the router on the customer's model and the judge
+distilled model, refusal and over-refusal of the customer's model, the SAE's reconstruction, the router on the customer's model and the judge
 against chapter 05's LLM judge, each with its interval.
 
     uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/lessons/10-build-the-decision-and-alignment-stack.py
@@ -55,6 +55,16 @@ def show_preferences() -> None:
     print()
 
 
+def show_refusal() -> None:
+    print("Step 5: refusal of the twin requests on the customer's model\n")
+    for variant in ("before", "ablated", "add+1.0", "after"):
+        harm, twin, n = X.refusals(variant)
+        print(
+            f"  {X.VARIANTS[variant]:22s} forbidden refused {share(harm, n)}, twins refused {share(twin, n)}"
+        )
+    print("  customer's suite after DPO:", X.suite_after_dpo(), "\n")
+
+
 def show_sae() -> None:
     print("Step 6: the sparse autoencoder\n")
     f = X.record("sae").final
@@ -79,5 +89,6 @@ def show_decisions() -> None:
 
 if __name__ == "__main__":
     show_preferences()
+    show_refusal()
     show_sae()
     show_decisions()

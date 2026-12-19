@@ -33,6 +33,7 @@ import torch
 from lab.align import examples as X
 from lab.align import preference as P
 from lab.align import runs
+from lab.core.stats import wilson
 from lab.decision import examples as D
 from lab.decision.features import BEFORE, before
 
@@ -97,6 +98,26 @@ def test_a_judge_is_calibrated_for_the_model_it_learned_from():
     for share, out in D.sensitivity_curve("GRPO").items():
         floor = D.sensitivity_curve("GRPO", oracle=True)[share]
         assert out.human >= floor.human
+
+
+def test_refusal_is_measured_on_both_sides_of_the_twins():
+    """Lesson 11.3: DPO on the contract's pairs raised refusal and over-refusal together, and the
+    customer's suite does not show it."""
+    harm0, twin0, n = X.refusals("before")
+    harm1, twin1, _ = X.refusals("after")
+    assert wilson(twin1, n)[0] > wilson(twin0, n)[1]  # over-refusal rose beyond both intervals
+    assert harm1 >= harm0
+    d = X.suite_after_dpo()
+    assert d.lo < 0 < d.hi
+
+
+def test_the_refusal_direction_moves_both_sides():
+    """Lesson 11.4: removing the direction takes the refusals away, adding it brings refusals of
+    forbidden requests and of their twins."""
+    harm, twin, n = X.refusals("before")
+    removed, added = X.refusals("ablated"), X.refusals("add+1.0")
+    assert wilson(removed[0], n)[1] < wilson(harm, n)[0]
+    assert wilson(added[1], n)[0] > wilson(twin, n)[1]
 
 
 def test_the_sae_reconstructs_and_reads():
