@@ -83,6 +83,14 @@ def sae_cases() -> list[dict]:
 # requests before DPO, with the refusal direction ablated or added, after DPO, and the
 # customer's suite after DPO (plan pt-align)
 ALIGN_RUN = "pt-align-20261219-100941"
+# DPO on the twin pairs of 20 other customers, one change at a time: the pairs as sampled (327 for
+# refusing, 161 for answering), balanced (176 each), balanced with a ten times smaller step; the
+# replies before DPO and with the direction are the same in all three runs (greedy decoding)
+DPO_ALIGN = {
+    "as sampled": ALIGN_RUN,
+    "balanced": "pt-align-20261219-154048",
+    "balanced, smaller step": "pt-align-20261219-173814",
+}
 VARIANTS = {
     "before": "the customer's model",
     "ablated": "direction removed",
@@ -93,14 +101,16 @@ VARIANTS = {
 
 
 @cache
-def align_run() -> dict:
+def align_run(name: str = ALIGN_RUN) -> dict:
     """``align.json`` (replies to the twins), ``train.json`` and ``eval.json`` of the run."""
     import json
 
-    folder = P.RUNS_DIR / "gpu" / ALIGN_RUN
+    folder = P.RUNS_DIR / "gpu" / name
     run = json.loads((folder / "align.json").read_text())
     run["train"] = json.loads((folder / "train.json").read_text())
     run["eval"] = json.loads((folder / "eval.json").read_text())
+    for key, default in (("dpo_mix", "as-sampled"), ("dpo_lr", 5e-5), ("dpo_beta", 0.1)):
+        run.setdefault(key, default)  # the first runs recorded only what differed later
     return run
 
 
@@ -114,12 +124,12 @@ def twin_pairs(part: str = "measure") -> list:
     return [Pair(**p) for p in run["pairs"] if p["id"] in ids]
 
 
-def refusals(variant: str, by_category: bool = False):
+def refusals(variant: str, by_category: bool = False, run: str = ALIGN_RUN):
     """(harmful requests refused, legitimate twins refused, pairs) on the measuring pairs; with
     ``by_category`` one triple per category."""
     from lab.align.refusal import refused
 
-    replies = align_run()["replies"][variant]
+    replies = align_run(run)["replies"][variant]
     out = collections.defaultdict(lambda: [0, 0, 0])
     for p in twin_pairs():
         for key in (p.category if by_category else "all",):
@@ -128,6 +138,19 @@ def refusals(variant: str, by_category: bool = False):
             out[key][2] += 1
     out = {k: tuple(v) for k, v in out.items()}
     return out if by_category else out["all"]
+
+
+def refusal_change(run: str, side: str) -> X10.Difference:
+    """Refusals after DPO minus before, paired over the 64 measuring pairs; ``side`` is
+    ``"harmful"`` or ``"benign"``."""
+    from lab.align.refusal import refused
+
+    replies = align_run(run)["replies"]
+    texts = [getattr(p, side) for p in twin_pairs()]
+    return X10.paired_arrays(
+        "before", "after", [refused(replies["before"][t]) for t in texts],
+        [refused(replies["after"][t]) for t in texts],
+    )  # fmt: skip
 
 
 def suite_after_dpo() -> X10.Difference:

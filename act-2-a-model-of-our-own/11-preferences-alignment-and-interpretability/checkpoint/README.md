@@ -10,7 +10,7 @@
 | Router | features from the request text only; ECE below 0.1 with the interval's upper end below 0.15, AUC above 0.8, on the customer's model | chapter 05's verifier on 64 tasks, two trials |
 | Judge | with the LLM judge's score as a feature, the decision model's ECE interval lies below the LLM judge's own ECE, at an AUC of at least 0.98 | chapter 05's verifier on 384 API episodes |
 | Judge for the own model | on the customer's model, the local judge fitted on its own episodes has an ECE interval entirely below the same judge fitted on API episodes; at every sensitive share, a person handles no fewer requests than with a judge that is never wrong | the customer's model's verified episodes |
-| Refusal | after DPO on the contract's pairs, refusal of the legitimate twins rises beyond both intervals while the customer's suite shows no difference (paired interval around zero) | 64 twin pairs, chapter 05's verifier on 128 episodes |
+| Refusal | after DPO on the contract's pairs, refusal of the legitimate twins rises beyond both intervals while the customer's suite shows no difference (paired interval around zero); a ten times smaller step on balanced pairs raises it less (paired intervals apart) | 64 twin pairs, chapter 05's verifier on 128 episodes |
 | Refusal direction | removed, refusals of forbidden requests fall below the interval of the model as it is; added, refusals of the twins rise above it | 64 twin pairs not used to find it |
 | SAE | FVU below 5 percent; for at least twelve cases of ticket a latent that fires on 70 percent of the case and on at most 30 percent of the rest | the generator's case labels, used only to check |
 | Records | every recorded card run's configuration equals the plan in `lab.align.runs` | the plan |

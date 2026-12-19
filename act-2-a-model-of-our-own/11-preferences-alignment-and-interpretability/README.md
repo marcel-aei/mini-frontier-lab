@@ -41,7 +41,7 @@ Chapter 05 (the verifier, the LLM judge and its cassettes), chapter 06 (the gate
 |---|---|---|---|
 | 11.1 | [Reward Models: Preferences from the Customer's Spec](lessons/01-reward-models.ipynb) | Concept | Preference pairs from the spec's order of failures, a Bradley-Terry reward model, and the kinds of pairs it orders like the spec and the kinds it does not |
 | 11.2 | [DPO: Preferences without a Reward Model](lessons/02-dpo.ipynb) | Concept | The implicit reward, plain DPO losing the answer format, and three fixes against the distilled model and GRPO |
-| 11.3 | [Refusal and Over-Refusal](lessons/03-refusal-and-over-refusal.ipynb) | Concept | Requests the customer forbids, each with a legitimate twin; the customer's model before and after DPO on pairs of other customers |
+| 11.3 | [Refusal and Over-Refusal](lessons/03-refusal-and-over-refusal.ipynb) | Concept | Requests the customer forbids, each with a legitimate twin; the customer's model before and after DPO on pairs of other customers, one setting changed at a time |
 | 11.4 | [The Refusal Direction](lessons/04-the-refusal-direction.ipynb) | Concept | A difference of means between refused and answered requests, ablated and added, and what it does to both sides of the twins |
 | 11.5 | [Sparse Autoencoders: Features in the Card Model](lessons/05-sparse-autoencoders.ipynb) | Concept | A TopK SAE on the residual stream, reconstruction by variance and by success, a latent per kind of ticket, and an intervention that tests it |
 | 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Concept | A logistic decision model on the request, trained by log loss on the verifier's outcomes, its ECE with an interval, and what it buys in success |

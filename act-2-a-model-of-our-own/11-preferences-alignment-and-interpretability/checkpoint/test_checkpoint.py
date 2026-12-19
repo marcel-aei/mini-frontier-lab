@@ -109,6 +109,9 @@ def test_refusal_is_measured_on_both_sides_of_the_twins():
     assert harm1 >= harm0
     d = X.suite_after_dpo()
     assert d.lo < 0 < d.hi
+    # a ten times smaller step on balanced pairs raises over-refusal less than the default step
+    small = X.refusal_change(X.DPO_ALIGN["balanced, smaller step"], "benign")
+    assert small.hi < X.refusal_change(X.ALIGN_RUN, "benign").lo
 
 
 def test_the_refusal_direction_moves_both_sides():
