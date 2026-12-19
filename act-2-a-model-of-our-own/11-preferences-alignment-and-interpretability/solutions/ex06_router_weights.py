@@ -1,4 +1,4 @@
-"""Exercise 11.7: which feature of the request lowers the router's prediction most?
+"""Exercise 11.6: which feature of the request lowers the router's prediction most?
 
 Fitted on all 128 requests, every weight is negative: in log-odds per standard deviation, the
 number of tickets -1.05, the number of visits -0.98, the number of RMAs -0.96, the number of
@@ -8,7 +8,7 @@ as the batch grows, which is where lesson 10.8 found it failing, and among the a
 escalation costs it least. Read separately, the weights would overstate how much the router
 knows about each kind of action.
 
-    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex07_router_weights.py
+    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex06_router_weights.py
 """
 
 from __future__ import annotations

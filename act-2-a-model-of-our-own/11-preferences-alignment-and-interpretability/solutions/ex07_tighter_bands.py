@@ -1,4 +1,4 @@
-"""Exercise 11.8: what does an error target of 1 percent instead of 5 cost?
+"""Exercise 11.7: what does an error target of 1 percent instead of 5 cost?
 
 With the accept band held to 5 percent wrong, 14 of chapter 05's 384 frontier episodes go out
 wrong and a person sees 56, none of which passed. At 2 percent, 8 go out wrong and a person sees
@@ -7,7 +7,7 @@ wrong result kept from the customer costs about two more episodes for a person, 
 of a person's work spent on results that were right rises from none to 13 percent: the second
 target, at most 20 percent of escalations fine, is what stops the tightening.
 
-    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex08_tighter_bands.py
+    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex07_tighter_bands.py
 """
 
 from __future__ import annotations

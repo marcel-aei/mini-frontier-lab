@@ -1,4 +1,4 @@
-"""Exercise 11.6: can the latent of booked visits steer the card model?
+"""Exercise 11.5: can the latent of booked visits steer the card model?
 
 Set at every token to three times its mean value on booked training cards, the latent changes
 6 of 300 actions on cards of other cases (at its mean value, 3): four escalations become notes,
@@ -6,7 +6,7 @@ two visits become escalations. A booked visit is answered with a note, so the ch
 the way the latent's meaning would predict, but 2 percent of the cards is not a lever. As with
 removing it in the lesson, the model's decision does not run through this one direction.
 
-    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex06_clamp_latent.py
+    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/solutions/ex05_clamp_latent.py
 """
 
 from __future__ import annotations
