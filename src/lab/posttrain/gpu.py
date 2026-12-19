@@ -36,6 +36,12 @@ MODELS = {
     "pt-eval": "Qwen/Qwen3.5-2B",
     "pt-align": "Qwen/Qwen3.5-2B",
 }
+# the Hub commits the recorded runs loaded (the newest on 17 to 19 December): weights, tokenizer
+# and chat template come from these, whatever the repositories change later
+REVISIONS = {
+    "Qwen/Qwen3.5-2B": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+    "Qwen/Qwen3.5-0.8B": "2fc06364715b967f1860aea9cf38778875588b17",
+}
 
 
 PLANS = {

@@ -1,0 +1,13 @@
+# The versions the GPU runs of chapters 10 and 11 installed (the newest on PyPI when they ran,
+# 17 to 19 December). run.sh installs the pt-* plans with these as constraints, so that a run
+# started later gets the same libraries. torch is pinned in run.sh (CUDA wheel index).
+transformers==5.27.1
+tokenizers==1.0.0
+huggingface-hub==2.8.0
+safetensors==0.8.0
+numpy==2.5.5
+kernels==0.19.3
+# 0.6.1 for the runs up to pt-eval-20261218-075125, 0.6.2 for every later one (released between)
+flash-linear-attention==0.6.2
+fla-core==0.6.2
+triton==3.9.0

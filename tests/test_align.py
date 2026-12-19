@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from math import isclose, log
 
+import pytest
 import torch
 
 from lab.align import preference as R
@@ -71,3 +72,26 @@ def test_topk_sae_keeps_k_latents_and_removing_one_moves_along_its_direction():
     latent = int(z[0].argmax())
     moved = S.without_latent(sae, latent)(x) - x
     assert torch.allclose(moved[0], -z[0, latent] * sae.dec.weight[:, latent], atol=1e-6)
+
+
+def test_the_recorded_sae_replays():
+    """The first 500 steps of the recorded SAE reproduce its first logged FVU, with the thread
+    count it was recorded with (``meta``)."""
+    import dataclasses
+    import itertools
+
+    from lab.posttrain import cards as C
+    from lab.posttrain import train as T
+
+    rec, _ = S.load()
+    threads = torch.get_num_threads()
+    torch.set_num_threads(rec.meta.get("threads", 4))
+    try:
+        run = dataclasses.replace(S.SAERun(), steps=500)
+        cards = list(itertools.islice(C.stream(list(C.TRAIN_SEEDS), seed=run.seed), 4000))
+        acts = S.activations(T.load_model(S.MODEL), cards)
+        log = []
+        S.train_sae(acts, run, lambda step, f: log.append(f))
+    finally:
+        torch.set_num_threads(threads)
+    assert log[0] == pytest.approx(rec.log[0]["fvu"], abs=1e-4)

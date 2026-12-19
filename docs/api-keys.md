@@ -26,11 +26,14 @@ make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.7 and 04.8 only
 make record CHAPTER=04 RECORD_ARGS="--only synthetic"  # every cassette of chapter 04 that is still synthetic
 make record CHAPTER=05    # about 8,000 requests, under 5 dollars
 make record CHAPTER=05 RECORD_ARGS="--only synthetic"  # only the cassettes of chapter 05 that are still synthetic
+make record CHAPTER=10    # the teachers of chapter 10 (episodes of the three API models on other customers' tasks), under 3 dollars
 make record CHAPTER=06 RECORD_ARGS=--smoke    # trial run, under one dollar, writes to build/
 make record CHAPTER=06 RECORD_ARGS="--budget 60 --fresh"  # up to about 40,000 requests, about 25 to 60 dollars
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```
+
+A new recording of chapter 05 or chapter 10 changes what later chapters were trained or fitted on: [reproducing.md](reproducing.md) lists what has to follow.
 
 ## Use them on GitHub
 

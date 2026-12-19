@@ -21,6 +21,7 @@ import collections
 import gc
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -40,11 +41,12 @@ def load(name: str, device: str):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
-    tok = AutoTokenizer.from_pretrained(name)
+    revision = G.REVISIONS.get(name)  # a Hub model at its recorded commit; a local path as it is
+    tok = AutoTokenizer.from_pretrained(name, revision=revision)
     for attention in ATTENTION if device == "cuda" else ("sdpa",):
         try:
             model = AutoModelForCausalLM.from_pretrained(
-                name, dtype=dtype, attn_implementation=attention
+                name, revision=revision, dtype=dtype, attn_implementation=attention
             ).to(device)
             # a padded batch, as the rollouts send it: the kernel must accept it
             if device == "cuda":
@@ -435,6 +437,43 @@ def split() -> dict:
     return {"teachers": teachers.fingerprint(), "eval_tasks": [t.id for t in E.tasks()]}
 
 
+def launch_args() -> list[str]:
+    """The arguments of this run without the ones the machine adds (paths, the time limit)."""
+    out, skip = [], {"--out", "--data", "--remote", "--max-seconds"}
+    argv = sys.argv[2:]
+    i = 0
+    while i < len(argv):
+        if argv[i] in skip:
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
+def environment() -> dict:
+    """The commit, Python, GPU and the versions of the libraries that decide the numbers."""
+    import platform
+    import subprocess
+    from importlib import metadata
+
+    def version(name: str) -> str:
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return ""
+
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    packages = ("torch", "transformers", "tokenizers", "huggingface-hub", "safetensors", "numpy",
+                "kernels", "flash-linear-attention", "fla-core", "triton")  # fmt: skip
+    return {
+        "commit": commit.strip(), "python": platform.python_version(),
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "",
+        "cuda": torch.version.cuda or "", "revisions": G.REVISIONS,
+        "versions": {p: version(p) for p in packages},
+    }  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("plan", choices=sorted(G.PLANS))
@@ -522,7 +561,7 @@ def main() -> None:
         first_trial=args.first_trial,
     )
     meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
-            "init_run": args.init_run,
+            "init_run": args.init_run, "args": launch_args(), "environment": environment(),
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
     (out / "train.json").write_text(json.dumps(meta, indent=1) + "\n")

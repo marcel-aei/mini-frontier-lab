@@ -151,14 +151,14 @@ jobs:
           uv sync --locked
           uv run python scripts/gpu/ctl.py "$ACTION" --provider "$PROVIDER"
 
-      - name: Publish the main run's model on Hugging Face
+      - name: Publish a run's model on Hugging Face (chapter 09's main run, chapter 10's pt-sft and pt-grpo)
         if: inputs.action == 'publish'
         env:
           RUN_ID: ${{ inputs.run_id }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           RUN_ID="${RUN_ID%-u[0-9]*}"
-          if ! [[ "$RUN_ID" =~ ^main-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id of a main run, like main-20261214-090000"; exit 1; fi
+          if ! [[ "$RUN_ID" =~ ^(main|pt-sft|pt-grpo)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id of a main, pt-sft or pt-grpo run, like main-20261214-090000"; exit 1; fi
           if [ -z "$HF_TOKEN" ]; then echo "::error::the secret HF_TOKEN (write) is not set"; exit 1; fi
           uv sync --locked
           uv run --with safetensors --with huggingface_hub --with boto3 python scripts/gpu/publish.py "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"

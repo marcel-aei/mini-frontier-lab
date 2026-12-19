@@ -8,6 +8,8 @@ Runs that are already recorded are skipped unless ``--force``.
 from __future__ import annotations
 
 import argparse
+import platform
+import time
 
 import torch
 
@@ -30,6 +32,11 @@ def main() -> None:
         print(f"== {name}", flush=True)
         out = runs.run(name)
         rec, model = out if isinstance(out, tuple) else (out, None)
+        rec.meta = {
+            "machine": f"{platform.machine()}, {platform.system()}, {args.threads} threads",
+            "threads": args.threads, "torch": torch.__version__,
+            "recorded": time.strftime("%Y-%m-%d"),
+        }  # fmt: skip
         T.save(rec, model, directory=R.RUNS_DIR)
 
 
