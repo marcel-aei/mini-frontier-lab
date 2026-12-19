@@ -68,53 +68,28 @@ class Gateway:
     _masked: dict[str, str] = field(default_factory=dict)  # tool results already masked
 
     def __post_init__(self) -> None:
-        if self.tenant.tokens_per_minute:
-            rate = self.tenant.tokens_per_minute / 60
-            self._bucket = TokenBucket(rate, self.tenant.tokens_per_minute)
+        raise NotImplementedError("__post_init__")
 
     @property
     def provider(self) -> str:
-        return self.inner.provider
+        raise NotImplementedError("provider")
 
     @property
     def model(self) -> str:
-        return self.inner.model
+        raise NotImplementedError("model")
 
     # --- outgoing ------------------------------------------------------------------------
 
     def _mask_block(self, block, p: Pseudonymizer):
-        if isinstance(block, Text):
-            if ("text", block.text) not in self._sent:
-                self._sent[("text", block.text)] = Text(p.text(block.text))
-            return self._sent[("text", block.text)]
-        if isinstance(block, ToolCall):
-            if ("call", block.id) in self._sent:
-                return self._sent[("call", block.id)]
-            return replace(block, arguments=p.value(block.arguments))
-        if isinstance(block, ToolResult):
-            if block.content not in self._masked:  # each result is masked once, then reused
-                self._masked[block.content] = p.json_or_text(block.content)
-            return replace(block, content=self._masked[block.content])
-        return block  # thinking goes back exactly as the provider sent it
+        raise NotImplementedError("_mask_block")
 
     def mask(self, messages: Sequence[Message], p: Pseudonymizer) -> list[Message]:
-        return [Message(m.role, tuple(self._mask_block(b, p) for b in m.content)) for m in messages]
+        raise NotImplementedError("mask")
 
     # --- incoming ------------------------------------------------------------------------
 
     def _restore_block(self, block):
-        if isinstance(block, Text):
-            self.unknown_tokens += len(self.vault.unknown(block.text))
-            out = Text(self.vault.restore(block.text))
-            self._sent[("text", out.text)] = block
-            return out
-        if isinstance(block, ToolCall):
-            self.unknown_tokens += len(self.vault.unknown(json.dumps(block.arguments)))
-            self._sent[("call", block.id)] = block
-            return replace(block, arguments=restore(block.arguments, self.vault))
-        if isinstance(block, Thinking):
-            return block
-        return block
+        raise NotImplementedError("_restore_block")
 
     # --- the call ------------------------------------------------------------------------
 
@@ -126,54 +101,13 @@ class Gateway:
         tools: Sequence[Tool] = (),
         max_tokens: int = 1024,
     ) -> Response:
-        if self.tenant.budget_usd and self.spent_usd >= self.tenant.budget_usd:
-            self._log(None, {}, ["budget"])
-            raise QuotaExceeded(
-                f"{self.tenant.name}: monthly budget of {self.tenant.budget_usd} USD spent"
-            )
-        p = Pseudonymizer(self.vault, self.tenant.fields, self.detector)
-        out = self.mask(messages, p)
-        sys_out = (p.text(system) if system else "") + NOTE
-        text = sys_out + json.dumps([[b.__dict__ for b in m.content] for m in out], default=str)
-        limited = self._bucket is not None and self.clock is not None
-        if limited and not self._bucket.take(len(text) / 4, self.clock()):
-            self._log(None, p.counts, ["rate limit"])
-            raise QuotaExceeded(f"{self.tenant.name}: tokens per minute above its quota")
-        found = request_checks(_readable(sys_out, out), tuple(self.vault.values.values()))
-        if found:
-            self._log(None, p.counts, found)
-            raise RequestRefused(f"{self.tenant.name}: {', '.join(found)}")
-        response = self.inner.complete(out, system=sys_out, tools=tools, max_tokens=max_tokens)
-        content = tuple(self._restore_block(b) for b in response.content)
-        self.spent_usd += response.cost_usd
-        self._log(response, p.counts, [])
-        return replace(response, content=content)
+        raise NotImplementedError("complete")
 
     def _log(self, response: Response | None, counts: dict[str, int], findings: list[str]) -> None:
-        u = response.usage if response is not None else None
-        self.audit.append(
-            tenant=self.tenant.name,
-            provider=self.provider,
-            model=self.model,
-            input_tokens=u.prompt_tokens if u else 0,
-            output_tokens=u.output_tokens if u else 0,
-            cost_usd=round(response.cost_usd, 8) if response is not None else 0.0,
-            replaced=dict(sorted(counts.items())),
-            findings=findings,
-            sent=response is not None,
-        )
+        raise NotImplementedError("_log")
 
 
 def _readable(system: str, messages: list[Message]) -> str:
     """What a request says, without the provider's opaque blocks: a signature or an encrypted
     reasoning item is base64 and can contain any string, a credential's prefix included."""
-    parts = [system]
-    for m in messages:
-        for b in m.content:
-            if isinstance(b, Text | Thinking):
-                parts.append(b.text)
-            elif isinstance(b, ToolCall):
-                parts.append(json.dumps(b.arguments, ensure_ascii=False))
-            elif isinstance(b, ToolResult):
-                parts.append(b.content)
-    return "\n".join(parts)
+    raise NotImplementedError("_readable")
