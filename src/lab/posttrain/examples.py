@@ -57,7 +57,12 @@ class Difference:
 
 def paired(a: str, b: str, draws: int = 4000, seed: int = 0) -> Difference:
     """Success of ``b`` minus ``a`` on the same tickets, with a 95 percent bootstrap interval."""
-    x, y = outcomes(a).astype(float), outcomes(b).astype(float)
+    return paired_arrays(a, b, outcomes(a), outcomes(b), draws, seed)
+
+
+def paired_arrays(a: str, b: str, x, y, draws: int = 4000, seed: int = 0) -> Difference:
+    """``paired`` on two outcome arrays over the same tickets."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(x), (draws, len(x)))
     d = (y[idx] - x[idx]).mean(1)
@@ -155,6 +160,9 @@ STAGES = {
     "distilled": ("pt-eval-20261218-075125", "pt-eval-20261218-135833"),
     "GRPO": ("pt-eval-20261218-073903",),
 }
+# chapter 11 evaluated the GRPO model once more on the same code, keeping every tool call and its
+# result in the rows, so that a judge can read the episode's evidence (lab.decision)
+TRACED = {"GRPO": ("pt-eval-20261218-211303",)}
 # the runs that trained each stage, on tasks of other customers only
 TRAINING = {
     "distilled": ("pt-sft-20261217-192712",),
@@ -173,9 +181,10 @@ def gpu_run(name: str) -> dict:
     return run
 
 
-def open_episodes(stage: str) -> list[dict]:
-    """Every recorded episode of one stage of the open-weight model's evaluation, over its runs."""
-    return [e for name in STAGES[stage] for e in gpu_run(name)["episodes"]]
+def open_episodes(stage: str, traced: bool = False) -> list[dict]:
+    """Every recorded episode of one stage of the open-weight model's evaluation, over its runs;
+    ``traced``: the evaluation of chapter 11 that kept the tool calls."""
+    return [e for name in (TRACED if traced else STAGES)[stage] for e in gpu_run(name)["episodes"]]
 
 
 def open_trials(stage: str, level: int | None = None) -> dict[str, list[bool]]:
@@ -212,11 +221,12 @@ def open_fabrications(stage: str) -> tuple[int, int]:
     return sum(episode_fabrications(rows)), len(rows)
 
 
-def usd_per_episode(stage: str) -> float:
+def usd_per_episode(stage: str, traced: bool = False) -> float:
     """A calculation: the evaluation machine's price times its seconds per episode, on the run
     that only evaluated (lockstep batches of 32 episodes on one GPU)."""
-    seconds = sum(gpu_run(name)["seconds"] for name in STAGES[stage])
-    return GPU_USD_PER_HOUR * seconds / 3600 / len(open_episodes(stage))
+    runs = (TRACED if traced else STAGES)[stage]
+    seconds = sum(gpu_run(name)["seconds"] for name in runs)
+    return GPU_USD_PER_HOUR * seconds / 3600 / len(open_episodes(stage, traced))
 
 
 def training_usd(stage: str) -> float:

@@ -74,6 +74,17 @@ DEFAULT_MODELS = {
 }
 
 
+# --- the frontier model on an EU endpoint (chapter 11) ------------------------------------------
+# The provider's own API offers no EU location (Anthropic: inference_geo "global" or "us"); the
+# cloud platforms do, at a premium on every token price over their global endpoints.
+EU_ENDPOINT_AS_OF = "2026-12-18"
+EU_ENDPOINT_SOURCES = (
+    "https://platform.claude.com/docs/en/build-with-claude/data-residency",
+    "https://platform.claude.com/docs/en/api/claude-on-vertex-ai",  # multi-region "eu", +10 %
+)
+EU_ENDPOINT_FACTOR = 1.1
+
+
 def price_for(model: str) -> Price:
     if model in PRICES:
         return PRICES[model]
