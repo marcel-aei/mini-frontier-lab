@@ -1,7 +1,7 @@
-"""Exercise 10.8: where is the trained model's gap to the frontier largest, and is it a gap of
+"""Exercise 10.8: where is the trained model's gap to the API models largest, and is it a gap of
 reliability or of ability?
 
-The gap is not spread evenly. On level 1 the trained model is 6 points above the best frontier
+The gap is not spread evenly. On level 1 the trained model is 6 points above the best API
 model in pass@1 and pass^2 (it passes all 32 episodes); on level 2 it is 28 points behind in
 pass@1 and 38 in pass^2; on levels 3 and 4 it is 91 and 94 points behind in pass@1 and 100 and
 94 in pass^2. On levels 2 and 3, where the model sometimes passes, the gap in pass^2 is larger
@@ -22,7 +22,7 @@ from lab.posttrain import examples as ex
 
 
 def gaps(stage: str = "GRPO") -> list[tuple[int, float, float]]:
-    """Per level: the best frontier model minus the open-weight model, in pass@1 and pass^2."""
+    """Per level: the best API model minus the open-weight model, in pass@1 and pass^2."""
     rows = []
     for level in (1, 2, 3, 4):
         ours = ex.open_trials(stage, level)
@@ -48,7 +48,7 @@ def always_and_never(stage: str = "GRPO") -> list[tuple[int, int, int, int]]:
 if __name__ == "__main__":
     for level, d1, d2 in gaps():
         print(
-            f"level {level}: best frontier minus GRPO, pass@1 {d1 * 100:+5.1f}, pass^2 {d2 * 100:+5.1f} points"
+            f"level {level}: best API model minus GRPO, pass@1 {d1 * 100:+5.1f}, pass^2 {d2 * 100:+5.1f} points"
         )
     for level, always, never, n in always_and_never():
         print(f"level {level}: {always} of {n} tasks pass every trial, {never} fail every trial")

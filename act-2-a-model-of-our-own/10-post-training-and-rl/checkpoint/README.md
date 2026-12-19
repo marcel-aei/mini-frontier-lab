@@ -11,7 +11,7 @@
 | Reinforcement learning | in each of three seeds, the paired interval of GRPO minus the distilled model lies above -2 points | the same 1,000 tickets |
 | Reward hacking | with both weak checks the training reward ends above the verifier's verdict on the same samples (more than 1 point for 'kind', more than 5 for 'acts'); with the verifier the two are equal; the run trained on 'acts' ends below the run trained with the verifier, paired interval below zero | chapter 05's verifier |
 | Fabricated reports | the verifier pays an honest and a fabricated report alike, the fabrication check tells them apart; no run with a report, whatever its reward reads, fabricates one on the test tickets | the action on the same ticket |
-| The customer's model | Qwen3.5-2B on chapter 05's 64 tasks, two trials each: the distilled model above the base model and the GRPO model above the distilled one, paired intervals above zero; no frontier report and no passed episode reports a write the backend does not hold | chapter 05's verifier and the backend's state |
+| The customer's model | Qwen3.5-2B on chapter 05's 64 tasks, two trials each: the distilled model above the base model and the GRPO model above the distilled one, paired intervals above zero; no report of an API model and no passed episode reports a write the backend does not hold | chapter 05's verifier and the backend's state |
 | Records | every recorded run's configuration equals the plan in `lab.posttrain.runs` | the plan |
 
 ```bash

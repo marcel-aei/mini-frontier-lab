@@ -44,7 +44,7 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 | 09.6 | [Mid-Training: A Longer Context](lessons/06-mid-training-a-longer-context.ipynb) | Concept | RoPE's slow pairs, three ways to continue at 1,024 tokens, measured by the loss at each position; why chapter 02's recall test needs a model that copies |
 | 09.7 | [Evals During Training](lessons/07-evals-during-training.ipynb) | Concept | CORE with nanochat's prompts, checked task by task against GPT-2; why bits per byte ranks small models where CORE cannot |
 | 09.8 | [The Main Run](lessons/08-the-main-run.ipynb) | Concept | From the CPU to eight H100: a smoke test that checks the measurement, the IsoFLOP sweep that sized the run, its learning curve and cost, and the failure that separated evaluation from training |
-| 09.9 | [What the Main Run Learned](lessons/09-what-the-main-run-learned.ipynb) | Concept | Each measure of the chapter and what it asks; the main run against GPT-2 and nanochat, copying from the context, contamination, the act number, and the model loaded from Hugging Face |
+| 09.9 | [What the Main Run Learned](lessons/09-what-the-main-run-learned.ipynb) | Concept | Each measure of the chapter and what it asks; the main run against GPT-2 and nanochat, copying from the context, contamination, the chapter's number, and the model loaded from Hugging Face |
 | 09.10 | [Build: The Pretraining Stack](lessons/10-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
 
 ## Exercises and solutions
@@ -85,7 +85,7 @@ So chapter 10 post-trains an open-weight model on the customer's environment fro
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the optimizer orthogonalizes, every ablation is reported with its paired interval and the seed noise, the scaling fit has valleys and a sensible exponent, the continued models hold their loss beyond the base model's length, CORE equals nanochat's on GPT-2, and the act number is computed from the main run's recorded CORE and cost.
+[checkpoint/README.md](checkpoint/README.md): the optimizer orthogonalizes, every ablation is reported with its paired interval and the seed noise, the scaling fit has valleys and a sensible exponent, the continued models hold their loss beyond the base model's length, CORE equals nanochat's on GPT-2, and the chapter's number is computed from the main run's recorded CORE and cost.
 
 ```bash
 make checkpoint CHAPTER=09
@@ -128,4 +128,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Su et al.: RoFormer](https://arxiv.org/abs/2104.09864), [Chen et al.: Position interpolation](https://arxiv.org/abs/2306.15595) and [Peng et al.: YaRN](https://arxiv.org/abs/2309.00071): rotary positions and their extension
 - [Olsson et al.: In-context learning and induction heads](https://arxiv.org/abs/2209.11895): the copying the CPU models of lesson 09.6 lack
 - [Li et al.: DataComp-LM](https://arxiv.org/abs/2406.11794): the CORE tasks; [Schaeffer et al.: Are emergent abilities a mirage?](https://arxiv.org/abs/2304.15004): thresholded metrics against continuous ones
-- [karpathy/nanochat](https://github.com/karpathy/nanochat): the reference run of the act number and its leaderboard
+- [karpathy/nanochat](https://github.com/karpathy/nanochat): the reference run of the chapter's number and its leaderboard

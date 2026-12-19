@@ -8,8 +8,8 @@
 | Reward model | its accuracy on the customer's test pairs, with the interval's lower end above chance | the spec's order of failures |
 | DPO | DPO with the NLL term beats the distilled model it started from, paired interval above zero, with at most 10 invalid answers in 1,000; plain DPO at the larger step writes more than 50 | 1,000 test tickets, chapter 05's verifier |
 | Router | features from the request text only; ECE below 0.1 with the interval's upper end below 0.15, AUC above 0.8, on the customer's model | chapter 05's verifier on 64 tasks, two trials |
-| Judge | with the LLM judge's score as a feature, the decision model's ECE interval lies below the LLM judge's own ECE, at an AUC of at least 0.98 | chapter 05's verifier on 384 frontier episodes |
-| Judge for the own model | on the customer's model, the local judge fitted on its own episodes has an ECE interval entirely below the same judge fitted on frontier episodes; at every sensitive share, a person handles no fewer requests than with a judge that is never wrong | the customer's model's verified episodes |
+| Judge | with the LLM judge's score as a feature, the decision model's ECE interval lies below the LLM judge's own ECE, at an AUC of at least 0.98 | chapter 05's verifier on 384 API episodes |
+| Judge for the own model | on the customer's model, the local judge fitted on its own episodes has an ECE interval entirely below the same judge fitted on API episodes; at every sensitive share, a person handles no fewer requests than with a judge that is never wrong | the customer's model's verified episodes |
 | SAE | FVU below 5 percent; for at least twelve cases of ticket a latent that fires on 70 percent of the case and on at most 30 percent of the rest | the generator's case labels, used only to check |
 | Records | every recorded card run's configuration equals the plan in `lab.align.runs` | the plan |
 

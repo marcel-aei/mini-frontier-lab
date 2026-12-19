@@ -4,7 +4,7 @@
 
 ## The customer's problem
 
-Chapter 10 delivered a model that takes the customer's tickets on systems the customer controls: it passes every single-ticket task and few of the batches, 44 percent of the suite against 95 for the frontier models. Three questions follow before it can take traffic. Its training knew only right and wrong, but the customer's spec says more: a wrong write is worse than a missed one, and some requests must be refused while their legitimate twins must not. The chat app does not know which requests to send to the customer's model and which to the API. And for requests that may not leave the customer's systems, nobody but the model itself and a local judge may look at the result before it goes out.
+Chapter 10 delivered a model that takes the customer's tickets on systems the customer controls: it passes every single-ticket task and few of the batches, 44 percent of the suite against 95 for the API models. Three questions follow before it can take traffic. Its training knew only right and wrong, but the customer's spec says more: a wrong write is worse than a missed one, and some requests must be refused while their legitimate twins must not. The chat app does not know which requests to send to the customer's model and which to the API. And for requests that may not leave the customer's systems, nobody but the model itself and a local judge may look at the result before it goes out.
 
 ## The problem
 
@@ -72,7 +72,7 @@ A reward model scores the chosen answer 1.5 and the rejected one 0.3: what proba
 
 ## The next question
 
-The customer's model now has a router in front of it and a judge behind it, and both are calibrated. The router showed what neither the success rate nor the calibration shows: today the customer's model costs about 18 times as much per request as the frontier API, and it would save money on the requests the router sends it only at about a fiftieth of its present cost. That cost is not a property of the model; it is the cost of the hardware, of how the model is served, and of how many requests share a GPU. Act III asks what the chapter-10 model with this router costs at the customer's service level, starting with the hardware it runs on.
+The customer's model now has a router in front of it and a judge behind it, and both are calibrated. The router showed what neither the success rate nor the calibration shows: today the customer's model costs about 18 times as much per request as the API, and it would save money on the requests the router sends it only at about a fiftieth of its present cost. That cost is not a property of the model; it is the cost of the hardware, of how the model is served, and of how many requests share a GPU. Act III asks what the chapter-10 model with this router costs at the customer's service level, starting with the hardware it runs on.
 
 ## Design doc
 

@@ -1,6 +1,6 @@
 """Exercise 11.7: what does an error target of 1 percent instead of 5 cost?
 
-With the accept band held to 5 percent wrong, 14 of chapter 05's 384 frontier episodes go out
+With the accept band held to 5 percent wrong, 14 of chapter 05's 384 API episodes go out
 wrong and a person sees 56, none of which passed. At 2 percent, 8 go out wrong and a person sees
 66, 4 of them fine. At 1 percent, 5 go out wrong and a person sees 75, 10 of them fine. Each
 wrong result kept from the customer costs about two more episodes for a person, and the share
@@ -20,7 +20,7 @@ def at_target(max_error: float) -> tuple[int, int, int]:
     """(wrong out, to a person, of those fine) for the decision model with the LLM judge."""
     _, y, _, _ = X.judge_table()
     _, band = X.judge_bands(X.FRONTIER, max_error=max_error)
-    out = band != ESCALATE  # accepted, or revised by the frontier model
+    out = band != ESCALATE  # accepted, or revised by the API model
     wrong = int(
         (out & (band == "accept") & ~y).sum() + (out & (band == "revise") & ~X.revision()).sum()
     )

@@ -13,7 +13,7 @@ Goal 4: Mid-training works where the base model fails: beyond its trained length
         model's loss rises, the continued models' loss does not.
 Goal 5: CORE is computed as nanochat computes it: on GPT-2, at most two of 22 tasks miss
         nanochat's accuracy by more than their 95 percent (Wilson) interval.
-Goal 6: The act number is computed from the main run's recorded CORE and machine hours, at the
+Goal 6: The chapter's number is computed from the main run's recorded CORE and machine hours, at the
         same price as nanochat's entry.
 Goal 7: The recorded runs are the ones the code trains: their first steps replay.
 
