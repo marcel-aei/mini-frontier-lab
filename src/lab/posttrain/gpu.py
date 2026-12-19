@@ -41,6 +41,10 @@ MODELS = {
 REVISIONS = {
     "Qwen/Qwen3.5-2B": "15852e8c16360a2fea060d615a32b45270f8a8fc",
     "Qwen/Qwen3.5-0.8B": "2fc06364715b967f1860aea9cf38778875588b17",
+    # chapter 10's models as published by scripts/gpu/publish.py (runs pt-sft-20261217-192712
+    # and pt-grpo-20261217-201720): pt-eval --model <repo> repeats an evaluation without training
+    "MarcelDeSutter/mini-frontier-lab-qwen-distilled": "ec6d4eeefb0139d7c79dd671b9d1e67983be66fa",
+    "MarcelDeSutter/mini-frontier-lab-qwen-grpo": "bd834961196b1fd89b80e1849434cddc661777d9",
 }
 
 
