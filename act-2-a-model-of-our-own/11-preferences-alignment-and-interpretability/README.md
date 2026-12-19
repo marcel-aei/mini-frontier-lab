@@ -84,7 +84,7 @@ The customer's model now has a router in front of it and a judge behind it, and 
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): the preference losses are the derived ones, the reward model is above chance on held-out pairs, DPO held in place beats the distilled model while plain DPO loses the format, the router reads only the request and is calibrated, the decision model calibrates the LLM judge, a judge is calibrated for the model it learned from, the SAE reconstructs and reads, and the records are the planned runs.
+[checkpoint/README.md](checkpoint/README.md): the preference losses are the derived ones, the reward model is above chance on held-out pairs, DPO held in place beats the distilled model while plain DPO loses the format, refusal is measured on both sides of the twins and the refusal direction moves both, the router reads only the request and is calibrated, the decision model calibrates the LLM judge, a judge is calibrated for the model it learned from, the SAE reconstructs and reads, and the records are the planned runs.
 
 ```bash
 make checkpoint CHAPTER=11
