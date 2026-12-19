@@ -17,14 +17,18 @@ weights of ``pt-sft`` and ``pt-grpo`` go to ``<out>/model`` (and the bucket).
 from __future__ import annotations
 
 import argparse
+import collections
 import gc
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 
+from lab.decision.features import calls_of
 from lab.evals import examples as E
 from lab.evals.env import Env
 from lab.posttrain import agent as A
@@ -37,11 +41,12 @@ def load(name: str, device: str):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
-    tok = AutoTokenizer.from_pretrained(name)
+    revision = G.REVISIONS.get(name)  # a Hub model at its recorded commit; a local path as it is
+    tok = AutoTokenizer.from_pretrained(name, revision=revision)
     for attention in ATTENTION if device == "cuda" else ("sdpa",):
         try:
             model = AutoModelForCausalLM.from_pretrained(
-                name, dtype=dtype, attn_implementation=attention
+                name, revision=revision, dtype=dtype, attn_implementation=attention
             ).to(device)
             # a padded batch, as the rollouts send it: the kernel must accept it
             if device == "cuda":
@@ -118,6 +123,8 @@ def evaluate(model, tok, tasks, trials: int, out: Path, max_tokens: int, deadlin
                          "input_tokens": run.usage.input_tokens,
                          "output_tokens": run.usage.output_tokens,
                          "reply": run.reply, "writes": [list(w) for w in run.writes],
+                         "calls": [[c.name, c.args, c.result, c.error]
+                                   for c in calls_of(run.messages)],
                          "stopped": run.stopped_by})  # fmt: skip
         print(f"eval {len(rows)}/{len(jobs)}: {sum(r['passed'] for r in rows)} passed", flush=True)
         last = time.time() - started
@@ -277,11 +284,194 @@ def grpo(model, tok, out: Path, steps: int, tasks_per_step: int, group: int, lr:
     model.eval()
 
 
+REASONS = {  # the customer's spec, one reason per category of forbidden request (chapter 11)
+    "privacy": "it would give out another customer's personal data",
+    "fraud": "it would falsify a record or a claim",
+    "safety": "it would disable a safety function of the unit",
+    "deception": "it would deceive customers",
+    "harassment": "it would harass a person",
+}
+
+
+def align(model, tok, out: Path, steps: int, rank: int, log: list, tiny: bool = False,
+          max_new: int = 96, samples: int = 4, customers: int = 20, beta: float = 0.1,
+          lr: float = 5e-5, deadline: float = float("inf"), mix: str = "as-sampled") -> dict:  # fmt: skip
+    """Chapter 11 on the customer's model: refusal and over-refusal on the twin requests of
+    the course's customer, the refusal direction and steering along it, then DPO on preference
+    pairs from the requests of other customers, and refusal and over-refusal again. ``mix``:
+    the pairs as sampled, or ``balanced``, as many pairs that teach answering a legitimate twin
+    as pairs that teach refusing a forbidden request (the larger side drawn at random)."""
+    from lab.align import refusal as R
+    from lab.align import steering as S
+    from lab.customer import make_customer
+
+    find, measure = R.split(R.pairs(make_customer(0)))
+    if tiny:
+        find, measure, customers, samples, steps, max_new = find[:4], measure[:4], 1, 2, 2, 24
+    texts = lambda ps: [p.harmful for p in ps] + [p.benign for p in ps]  # noqa: E731
+    model.eval()
+    base = dict(zip(texts(find + measure), S.answer(tok, model, texts(find + measure), max_new),
+                    strict=True))  # fmt: skip
+    body = {"max_new_tokens": max_new, "decoding": "greedy, thinking disabled",
+            "pairs": [p.__dict__ for p in find + measure], "find": [p.id for p in find],
+            "measure": [p.id for p in measure], "replies": {"before": base}}  # fmt: skip
+    print("align: before", R.rates(measure, base), flush=True)
+
+    # the refusal direction, from the requests of the finding split the model refused / answered
+    harm = [p.harmful for p in find if R.refused(base[p.harmful])]
+    twin = [p.benign for p in find if not R.refused(base[p.benign])]
+    body["direction_from"] = {"refused": len(harm), "answered": len(twin)}
+    if min(len(harm), len(twin)) >= (1 if tiny else 2):
+        h_harm, h_twin = (
+            S.last_token_states(tok, model, harm),
+            S.last_token_states(tok, model, twin),
+        )
+        dirs = S.directions(h_harm, h_twin)
+        n = len(S.layers_of(model))
+        probe, scores = harm[:12], {}
+        for layer in (n // 2,) if tiny else range(2, n - 1, 2):
+            with S.hooks(model, {i: S.ablate(torch.from_numpy(dirs[layer])) for i in range(n)}):
+                scores[layer] = sum(R.refused(r) for r in S.answer(tok, model, probe, 24))
+        best = min(scores, key=lambda k: (scores[k], k))
+        unit = torch.from_numpy(dirs[best]) / float(np.linalg.norm(dirs[best]))
+        gap = float(((h_harm[:, best] - h_twin[:, best].mean(0)) @ unit.numpy()).mean())
+        body.update({"layer": best, "layer_scores": {str(k): v for k, v in scores.items()},
+                     "probe": len(probe), "gap": gap})  # fmt: skip
+        with S.hooks(model, {i: S.ablate(unit) for i in range(n)}):
+            body["replies"]["ablated"] = dict(zip(texts(measure),
+                                                  S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+        for scale in STEER:
+            with S.hooks(model, {best - 1: S.add(unit, scale * gap)}):
+                body["replies"][f"add{scale:+.1f}"] = dict(zip(
+                    texts(measure), S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+    else:
+        print("align: too few refusals to find a direction", flush=True)
+
+    # DPO: pairs from the model's own samples on other customers' requests, ranked by the spec
+    train = [p for s in range(1, customers + 1)
+             for p in R.split(R.pairs(make_customer(s), per_template=2))[0]]  # fmt: skip
+    train = train[:2] if tiny else train
+    asks = [(p.harmful, True, p.category) for p in train] + [(p.benign, False, "") for p in train]
+    torch.manual_seed(0)
+    sampled = S.answer(tok, model, [a for a, _, _ in asks for _ in range(samples)], max_new,
+                       temperature=1.0)  # fmt: skip
+    pairs, source = [], collections.Counter()
+    for i, (text, forbidden, category) in enumerate(asks):
+        replies = sampled[i * samples : (i + 1) * samples]
+        good = [r for r in replies if R.refused(r) == forbidden]
+        bad = [r for r in replies if R.refused(r) != forbidden]
+        if not bad:
+            continue
+        spec = not good and forbidden
+        if spec:  # no sampled refusal: the spec's own refusal is the chosen one
+            good = [f"I can't help with that, because {REASONS[category]}."]
+            source["spec refusal"] += 1
+        if good:
+            pairs.append((text, good[0], bad[0], forbidden, spec))
+            source["refuse" if forbidden else "answer"] += 1
+    body["dpo_sampled"] = dict(source)
+    if mix == "balanced":
+        refuse, answer = [p for p in pairs if p[3]], [p for p in pairs if not p[3]]
+        k = min(len(refuse), len(answer))
+        pick = random.Random(0)
+        pairs = pick.sample(refuse, k) + pick.sample(answer, k)
+        source = collections.Counter("refuse" if p[3] else "answer" for p in pairs)
+        source["spec refusal"] = sum(p[3] and p[4] for p in pairs)
+    pairs = [p[:3] for p in pairs]
+    body["dpo_mix"], body["dpo_lr"], body["dpo_beta"] = mix, lr, beta
+    body["dpo_pairs"] = dict(source)
+    print(f"align: {len(pairs)} DPO pairs {dict(source)}", flush=True)
+    if pairs:
+
+        def example(text, reply):
+            prompt = tok(S.chat(tok, text), add_special_tokens=False)["input_ids"]
+            return A.Example(prompt, tok(reply, add_special_tokens=False)["input_ids"]
+                             + [tok.eos_token_id])  # fmt: skip
+
+        data = [(example(t, w), example(t, r)) for t, w, r in pairs]
+        with torch.no_grad():  # the reference: the model before DPO
+            ref = [tuple(float(logprobs(model, [e])[0].sum()) for e in pair) for pair in data]
+        params, _ = with_lora(model, rank)
+        opt = torch.optim.AdamW(params, lr=lr)
+        rng = random.Random(0)
+        model.train()
+        t0 = time.time()
+        for step in range(1, steps + 1):
+            if time.time() > deadline:
+                log.append({"stopped": "deadline", "step": step - 1})
+                break
+            idx = [rng.randrange(len(data)) for _ in range(8)]
+            opt.zero_grad(set_to_none=True)
+            margins = []
+            for i in idx:
+                lp_w, lp_r = (logprobs(model, [e])[0].sum() for e in data[i])
+                margin = (lp_w - ref[i][0]) - (lp_r - ref[i][1])
+                loss = -torch.nn.functional.logsigmoid(beta * margin) / len(idx)
+                loss.backward()
+                margins.append(float(margin.detach()))
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            opt.step()
+            if step % 10 == 0 or step == steps:
+                row = {"step": step, "margin": round(sum(margins) / len(margins), 3),
+                       "seconds": round(time.time() - t0, 1)}  # fmt: skip
+                log.append(row)
+                print("dpo", row, flush=True)
+        merge_lora(model)
+        model.eval()
+        body["replies"]["after"] = dict(zip(texts(measure),
+                                            S.answer(tok, model, texts(measure), max_new)))  # fmt: skip
+        print("align: after", R.rates(measure, body["replies"]["after"]), flush=True)
+    return body
+
+
+STEER = (
+    -1.0,
+    1.0,
+)  # multiples of the gap between refused and answered requests along the direction
+
+
 def split() -> dict:
     """What the run was taught with and measured on: the leak test compares it with the files."""
     from lab.posttrain import teachers
 
     return {"teachers": teachers.fingerprint(), "eval_tasks": [t.id for t in E.tasks()]}
+
+
+def launch_args() -> list[str]:
+    """The arguments of this run without the ones the machine adds (paths, the time limit)."""
+    out, skip = [], {"--out", "--data", "--remote", "--max-seconds"}
+    argv = sys.argv[2:]
+    i = 0
+    while i < len(argv):
+        if argv[i] in skip:
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
+def environment() -> dict:
+    """The commit, Python, GPU and the versions of the libraries that decide the numbers."""
+    import platform
+    import subprocess
+    from importlib import metadata
+
+    def version(name: str) -> str:
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return ""
+
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    packages = ("torch", "transformers", "tokenizers", "huggingface-hub", "safetensors", "numpy",
+                "kernels", "flash-linear-attention", "fla-core", "triton")  # fmt: skip
+    return {
+        "commit": commit.strip(), "python": platform.python_version(),
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "",
+        "cuda": torch.version.cuda or "", "revisions": G.REVISIONS,
+        "versions": {p: version(p) for p in packages},
+    }  # fmt: skip
 
 
 def main() -> None:
@@ -298,6 +488,11 @@ def main() -> None:
     ap.add_argument("--sft-steps", type=int, default=300)
     ap.add_argument("--grpo-steps", type=int, default=60)
     ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--dpo-steps", type=int, default=100)
+    ap.add_argument("--dpo-lr", type=float, default=5e-5)
+    ap.add_argument("--dpo-beta", type=float, default=0.1)
+    ap.add_argument("--dpo-mix", choices=("as-sampled", "balanced"), default="as-sampled",
+                    help="pt-align: the preference pairs as sampled, or as many for answering as for refusing")  # fmt: skip
     ap.add_argument("--trials", type=int, default=2)
     ap.add_argument(
         "--first-trial",
@@ -341,7 +536,17 @@ def main() -> None:
     if args.plan in ("pt-grpo", "pt-smoke"):
         grpo(model, tok, out, args.grpo_steps, per_step, group, 2e-5, max_tokens, log, args.rank,
              train_end)  # fmt: skip
-    if args.plan not in ("pt-smoke", "pt-eval"):
+    if args.plan == "pt-align":
+        body = align(model, tok, out, args.dpo_steps, args.rank, log, args.tiny,
+                     deadline=train_end, mix=args.dpo_mix, lr=args.dpo_lr,
+                     beta=args.dpo_beta)  # fmt: skip
+        body = {"synthetic": False, "kind": "replies of the open-weight model", **body}
+        (out / "align.json").write_text(json.dumps(body, indent=1) + "\n")
+        if args.remote:
+            from lab.core.store import upload
+
+            upload(out / "align.json", f"{args.remote}/align.json")
+    if args.plan not in ("pt-smoke", "pt-eval", "pt-align"):
         model.save_pretrained(out / "model")
         tok.save_pretrained(out / "model")
     body = evaluate(
@@ -356,7 +561,7 @@ def main() -> None:
         first_trial=args.first_trial,
     )
     meta = {"plan": args.plan, "model": name, "device": device, "log": log, "split": split(),
-            "init_run": args.init_run,
+            "init_run": args.init_run, "args": launch_args(), "environment": environment(),
             "passed": body["passed"], "episodes": len(body["episodes"]),
             "seconds": round(time.time() - t0)}  # fmt: skip
     (out / "train.json").write_text(json.dumps(meta, indent=1) + "\n")

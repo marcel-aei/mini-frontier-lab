@@ -27,16 +27,18 @@ echo "== $RUN: plan $PLAN at $COMMIT on $NAME, at most $MAXSEC s of training"
 export HOME=/root
 cd /opt
 git clone -q "https://github.com/$REPO" lab && cd lab && git checkout -q "$COMMIT"
-curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -LsSf https://astral.sh/uv/0.14.0/install.sh | sh  # the version of the runs of chapters 10 and 11
 export PATH="$HOME/.local/bin:$PATH"
 uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles against Python.h
 . .gpu/bin/activate
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132 || echo "== torch install failed"
-uv pip install -q numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
+PIN=""  # the post-training plans install the versions their recorded runs used
+[ "${PLAN#pt-}" != "$PLAN" ] && PIN="-c scripts/gpu/posttrain-constraints.txt"
+uv pip install -q $PIN numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
 uv pip install -q --no-deps -e .
-if [ "${PLAN#pt-}" != "$PLAN" ]; then  # Qwen3.5's linear attention: Triton kernels instead of the slow reference
-  uv pip install -q flash-linear-attention || echo "== flash-linear-attention not installed: reference kernels"
-  uv pip install -q "kernels>=0.19.1,<0.20" || echo "== kernels not installed: SDPA attention"
+if [ "${PLAN#pt-}" != "$PLAN" ]; then  # Qwen3.5's linear attention and flash attention: Triton and Hub kernels
+  # without them the run is not the recorded one (reference kernels, SDPA out of memory): stop
+  uv pip install -q $PIN flash-linear-attention kernels || { echo "== kernels not installed"; exit 1; }
 fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 

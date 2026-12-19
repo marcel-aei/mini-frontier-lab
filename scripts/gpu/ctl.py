@@ -54,6 +54,7 @@ DISK_GB |= {
     "pt-sft": 100,
     "pt-grpo": 100,
     "pt-eval": 100,
+    "pt-align": 100,
 }  # a 2B model and its checkpoints
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
