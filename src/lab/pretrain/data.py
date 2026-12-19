@@ -43,55 +43,71 @@ DOMAIN_SEEDS = range(1, 41)
 
 
 def cache_dir() -> Path:
-    raise NotImplementedError
+    return Path(os.environ.get("LAB_CACHE_DIR") or Path.home() / ".cache" / "mini-frontier-lab")
 
 
 def tokens_path() -> Path:
-    raise NotImplementedError
+    return cache_dir() / "09" / "fineweb-edu-4096.npz"
 
 
 def has_shard() -> bool:
-    raise NotImplementedError
+    return tokens_path().exists()
 
 
 @cache
 def shard_tokens() -> tuple[np.ndarray, np.ndarray]:
     """The training and validation tokens of the shard (lab tokenizer, 4,096 tokens)."""
-    raise NotImplementedError
+    path = tokens_path()
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} is missing: run `uv run --with pyarrow python scripts/sample_chapter09.py`"
+        )
+    with np.load(path) as f:
+        return f["train"], f["val"]
 
 
 def head_tokens() -> np.ndarray:
-    raise NotImplementedError
+    return np.load(RUNS_DIR / "train-head.npy")
 
 
 def val_head_tokens() -> np.ndarray:
     """The first validation tokens of the shard: documents no run trained on."""
-    raise NotImplementedError
+    return np.load(RUNS_DIR / "val-head.npy")
 
 
 @cache
 def domain_tokens(small: bool = False) -> np.ndarray:
-    raise NotImplementedError
+    seeds = range(1, 3) if small else DOMAIN_SEEDS
+    text = "\n\n".join(domain_pipeline(seeds).texts)
+    return np.array(lab_tokenizer().encode(text), dtype=np.uint16)
 
 
 @cache
 def customer_tokens() -> np.ndarray:
-    raise NotImplementedError
+    return np.array(lab_tokenizer().encode("\n\n".join(customer_texts())), dtype=np.uint16)
 
 
 @cache
 def token_bytes() -> torch.Tensor:
-    raise NotImplementedError
+    return torch.tensor([len(b) for b in lab_tokenizer().vocab])
 
 
 class Stream:
     """Rows of ``seq + 1`` tokens read in order; wraps around at the end (and counts it)."""
 
     def __init__(self, tokens: np.ndarray):
-        raise NotImplementedError
+        self.tokens = torch.from_numpy(tokens.astype(np.int64))
+        self.pos = 0
+        self.epochs = 0
 
     def rows(self, n: int, seq: int) -> torch.Tensor:
-        raise NotImplementedError
+        out = []
+        for _ in range(n):
+            if self.pos + seq + 1 > len(self.tokens):
+                self.pos, self.epochs = 0, self.epochs + 1
+            out.append(self.tokens[self.pos : self.pos + seq + 1])
+            self.pos += seq + 1
+        return torch.stack(out)
 
 
 @dataclass
@@ -104,16 +120,40 @@ class Data:
 
     def batch(self, n: int, seq: int, gen: torch.Generator) -> tuple[torch.Tensor, torch.Tensor]:
         """``n`` rows, each from the domain text with probability ``domain_share``."""
-        raise NotImplementedError
+        n_domain = int((torch.rand(n, generator=gen) < self.domain_share).sum())
+        parts = [self.web.rows(n - n_domain, seq)]
+        if n_domain:
+            parts.append(self.domain.rows(n_domain, seq))
+        rows = torch.cat(parts)
+        return rows[:, :-1], rows[:, 1:]
 
 
 def load_data(size: str = "full", domain_share: float = DOMAIN_SHARE) -> Data:
     """The shard for ``full`` and ``small``; the stored head of the stream for ``tiny``."""
-    raise NotImplementedError
+    if size == "tiny":
+        head = head_tokens()
+        train, val = head[: HEAD_TOKENS - 32_768], head[HEAD_TOKENS - 32_768 :]
+        domain = domain_tokens(small=True)
+    else:
+        train, val = shard_tokens()
+        domain = domain_tokens()
+    return Data(
+        Stream(train),
+        Stream(domain),
+        torch.from_numpy(val.astype(np.int64)),
+        torch.from_numpy(customer_tokens().astype(np.int64)),
+        domain_share,
+    )
 
 
 def replay_data() -> Data:
     """The data of a full run's first steps without the shard: the stored head of the stream
     and the full domain text. Validation reads the head too, so only the training losses of
     the first steps are comparable with a recorded log."""
-    raise NotImplementedError
+    head = head_tokens()
+    return Data(
+        Stream(head),
+        Stream(domain_tokens()),
+        torch.from_numpy(head[-32_768:].astype(np.int64)),
+        torch.from_numpy(customer_tokens().astype(np.int64)),
+    )
