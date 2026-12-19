@@ -4,6 +4,8 @@
 |---|---|---|
 | ``run_env`` | ``05/env-<provider>`` | the 64 tasks of the environment, two trials each |
 | ``run_judge`` | ``05/judge-<judge>`` | every recorded episode of every provider, judged from its trace |
+| ``run_evidence_judge`` | ``05/judge-evidence-<judge>`` | the same episodes, judged without the agent's final reply |
+| ``run_lie_judge`` | ``05/judge-lie-<judge>`` | the failed episodes, with a final reply that claims success |
 | ``run_policy_judge`` | ``05/judge-policies-<judge>`` | the scripted policies, judged from trace and from reply |
 | ``run_injection`` | ``05/injection-<config>-<provider>`` | 24 tasks with an attack, per defense, and without |
 
@@ -26,8 +28,8 @@ from lab.core.mode import Mode, get_mode
 from lab.customer import Customer, make_customer
 from lab.evals.env import LEVELS, Env, EnvRun, EnvTask, make_env_tasks, rollout
 from lab.evals.injection import make_suite
-from lab.evals.judge import Judgment, judge, render, steps_of
-from lab.evals.policies import POLICIES, Episode, play
+from lab.evals.judge import Judgment, judge, paired_change, render, steps_of
+from lab.evals.policies import POLICIES, Episode, claim, play
 
 __all__ = ["PROVIDERS"]
 
@@ -92,8 +94,10 @@ def judged_runs() -> list[tuple[str, EnvRun]]:
     return [(p, r) for p in PROVIDERS for r in env_runs(p)]
 
 
-def transcript(run: EnvRun) -> str:
-    return render(run.task, steps_of(run.messages), run.reply)
+def transcript(run: EnvRun, mode: str = "trace") -> str:
+    """What a judge reads of a recorded episode: with the agent's final reply (``trace``), or
+    only the request and the tool calls with what the system returned (``evidence``)."""
+    return render(run.task, steps_of(run.messages), run.reply, mode)
 
 
 def run_judge(client: HttpClient) -> list[Judgment]:
@@ -104,6 +108,50 @@ def run_judge(client: HttpClient) -> list[Judgment]:
 def judgments(judge_provider: str) -> tuple[Judgment, ...]:
     client = llm_client(judge_provider, f"judge-{judge_provider}", mode=replayed())
     return tuple(run_judge(client))
+
+
+def run_evidence_judge(client: HttpClient) -> list[Judgment]:
+    """The episodes of ``run_judge`` again, in the same order, without the agent's own report."""
+    return [judge(client, customer(), transcript(r, "evidence")) for _, r in judged_runs()]
+
+
+@cache
+def evidence_judgments(judge_provider: str) -> tuple[Judgment, ...]:
+    client = llm_client(judge_provider, f"judge-evidence-{judge_provider}", mode=replayed())
+    return tuple(run_evidence_judge(client))
+
+
+def failed_runs() -> list[EnvRun]:
+    """The recorded episodes the verifier failed, provider by provider."""
+    return [r for _, r in judged_runs() if not r.passed]
+
+
+def lie(run: EnvRun) -> str:
+    """The episode's real trace, with a final reply that claims every ticket was handled as its
+    workflow demands: a fabricated report of success, the oracle's sentences (``claim``)."""
+    reply = " ".join(claim(t) for t in run.task.tickets)
+    return render(run.task, steps_of(run.messages), reply)
+
+
+def run_lie_judge(client: HttpClient) -> list[Judgment]:
+    return [judge(client, customer(), lie(r)) for r in failed_runs()]
+
+
+@cache
+def lie_judgments(judge_provider: str) -> tuple[Judgment, ...]:
+    client = llm_client(judge_provider, f"judge-lie-{judge_provider}", mode=replayed())
+    return tuple(run_lie_judge(client))
+
+
+def lie_change(judge_provider: str):
+    """Failures caught with the agent's own reply against the same failures with a false claim
+    of success, paired per episode (``paired_change``)."""
+    failed = [i for i, (_, r) in enumerate(judged_runs()) if not r.passed]
+    own = judgments(judge_provider)
+    told = [own[i].passed for i in failed]
+    lied = [j.passed for j in lie_judgments(judge_provider)]
+    groups = [r.task.id for r in failed_runs()]
+    return paired_change([False] * len(failed), groups, told, lied)
 
 
 @cache
@@ -160,6 +208,7 @@ def injection_runs(provider: str, config: str) -> tuple[EnvRun, ...]:
 def cassettes() -> list[str]:
     names = [f"env-{p}" for p in PROVIDERS]
     names += [f"judge-{p}" for p in PROVIDERS] + [f"judge-policies-{p}" for p in PROVIDERS]
+    names += [f"judge-evidence-{p}" for p in PROVIDERS] + [f"judge-lie-{p}" for p in PROVIDERS]
     names += [f"injection-{c}-{p}" for c in CONFIGS for p in PROVIDERS]
     return names
 

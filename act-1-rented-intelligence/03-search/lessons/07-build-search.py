@@ -10,7 +10,8 @@ it out with ``make stage CHAPTER=03``. Every commit turns another group of tests
 4. Embeddings: the OpenAI and Gemini endpoints, cosine search, and the two-tower model trained
    with InfoNCE.
 5. Context, fusion and reranking: titles and model-written contexts, RRF, a listwise reranker.
-6. Search as a tool: the lab's search engine in the tool loop, one search against many.
+6. Search as a tool: the lab's search engine in the tool loop, one search against many, the same
+   tool over the chosen embeddings, and grep and reading over the documents without an index.
 7. The MCP server and client over stdio. The checkpoint is green.
 
 This script is the acceptance run at the end: the ablation of the checkpoint, the answers with and
@@ -46,9 +47,9 @@ def show_ablation() -> None:
 
 
 def show_answers() -> None:
-    print("Step 2: correct answers, one search (rag) against search as a tool (agent)\n")
+    print("Step 2: correct answers: one search (rag), tool (agent, best), no index (grep)\n")
     for provider in ex.PROVIDERS:
-        for mode in ("rag", "agent"):
+        for mode in ex.ANSWER_MODES:
             items = ex.run_answers(ex.answer_client(provider, mode), mode)
             single, double = ex.accuracy(items, 1), ex.accuracy(items, 2)
             print(

@@ -1,6 +1,6 @@
 # Chapter 04 · The Agent
 
-**Act I · Rented Intelligence** · 8 lessons, 1 build session, 9 exercises, 1 checkpoint · branch `stage/04-the-agent`
+**Act I · Rented Intelligence** · 9 lessons, 1 build session, 10 exercises, 1 checkpoint · branch `stage/04-the-agent`
 
 ## The customer's problem
 
@@ -14,7 +14,7 @@ An agent changes state. A wrong answer can be read and ignored; a wrong RMA is i
 
 ## What the lab can do afterwards
 
-Turn a customer's workflow into tasks with a state verifier and controls; run an agent on them in a sandbox and report pass@k and pass^k with intervals; design tools for a model and measure them against the API they wrap; bring knowledge into the context as skills or through a subagent and measure the tokens it costs; resume an agent after a crash without repeating a write; run a coding agent on the lab's own code with its tests as verifier; operate a web application without an API through its screens; run a long queue with a deep agent (a plan file, a workspace, compaction and workers) and say from which length it pays; and split work among agents only where it pays, measuring how often an error is passed on at a handoff.
+Turn a customer's workflow into tasks with a state verifier and controls; run an agent on them in a sandbox and report pass@k and pass^k with intervals; design tools for a model and measure them against the API they wrap and against one command-line tool, by what one success costs; bring knowledge into the context as skills or through a subagent and measure the tokens it costs; resume an agent after a crash without repeating a write; run a coding agent on the lab's own code with its tests as verifier; operate a web application without an API through its screens; run a long queue with a deep agent (a plan file, a workspace, compaction and workers) and say from which length it pays; and split work among agents only where it pays, measuring how often an error is passed on at a handoff, what a quorum of voters can stop, and what a handoff state checked in code catches.
 
 ```mermaid
 flowchart LR
@@ -23,14 +23,14 @@ flowchart LR
     tasks --> loop["agent loop<br/>Claude · GPT · Gemini"]
     skills["skills<br/>load_skill"] --> loop
     sub["subagent<br/>consult"] --> loop
-    loop -- "designed tools · REST API · portal screens" --> backend
+    loop -- "designed tools · REST API · shell · portal screens" --> backend
     loop --> journal[("journal<br/>resume + keys")]
     backend --> verifier["verifier<br/>state, not words"]
     verifier --> metrics["pass@k · pass^k<br/>with interval"]
     repo["lab's own code<br/>+ one mutant"] --> coder["coding agent"] --> tests["tests as verifier"]
     queue["queue of tickets"] --> lead["lead<br/>plan.md · workspace · compaction"]
     lead -- "delegate" --> loop
-    triage["triage<br/>read tools"] -- "handoff" --> exec["executor<br/>write tools"] --> backend
+    triage["triage<br/>read tools · quorum"] -- "handoff: done · stale · unknown" --> exec["executor<br/>write tools"] --> backend
 ```
 
 ## Lessons
@@ -38,14 +38,15 @@ flowchart LR
 | No. | Lesson | Format | Core idea |
 |---|---|---|---|
 | 04.1 | [The Agent Loop and pass^k](lessons/01-the-agent-loop-and-pass-k.ipynb) | Concept | Workflows as tasks with a state verifier and two controls; pass@k against pass^k |
-| 04.2 | [Tool Design](lessons/02-tool-design.ipynb) | Concept | Tools designed for the model against the REST API wrapped as one tool, on the same tasks |
+| 04.2 | [Tool Design](lessons/02-tool-design.ipynb) | Concept | Tools designed for the model against the REST API wrapped as one tool and one command-line tool, on the same tasks; what one success costs |
 | 04.3 | [Context Engineering: Skills and Subagents](lessons/03-context-engineering-skills-and-subagents.ipynb) | Concept | Everything in the prompt, skills loaded on demand, or a subagent with its own context |
 | 04.4 | [Durable State](lessons/04-durable-state.ipynb) | Concept | A crash at every write: restart, resume from a journal, and idempotency keys |
 | 04.5 | [A Coding Agent on Its Own Repo](lessons/05-a-coding-agent-on-its-own-repo.py) | Program | Mutants of the lab's code in a sandbox, the lab's tests as verifier, and where the verifier is weaker than the ground truth |
 | 04.6 | [Computer Use](lessons/06-computer-use.ipynb) | Concept | The return workflow through a portal without an API: screens, input actions, and what they cost |
 | 04.7 | [Deep Agents](lessons/07-deep-agents.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers, against one loop per ticket; then a field notice whose affected tickets must first be found in their histories and ranked, against code that queries the fields |
 | 04.8 | [Multi-Agent](lessons/08-multi-agent.ipynb) | Concept | A fan-out of independent tickets against a pipeline of roles; what a handoff costs and how often a wrong one is carried out |
-| 04.9 | [Build: The Agent](lessons/09-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
+| 04.9 | [Safeguards at the Handoff](lessons/09-safeguards-at-the-handoff.ipynb) | Concept | A quorum of triage agents from one context or three, against the independence it assumes; handoff states checked in code when the calendar changes between the agents |
+| 04.10 | [Build: The Agent](lessons/10-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 
@@ -61,7 +62,8 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 04.6 | The cost of a computer-use task as a function of its screens | [`ex06_screen_cost.py`](solutions/ex06_screen_cost.py) |
 | 04.7 | Test the expected crossover in tokens per ticket, then find the queue length at which the deep agent solves measurably more and what it costs | [`ex07_crossover.py`](solutions/ex07_crossover.py) |
 | 04.8 | Four perfect agents side by side on one calendar: refused bookings and broken order | [`ex08_shared_calendar.py`](solutions/ex08_shared_calendar.py) |
-| 04.9 | A fourth workflow, cancelling a visit, with tasks, verifier and controls | [`ex09_new_workflow.py`](solutions/ex09_new_workflow.py) |
+| 04.9 | Wrong quorums expected from independent votes against the measured ones, per context | [`ex09_quorum_independence.py`](solutions/ex09_quorum_independence.py) |
+| 04.10 | A fourth workflow, cancelling a visit, with tasks, verifier and controls | [`ex10_new_workflow.py`](solutions/ex10_new_workflow.py) |
 
 ```bash
 make exercises CHAPTER=04
@@ -93,7 +95,7 @@ make checkpoint CHAPTER=04
 |---|---|
 | `src/lab/agent/backend.py` | the support backend: accounts, calendar, writes, idempotency keys |
 | `src/lab/agent/tasks.py` | the 24 tasks per customer, the verifier, the oracle |
-| `src/lab/agent/tools.py` | designed tools, the REST API as one tool, skills |
+| `src/lab/agent/tools.py` | designed tools, the REST API as one tool, one command-line tool, skills |
 | `src/lab/agent/loop.py` | the agent loop with its four designs, the subagent behind `consult` |
 | `src/lab/agent/metrics.py` | pass@k and pass^k, unbiased, per task |
 | `src/lab/agent/durable.py` | journal, resume, crash injection, the oracle as a client |
@@ -101,7 +103,7 @@ make checkpoint CHAPTER=04
 | `src/lab/agent/screen.py` | the returns portal: screens and input actions |
 | `src/lab/agent/deep.py` | queues of tickets, the deep agent: plan file, workspace, compaction, workers |
 | `src/lab/agent/sweep.py` | the field notice: tickets to find and rank, the loop, one loop per ticket and the lead |
-| `src/lab/agent/multi.py` | triage and executor, handoffs right and wrong, the fan-out, the error parts |
+| `src/lab/agent/multi.py` | triage and executor, handoffs right and wrong, quorums of triage agents, the handoff contract, the fan-out, the error parts |
 | `src/lab/agent/examples.py` | the recorded scenarios of the chapter |
 | `src/lab/clients/base.py` | the HTTP transport now waits and repeats on rate limits and overload |
 
@@ -125,4 +127,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The sweeps of lesson 04.7 (`sweep-*`) were recorded the same way in a later run (about 5,900 requests, about 3.20 dollars). The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.
+The cassettes in `data/fixtures/04` store a SHA-256 digest of each request body. The tool results the agent sees come from the sandbox at replay time, so a replayed run executes the backend, the portal and the tests again and must produce the same requests byte for byte. All cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures*: lessons 04.1 to 04.6 with chapter 04 (about 5,000 requests, under 5 dollars), lessons 04.7 and 04.8 (`queue-*`, `roles-*`) with `only: agents` (about 12,000 requests, about 3.40 dollars), see [docs/api-keys.md](../../docs/api-keys.md). The sweeps of lesson 04.7 (`sweep-*`) were recorded the same way in a later run (about 5,900 requests, about 3.20 dollars). The command-line tool of lesson 04.2 (`agent-shell-*`) and the quorums and the handoff contract of lesson 04.9 (`triage-*`, `contract-*`) were recorded later with `only: synthetic` (about 4,700 requests); `uv run python scripts/synthetic_chapter04.py --synthetic` writes synthetic stand-ins for cassettes not yet recorded and keeps every recorded one. The synthetic generator (`scripts/synthetic_chapter04.py`, `make fixtures`) stays for development; it refuses to overwrite recorded cassettes.

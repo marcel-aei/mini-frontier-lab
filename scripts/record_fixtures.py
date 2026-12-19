@@ -6,7 +6,8 @@ chapter 02 (about 1.9 million tokens on the three small default models): under o
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
 prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
-judges of its episodes): under 5 dollars, chapter 06 (the suite on three small and three
+judges of its episodes): under 5 dollars, chapter 10 (the teachers on requests of other
+customers, 384 episodes): under 3 dollars, chapter 06 (the suite on three small and three
 frontier models, then the handover test, the pilot and the flywheel on the small models; about
 25 to 60 dollars, with a smoke run and a budget limit first): see ``record_chapter06``.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
@@ -82,36 +83,47 @@ def record_chapter02(providers: list[str]) -> None:
         ex.run_stream(client(p, f"stream-{p}"))
 
 
-def record_chapter03(providers: list[str]) -> None:
+def record_chapter03(providers: list[str], only: str = "") -> None:
     """Contexts and reranking with Anthropic, embeddings with OpenAI and Gemini, answers with
-    all three. Order matters: the embeddings of the contextual chunks need the contexts."""
+    all three. Order matters: the embeddings of the contextual chunks need the contexts. With
+    ``only="synthetic"`` just the cassettes that are still synthetic, for example the answers
+    without an index (``answer-grep-*``) next to a chapter that is otherwise recorded."""
     from lab.search import examples as ex
 
-    def note(cassette: str) -> str:
+    def todo(cassette: str) -> bool:
+        if only and not _synthetic(FIXTURES_DIR / "03" / f"{cassette}.json"):
+            return False
         print(f"recording: 03/{cassette}.json", flush=True)
-        return cassette
+        return True
 
-    ex.run_contexts(ex.llm_client("anthropic", note("context-anthropic"), mode=Mode.RECORD))
+    if todo("context-anthropic"):
+        ex.run_contexts(ex.llm_client("anthropic", "context-anthropic", mode=Mode.RECORD))
     for provider in ex.EMBED_PROVIDERS:
         for texts in (*ex.VARIANTS, "queries"):
-            client = ex.embedder(provider, texts, mode=Mode.RECORD)
-            note(f"embed-{texts}-{provider}")
-            ex.run_embeddings(client, texts)
-    ex.run_rerank(ex.llm_client("anthropic", note("rerank-anthropic"), mode=Mode.RECORD))
+            if todo(f"embed-{texts}-{provider}"):
+                ex.run_embeddings(ex.embedder(provider, texts, mode=Mode.RECORD), texts)
+    if todo("rerank-anthropic"):
+        ex.run_rerank(ex.llm_client("anthropic", "rerank-anthropic", mode=Mode.RECORD))
     for provider in providers:
-        for mode in ("rag", "agent"):
-            client = ex.llm_client(provider, note(f"answer-{mode}-{provider}"), mode=Mode.RECORD)
-            ex.run_answers(client, mode)
+        for mode in ex.ANSWER_MODES:
+            embed_missing = mode == "best" and _synthetic(
+                FIXTURES_DIR / "03" / f"embed-best-{provider}-gemini.json"
+            )
+            if todo(f"answer-{mode}-{provider}") or (only and embed_missing):
+                client = ex.llm_client(provider, f"answer-{mode}-{provider}", mode=Mode.RECORD)
+                best = ex.best_tools(provider, mode=Mode.RECORD) if mode == "best" else None
+                ex.run_answers(client, mode, best)
 
 
 def record_chapter04(providers: list[str], only: str = "") -> None:
     """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
     six at a time, so the chapter records in about an hour instead of several; the transport
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
-    just the queues and the sweeps of lesson 04.7 and the roles of lesson 04.8 are recorded, and
-    of those only the cassettes that are still synthetic (queues and roles: about 12,000 requests,
-    about 3.40 dollars when recorded; the sweeps: about 5,900 requests and 3.20
-    dollars)."""
+    just the scenarios of lessons 04.7 and 04.8 are recorded, with ``only="synthetic"`` every
+    scenario of the chapter, and with either only the cassettes that are still synthetic (the
+    shell tool of 04.2, the triage quorums and the handoff contract of 04.9: about 4,000
+    requests, about 1.5 to 4 dollars; when recorded, queues and roles cost about 3.40 dollars,
+    the sweeps 3.20)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.agent import examples as ex
@@ -123,12 +135,16 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
             ex.run_screen(client)
         elif scenario == "coding":
             ex.run_coding(client)
+        elif scenario == "contract":
+            ex.run_contracts(client)
         elif scenario.startswith("queue-"):
             ex.run_queues(client, scenario.removeprefix("queue-"))
         elif scenario.startswith("roles-"):
             ex.run_roles_all(client, scenario.removeprefix("roles-"))
         elif scenario.startswith("sweep-"):
             ex.run_sweeps(client, scenario.removeprefix("sweep-"))
+        elif scenario.startswith("triage-"):
+            ex.run_triage_all(client, scenario.removeprefix("triage-"))
         else:
             ex.run_variant(client, scenario.removeprefix("agent-"))
         return f"recorded: 04/{cassette}.json"
@@ -141,7 +157,7 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
             pool.submit(job, p, s)
             for s in scenarios
             for p in providers
-            if only != "agents" or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
+            if not only or _synthetic(FIXTURES_DIR / "04" / f"{s}-{p}.json")
         ]
         for future in futures:
             print(future.result(), flush=True)
@@ -156,10 +172,12 @@ def _synthetic(path) -> bool:
     return json.loads(path.read_text("utf-8")).get("meta", {}).get("synthetic", True) is not False
 
 
-def record_chapter05(providers: list[str]) -> None:
+def record_chapter05(providers: list[str], only: str = "") -> None:
     """The environment, the injection suite and the judges of the scripted policies run side by
     side, six cassettes at a time. The judges of the recorded episodes come last: they read the
-    environment's cassettes, which are replayed for them."""
+    environment's cassettes, which are replayed for them. With ``only="synthetic"`` just the
+    cassettes that are still synthetic are recorded (the judges of lesson 05.3 that read a
+    false claim of success: 210 requests, under one dollar)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from lab.evals import examples as ex
@@ -171,19 +189,33 @@ def record_chapter05(providers: list[str]) -> None:
             ex.run_env(client)
         elif scenario == "judge":
             ex.run_judge(client)
+        elif scenario == "judge-evidence":
+            ex.run_evidence_judge(client)
+        elif scenario == "judge-lie":
+            ex.run_lie_judge(client)
         elif scenario == "judge-policies":
             ex.run_policy_judge(client)
         else:
             ex.run_injection(client, scenario.removeprefix("injection-"))
         return f"recorded: 05/{cassette}.json"
 
+    def wanted(scenario: str, provider: str) -> bool:
+        return only != "synthetic" or _synthetic(
+            FIXTURES_DIR / "05" / f"{scenario}-{provider}.json"
+        )
+
     first = ["env", *(f"injection-{c}" for c in ex.CONFIGS), "judge-policies"]
     with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(job, p, s) for s in first for p in providers]
+        futures = [pool.submit(job, p, s) for s in first for p in providers if wanted(s, p)]
         for future in futures:
             print(future.result(), flush=True)
         ex.env_runs.cache_clear()
-        futures = [pool.submit(job, p, "judge") for p in providers]
+        futures = [
+            pool.submit(job, p, s)
+            for s in ("judge", "judge-evidence", "judge-lie")
+            for p in providers
+            if wanted(s, p)
+        ]
         for future in futures:
             print(future.result(), flush=True)
 
@@ -464,6 +496,24 @@ def record_chapter06_gateway(
             )
 
 
+def record_chapter10(providers: list[str]) -> None:
+    """The frontier teachers on requests of other customers (``lab.posttrain.teachers``): 128
+    episodes per provider, about as many tokens as chapter 05's environment, under 3 dollars."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.posttrain import teachers
+
+    def job(provider: str) -> str:
+        runs = teachers.run(teachers.client(provider, mode=Mode.RECORD))
+        return (
+            f"recorded: 10/teach-{provider}.json ({sum(r.passed for r in runs)}/{len(runs)} passed)"
+        )
+
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        for line in pool.map(job, providers):
+            print(line, flush=True)
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
@@ -471,6 +521,7 @@ RECORDERS = {
     "04": record_chapter04,
     "05": record_chapter05,
     "06": record_chapter06,
+    "10": record_chapter10,
 }
 
 
@@ -482,8 +533,10 @@ def main() -> int:
     parser.add_argument(
         "--only",
         default="",
-        choices=("", "gateway", "agents"),
-        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8)",
+        choices=("", "gateway", "agents", "synthetic"),
+        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8, "
+        "only what is still synthetic), synthetic (chapters 03, 04 and 05: every cassette that "
+        "is still synthetic)",
     )
     parser.add_argument("--budget", type=float, default=70.0, help="USD, chapter 06 only")
     parser.add_argument(
@@ -503,12 +556,22 @@ def main() -> int:
         print("--smoke exists for chapter 06 only.")
         return 2
     elif args.chapter == "04":
-        if args.only not in ("", "agents"):
-            print("chapter 04 knows only --only agents")
+        if args.only not in ("", "agents", "synthetic"):
+            print("chapter 04 knows only --only agents and --only synthetic")
             return 2
         record_chapter04(args.providers, args.only)
+    elif args.chapter == "03":
+        if args.only not in ("", "synthetic"):
+            print("chapter 03 knows only --only synthetic")
+            return 2
+        record_chapter03(args.providers, args.only)
+    elif args.chapter == "05":
+        if args.only not in ("", "synthetic"):
+            print("chapter 05 knows only --only synthetic")
+            return 2
+        record_chapter05(args.providers, args.only)
     elif args.only:
-        print("--only exists for chapters 04 and 06.")
+        print("--only exists for chapters 03, 04, 05 and 06.")
         return 2
     else:
         RECORDERS[args.chapter](args.providers)

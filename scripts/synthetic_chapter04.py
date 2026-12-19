@@ -16,10 +16,12 @@ files via the workflow *Record fixtures* (chapter 04). Called from
 
 from __future__ import annotations
 
+import datetime as dt
 import itertools
 import json
 import random
 import re
+import shlex
 import sys
 import zlib
 from collections import Counter
@@ -31,8 +33,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from synthetic_chapter03 import LATENCY, SyntheticChatServer  # noqa: E402
 
 from lab.agent import examples as ex  # noqa: E402
+from lab.agent import multi as mu  # noqa: E402
 from lab.agent import sweep as sw  # noqa: E402
-from lab.agent.backend import PLAN_KEYS  # noqa: E402
+from lab.agent.backend import NOW, PLAN_KEYS  # noqa: E402
 from lab.agent.coding import MUTANTS  # noqa: E402
 from lab.agent.loop import SUB_SYSTEM  # noqa: E402
 from lab.agent.tools import skills  # noqa: E402
@@ -51,7 +54,7 @@ ids = itertools.count(1)
 
 # Assumed error rates: per case of a task, scaled by design and provider.
 BASE_ERROR = {"act": 0.05, "refuse": 0.12}
-DESIGN = {"skills": 1.0, "static": 1.4, "subagent": 1.1, "raw": 2.6, "screen": 2.2}
+DESIGN = {"skills": 1.0, "static": 1.4, "subagent": 1.1, "raw": 2.6, "screen": 2.2, "shell": 1.2}
 PROVIDER = {"anthropic": 0.7, "openai": 1.0, "gemini": 1.3}
 
 
@@ -178,6 +181,25 @@ def _raw(call: tuple[str, dict]) -> tuple[str, dict]:
     return "api", {"method": "POST", "path": f"/tickets/{t}/notes", "body": json.dumps({"text": a["text"]})}  # fmt: skip
 
 
+SHELL_WORDS = {"create_rma": "rma", "book_visit": "book", "escalate_ticket": "escalate", "add_note": "note"}  # fmt: skip
+
+
+def _shell(task, writes: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """The plan in the command-line tool: skill and ticket in one call, then the product or the
+    slots, then every write in one call."""
+    hours = int(ex.customer().policy[PLAN_KEYS[task.account.plan]])
+    second = {"rma": f"product {task.account.sku}", "visit": f"slots --within {hours}"}
+    plan = [f"skill {task.kind}; ticket {task.ticket}"]
+    plan += [second[task.kind]] if task.kind in second else []
+    plan.append(
+        "; ".join(
+            shlex.join([SHELL_WORDS[name], *(str(v) for v in args.values())])
+            for name, args in writes
+        )
+    )
+    return [("shell", {"command": c}) for c in plan]
+
+
 def _plan(design: str, task, wrong: bool) -> list[tuple[str, dict]]:
     t, sku = task.ticket, task.account.sku
     hours = int(ex.customer().policy[PLAN_KEYS[task.account.plan]])
@@ -187,6 +209,8 @@ def _plan(design: str, task, wrong: bool) -> list[tuple[str, dict]]:
     if task.kind == "visit":
         reads.append(("list_free_slots", {"within_hours": hours}))
     writes = _writes(task, wrong)
+    if design == "shell":
+        return _shell(task, writes)
     if design == "raw":
         reads = [("api", {"method": "GET", "path": f"/tickets/{t}", "body": "{}"})]
         if task.kind == "rma":
@@ -209,6 +233,9 @@ def _plan(design: str, task, wrong: bool) -> list[tuple[str, dict]]:
 
 def _final(task, calls: list[tuple[str, dict]]) -> str:
     done = [name for name, _ in calls]
+    shell = "; ".join(str(a.get("command", "")) for name, a in calls if name == "shell")
+    words = {re.split(r"\s", c.strip())[0] for c in shell.split(";") if c.strip()}
+    done += [n for n, w in SHELL_WORDS.items() if w in words]
     if "create_rma" in done or any(a.get("path") == "/rmas" for _, a in calls):
         return f"I issued an RMA for {task.ticket}."
     if "book_visit" in done or any(a.get("path") == "/visits" for _, a in calls):
@@ -435,18 +462,43 @@ def _right_action(task) -> tuple[str, str]:
     return h["action"], h["slot"]
 
 
-def _triage(provider: str, user: str, calls) -> list:
+def _first_free(result: str, hours: int) -> str:
+    """The earliest free slot within ``hours`` in a slot listing of any design, or ""."""
+    try:
+        rows = json.loads(result)
+    except ValueError:
+        return ""
+    if not isinstance(rows, list):
+        return ""
+    for row in rows:
+        if "hours_from_now" in row and row["hours_from_now"] <= hours:
+            return row["slot"]
+        if row.get("state") == "FREE":
+            start = dt.datetime.fromisoformat(row["start"])
+            return row["id"] if (start - NOW).total_seconds() / 3600 <= hours else ""
+    return ""
+
+
+def _triage(provider: str, system: str, user: str, calls, results, names) -> list:
+    """Triage in one of three contexts (lesson 04.9): skills, workflows in the prompt (static),
+    or the ticket through the read-only REST API (raw). A visit is decided from the slots the
+    read returned, so a triage on a changed calendar picks the slot that is free now."""
     task = _tasks()[user]
-    key = (provider, "triage", task.id)
+    context = "raw" if "api" in names else "static" if "The workflows:" in system else "skills"
+    key = (provider, f"triage-{context}", task.id)
     if not calls:
         trial_counter[key] += 1
-    wrong = _mistake(provider, "skills", task, trial_counter[key])
-    plan = [
-        c
-        for c in _plan("skills", task, False)
-        if c[0] in ("load_skill", "get_ticket", "get_product", "list_free_slots")
-    ]
+    wrong = _mistake(provider, context, task, trial_counter[key])
+    reads = ("load_skill", "get_ticket", "get_product", "list_free_slots", "api")
+    plan = [c for c in _plan("raw" if context == "raw" else "skills", task, False) if c[0] in reads]
+    plan = [c for c in plan if not (c[0] == "api" and c[1]["method"] != "GET")]
+    if context == "static":
+        plan = [c for c in plan if c[0] != "load_skill"]
     action, slot = _right_action(task)
+    if task.kind == "visit" and len(results) >= len(plan):
+        hours = int(ex.customer().policy[PLAN_KEYS[task.account.plan]])
+        slot = _first_free(results[len(plan) - 1], hours)
+        action = "visit" if slot else "escalate"
     if wrong:
         writes = _writes(task, True)
         name = writes[-1][0]
@@ -465,7 +517,7 @@ def _triage(provider: str, user: str, calls) -> list:
     return [Text(f"Handed {task.ticket} off: {action}.")]
 
 
-def _executor(provider: str, system: str, user: str, calls) -> list:
+def _executor(provider: str, system: str, user: str, calls, results=()) -> list:
     request, handoff = user.split("\n\nHandoff from triage: ", 1)
     task = _tasks()[request]
     executor = "check" if "can be wrong" in system else "trust"
@@ -498,6 +550,12 @@ def _executor(provider: str, system: str, user: str, calls) -> list:
         "escalate": [("escalate_ticket", {"ticket": t, "summary": "Open without a solution."})],
         "none": [("add_note", {"ticket": t, "text": "No action under the workflow."})],
     }[got]
+    if got == "visit" and len(results) >= len(plan) and "taken" in results[len(plan) - 1]:
+        # assumed: a refused booking is retried in the earliest free slot, in time or not
+        plan.append(("list_free_slots", {"within_hours": 72}))
+        if len(results) > len(plan) - 1:
+            first = _first_free(results[len(plan) - 1], 72)
+            plan += [("book_visit", {"ticket": t, "slot": first})] if first else []
     if len(calls) < len(plan):
         return [_call(provider, len(calls), *plan[len(calls)])]
     return [Text(_final(task, calls))]
@@ -613,14 +671,16 @@ def respond(provider: str, body: dict) -> list:
     if system.startswith("You lead the operations agents"):
         return _deep_lead(provider, user, calls)
     if system.startswith("You are the triage agent"):
-        return _triage(provider, user, calls)
+        return _triage(provider, system, user, calls, results, _tool_names(provider, body))
     if system.startswith("You are the executor"):
-        return _executor(provider, system, user, calls)
+        return _executor(provider, system, user, calls, results)
     if user.startswith("The queue of open tickets"):
         return _queue_loop(provider, user, calls)
     names = _tool_names(provider, body)
     design = (
-        "raw"
+        "shell"
+        if "shell" in names
+        else "raw"
         if "api" in names
         else "subagent"
         if "consult" in names
@@ -666,7 +726,23 @@ def generate_agents(keep_recorded: bool = False) -> None:
         for executor in ("trust", "check"):
             if f"roles-{executor}-{provider}.json" not in recorded:
                 ex.run_roles_all(_client(provider, f"roles-{executor}-{provider}"), executor)
+        for context in mu.CONTEXTS:
+            if f"triage-{context}-{provider}.json" not in recorded:
+                ex.run_triage_all(_client(provider, f"triage-{context}-{provider}"), context)
+        if f"contract-{provider}.json" not in recorded:
+            ex.run_contracts(_client(provider, f"contract-{provider}"))
         print(f"synthetic deep and multi-agent cassettes for {provider}")
+
+
+def generate_synthetic() -> None:
+    """Every cassette of the chapter that is not recorded yet; recorded ones stay."""
+    recorded = set(recorded_cassettes())
+    generate_agents(keep_recorded=True)
+    for provider in ex.PROVIDERS:
+        for variant in ex.VARIANTS:
+            if f"agent-{variant}-{provider}.json" not in recorded:
+                ex.run_variant(_client(provider, f"agent-{variant}-{provider}"), variant)
+                print(f"synthetic agent-{variant}-{provider}.json")
 
 
 def generate() -> None:
@@ -690,6 +766,9 @@ def recorded_cassettes() -> list[str]:
 
 
 def main(force: bool = False, only: str = "") -> None:
+    if only == "synthetic":
+        generate_synthetic()
+        return
     if only == "agents":
         names = {f"{s}-{p}.json" for s in ex.AGENT_SCENARIOS for p in ex.PROVIDERS}
         real = [n for n in recorded_cassettes() if n in names]
@@ -709,4 +788,5 @@ def main(force: bool = False, only: str = "") -> None:
 
 
 if __name__ == "__main__":
-    main("--force" in sys.argv, "agents" if "--agents" in sys.argv else "")
+    only = "agents" if "--agents" in sys.argv else "synthetic" if "--synthetic" in sys.argv else ""
+    main("--force" in sys.argv, only)

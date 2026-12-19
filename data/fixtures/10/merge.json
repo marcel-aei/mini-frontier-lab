@@ -1,0 +1,186 @@
+{
+ "synthetic": false,
+ "kind": "merges of recorded models",
+ "data": "1,000 evaluation cards of the synthetic customer; FineWeb-Edu held-out rows",
+ "meta": {
+  "machine": "x86_64",
+  "torch": "2.15.0+cpu"
+ },
+ "lines": [
+  {
+   "from": "base-s0",
+   "to": "sft-anthropic",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 0,
+     "n": 1000,
+     "k_val": 0,
+     "n_val": 500,
+     "val_bits": 6.68983,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 70,
+     "n": 1000,
+     "k_val": 41,
+     "n_val": 500,
+     "val_bits": 6.70983,
+     "kl_from": 1.166593
+    },
+    {
+     "lam": 0.5,
+     "k": 627,
+     "n": 1000,
+     "k_val": 308,
+     "n_val": 500,
+     "val_bits": 6.77699,
+     "kl_from": 4.765441
+    },
+    {
+     "lam": 0.75,
+     "k": 823,
+     "n": 1000,
+     "k_val": 397,
+     "n_val": 500,
+     "val_bits": 6.91885,
+     "kl_from": 5.395139
+    },
+    {
+     "lam": 1.0,
+     "k": 833,
+     "n": 1000,
+     "k_val": 407,
+     "n_val": 500,
+     "val_bits": 7.20535,
+     "kl_from": 5.465116
+    }
+   ]
+  },
+  {
+   "from": "base-s0",
+   "to": "grpo",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 0,
+     "n": 1000,
+     "k_val": 0,
+     "n_val": 500,
+     "val_bits": 6.68983,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 37,
+     "n": 1000,
+     "k_val": 33,
+     "n_val": 500,
+     "val_bits": 6.70969,
+     "kl_from": 1.082972
+    },
+    {
+     "lam": 0.5,
+     "k": 682,
+     "n": 1000,
+     "k_val": 334,
+     "n_val": 500,
+     "val_bits": 6.77375,
+     "kl_from": 4.650705
+    },
+    {
+     "lam": 0.75,
+     "k": 878,
+     "n": 1000,
+     "k_val": 427,
+     "n_val": 500,
+     "val_bits": 6.90015,
+     "kl_from": 5.394048
+    },
+    {
+     "lam": 1.0,
+     "k": 899,
+     "n": 1000,
+     "k_val": 443,
+     "n_val": 500,
+     "val_bits": 7.13451,
+     "kl_from": 5.485281
+    }
+   ]
+  },
+  {
+   "from": "sft-anthropic",
+   "to": "grpo",
+   "rows": [
+    {
+     "lam": 0.0,
+     "k": 833,
+     "n": 1000,
+     "k_val": 407,
+     "n_val": 500,
+     "val_bits": 7.20535,
+     "kl_from": 0.0
+    },
+    {
+     "lam": 0.25,
+     "k": 853,
+     "n": 1000,
+     "k_val": 409,
+     "n_val": 500,
+     "val_bits": 7.18134,
+     "kl_from": 0.009022
+    },
+    {
+     "lam": 0.5,
+     "k": 879,
+     "n": 1000,
+     "k_val": 424,
+     "n_val": 500,
+     "val_bits": 7.16165,
+     "kl_from": 0.049144
+    },
+    {
+     "lam": 0.75,
+     "k": 896,
+     "n": 1000,
+     "k_val": 433,
+     "n_val": 500,
+     "val_bits": 7.14609,
+     "kl_from": 0.097259
+    },
+    {
+     "lam": 1.0,
+     "k": 899,
+     "n": 1000,
+     "k_val": 443,
+     "n_val": 500,
+     "val_bits": 7.13451,
+     "kl_from": 0.143333
+    },
+    {
+     "lam": 1.5,
+     "k": 889,
+     "n": 1000,
+     "k_val": 433,
+     "n_val": 500,
+     "val_bits": 7.12271,
+     "kl_from": 0.213627
+    },
+    {
+     "lam": 2.0,
+     "k": 855,
+     "n": 1000,
+     "k_val": 427,
+     "n_val": 500,
+     "val_bits": 7.12541,
+     "kl_from": 0.25704
+    }
+   ]
+  }
+ ],
+ "split": {
+  "eval_set": "b459638ba99a62d0",
+  "teachers": "e6b1f360228b4f9f"
+ }
+}

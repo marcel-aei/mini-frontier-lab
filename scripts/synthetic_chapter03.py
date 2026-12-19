@@ -9,7 +9,9 @@ Synthetic servers answer in each provider's JSON format:
 * The reranker scores passages with the synthetic embedding and prefers passages that name the
   product of the question.
 * Answers come from the ground truth, but only if the answering section is in the prompt; the
-  agent searches for the error code first and then for the product it finds.
+  agent searches for the error code first and then for the product it finds. The agent without
+  an index greps for the error code or the longest word of the question and reads the first
+  document that matches.
 
 Token counts are estimated and latencies generated. Every cassette carries ``"synthetic": true``.
 Real responses replace these files via the workflow *Record fixtures* (chapter 03).
@@ -202,6 +204,8 @@ def respond(provider: str, body: dict) -> list:
     question = _questions()[users[0]]
     seen = "\n".join(results)
     gold = ex.customer().chunk(question.gold[-1])
+    if "grep_documents" in json.dumps(body["tools"]):
+        return _respond_grep(provider, question, results)
     if gold.text in seen or len(results) >= 3:
         return [Text(_answer(question, seen))]
     if not results:
@@ -217,11 +221,27 @@ def respond(provider: str, body: dict) -> list:
     return [_tool_call(provider, len(results), query)]
 
 
-def _tool_call(provider: str, n: int, query: str) -> ToolCall:
-    call_id = f"search_documents-{n}" if provider == "gemini" else f"call_{next(ids):04d}"
+def _respond_grep(provider: str, question, results: list[str]) -> list:
+    seen = "\n".join(results)
+    if ex.customer().chunk(question.gold[-1]).text in seen or len(results) >= 4:
+        return [Text(_answer(question, seen))]
+    words = sorted(re.findall(r"[A-Za-z]{5,}", question.text), key=len, reverse=True)
+    code = re.search(r"E-\d+", question.text)
+    tried = len(results)
+    if results and results[-1].startswith("["):  # the last grep matched: read the first document
+        doc = re.match(r"\[(.+?), line", results[-1]).group(1)
+        return [_tool_call(provider, tried, doc, "read_document", "document_id")]
+    pattern = code.group() if code and not results else words[min(tried, len(words) - 1)]
+    return [_tool_call(provider, tried, pattern, "grep_documents", "pattern")]
+
+
+def _tool_call(
+    provider: str, n: int, query: str, name: str = "search_documents", arg: str = "query"
+) -> ToolCall:
+    call_id = f"{name}-{n}" if provider == "gemini" else f"call_{next(ids):04d}"
     if provider == "anthropic":
         call_id = f"toolu_{next(ids):04d}"
-    return ToolCall(call_id, "search_documents", {"query": query})
+    return ToolCall(call_id, name, {arg: query})
 
 
 class SyntheticChatServer:
@@ -347,13 +367,23 @@ def generate() -> None:
         )
     )
     for provider in ex.PROVIDERS:
-        for mode in ("rag", "agent"):
-            cassette = f"answer-{mode}-{provider}"
-            client = ex.llm_client(
-                provider, "", transport=_transport(SyntheticChatServer(provider), cassette)
-            )
-            ex.run_answers(client, mode)
+        for mode in ex.ANSWER_MODES:
+            answers(provider, mode)
     print(f"{len(list(OUT.glob('*.json')))} synthetic cassettes in {OUT}")
+
+
+def answers(provider: str, mode: str) -> None:
+    cassette = f"answer-{mode}-{provider}"
+    client = ex.llm_client(
+        provider, "", transport=_transport(SyntheticChatServer(provider), cassette)
+    )
+    best = None
+    if mode == "best":  # the tool's query embeddings, from the synthetic embedding server
+        server = SyntheticEmbedServer("gemini")
+        best = ex.best_tools(
+            provider, transport=_transport(server, f"embed-best-{provider}-gemini")
+        )
+    ex.run_answers(client, mode, best)
 
 
 def recorded_cassettes() -> list[str]:
@@ -366,6 +396,17 @@ def recorded_cassettes() -> list[str]:
 
 def main(force: bool = False) -> None:
     real = recorded_cassettes()
+    missing = [
+        (p, m)
+        for p in ex.PROVIDERS
+        for m in ex.ANSWER_MODES
+        if not (OUT / f"answer-{m}-{p}.json").exists()
+    ]
+    if real and not force and missing:  # a new scenario: write only its cassettes
+        for provider, mode in missing:
+            answers(provider, mode)
+            print(f"synthetic: 03/answer-{mode}-{provider}.json")
+        return
     if real and not force:
         sys.exit(
             f"{len(real)} cassettes in {OUT} hold recorded API responses ({', '.join(real[:3])}, ...)."
