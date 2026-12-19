@@ -36,7 +36,7 @@ make exercises CHAPTER=01
 
 `make setup` installs PyTorch with the rest: the CPU build from PyTorch's own index on Linux and Windows, the regular build from PyPI on macOS. Training on GPUs from chapter 09 on uses its own environment. The web sample of chapter 08 is part of the repository; only drawing it again needs the network and `pyarrow`, which `uv run --with pyarrow` adds for that one command.
 
-Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`. How to create the keys, and how to record real cassettes with the GitHub workflow *Record fixtures*, is described in [docs/api-keys.md](docs/api-keys.md).
+Without an API key everything runs in **sample mode** against recorded responses. For real calls, copy `.env.example` to `.env`, add your keys and set `EXTERNAL_MODE=live`. How to create the keys, and how to record real cassettes with the GitHub workflow *Record fixtures*, is described in [docs/api-keys.md](docs/api-keys.md). What it takes to produce every recording again, the GPU runs included, is in [docs/reproducing.md](docs/reproducing.md).
 
 Notebooks open in Jupyter, VS Code, Google Colab and on GitHub. Formulas use plain `$...$` and `$$...$$` math that KaTeX and MathJax both render, and plots use Computer Modern via matplotlib's mathtext, so no TeX installation is needed.
 
@@ -71,7 +71,7 @@ tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes), recorded training runs (from chapter 07) and a web sample (chapter 08), for sample mode
 design/               one design doc per chapter
-docs/                 lesson format, API keys, state of the art, GCP and costs
+docs/                 lesson format, API keys, reproducing, state of the art, GCP and costs
 templates/            templates for new lessons, chapters, checkpoints, design docs
 scripts/              execute notebooks, check lessons, record cassettes, draw the web sample, train the recorded runs
 .claude/              repo harness for Claude Code: skills new-lesson and check-lesson, one hook
