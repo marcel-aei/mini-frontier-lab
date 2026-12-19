@@ -1,4 +1,4 @@
-"""11.8 · Build session: the decision model and the alignment stack.
+"""11.10 · Build session: the decision model and the alignment stack.
 
 The branch ``stage/11-preferences-alignment-and-interpretability`` builds ``lab.decision`` and
 ``lab.align`` in six commits. Check it out with ``make stage CHAPTER=11``. Every commit turns
@@ -24,7 +24,7 @@ This script is the acceptance run at the end: the reward model and the DPO runs 
 distilled model, the SAE's reconstruction, the router on the customer's model and the judge
 against chapter 05's LLM judge, each with its interval.
 
-    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/lessons/08-build-the-decision-and-alignment-stack.py
+    uv run python act-2-a-model-of-our-own/11-preferences-alignment-and-interpretability/lessons/10-build-the-decision-and-alignment-stack.py
 
 Everything runs on a CPU from the recordings. Training the CPU runs again:
 ``uv run python scripts/train_chapter11.py``; the open-weight runs need the workflow

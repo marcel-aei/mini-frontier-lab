@@ -1,6 +1,6 @@
 # Chapter 11 · Preferences, Alignment and Interpretability
 
-**Act II · A Model of Our Own** · 8 lessons, 1 build session, 7 exercises, 1 checkpoint · branch `stage/11-preferences-alignment-and-interpretability`
+**Act II · A Model of Our Own** · 9 lessons, 1 build session, 9 exercises, 1 checkpoint · branch `stage/11-preferences-alignment-and-interpretability`
 
 ## The customer's problem
 
@@ -44,9 +44,11 @@ Chapter 05 (the verifier, the LLM judge and its cassettes), chapter 06 (the gate
 | 11.3 | [Refusal and Over-Refusal](lessons/03-refusal-and-over-refusal.ipynb) | Concept | Requests the customer forbids, each with a legitimate twin; the customer's model before and after DPO on pairs of other customers |
 | 11.4 | [The Refusal Direction](lessons/04-the-refusal-direction.ipynb) | Concept | A difference of means between refused and answered requests, ablated and added, and what it does to both sides of the twins |
 | 11.5 | [Sparse Autoencoders: Features in the Card Model](lessons/05-sparse-autoencoders.ipynb) | Concept | A TopK SAE on the residual stream, reconstruction by variance and by success, a latent per kind of ticket, and an intervention that tests it |
-| 11.6 | [The Router as a Calibrated Decision Model](lessons/06-the-router.ipynb) | Concept | A logistic decision model on the request, trained by log loss on the verifier's outcomes, its ECE with an interval, and what it buys at which cost |
-| 11.7 | [The Judge in Three Bands, and Requests That Must Stay](lessons/07-the-judge-in-three-bands.ipynb) | Concept | The LLM judge calibrated by a decision model, bands from the customer's targets, a local judge on the customer's model, and the person's share as the sensitive share grows |
-| 11.8 | [Build: The Decision and Alignment Stack](lessons/08-build-the-decision-and-alignment-stack.py) | Build session | `lab.decision` and `lab.align` in six commits, accepted against the recorded runs |
+| 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Concept | A logistic decision model on the request, trained by log loss on the verifier's outcomes, its ECE with an interval, and what it buys in success |
+| 11.7 | [Why the Router Does Not Save Money](lessons/07-why-the-router-does-not-save-money.ipynb) | Concept | Success against cost at every threshold, and the break-even cost per episode on exactly the requests the router sends |
+| 11.8 | [The Judge in Three Bands](lessons/08-the-judge-in-three-bands.ipynb) | Concept | The LLM judge calibrated by a decision model, and accept, revise and escalate chosen from the customer's two targets |
+| 11.9 | [Requests That Must Stay](lessons/09-requests-that-must-stay.ipynb) | Concept | A local judge on the customer's model, fitted on which episodes, and a person's share as the sensitive share grows |
+| 11.10 | [Build: The Decision and Alignment Stack](lessons/10-build-the-decision-and-alignment-stack.py) | Build session | `lab.decision` and `lab.align` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 
@@ -60,7 +62,9 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 11.4 | PENDING | PENDING |
 | 11.5 | Whether the latent of booked visits can steer the card model | [`ex05_clamp_latent.py`](solutions/ex05_clamp_latent.py) |
 | 11.6 | Which feature of the request lowers the router's prediction most | [`ex06_router_weights.py`](solutions/ex06_router_weights.py) |
-| 11.7 | What an error target of 1 percent instead of 5 costs in people's time | [`ex07_tighter_bands.py`](solutions/ex07_tighter_bands.py) |
+| 11.7 | What a request costs with the slower evaluation's seconds, and how far serving must fall | [`ex07_serving_cost.py`](solutions/ex07_serving_cost.py) |
+| 11.8 | What an error target of 1 percent instead of 5 costs in people's time | [`ex08_tighter_bands.py`](solutions/ex08_tighter_bands.py) |
+| 11.9 | How many results the judge moved from the API models lets out wrong on the customer's model | [`ex09_moved_judge.py`](solutions/ex09_moved_judge.py) |
 
 ```bash
 make exercises CHAPTER=11

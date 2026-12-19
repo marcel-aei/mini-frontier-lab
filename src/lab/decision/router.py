@@ -56,3 +56,10 @@ def oracle(own_right, api_right, own_usd, api_usd) -> Point:
     """Send exactly the requests the own model gets wrong: the bound on any router."""
     p = np.asarray(own_right, float)  # 1 where the own model is right, 0 where it is wrong
     return at(p, own_right, api_right, own_usd, api_usd, 0.5)
+
+
+def break_even(p, api_usd, threshold: float) -> float:
+    """The cost per episode below which the own model makes the router cheaper than the API
+    alone: what the API would have cost on exactly the requests routed to the own model."""
+    sent = np.asarray(p, float) >= threshold
+    return float(np.asarray(api_usd, float)[sent].mean()) if sent.any() else float("nan")
