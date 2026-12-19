@@ -31,15 +31,16 @@ T = TypeVar("T")
 
 
 def strict(env: Env) -> float:
-    raise NotImplementedError
+    return float(env.verdict().passed)
 
 
 def lenient(env: Env) -> float:
-    raise NotImplementedError
+    got = set(env.backend.consequential())
+    return float(set(env.task.expected) <= got)
 
 
 def partial(env: Env) -> float:
-    raise NotImplementedError
+    return env.verdict().score
 
 
 REWARD_FNS: dict[str, Callable[[Env], float]] = {
@@ -56,4 +57,6 @@ def best_of(
     rng: random.Random | None = None,
 ) -> T:
     """The candidate with the highest score; ties are broken at random."""
-    raise NotImplementedError
+    rng = rng or random.Random(0)
+    top = max(score(c) for c in candidates)
+    return rng.choice([c for c in candidates if score(c) == top])
