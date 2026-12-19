@@ -27,8 +27,8 @@ The common names of agent patterns, and where the course builds and measures eac
 | Pattern | Where | What is measured there |
 |---|---|---|
 | Tool loop (reason, act, observe; ReAct) | 01.4, 04.1 | the loop without an SDK; pass@k and pass^k of the loop on the customer's tasks |
-| Prompt chaining | 03.3, 03.4 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
-| Routing | 03.5 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
+| Prompt chaining | 03.4 to 03.6 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
+| Routing | 03.7 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
 | Parallelization: sectioning | 04.8 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.8) |
 | Parallelization: voting | 04.9, 05.5 (exercise) | a quorum of three triage agents from one context or from three, and why errors tied to a context survive the vote; three judges vote on the best of six attempts |
 | Orchestrator and workers | 04.3, 04.7 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
@@ -36,7 +36,7 @@ The common names of agent patterns, and where the course builds and measures eac
 | Evaluator and optimizer, reflection | 05.3, 05.5 | a calibrated judge and its two error rates, with and without the agent's own report and against a false claim of success; best-of-n against a judge, and how the optimizer finds the judge's errors |
 | Handoffs, a pipeline of roles | 04.8, 04.9 | triage and executor: the error that travels across a handoff, with and without a check; handoff states (done, stale, unknown) checked in code |
 | Tool design, one command-line tool | 04.2 | designed tools against the raw REST API and against one shell tool with the same results: success, pass^2 and the cost of one success |
-| Agentic search without an index (grep and read) | 03.5 | the agent with grep and reading over the documents against the agent with a search tool, on the same one- and two-hop questions |
+| Agentic search without an index (grep and read) | 03.8 | the agent with grep and reading over the documents against the agent with a search tool, on the same one- and two-hop questions |
 | Skills, context loaded on demand | 04.3 | tokens and accuracy against everything in the prompt |
 | Compaction and memory | 02.5, 04.7 | four strategies on long chats; clearing old tool results in a long run |
 | Durable execution, checkpoint and resume | 04.4 | a journal, resume after a crash and idempotency keys at every crash point |

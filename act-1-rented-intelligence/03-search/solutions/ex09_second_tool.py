@@ -1,4 +1,4 @@
-"""Solution to exercise 03.6: a second tool, ``get_document``, on the MCP server.
+"""Solution to exercise 03.9: a second tool, ``get_document``, on the MCP server.
 
 Search returns sections. When a section is not enough (a workflow with several steps, a
 bulletin whose action refers to its problem), the model can fetch the whole document by the id
@@ -8,7 +8,7 @@ does not change, because ``tools/list`` and ``tools/call`` work for any list of 
 The script checks the tool twice: with ``McpServer.handle``, a pure function of one message, and
 over stdio, with this file started as a server in a subprocess (``--serve``).
 
-    uv run python act-1-rented-intelligence/03-search/solutions/ex06_second_tool.py
+    uv run python act-1-rented-intelligence/03-search/solutions/ex09_second_tool.py
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Solution to exercise 03.4: vary the constant of reciprocal rank fusion and the weights.
+"""Solution to exercise 03.5: vary the constant of reciprocal rank fusion and the weights.
 
 RRF gives a chunk ``w / (k + rank)`` from every ranking. A small ``k`` makes the first places
 dominate: the fusion then follows whichever ranking is most sure. A large ``k`` flattens the
@@ -8,7 +8,7 @@ first. Counting the dense ranking twice (weight 2) moves the fusion towards the 
 The rankings are those of the lesson (BM25 and OpenAI embeddings, 50 candidates each, plain and
 titled chunks). Measurements on the 220 test questions; no new API call.
 
-    uv run python act-1-rented-intelligence/03-search/solutions/ex04_fusion_weights.py
+    uv run python act-1-rented-intelligence/03-search/solutions/ex05_fusion_weights.py
 """
 
 from __future__ import annotations

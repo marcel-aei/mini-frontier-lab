@@ -1,4 +1,4 @@
-"""03.6 · The Search as an MCP Server.
+"""03.9 · The Search as an MCP Server.
 
 The lab's search runs in its own process and speaks the Model Context Protocol, so any MCP host
 can use it: Claude Code, an IDE, or the lab's own tool loop. Server and client are written from
@@ -6,10 +6,10 @@ scratch in ``lab.search.mcp``: JSON-RPC 2.0, one message per line over stdin and
 
 This program starts the server as a subprocess, asks it what it supports, lists its tools, calls
 the search once, and then answers two of the customer's questions with Claude through the
-server. The answers replay the cassettes of lesson 03.5 byte for byte: whether a tool runs in the
+server. The answers replay the cassettes of lesson 03.7 byte for byte: whether a tool runs in the
 same process or behind MCP makes no difference to the model, only to the deployment.
 
-    uv run python act-1-rented-intelligence/03-search/lessons/06-mcp-search-server.py
+    uv run python act-1-rented-intelligence/03-search/lessons/09-mcp-search-server.py
 
 The protocol revision is 2026-07-28, which is stateless: no handshake, the version travels in
 ``params._meta`` of every request, and ``server/discover`` tells a client what the server supports.
@@ -21,7 +21,7 @@ To use the server from Claude Code, register it once and ask about the customer:
 
 Exercise: add a second tool, ``get_document``, that returns a whole document by its id, and check
 it with the server's ``handle`` method and over stdio. Reference solution:
-``solutions/ex06_second_tool.py``.
+``solutions/ex09_second_tool.py``.
 """
 
 from __future__ import annotations

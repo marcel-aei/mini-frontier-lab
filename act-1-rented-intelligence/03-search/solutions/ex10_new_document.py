@@ -1,4 +1,4 @@
-"""Solution to exercise 03.7: index a new kind of document, a page of frequently asked questions.
+"""Solution to exercise 03.10: index a new kind of document, a page of frequently asked questions.
 
 A new document becomes searchable in three steps: split it into sections, give every section the
 context it needs, and add the sections to both indexes. The FAQ's sections are questions with
@@ -12,10 +12,10 @@ and checks that the 220 test questions are found about as often as before.
 
 A section that BM25 ranks first can still fall out of the fused top 10: reciprocal rank fusion
 rewards chunks that both retrievers place in the middle over one that only one retriever places
-first (exercise 03.4). For a new kind of document whose words the dense model has never seen,
+first (exercise 03.5). For a new kind of document whose words the dense model has never seen,
 that is the expected failure; it is a reason to give BM25 more weight, or to retrain the model.
 
-    uv run python act-1-rented-intelligence/03-search/solutions/ex07_new_document.py
+    uv run python act-1-rented-intelligence/03-search/solutions/ex10_new_document.py
 """
 
 from __future__ import annotations

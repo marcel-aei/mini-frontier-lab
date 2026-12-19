@@ -1,4 +1,4 @@
-"""03.7 · Build session: search over the customer's documents.
+"""03.10 · Build session: search over the customer's documents.
 
 The branch ``stage/03-search`` builds ``lab.customer`` and ``lab.search`` in seven commits. Check
 it out with ``make stage CHAPTER=03``. Every commit turns another group of tests green:
@@ -17,13 +17,13 @@ it out with ``make stage CHAPTER=03``. Every commit turns another group of tests
 This script is the acceptance run at the end: the ablation of the checkpoint, the answers with and
 without the tool, and one search through the MCP server.
 
-    uv run python act-1-rented-intelligence/03-search/lessons/07-build-search.py
+    uv run python act-1-rented-intelligence/03-search/lessons/10-build-search.py
 
 Without a key it replays ``data/fixtures/03``. Recording the chapter costs under one dollar; it
 runs in the workflow *Record fixtures* (chapter 03).
 
 Exercise: index a new kind of document, a frequently asked questions page, and show with a new
-question that the search finds it. Reference solution: ``solutions/ex07_new_document.py``.
+question that the search finds it. Reference solution: ``solutions/ex10_new_document.py``.
 """
 
 from __future__ import annotations

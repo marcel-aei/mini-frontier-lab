@@ -1,4 +1,4 @@
-"""Solution to exercise 03.3: what model-written contexts cost for long manuals.
+"""Solution to exercise 03.4: what model-written contexts cost for long manuals.
 
 Assumptions: 30 manuals of 20,000 tokens with 60 sections each, so 1,800 calls. Each call sends
 the whole manual, the instructions (about 80 tokens) and the section (20,000 / 60, about 333
@@ -15,7 +15,7 @@ length, 512 tokens for Claude Haiku 5.5 (4,096 for Haiku 4.5) according to Anthr
 caching documentation. The synthetic documents are shorter than that, and a document of 4 to 12
 sections would gain little even if they were not.
 
-    uv run python act-1-rented-intelligence/03-search/solutions/ex03_context_cost.py
+    uv run python act-1-rented-intelligence/03-search/solutions/ex04_context_cost.py
 """
 
 from __future__ import annotations

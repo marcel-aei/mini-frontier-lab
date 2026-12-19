@@ -1,4 +1,4 @@
-"""Solution to exercise 03.5: answer with one search, fall back to the tool on "unknown".
+"""Solution to exercise 03.7: answer with one search, fall back to the tool on "unknown".
 
 The router costs one search-and-answer for every question, plus a full agent run for those the
 first answer gives up on. Its accuracy and cost follow from the recorded runs of the lesson
@@ -11,7 +11,7 @@ first answer says "unknown" instead of guessing. It then costs close to RAG and 
 the agent. If the first answer guesses wrongly instead of saying "unknown", the router never
 falls back and keeps the error; the column "wrong, not unknown" counts those cases.
 
-    uv run python act-1-rented-intelligence/03-search/solutions/ex05_fallback_router.py
+    uv run python act-1-rented-intelligence/03-search/solutions/ex07_fallback_router.py
 """
 
 from __future__ import annotations
