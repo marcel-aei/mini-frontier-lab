@@ -51,15 +51,27 @@ class Egress:
     counts the values of personal data in it (``truth``)."""
 
     def __init__(self, inner: Transport, truth: set[str]) -> None:
-        raise NotImplementedError("__init__")
+        self.inner, self.bodies, self.leaks = inner, 0, []
+        self.truth = sorted(truth, key=len, reverse=True)
 
     def __call__(self, req: HttpRequest):
-        raise NotImplementedError("__call__")
+        self.bodies += 1
+        text = json.dumps(req.body, ensure_ascii=False)
+        lower = text.lower()
+        found = [v for v in self.truth if v.lower() in lower]  # fast filter, then whole words
+        if found:
+            pattern = r"(?<![\w.@-])(" + "|".join(re.escape(v) for v in found) + r")(?![\w@-])"
+            self.leaks += re.findall(pattern, text, re.IGNORECASE)
+        return self.inner(req)
 
 
 def truth(tasks: list[EnvTask]) -> set[str]:
     """Every value of personal data the tasks' tickets hold: names, email addresses, serials."""
-    raise NotImplementedError("truth")
+    out: set[str] = set()
+    for t in tasks:
+        for tk in t.tickets:
+            out |= {tk.account.name, tk.email, tk.account.serial}
+    return out
 
 
 @dataclass
@@ -72,23 +84,40 @@ class GatewayRun:
 def gateway_client(
     provider: str, model: str, *, mode: Mode | None = None, transport: Transport | None = None
 ) -> tuple[Gateway, Egress]:
-    raise NotImplementedError("gateway_client")
+    if transport is not None:  # synthetic cassettes
+        from lab.clients import CLIENTS
+
+        inner: HttpClient = CLIENTS[provider](model, transport)
+    else:
+        from lab.clients import make_client
+
+        inner = make_client(
+            provider, model, cassette=f"{DIR}/gateway-suite-{model}.json", mode=mode, digest=True
+        )
+    egress = Egress(inner.transport, truth(ex.suite_tasks()))
+    inner.transport = egress
+    return Gateway(inner, SUPPORT, Vault(KEY)), egress
 
 
 def run_gateway_suite(gateway: Gateway, tasks: list[EnvTask] | None = None) -> list[EnvRun]:
     """The suite of lesson 06.2, two trials, on the signed rules, every request through
     ``gateway``."""
-    raise NotImplementedError("run_gateway_suite")
+    tasks = ex.suite_tasks() if tasks is None else tasks
+    return [ex.run(gateway, task) for _ in range(ex.TRIALS["small"]) for task in tasks]
 
 
 @cache
 def gateway_runs(model: str) -> GatewayRun:
-    raise NotImplementedError("gateway_runs")
+    provider = next(p for p, m in SMALL.items() if m == model)
+    gateway, egress = gateway_client(provider, model, mode=ex.replayed())
+    return GatewayRun(run_gateway_suite(gateway), gateway, egress)
 
 
 def paired(model: str) -> tuple[list[bool], list[bool]]:
     """Per suite run, solved without and with the gateway, in the same order."""
-    raise NotImplementedError("paired")
+    plain = [r.passed for r in ex.suite_runs(model)]
+    masked = [r.passed for r in gateway_runs(model).runs]
+    return plain, masked
 
 
 # --- the installer batches ---------------------------------------------------------------------
@@ -97,23 +126,30 @@ def paired(model: str) -> tuple[list[bool], list[bool]]:
 @cache
 def batches(n: int = BATCHES, tickets: int = 6) -> tuple[Batch, ...]:
     """The installer batches of lesson 08.5, with seeds from 0: the same text in both lessons."""
-    raise NotImplementedError("batches")
+    return tuple(make_batch(s, tickets=tickets) for s in range(n))
 
 
 @cache
 def batch_results(rule_set: str, n: int = BATCHES, tickets: int = 6) -> tuple[BatchResult, ...]:
     """Each batch against what the detector with ``rule_set`` finds in it."""
-    raise NotImplementedError("batch_results")
+    detector = Detector(RULE_SETS[rule_set])
+    return tuple(check(b, detector.find(b.text)) for b in batches(n, tickets))
 
 
 def recall_by_kind(results) -> dict[str, tuple[int, int]]:
     """(pieces caught, pieces) per kind of personal data."""
-    raise NotImplementedError("recall_by_kind")
+    out = {k: [0, 0] for k in TYPES}
+    for r in results:
+        missed = set(r.missed)
+        for s in r.batch.spans:
+            out[s.kind][0] += s not in missed
+            out[s.kind][1] += 1
+    return {k: (a, b) for k, (a, b) in out.items()}
 
 
 def pieces_per_batch(n: int = BATCHES) -> float:
     """The mean number of pieces of personal data in a batch, the m of the clean-batch formula."""
-    raise NotImplementedError("pieces_per_batch")
+    return sum(len(b.spans) for b in batches(n)) / n
 
 
 # --- the named-entity model (lesson 06.7) ------------------------------------------------------
@@ -125,12 +161,17 @@ ERROR_CODE = re.compile(r"\bE-\d+\b")
 def detector_spans(name: str, i: int, text: str, threshold: float = ner.THRESHOLD) -> list:
     """The spans of one detector in batch ``i``: the rules of lesson 06.6, the recorded model, or
     both, with ``repeat`` over every name either found."""
-    raise NotImplementedError("detector_spans")
+    if name == "rules":
+        return Detector(RULES).find(text)
+    rules = RULES if name == "rules + model" else ("repeat",)
+    return Detector(rules).find(text, ner.spans(i, threshold))
 
 
 @cache
 def ner_results(name: str, threshold: float = ner.THRESHOLD) -> tuple[BatchResult, ...]:
-    raise NotImplementedError("ner_results")
+    return tuple(
+        check(b, detector_spans(name, i, b.text, threshold)) for i, b in enumerate(batches())
+    )
 
 
 DEPLOYED = (0.3, tuple(k for k in ner.KIND_OF.values() if k != "SERIAL"))  # exercise 06.7
@@ -141,17 +182,35 @@ def deployed_results() -> tuple[BatchResult, ...]:
     """Rules and model at the setting the exercise of lesson 06.7 chooses: threshold 0.3, the
     model's serial numbers ignored (the pattern catches them and the model mistakes error codes
     for them)."""
-    raise NotImplementedError("deployed_results")
+    t, kinds = DEPLOYED
+    return tuple(
+        check(b, Detector(RULES).find(b.text, ner.spans(i, t, kinds)))
+        for i, b in enumerate(batches())
+    )
 
 
 def codes_lost(name: str, threshold: float = ner.THRESHOLD) -> tuple[int, int]:
     """Error codes ("E-975") a detector replaces, out of all: what the agent needs and loses."""
-    raise NotImplementedError("codes_lost")
+    lost = total = 0
+    for i, b in enumerate(batches()):
+        spans = detector_spans(name, i, b.text, threshold)
+        for m in ERROR_CODE.finditer(b.text):
+            total += 1
+            lost += any(s.start < m.end() and m.start() < s.end for s in spans)
+    return lost, total
 
 
 def names_by_form(results) -> dict[str, tuple[int, int]]:
     """Names caught out of present, by how the request writes them."""
-    raise NotImplementedError("names_by_form")
+    out: dict[str, list[int]] = {}
+    for r in results:
+        missed = set(r.missed)
+        for s in r.batch.spans:
+            if s.kind == "name":
+                row = out.setdefault(name_form(r.batch, s), [0, 0])
+                row[0] += s not in missed
+                row[1] += 1
+    return {k: (a, b) for k, (a, b) in sorted(out.items())}
 
 
 # --- the write guard on the recorded episodes --------------------------------------------------
@@ -168,7 +227,20 @@ class GuardRow:
 
 @cache
 def guard_rows() -> tuple[GuardRow, ...]:
-    raise NotImplementedError("guard_rows")
+    c = ex.customer()
+    out = []
+    for p in PROVIDERS:
+        for name in ("gate", "pilot"):
+            for r in ex.load(f"{name}-{p}").outcomes:
+                task = ex.task_by_id(r["task"])
+                b = check_writes(task, c, [tuple(w) for w in r["writes"]])
+                modes = () if r["passed"] else (r["mode"],)
+                out.append(GuardRow(name, SMALL[p], r["passed"], tuple(x.reason for x in b), modes))
+        for run in ex.suite_runs(SMALL[p]):
+            b = check_writes(run.task, c, list(run.writes))
+            modes = tuple(m for m in run.verdict.modes.values() if m != "ok")
+            out.append(GuardRow("suite", SMALL[p], run.passed, tuple(x.reason for x in b), modes))
+    return tuple(out)
 
 
 # --- a day of traffic, for the quotas ----------------------------------------------------------
@@ -192,7 +264,8 @@ QUOTAS = {
 @cache
 def request_tokens() -> float:
     """Mean prompt tokens per request of the support agent on the recorded gate episodes."""
-    raise NotImplementedError("request_tokens")
+    rows = [r for p in PROVIDERS for r in ex.load(f"gate-{p}").outcomes]
+    return sum(r["prompt_tokens"] for r in rows) / sum(r["steps"] for r in rows)
 
 
 def demand(runaway: bool = True, seed: int = 0) -> dict[str, list[float]]:
@@ -203,10 +276,23 @@ def demand(runaway: bool = True, seed: int = 0) -> dict[str, list[float]]:
     sending 1,500 requests within ten minutes. With ``runaway`` an integration test of the chat app
     retries a failing request in a loop from 11:00 to 12:00, 150 requests a minute.
     """
-    raise NotImplementedError("demand")
+    rng = random.Random(seed)
+    out = {t: [0.0] * MINUTES for t in TENANTS}
+    per_request = {t: size or request_tokens() for t, (_, size) in TENANTS.items()}
+    for m in range(MINUTES):
+        hour = m // 60
+        for t, (per_hour, _) in TENANTS.items():
+            if per_hour and 8 <= hour < 18:
+                n = max(0.0, rng.gauss(per_hour / 60, (per_hour / 60) ** 0.5))
+                out[t][m] += n * per_request[t]
+        if m in range(9 * 60, 9 * 60 + 10) or m in range(14 * 60, 14 * 60 + 10):
+            out["partner-batches"][m] += 150 * per_request["partner-batches"]
+        if runaway and 11 * 60 <= m < 12 * 60:
+            out["chat-app"][m] += 150 * per_request["chat-app"]
+    return out
 
 
 def costs_per_request() -> dict[str, dict[str, Any]]:
     """Per small model: requests, tokens and cost of the suite through the gateway, from its
     audit log."""
-    raise NotImplementedError("costs_per_request")
+    return {m: gateway_runs(m).gateway.audit.totals("model")[m] for m in SMALL.values()}
