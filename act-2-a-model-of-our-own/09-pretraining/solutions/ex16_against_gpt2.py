@@ -1,4 +1,4 @@
-"""Exercise 09.9: the main run against GPT-2 small, task by task, on the same items.
+"""Exercise 09.16: the main run against GPT-2 small, task by task, on the same items.
 
 On the items both were scored on (the first 500 of each task, all of the five smaller ones), the
 main run's CORE is 0.196 against GPT-2's 0.124. The gain is not spread evenly. It is clear in 12
@@ -13,7 +13,7 @@ test. Nine tasks are undecided, with
 intervals of about plus or minus 0.1 on a few hundred items: a difference of a few points in
 COPA or Winograd says nothing at this size.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex09_against_gpt2.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex16_against_gpt2.py
 """
 
 from __future__ import annotations

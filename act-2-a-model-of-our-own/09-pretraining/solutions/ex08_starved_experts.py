@@ -1,4 +1,4 @@
-"""Exercise 09.4: experts without balancing.
+"""Exercise 09.8: experts without balancing.
 
 Without the bias the router's choice follows its scores alone, and an expert that wins early is
 trained more and wins more. In the recorded run without balancing, three of the eight experts of
@@ -11,7 +11,7 @@ difference smaller than the seed noise is not a result. The cost of imbalance is
 at this size; it is memory that does no work and, with experts on separate GPUs, a GPU that
 limits every step.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex04_starved_experts.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex08_starved_experts.py
 """
 
 from __future__ import annotations

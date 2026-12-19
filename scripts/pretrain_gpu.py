@@ -136,7 +136,7 @@ def customer_eval(model, enc, seq: int, device: str) -> dict:
 
 
 def context_eval(model, enc, val, lengths: tuple[int, ...], n: int) -> dict:
-    """Chapter 02's recall test and the copy test on the trained model (lesson 09.6 measures
+    """Chapter 02's recall test and the copy test on the trained model (lesson 09.12 measures
     them on the CPU models, which are too small to copy)."""
     from lab.pretrain import context
 

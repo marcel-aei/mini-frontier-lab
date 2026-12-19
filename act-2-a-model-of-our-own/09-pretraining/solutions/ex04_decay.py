@@ -1,4 +1,4 @@
-"""Exercise 09.2: what each half of a WSD decay buys.
+"""Exercise 09.4: what each half of a WSD decay buys.
 
 The branch for 1,000 steps starts from the long run's snapshot at step 800 and decays its
 learning rate linearly to zero by step 1,000; the long run stays flat. Both are scored every
@@ -9,7 +9,7 @@ less than half the rate of the first. The flat run's loss carries the noise of l
 lowering the rate removes it step by step, and the last, smallest steps still count. A decay
 cut short leaves about half its gain on the table.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex02_decay.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex04_decay.py
 """
 
 from __future__ import annotations

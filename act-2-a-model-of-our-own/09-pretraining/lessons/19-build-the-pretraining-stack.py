@@ -1,4 +1,4 @@
-"""09.10 · Build session: the pretraining stack.
+"""09.19 · Build session: the pretraining stack.
 
 The branch ``stage/09-pretraining`` builds ``lab.pretrain`` and the model's new options in seven
 commits. Check it out with ``make stage CHAPTER=09``. Every commit turns another group of tests
@@ -25,7 +25,7 @@ This script is the acceptance run at the end: the optimizer on a matrix, the rec
 every lesson with their paired intervals, the scaling fit, the loss by position at long contexts, and the
 GPU run's result if it has been recorded.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/lessons/10-build-the-pretraining-stack.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/lessons/19-build-the-pretraining-stack.py
 
 Everything runs on a CPU from the recordings. Training the CPU runs again needs four cores:
 ``uv run python scripts/train_chapter09.py`` (one run per core); the GPU runs need the workflow

@@ -1,4 +1,4 @@
-"""Publish a run's model on Hugging Face: chapter 09's main run, so that lesson 09.9 can load it
+"""Publish a run's model on Hugging Face: chapter 09's main run, so that lesson 09.17 can load it
 and generate text, or chapter 10's open-weight models (a pt-sft or pt-grpo run), so that their
 evaluations in chapters 10 and 11 can be repeated without training them again.
 

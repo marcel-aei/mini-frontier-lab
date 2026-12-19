@@ -1,4 +1,4 @@
-"""Exercise 09.3: the scaling fit without the smallest shape of every budget.
+"""Exercise 09.5: the scaling fit without the smallest shape of every budget.
 
 A parabola through five points becomes a parabola through four, all on the side of larger
 models. Where the valley's minimum lies well inside the remaining points, it hardly moves: at
@@ -11,7 +11,7 @@ outside every point it was fitted to. The exponent of the power fit follows the 
 bracketed minimum; a valley whose minimum is not between two measured points should get
 another, smaller shape before it is used.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex03_fewer_points.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex05_fewer_points.py
 """
 
 from __future__ import annotations

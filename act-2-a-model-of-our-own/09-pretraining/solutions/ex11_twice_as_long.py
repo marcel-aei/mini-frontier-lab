@@ -1,4 +1,4 @@
-"""Exercise 09.6: the models continued at 1,024 tokens, asked at 2,048.
+"""Exercise 09.11: the models continued at 1,024 tokens, asked at 2,048.
 
 At 2,048 positions the slowest rotary pairs go twice as far as any of the three continuations
 saw, the situation of the base model at 512, one step up. The solution recomputes the loss by
@@ -20,7 +20,7 @@ the positions as they are. At 1,024 the three were within about one seed noise o
 method that wins at its target length can lose beyond it, and the only way to know is to
 measure beyond it.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex06_twice_as_long.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex11_twice_as_long.py
 """
 
 from __future__ import annotations

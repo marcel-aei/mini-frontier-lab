@@ -1,4 +1,4 @@
-"""Exercise 09.7: how noisy CORE is with 500 items per task.
+"""Exercise 09.13: how noisy CORE is with 500 items per task.
 
 The formula of the lesson gives each task's standard error from its accuracy and number of
 items; CORE's is the root of the summed squares over 22. For the base model the 95 percent
@@ -17,7 +17,7 @@ two models this close to chance stays at the edge of the noise, while the same t
 differ by 0.028 bits per byte, three times the seed noise. That is a property of a thresholded
 score near chance, not of the implementation.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex07_core_noise.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex13_core_noise.py
 """
 
 from __future__ import annotations

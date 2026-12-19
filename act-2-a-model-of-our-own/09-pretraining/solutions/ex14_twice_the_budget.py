@@ -1,4 +1,4 @@
-"""Exercise 09.8: the best size at twice the main run's compute, from the bracketed budgets only.
+"""Exercise 09.14: the best size at twice the main run's compute, from the bracketed budgets only.
 
 The two budgets whose minimum lies between measured sizes, 1e17 and 3e17 FLOPs, give an exponent
 of 0.53. Extended to 2.8e19 FLOPs, twice the main run's compute, the fit puts the best size at
@@ -12,7 +12,7 @@ budgets (exponent 0.60) the answer would be 980 million parameters at 4 tokens p
 unbracketed budget alone moves the prediction by 40 percent. Both are extrapolations over a
 factor of 90 in compute, and neither is a measurement.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex08_twice_the_budget.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex14_twice_the_budget.py
 """
 
 from __future__ import annotations

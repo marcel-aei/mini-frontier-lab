@@ -9,7 +9,7 @@
 | Scaling | each budget's parabola opens upwards with its minimum inside the sizes tried, the best size grows with compute, the exponent lies between 0.3 and 1 | the recorded IsoFLOP runs |
 | Context | beyond its 256 trained positions the base model's loss rises (the interval of the rise above 0.2 bits per token); the three continuations stay flat over 1,024 | 64 windows of held-out text |
 | CORE | GPT-2 scored by the lab's port misses nanochat's accuracy in at most two of 22 tasks | nanochat's numbers for GPT-2 in the eval bundle |
-| GPU sweep | the two larger budgets have their minimum between measured sizes, the smallest does not (lesson 09.8 says so) | the 15 recorded GPU runs |
+| GPU sweep | the two larger budgets have their minimum between measured sizes, the smallest does not (lesson 09.14 says so) | the 15 recorded GPU runs |
 | Main run | the lower end of its CORE interval lies above GPT-2 small; it finds at least 60 of 64 codes at 1,024 tokens, where every CPU model found none | the recorded main run and smoke test |
 | The chapter's number | CORE per dollar from the main run's recorded CORE and machine hours, nanochat's entry at the same price; above one | the recorded main run |
 | Replay | the first steps of the base model's recorded run reproduce its log | the training code |

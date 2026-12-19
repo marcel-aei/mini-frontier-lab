@@ -1,4 +1,4 @@
-"""Exercise 09.5: the trained latent attention's scores by absorption.
+"""Exercise 09.10: the trained latent attention's scores by absorption.
 
 Each head's score is the sum of two dot products over the width d_h + d_r: the query's content
 part against the head's key k = W_K c, and the rotary query against the shared rotary key.
@@ -11,7 +11,7 @@ not a single key of width 32 was computed. The query side pays instead: W_K^T q 
 small product per query and head, which is why absorption pays at generation, where one query
 meets many cached tokens.
 
-    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex05_absorbed_scores.py
+    uv run python act-2-a-model-of-our-own/09-pretraining/solutions/ex10_absorbed_scores.py
 """
 
 from __future__ import annotations

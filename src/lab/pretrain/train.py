@@ -4,7 +4,7 @@ A ``Run`` is the complete description of a training run: the model, the optimize
 schedule, the batch, the data mixture and the seed. ``pretrain`` trains it and writes a log
 with the training loss, the learning rate, and at every evaluation the loss on held-out
 FineWeb-Edu and on the customer's documents in bits per byte, the share of tokens the busiest
-expert received, and the lowest attention entropy (lesson 09.2's sign of instability).
+expert received, and the lowest attention entropy (lesson 09.3's sign of instability).
 
 A ``Guard`` watches the run: it stops on a loss that is not finite or has grown far above the
 best so far, and at a wall-clock limit. On the GPU the same guard ends a run before the budget
@@ -139,7 +139,7 @@ def pretrain(
     the schedule of the full run (for the replay tests). ``snapshots``: steps after which the
     weights, the optimizer state and the position in the data are kept in the summary;
     ``resume`` continues from one of them under this run's schedule (the WSD branches of
-    lesson 09.2). ``init``: weights to start from (mid-training, lesson 09.6)."""
+    lesson 09.4). ``init``: weights to start from (mid-training, lesson 09.11)."""
     torch.manual_seed(run.seed)
     model = GPT(run.model).to(device)
     if init is not None:
