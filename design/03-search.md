@@ -22,7 +22,7 @@ All rows are calculations.
 | Index size, a large customer | 10 million chunks, 1,536 dimensions, float32 | 10^7 x 1,536 x 4 bytes | 61 GB; 2.6 GB at 256 dimensions in int8 |
 | Embedding the corpus, large customer | 300 tokens per chunk, 0.02 USD per million tokens | 3 x 10^9 tokens | 60 USD, once |
 | Contexts for long manuals | 30 manuals of 20,000 tokens, 60 sections, claude-haiku-5-5 | exercise 03.4 | 3.72 USD without caching, 0.55 USD with the manual as cached prefix |
-| The whole corpus in the prompt | 107 documents, 76,000 characters, about 4 characters per token | 76,000 / 4 | about 19,000 tokens: fits in the context windows of the three default models; lesson 04.3 measures the cost of everything in the prompt |
+| The whole corpus in the prompt | 107 documents, 76,000 characters, about 4 characters per token | 76,000 / 4 | about 19,000 tokens: fits in the context windows of the three default models; lesson 04.5 measures the cost of everything in the prompt |
 | Rerank per question | 20 candidates of about 80 tokens | about 1,700 input tokens per call | about 1,000 times the cost of embedding the question |
 
 ## 3. Options

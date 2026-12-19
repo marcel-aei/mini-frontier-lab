@@ -1,4 +1,4 @@
-"""Solution to exercise 04.6: how the cost of a computer-use task grows with its screens.
+"""Solution to exercise 04.9: how the cost of a computer-use task grows with its screens.
 
 The prompt of request j of a portal run is about a + b j tokens: a fixed part (system prompt,
 tools, task) and b tokens of history per step (the action and the screen it returned). A task of
@@ -11,7 +11,7 @@ recorded portal runs of each provider with least squares; the totals for 10 and 
 calculations, priced with ``lab.core.cost``. Two ways to halve the history: a screen half as long
 (b halves), or a context that keeps only the last screen (the history stops growing).
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex06_screen_cost.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex09_screen_cost.py
 """
 
 from __future__ import annotations

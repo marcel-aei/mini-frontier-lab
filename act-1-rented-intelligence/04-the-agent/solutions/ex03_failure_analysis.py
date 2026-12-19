@@ -1,4 +1,4 @@
-"""Solution to exercise 04.2: which failures the designed tools prevent, and which remain.
+"""Solution to exercise 04.3: which failures the designed tools prevent, and which remain.
 
 Every failed run is classified by its workflow, its case (does the workflow demand the action or
 forbid it) and the verifier's reason. Three groups:
@@ -23,7 +23,7 @@ past the return window and escalations before the limit, with the days and hours
 results. No run tried a second RMA, so the guard of the first group was never needed: a guard is
 insurance against a failure that this eval did not provoke, not a measured gain.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex02_failure_analysis.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex03_failure_analysis.py
 """
 
 from __future__ import annotations

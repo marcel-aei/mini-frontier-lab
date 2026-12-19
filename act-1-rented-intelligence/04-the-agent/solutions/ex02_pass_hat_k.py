@@ -1,4 +1,4 @@
-"""Solution to exercise 04.1: three ways to compute pass^k, and which assumption breaks.
+"""Solution to exercise 04.2: three ways to compute pass^k, and which assumption breaks.
 
 The designed agent of lesson 04.1 never fails in the recorded runs, so every estimate is 1. The
 solution uses the designs that do fail: the raw API, the static prompt and the subagent (two
@@ -21,7 +21,7 @@ most for the portal runs of Gemini (pooled p^4 = 0.32, unbiased 0.75), where two
 every trial and no other ever.
 Where every failing task failed once, pooling is exact to within 0.001.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex01_pass_hat_k.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex02_pass_hat_k.py
 """
 
 from __future__ import annotations

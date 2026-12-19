@@ -1,6 +1,6 @@
-"""Solution to exercise 04.7: test the expectation that a long queue favors the deep agent.
+"""Solution to exercise 04.10: test the expectation that a long queue favors the deep agent.
 
-The expectation of lesson 04.7: the simple loop reads its whole history again on every step, so
+The expectation of lesson 04.10: the simple loop reads its whole history again on every step, so
 the prompt tokens of a queue of ``L`` tickets grow like ``a L + b L^2`` with ``b > 0``, and from
 some length on the deep agent, whose workers start fresh, reads fewer tokens per ticket.
 
@@ -13,7 +13,7 @@ loop solves measurably fewer tickets (the loop's upper 95 percent bound below th
 lower bound) and prints what that accuracy costs. The tickets of one queue share a run, so the
 interval is narrower than it should be; the lesson checks the result queue by queue.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex07_crossover.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex10_crossover.py
 """
 
 from __future__ import annotations

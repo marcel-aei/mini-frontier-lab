@@ -1,4 +1,4 @@
-"""Solution to exercise 04.4: a crash after the model answered, before the journal has it.
+"""Solution to exercise 04.7: a crash after the model answered, before the journal has it.
 
 The fourth phase sits between the model call and the journal entry of its response. The
 response is lost, but nothing has been executed yet. ``LosingClient`` wraps the oracle and
@@ -9,9 +9,9 @@ raises ``Crash`` after the model has answered at one step, once.
   second time is harmless here, because none of the lost response's tool calls ran.
 * **restart** repeats every write made before the crash, as in the other phases.
 
-The same check runs at every write of every task for the five customers of lesson 04.4.
+The same check runs at every write of every task for the five customers of lesson 04.7.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex04_crash_in_model_call.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex07_crash_in_model_call.py
 """
 
 from __future__ import annotations

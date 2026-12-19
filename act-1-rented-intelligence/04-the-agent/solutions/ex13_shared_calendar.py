@@ -1,6 +1,6 @@
-"""Solution to exercise 04.8: four workers and one technician calendar.
+"""Solution to exercise 04.13: four workers and one technician calendar.
 
-The visit tickets are left out of the queues of lesson 04.7 for a reason: they share the
+The visit tickets are left out of the queues of lesson 04.10 for a reason: they share the
 calendar. The customer's rule is first come, first served: the tickets are handled in the order
 of the queue, and each gets the earliest free slot within its plan's response time, or is
 escalated. One agent that works through the queue does exactly that.
@@ -12,7 +12,7 @@ meantime, the backend refuses; the worker lists again and books the next one. Th
 turns step by step (``multi.interleave``), in an order that changes with how many reads each
 needs. No model is called; the shares are measured over seeded interleavings.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex08_shared_calendar.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex13_shared_calendar.py
 """
 
 from __future__ import annotations

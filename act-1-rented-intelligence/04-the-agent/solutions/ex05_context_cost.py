@@ -1,4 +1,4 @@
-"""Solution to exercise 04.3: the cost per task of each design, with and without caching.
+"""Solution to exercise 04.5: the cost per task of each design, with and without caching.
 
 Every request of a task starts with the same prefix: system prompt, tool definitions and the
 task. With prompt caching the first request writes that prefix to the cache and every later
@@ -17,7 +17,7 @@ OpenAI read 99 percent of the static design's prompt tokens from the cache (98 p
 the first request of a task) and Gemini 57 percent. The billed cost can therefore fall below the
 cached column, which assumes a fresh cache per task.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex03_context_cost.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex05_context_cost.py
 """
 
 from __future__ import annotations

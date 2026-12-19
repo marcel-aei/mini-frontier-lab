@@ -1,4 +1,4 @@
-"""Solution to exercise 04.5: a change of the lab's code that the tests do not catch.
+"""Solution to exercise 04.8: a change of the lab's code that the tests do not catch.
 
 The mutant swaps the counts in the idf of BM25: ``(f + 0.5) / (n - f + 0.5)`` instead of
 ``(n - f + 0.5) / (f + 0.5)``. A term that appears in few documents should weigh more; with the
@@ -10,7 +10,7 @@ The new test compares the idf of a rare and a common term directly. It fails on 
 passes on the original. Every mutant that survives is a gap in the verifier: a coding agent
 trained against these tests could "fix" a bug by introducing this one.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex05_surviving_mutant.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex08_surviving_mutant.py
 """
 
 from __future__ import annotations

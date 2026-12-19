@@ -1,4 +1,4 @@
-"""04.5 · A Coding Agent on Its Own Repo.
+"""04.8 · A Coding Agent on Its Own Repo.
 
 The customer's integration team asks whether the agent can also maintain code: fix a failing
 test, as a junior developer would. The test case is the lab's own code. ``lab.agent.coding``
@@ -25,11 +25,11 @@ are correct fixes written differently: nine write the character class ``[.\\-]``
 tokenizer as ``[.-]`` or ``[-.]``, which match the same characters, and one rewrites the length
 normalisation of BM25 with a guard against division by zero. Here the textual ground truth is too
 strict, not the tests too weak: a check against one reference solution rejects every other
-correct one. That is why the verifier of a coding task is a test suite, and why exercise 04.5
+correct one. That is why the verifier of a coding task is a test suite, and why exercise 04.8
 shows that a test suite can be too weak in turn. Gemini fails five of its six runs on the BM25
 mutants by reaching the step limit of 12 requests, still reading and testing.
 
-    uv run python act-1-rented-intelligence/04-the-agent/lessons/05-a-coding-agent-on-its-own-repo.py
+    uv run python act-1-rented-intelligence/04-the-agent/lessons/08-a-coding-agent-on-its-own-repo.py
 
 Without a key it replays ``data/fixtures/04/coding-*.json``; the tests themselves always run.
 The sandbox is a directory, not a container: code that the agent writes could open a
@@ -38,7 +38,7 @@ network connection. A production coding agent runs in a container or microVM wit
 Exercise: one change of the lab's code survives the tests: in the idf of BM25, swap the number of
 documents with and without a term. Show that the tests still pass, write the test that catches
 it, and check that it fails on the mutant and passes on the original. Reference solution:
-``solutions/ex05_surviving_mutant.py``.
+``solutions/ex08_surviving_mutant.py``.
 """
 
 from __future__ import annotations

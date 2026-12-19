@@ -1,4 +1,4 @@
-"""04.10 · Build session: the agent.
+"""04.17 · Build session: the agent.
 
 The branch ``stage/04-the-agent`` builds ``lab.agent`` in seven commits. Check it out with
 ``make stage CHAPTER=04``. Every commit turns another group of tests green:
@@ -19,14 +19,14 @@ This script is the acceptance run at the end: the controls of the verifier, pass
 every design and provider, the crash experiment, the portal, the coding agent, the queues of the
 deep agent and the handoffs between agents.
 
-    uv run python act-1-rented-intelligence/04-the-agent/lessons/10-build-the-agent.py
+    uv run python act-1-rented-intelligence/04-the-agent/lessons/17-build-the-agent.py
 
 Without a key it replays ``data/fixtures/04``. Recording the chapter runs in the workflow
 *Record fixtures* (chapter 04).
 
 Exercise: add a fourth workflow, cancelling a technician visit, with its tasks, its verifier
 and its oracle, and show that the oracle passes every task and the null agent only those where
-nothing is to be done. Reference solution: ``solutions/ex10_new_workflow.py``.
+nothing is to be done. Reference solution: ``solutions/ex17_new_workflow.py``.
 """
 
 from __future__ import annotations

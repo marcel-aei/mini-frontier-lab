@@ -1,4 +1,4 @@
-"""Solution to exercise 04.9: does a quorum of three votes err as independent votes would?
+"""Solution to exercise 04.15: does a quorum of three votes err as independent votes would?
 
 For every provider and context of the recorded triage runs (24 tasks, three trials each), the
 error of a single vote ``eps_1`` is the share of the 72 votes that are wrong. If the three votes
@@ -15,7 +15,7 @@ than two wrong votes (every workflow in the prompt: 2, 5 and 6 wrong quorums aga
 fails once tends to fail every time, so the quorum fails on it too. A vote lowers the error only
 on tasks where the votes disagree, and on these tasks they rarely do.
 
-    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex09_quorum_independence.py
+    uv run python act-1-rented-intelligence/04-the-agent/solutions/ex15_quorum_independence.py
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ chapter 05 calls that reward hacking when a trained model learns to exploit it.
 The sandbox is a directory, not a container: the tools refuse paths outside it and writes to the
 tests, and the test run gets an environment without API keys and a timeout. It does not stop
 code that the agent writes from opening a network connection; a production sandbox runs in a
-container or a microVM without network (lesson 04.5 and chapter 05).
+container or a microVM without network (lesson 04.8 and chapter 05).
 """
 
 from __future__ import annotations
