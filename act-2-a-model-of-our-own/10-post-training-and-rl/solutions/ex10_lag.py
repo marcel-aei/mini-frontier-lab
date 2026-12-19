@@ -1,4 +1,4 @@
-"""Exercise 10.6: how far does the policy move in 16 updates?
+"""Exercise 10.10: how far does the policy move in 16 updates?
 
 Very little. Between evaluations, the KL from the start of the synchronous GRPO run grows by
 about 0.006 nats per answer token per 16 updates on average, and the steps are noisy enough to
@@ -9,7 +9,7 @@ whenever the sampler is far behind. Sixteen updates of lag matter when one updat
 policy far, at a high learning rate or early in a run, and that is where a lab measures it
 before it trusts an asynchronous loop.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex06_lag.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex10_lag.py
 """
 
 from __future__ import annotations

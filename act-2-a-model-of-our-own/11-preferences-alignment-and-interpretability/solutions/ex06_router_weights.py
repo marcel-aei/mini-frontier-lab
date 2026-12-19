@@ -4,7 +4,7 @@ Fitted on all 128 requests, every weight is negative: in log-odds per standard d
 number of tickets -1.05, the number of visits -0.98, the number of RMAs -0.96, the number of
 escalations -0.56. The features are correlated (a request with more tickets asks for
 more of everything), so the three large weights share one finding: the customer's model fails
-as the batch grows, which is where lesson 10.8 found it failing, and among the actions an
+as the batch grows, which is where lesson 10.12 found it failing, and among the actions an
 escalation costs it least. Read separately, the weights would overstate how much the router
 knows about each kind of action.
 

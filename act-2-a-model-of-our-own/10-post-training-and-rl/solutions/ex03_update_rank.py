@@ -1,4 +1,4 @@
-"""Exercise 10.2: how low-rank is a full fine-tuning update?
+"""Exercise 10.3: how low-rank is a full fine-tuning update?
 
 The update of lesson 10.1's full fine-tuning, the difference between the distilled model's
 weights and chapter 09's, is not low-rank: every matrix of the blocks needs all its directions
@@ -7,9 +7,9 @@ directions lies between three fifths and nineteen twentieths of the squared size
 (59 to 95 percent), against a quarter to two fifths for a random matrix of the same shape (77
 against 33 percent on average over the 28 matrices). The attention matrices are more
 concentrated than the MLP's. This is why a small rank can learn what full fine-tuning learns
-(lesson 10.2), and why it is not exactly the same model.
+(lesson 10.3), and why it is not exactly the same model.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex02_update_rank.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex03_update_rank.py
 """
 
 from __future__ import annotations

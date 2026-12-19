@@ -1,4 +1,4 @@
-"""10.9 · Build session: the post-training stack.
+"""10.15 · Build session: the post-training stack.
 
 The branch ``stage/10-post-training-and-rl`` builds ``lab.posttrain`` in six commits. Check it
 out with ``make stage CHAPTER=10``. Every commit turns another group of tests green:
@@ -23,7 +23,7 @@ This script is the acceptance run at the end: one card with its verdicts, the re
 every lesson with their paired intervals against the distilled model, the gap between reward
 and verdict of the weak checks, and the merges.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/lessons/09-build-the-post-training-stack.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/lessons/15-build-the-post-training-stack.py
 
 Everything runs on a CPU from the recordings. Training the CPU runs again needs four cores:
 ``uv run python scripts/train_chapter10.py --workers 4`` (one run per core); the open-weight

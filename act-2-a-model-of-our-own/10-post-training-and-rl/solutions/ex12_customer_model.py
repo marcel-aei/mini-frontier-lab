@@ -1,4 +1,4 @@
-"""Exercise 10.8: where is the trained model's gap to the API models largest, and is it a gap of
+"""Exercise 10.12: where is the trained model's gap to the API models largest, and is it a gap of
 reliability or of ability?
 
 The gap is not spread evenly. On level 1 the trained model is 6 points above the best API
@@ -13,7 +13,7 @@ does not succeed. With this training that is a gap of ability, which more trials
 not one of reliability; GRPO's tasks were of levels 1 and 2 only, so it says nothing yet about
 what reinforcement learning on the larger batches would do.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex08_customer_model.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex12_customer_model.py
 """
 
 from __future__ import annotations

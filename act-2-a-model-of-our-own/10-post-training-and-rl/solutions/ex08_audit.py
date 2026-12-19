@@ -1,4 +1,4 @@
-"""Exercise 10.5: which hack does the evaluation catch, and how much does a better check close?
+"""Exercise 10.8: which hack does the evaluation catch, and how much does a better check close?
 
 Against the run trained with the verifier, the run trained on the check 'acts' ends 6.2 points
 lower on the 1,000 evaluation tickets (-7.9 to -4.6, paired): the evaluation catches it. The
@@ -10,7 +10,7 @@ visit in a free slot that is not the first one within the response time. Closing
 means writing the verifier's own rule, the earliest free slot in time; a check is either the
 rule or an approximation of it, and the policy finds the difference.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex05_audit.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex08_audit.py
 """
 
 from __future__ import annotations

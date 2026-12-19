@@ -327,11 +327,11 @@ class GRPORun:
     std_norm: bool = True  # divide the advantage by the group's standard deviation
     aggregate: str = "sequence"  # "sequence" (GRPO), "token" (DAPO) or "constant" (Dr. GRPO)
     dynamic: bool = False  # drop groups whose samples all got the same reward (DAPO)
-    reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.5)
+    reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.8)
     penalty: float = 0.0  # subtracted from the reward of a sample whose report is fabricated
     report: bool = False  # the starting model reports its action (longer answers)
     baseline: str = "group"  # "group" (GRPO) or "critic": a learned value of the card (PPO)
-    staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.6)
+    staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.10)
     correct: bool = True  # with staleness: the ratio to the sampling policy, else to the current
     seeds: str = "train"  # "train": the 200 training customers
     eval_every: int = 50

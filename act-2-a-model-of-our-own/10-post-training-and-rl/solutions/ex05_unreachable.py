@@ -1,4 +1,4 @@
-"""Exercise 10.3: the tickets that GRPO cannot learn from directly.
+"""Exercise 10.5: the tickets that GRPO cannot learn from directly.
 
 On 36 of the first 300 evaluation tickets, none of 16 samples of the distilled model is right:
 a group of such cards has no right answer, every advantage is zero, and GRPO gets no signal
@@ -9,7 +9,7 @@ but on cards of the same cases where some samples were right, and what it learne
 over. Reinforcement learning sharpens what the model can sometimes do; a ticket type that no
 sample ever gets right stays out of reach, which is what distillation or more data is for.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex03_unreachable.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex05_unreachable.py
 """
 
 from __future__ import annotations

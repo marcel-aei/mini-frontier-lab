@@ -29,13 +29,13 @@ Each run's folder holds `launch.json`: the workflow inputs, the commit the machi
 
 | Order | Run | Plan | `args` | `max_usd` | Seconds | Cost (calc.) | Used in |
 |---|---|---|---|---|---|---|---|
-| 1 | `pt-sft-20261217-192712` | pt-sft | `--trials 0` | 25 | 1,926 | 2.41 | 10.8 (the distilled model) |
-| 2 | `pt-grpo-20261217-201720` | pt-grpo | `--init-run pt-sft-20261217-192712 --trials 0` | 45 | 17,596 | 22.00 | 10.8, every run below |
-| 3 | `pt-eval-20261218-073714` | pt-eval | `--max-tokens 4096` | 45 | 23,582 | 29.48 | 10.8 (base, trial 0) |
-| 3 | `pt-eval-20261218-142326` | pt-eval | `--max-tokens 4096 --trials 1 --first-trial 1` | 55 | 18,374 | 22.97 | 10.8 (base, trial 1) |
-| 3 | `pt-eval-20261218-075125` | pt-eval | `--max-tokens 4096 --init-run pt-sft-20261217-192712` | 45 | 20,135 | 25.17 | 10.8 (distilled, trial 0) |
-| 3 | `pt-eval-20261218-135833` | pt-eval | `--max-tokens 4096 --trials 1 --first-trial 1 --init-run pt-sft-20261217-192712` | 55 | 14,923 | 18.65 | 10.8 (distilled, trial 1) |
-| 3 | `pt-eval-20261218-073903` | pt-eval | `--max-tokens 4096 --init-run pt-grpo-20261217-201720` | 45 | 5,891 | 7.36 | 10.8, 11.7 (GRPO) |
+| 1 | `pt-sft-20261217-192712` | pt-sft | `--trials 0` | 25 | 1,926 | 2.41 | 10.12, 10.14 (the distilled model) |
+| 2 | `pt-grpo-20261217-201720` | pt-grpo | `--init-run pt-sft-20261217-192712 --trials 0` | 45 | 17,596 | 22.00 | 10.12, 10.14, every run below |
+| 3 | `pt-eval-20261218-073714` | pt-eval | `--max-tokens 4096` | 45 | 23,582 | 29.48 | 10.12 (base, trial 0) |
+| 3 | `pt-eval-20261218-142326` | pt-eval | `--max-tokens 4096 --trials 1 --first-trial 1` | 55 | 18,374 | 22.97 | 10.12 (base, trial 1) |
+| 3 | `pt-eval-20261218-075125` | pt-eval | `--max-tokens 4096 --init-run pt-sft-20261217-192712` | 45 | 20,135 | 25.17 | 10.12 (distilled, trial 0) |
+| 3 | `pt-eval-20261218-135833` | pt-eval | `--max-tokens 4096 --trials 1 --first-trial 1 --init-run pt-sft-20261217-192712` | 55 | 14,923 | 18.65 | 10.12 (distilled, trial 1) |
+| 3 | `pt-eval-20261218-073903` | pt-eval | `--max-tokens 4096 --init-run pt-grpo-20261217-201720` | 45 | 5,891 | 7.36 | 10.12, 11.7 (GRPO) |
 | 4 | `pt-eval-20261218-211303` | pt-eval | `--init-run pt-grpo-20261217-201720 --max-tokens 4096` | 14 | 9,207 | 11.51 | 11.6 to 11.9 (GRPO with every tool call) |
 | 4 | `pt-align-20261219-100941` | pt-align | `--init-run pt-grpo-20261217-201720 --max-tokens 4096` | 20 | 11,884 | 14.86 | 11.3, 11.4 |
 | 4 | `pt-align-20261219-154048` | pt-align | `--init-run pt-grpo-20261217-201720 --dpo-mix balanced --trials 0 --max-tokens 4096` | 10 | 1,467 | 1.83 | 11.3 |

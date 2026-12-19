@@ -1,4 +1,4 @@
-"""Exercise 10.4: which kind of request does GRPO improve, and does the token average change it?
+"""Exercise 10.6: which kind of request does GRPO improve, and does the token average change it?
 
 Visits, in every seed: on the 330 visit tickets GRPO gains 10.0 points over the distilled model in
 all three seeds, on the 362 escalation tickets 4.4 to 7.2, on the 308 returns 0.0 to 3.2. Length
@@ -7,11 +7,11 @@ ten tokens, to a return `rma` or `note`, two or three, and the long answers gain
 the start: the returns were the distilled model's weakest kind (227 of 308 right, against 290 of
 330 visits), and gain least. GRPO learns from cards on which some samples are right and some
 wrong; a return decided by comparing two numbers the model cannot compare is wrong in every
-sample, and gives no signal (exercise 10.3). The token average changes the size, not the
+sample, and gives no signal (exercise 10.5). The token average changes the size, not the
 pattern: returns -0.3 with DAPO's average, +1.6 with Dr. GRPO's constant, each a single seed,
 inside the spread of the unchanged run's seeds.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex04_length_and_kind.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex06_length_and_kind.py
 """
 
 from __future__ import annotations

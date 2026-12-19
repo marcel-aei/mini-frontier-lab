@@ -1,4 +1,4 @@
-"""Exercise 10.7: what does the half-way merge of the base and the distilled model get wrong?
+"""Exercise 10.11: what does the half-way merge of the base and the distilled model get wrong?
 
 The half-way merge is right on 627 of the 1,000 tickets, against 833 for the distilled model, and
 the lost answers are not lost to silence: its wrong writes rise from 103 to 273, its missed
@@ -8,7 +8,7 @@ have written the right one, and the action is often a write. For the customer a 
 the expensive error (lesson 10.1), so a merge that keeps the format but not the decision is
 worse than either end of the line.
 
-    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex07_half_merge.py
+    uv run python act-2-a-model-of-our-own/10-post-training-and-rl/solutions/ex11_half_merge.py
 """
 
 from __future__ import annotations
