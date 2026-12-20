@@ -468,57 +468,67 @@ def gpt_memory_part(device: str, tiny: bool) -> dict:
 def qwen_memory_part(device: str, tiny: bool, qwen: bool) -> dict:
     """Peak memory of a fine-tuning step of the customer's model: LoRA with and without
     activation checkpointing, and full fine-tuning (fp32 master, bf16 autocast, AdamW, with
-    checkpointing), at several lengths; and the saved bytes per token (the planner's input)."""
+    checkpointing), at several lengths; and the saved bytes per token (the planner's input).
+    Each case loads its own model in a function of its own, so that nothing of it outlives the
+    case (a closure or a traceback would keep the previous model on the GPU)."""
     if not qwen or not device.startswith("cuda"):
         return {"skipped": "needs --qwen and a GPU"}
+    rows = []
+    for method, ck in (("lora", True), ("lora", False), ("full", True)):
+        for seq in (1024, 2048, 4096):
+            held = torch.cuda.memory_allocated()
+            try:
+                row = _qwen_memory_case(method, ck, seq, device)
+            except torch.OutOfMemoryError:
+                row = {"method": method, "checkpointing": ck, "seq": seq, "oom": True}
+            except Exception as e:  # noqa: BLE001 -- record the case and go on
+                row = {"method": method, "checkpointing": ck, "seq": seq,
+                       "error": f"{type(e).__name__}: {str(e)[:200]}"}  # fmt: skip
+            row["memory_held_before"] = held
+            rows.append(row)
+            free_memory()
+    return {"model": H.CUSTOMER_MODEL, "rows": rows}
+
+
+def _qwen_memory_case(method: str, ck: bool, seq: int, device: str) -> dict:
     import posttrain_gpu as PT
 
     from lab.posttrain.lora import add_lora, lora_parameters
 
-    rows = []
-    for method, ck in (("lora", True), ("lora", False), ("full", True)):
-        for seq in (1024, 2048, 4096):
-            tok, model = load_qwen(H.CUSTOMER_MODEL, device)
-            try:
-                if method == "lora":
-                    add_lora(model, 16, 32.0, targets=PT.A.QWEN_TARGETS)
-                    params = lora_parameters(model)
-                else:
-                    model = model.float()
-                    for p in model.parameters():
-                        p.requires_grad_(True)
-                    params = [p for p in model.parameters()]
-                if ck:
-                    model.gradient_checkpointing_enable()
-                    model.enable_input_require_grads()
-                model.train()
-                opt = torch.optim.AdamW(params, lr=1e-5)
-                ids = torch.randint(1000, 100_000, (1, seq), device=device)
+    _, model = load_qwen(H.CUSTOMER_MODEL, device)
+    if method == "lora":
+        add_lora(model, 16, 32.0, targets=PT.A.QWEN_TARGETS)
+        params = lora_parameters(model)
+    else:
+        model = model.float()
+        for p in model.parameters():
+            p.requires_grad_(True)
+        params = list(model.parameters())
+    if ck:
+        model.gradient_checkpointing_enable()
+        model.enable_input_require_grads()
+    model.train()
+    opt = torch.optim.AdamW(params, lr=1e-5)
+    ids = torch.randint(1000, 100_000, (1, seq), device=device)
 
-                def loss_fn(model=model, ids=ids):
-                    with torch.autocast("cuda", dtype=torch.bfloat16):
-                        logits = model(input_ids=ids).logits
-                        return torch.nn.functional.cross_entropy(logits[0, :-1].float(), ids[0, 1:])
+    def loss_fn():
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            logits = model(input_ids=ids).logits
+            return torch.nn.functional.cross_entropy(logits[0, :-1].float(), ids[0, 1:])
 
-                for _ in range(2):
-                    torch.cuda.reset_peak_memory_stats()
-                    loss = loss_fn()
-                    opt.zero_grad(set_to_none=True)
-                    loss.backward()
-                    opt.step()
-                    del loss
-                peak = torch.cuda.max_memory_allocated()
-                trainable = sum(p.numel() for p in params)
-                total = sum(p.numel() for p in model.parameters())
-                saved = memory.saved_bytes(model, loss_fn)
-                rows.append({"method": method, "checkpointing": ck, "seq": seq, "peak": peak, "saved": saved,
-                             "params": total, "trainable": trainable})  # fmt: skip
-                del opt
-            except torch.OutOfMemoryError:
-                rows.append({"method": method, "checkpointing": ck, "seq": seq, "oom": True})
-            del model
-            torch.cuda.empty_cache()
-    return {"model": H.CUSTOMER_MODEL, "rows": rows}
+    for _ in range(2):
+        torch.cuda.reset_peak_memory_stats()
+        loss = loss_fn()
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+        del loss
+    peak = torch.cuda.max_memory_allocated()
+    opt.zero_grad(set_to_none=True)
+    saved = memory.saved_bytes(model, loss_fn)
+    return {"method": method, "checkpointing": ck, "seq": seq, "peak": peak, "saved": saved,
+            "params": sum(p.numel() for p in model.parameters()),
+            "trainable": sum(p.numel() for p in params)}  # fmt: skip
 
 
 def hw_bench(args, out: Out) -> None:
@@ -634,9 +644,8 @@ def ddp_part(device: str, tiny: bool, gs: dict, local: int) -> dict:
                 s = bench.timed(step, device, reps=3 if tiny else 10, warmup=2)
                 rows.append({"world": w, "kind": kind, "seconds": s, "tokens_per_gpu": batch * seq,
                              "tokens_per_second": w * batch * seq / s})  # fmt: skip
-                del net, opt
-                if dev == "cuda":
-                    torch.cuda.empty_cache()
+                del net, opt, ours, step
+                free_memory()
             dist.barrier()
     return {"model": cfg.to_dict(), "batch_per_gpu": batch, "seq": seq, "rows": rows}
 
