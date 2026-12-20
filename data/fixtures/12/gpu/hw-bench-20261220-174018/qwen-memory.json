@@ -1,0 +1,90 @@
+{
+ "synthetic": false,
+ "kind": "chapter 12 GPU measurement: qwen-memory",
+ "model": "Qwen/Qwen3.5-2B",
+ "rows": [
+  {
+   "method": "lora",
+   "checkpointing": true,
+   "seq": 1024,
+   "peak": 7123223552,
+   "saved": 1125197828,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 0
+  },
+  {
+   "method": "lora",
+   "checkpointing": true,
+   "seq": 2048,
+   "peak": 15240318976,
+   "saved": 2251380740,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 4956404736
+  },
+  {
+   "method": "lora",
+   "checkpointing": true,
+   "seq": 4096,
+   "peak": 27644550144,
+   "saved": 4503746564,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 11039254528
+  },
+  {
+   "method": "lora",
+   "checkpointing": false,
+   "seq": 1024,
+   "peak": 29518971904,
+   "saved": 4146214020,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 19374994432
+  },
+  {
+   "method": "lora",
+   "checkpointing": false,
+   "seq": 2048,
+   "peak": 43609885696,
+   "saved": 8259638404,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 27318246400
+  },
+  {
+   "method": "lora",
+   "checkpointing": false,
+   "seq": 4096,
+   "peak": 67961877504,
+   "saved": 16486487172,
+   "params": 1898644288,
+   "trainable": 16819200,
+   "memory_held_before": 39374914560
+  },
+  {
+   "method": "full",
+   "checkpointing": true,
+   "seq": 1024,
+   "oom": true,
+   "memory_held_before": 59658415104
+  },
+  {
+   "method": "full",
+   "checkpointing": true,
+   "seq": 2048,
+   "oom": true,
+   "memory_held_before": 59658415104
+  },
+  {
+   "method": "full",
+   "checkpointing": true,
+   "seq": 4096,
+   "oom": true,
+   "memory_held_before": 59658415104
+  }
+ ],
+ "part_seconds": 395.8,
+ "memory_held_before": 0
+}
