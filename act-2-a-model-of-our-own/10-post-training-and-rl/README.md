@@ -20,7 +20,7 @@ Distill a frontier model into a small one with a loss on the answer only, filter
 flowchart LR
     traces["frontier traces<br/>other customers"] --> sft["SFT<br/>distillation"]
     verifier["verifier<br/>of chapter 05"] --> sft
-    base["base model<br/>of chapter 09"] --> sft
+    base["CPU base model<br/>of lesson 09.1"] --> sft
     sft --> lora["LoRA<br/>rank, learning rate"]
     sft --> rl["PPO and GRPO<br/>verifier as reward"]
     verifier --> rl
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Prerequisites
 
-Chapter 05 (tasks, verifier and environment), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the base model) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lessons 10.12 to 10.14 were trained on a GPU with the workflow *Train on GPU*.
+Chapter 05 (tasks, verifier and environment), chapter 07 (the GPT, log-probabilities and the cache), chapter 09 (the CPU base model of lesson 09.1) and the statistics of chapters 05 and 06. No API key. Every lesson runs on a CPU from the recordings; the training runs on the lab's own model are CPU runs that `scripts/train_chapter10.py` repeats, and the open-weight runs of lessons 10.12 to 10.14 were trained on a GPU with the workflow *Train on GPU*.
 
 ## Two tracks
 

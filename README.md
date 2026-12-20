@@ -29,7 +29,7 @@ Every chapter has six parts:
 git clone https://github.com/marcel-aei/mini-frontier-lab && cd mini-frontier-lab
 make setup          # uv sync (PyTorch included), pre-commit hooks
 make test           # backbone tests, solutions and checkpoints
-make lessons        # execute all notebooks (CPU, under 10 minutes)
+make lessons        # execute all notebooks (CPU, about 15 minutes on four cores)
 make checkpoint CHAPTER=01
 make exercises CHAPTER=01
 ```
@@ -66,7 +66,7 @@ A chapter is done when its checkpoint is green in CI and its interview exercise 
 ## Repository layout
 
 ```text
-src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals, handover, gateway, model, data, pretrain, posttrain)
+src/lab/              the backbone, grows chapter by chapter (so far: core, clients, chat, customer, search, agent, evals, handover, gateway, model, data, pretrain, posttrain, align, decision)
 tests/                tests for the backbone
 act-N-.../NN-slug/    one chapter: README.md, lessons/, solutions/, checkpoint/
 data/fixtures/        recorded API responses (cassettes), recorded training runs (from chapter 07) and a web sample (chapter 08), for sample mode

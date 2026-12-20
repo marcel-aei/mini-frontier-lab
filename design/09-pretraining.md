@@ -21,7 +21,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | nanochat's entry at the lab's price | 2.76 h on eight H100, CORE 0.2602 (leaderboard entry 3, the last one on FineWeb-Edu; later entries train on a ClimbMix-based mixture) | 2.76 x 67.50 | 186.30 USD, 0.00140 CORE per USD (calculation) |
 | Cache per token and layer, width 128, 16-bit | 4 heads of 32 (full), 1 key-value head (GQA), latent 32 + rotary key 16 (MLA) | 2 x heads x 32 x 2 bytes; latent + key | 512 / 128 / 96 bytes per token and layer (calculation) |
 | Seed noise in bits per token | 0.009 bits per byte, 3.4 bytes per token | 0.009 x 3.4 | lessons 09.2, 09.7 |
-| Pretraining an open-weight candidate again | Qwen3-4B, the predecessor of the Qwen3.5 candidates and the one whose report states its tokens: 4e9 parameters, 36e12 tokens (technical report, arXiv 2505.09388), eight H100 at 989 TFLOP/s and 40 percent utilization, 67.50 USD per machine hour | 6 N D; FLOPs / (8 x 989e12 x 0.4) | 8.6e23 FLOPs, about 76,000 machine hours, about 5.1 million USD, some sixty thousand times the main run's 1.4e19 FLOPs (calculation, `lab.pretrain.gpu.pretraining_cost`) |
+| Pretraining an open-weight candidate again | Qwen3-4B, the predecessor of the Qwen3.5 candidates and the one whose report states its tokens: 4e9 parameters, 36e12 tokens (technical report, arXiv 2505.09388), eight H100 at 989 TFLOP/s and 40 percent utilization, 67.50 USD per machine hour | 6 N D; FLOPs / (8 x 989e12 x 0.4) | 8.6e23 FLOPs, about 76,000 machine hours, about 5.1 million USD, some sixty thousand times the main run's 1.4e19 FLOPs (calculation, `lab.pretrain.gpu.pretraining_cost`, lesson 09.19) |
 
 ## 3. Options
 

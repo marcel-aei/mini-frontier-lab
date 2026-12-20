@@ -1,6 +1,6 @@
 # Chapter 09 · Pretraining
 
-**Act II · A Model of Our Own** · 18 lessons, 1 build session, 18 exercises, 1 checkpoint · branch `stage/09-pretraining`
+**Act II · A Model of Our Own** · 19 lessons, 1 build session, 19 exercises, 1 checkpoint · branch `stage/09-pretraining`
 
 ## The customer's problem
 
@@ -54,7 +54,8 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 | 09.16 | [Loss and CORE](lessons/16-loss-and-core.ipynb) | Concept | The main run's loss on web text, the customer's documents and their digits, and its CORE against GPT-2 small |
 | 09.17 | [Recall and Copying](lessons/17-recall-and-copying.ipynb) | Concept | The recall and copy tests every CPU model failed, put to the main run; a fact in the context against one it never read |
 | 09.18 | [CORE per Dollar](lessons/18-core-per-dollar.ipynb) | Concept | A contamination check, the chapter's number against nanochat, and the model loaded from Hugging Face |
-| 09.19 | [Build: The Pretraining Stack](lessons/19-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
+| 09.19 | [Pretrain or Post-Train](lessons/19-pretrain-or-post-train.ipynb) | Concept | What pretraining an open-weight candidate again would cost against the main run and against post-training, and the decision for the customer |
+| 09.20 | [Build: The Pretraining Stack](lessons/20-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 
@@ -80,6 +81,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 09.16 | In which of the 22 tasks the main run beats GPT-2 small beyond the noise of the items, and in which it loses, predicted, then measured | [`ex16_against_gpt2.py`](solutions/ex16_against_gpt2.py) |
 | 09.17 | By how many bits the fact in the context lowers the cost of the code at each length, predicted, then computed | [`ex17_context_lowers_the_code.py`](solutions/ex17_context_lowers_the_code.py) |
 | 09.18 | The ratio with each run priced at what it paid, and why that is not the chapter's number, predicted, then computed | [`ex18_price_per_provider.py`](solutions/ex18_price_per_provider.py) |
+| 09.19 | What a model of Qwen3-4B's size costs at 20 tokens per parameter, and why that is not the alternative, predicted, then computed | [`ex19_tokens_not_size.py`](solutions/ex19_tokens_not_size.py) |
 
 ```bash
 make exercises CHAPTER=09
@@ -93,7 +95,7 @@ A model of 560 million parameters (the matrices that multiply a token) trains on
 
 The facts in the customer's documents stay the expensive part. In the comparisons of lessons 09.2, 09.7 and 09.9 the digits of error codes, values and serial numbers cost between 2.7 and 3.5 bits per byte, about eight times the customer's text as a whole, and even the largest budget of the scaling sweep only brings them to 2.5; the optimizer moved them most (3.52 with AdamW, 2.93 with Muon), the mixture of experts perhaps a little (2.78 to 2.87 against 2.90 to 2.94, a difference its own seeds do not resolve), and no choice made them cheap. The main run, which never read the customer's documents, predicts their text at 0.822 bits per byte and their digits at 2.50, more than three times the rest (lesson 09.16), and when asked for a rating it invents one. A fact read a few times in pretraining is not a fact the model can state reliably, so the customer's numbers will come from the documents at answer time, as in chapter 03, and not from the weights.
 
-The answer to the customer's decision is a calculation. The candidates the customer could run on its own hardware are open-weight models of a few billion parameters, such as the Qwen3.5 models that chapter 10 post-trains. Their predecessor Qwen3-4B is the one whose technical report states the size of its pretraining: 4 billion parameters, 36 trillion tokens, under the Apache 2.0 license. Pretraining it again would take $6ND$ = 8.6e23 FLOPs, about 76,000 hours of an eight-H100 machine at 40 percent of the GPUs' peak, and about 5.1 million USD at the lab's price (`lab.pretrain.gpu.pretraining_cost`; the utilization is an assumption, attention is left out). The lab's main run spent 1.4e19 FLOPs, some sixty thousand times less. The lab's scaling law cannot say how much worse a model of that budget would be: it was measured between 1e13 and 3e17 FLOPs, more than six orders of magnitude below the open model's budget. What it can say is that no budget of this course buys a base model comparable to one that read 36 trillion tokens.
+The answer to the customer's decision is a calculation (lesson 09.19). The candidates the customer could run on its own hardware are open-weight models of a few billion parameters, such as the Qwen3.5 models that chapter 10 post-trains. Their predecessor Qwen3-4B is the one whose technical report states the size of its pretraining: 4 billion parameters, 36 trillion tokens, under the Apache 2.0 license. Pretraining it again would take $6ND$ = 8.6e23 FLOPs, about 76,000 hours of an eight-H100 machine at 40 percent of the GPUs' peak, and about 5.1 million USD at the lab's price (`lab.pretrain.gpu.pretraining_cost`; the utilization is an assumption, attention is left out). The lab's main run spent 1.4e19 FLOPs, some sixty thousand times less. The lab's scaling law cannot say how much worse a model of that budget would be: it was measured between 1e13 and 3e17 FLOPs, more than six orders of magnitude below the open model's budget. What it can say is that no budget of this course buys a base model comparable to one that read 36 trillion tokens.
 
 So chapter 10 post-trains an open-weight model on the customer's environment from chapter 05, and keeps the lab's own model as the test bench: a model whose data, steps and every training choice are known and measured, on which the same post-training pipeline is first run on verifiable tasks, where its effect can be read without the unknowns of someone else's pretraining. A base model of either kind continues text; it does not answer the customer's questions, call the tools of chapter 04 or stop when it should. Chapter 10 asks how much of what the customer needs comes from post-training.
 
