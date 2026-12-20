@@ -61,7 +61,7 @@ Chapter 05 (the verifier, the LLM judge and its cassettes), chapter 06 (the gate
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Can a decision model on the request alone say whether the customer's model will handle it? | Yes: AUC 0.93, ECE 0.086; at 0.8 a quarter of the traffic stays on the customer's systems at the API's success |
+| 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Can a decision model on the request alone say whether the customer's model will handle it? | Yes: AUC 0.93, ECE 0.086; with a threshold chosen on other tasks, more than a quarter of the traffic stays on the customer's systems at the API's success, within the interval |
 | 11.7 | [Why the Router Does Not Save Money](lessons/07-why-the-router-does-not-save-money.ipynb) | Does the router make the system cheaper? | No: the customer's model would have to cost about 48 times less per episode |
 | 11.8 | [The Judge in Three Bands](lessons/08-the-judge-in-three-bands.ipynb) | Can the LLM judge be turned into calibrated accept, revise and escalate decisions? | With its score as one feature of a decision model: ECE from 0.136 to 0.029, and both targets met on held-out tasks |
 | 11.9 | [Requests That Must Stay](lessons/09-requests-that-must-stay.ipynb) | Who judges a request the API may not see, and how much is left for a person? | A judge fitted on the model's own episodes; with every request sensitive, a person takes 81 percent |
