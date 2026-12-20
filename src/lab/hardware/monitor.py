@@ -46,7 +46,7 @@ def watch(rows: list[dict], rules: Rules = Rules()) -> list[Alert]:
     losses: deque[float] = deque(maxlen=rules.window)
     norms: deque[float] = deque(maxlen=rules.window)
     times: deque[float] = deque(maxlen=rules.window)
-    last_t = None
+    last = None  # (step, cumulative seconds, evaluated) of the previous row with a time
     for r in rows:
         step, loss = r["step"], r["train_loss"]
         if not math.isfinite(loss):
@@ -67,12 +67,15 @@ def watch(rows: list[dict], rules: Rules = Rules()) -> list[Alert]:
                         rules.grad_factor * median(norms),
                     )
                 )
-        if "seconds" in r and last_t is not None:
-            dt = r["seconds"] - last_t
+        # A step's time is only comparable when the previous row is the step before it, and when
+        # that row did not end with an evaluation (``val_bpb``), whose time the next step carries.
+        if "seconds" in r and last is not None and step == last[0] + 1 and not last[2]:
+            dt = r["seconds"] - last[1]
             if live and len(times) == rules.window and dt > rules.slow_factor * median(times):
                 alerts.append(Alert(step, "slow step", dt, rules.slow_factor * median(times)))
             times.append(dt)
-        last_t = r.get("seconds", last_t)
+        if "seconds" in r:
+            last = (step, r["seconds"], "val_bpb" in r)
         losses.append(loss)
         if "grad_norm" in r:
             norms.append(r["grad_norm"])

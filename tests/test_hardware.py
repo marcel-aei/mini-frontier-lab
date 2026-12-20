@@ -136,3 +136,26 @@ def test_pipeline_bubble():
 
     assert bubble(4, 1) == pytest.approx(0.75)
     assert bubble(4, 32) < 0.1
+
+
+def test_monitor_raises_each_alarm_once_and_skips_evaluation_steps():
+    from lab.hardware import monitor as M
+
+    rows, t = [], 0.0
+    for step in range(1, 301):
+        t += 30.0 if step == 201 else 1.0 + 0.01 * (step % 3)  # 201 carries the eval of 200
+        row = {"step": step, "train_loss": 3.0 + 0.01 * (step % 5), "grad_norm": 1.0, "seconds": t}
+        if step == 200:
+            row["val_bpb"] = 1.0
+        if step == 250:
+            t += 20.0
+            row["seconds"] = t
+        if step == 260:
+            row["train_loss"] = 9.0
+        if step == 270:
+            row["grad_norm"] = 50.0
+        rows.append(row)
+    kinds = {(a.step, a.kind) for a in M.watch(rows)}
+    assert kinds == {(250, "slow step"), (260, "loss spike"), (270, "gradient-norm spike")}
+    rows[280]["train_loss"] = float("nan")
+    assert M.watch(rows)[-1].kind == "loss not finite"

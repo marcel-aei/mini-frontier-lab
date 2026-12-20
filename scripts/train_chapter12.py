@@ -17,7 +17,6 @@ import json
 import multiprocessing as mp
 import platform
 import time
-from dataclasses import asdict
 
 import torch
 

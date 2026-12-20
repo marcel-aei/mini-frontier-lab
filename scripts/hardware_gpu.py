@@ -261,7 +261,8 @@ def replay_part(device: str, tiny: bool, qwen: bool) -> dict:
     from lab.posttrain import agent as A
     from lab.posttrain import gpu as G
 
-    tok, model = load_qwen(H.GRPO_MODEL if not tiny else "Qwen/Qwen3.5-0.8B", device)
+    name = H.GRPO_MODEL if not tiny else "Qwen/Qwen3.5-0.8B"
+    tok, model = load_qwen(name, device)
     model.eval()
     task, seed = A.train_tasks(1)[0]
     group, max_tokens = (2, 32) if tiny else (8, 512)
@@ -275,7 +276,7 @@ def replay_part(device: str, tiny: bool, qwen: bool) -> dict:
     seconds = time.perf_counter() - t0
     rows = [{"episode": i, "turn": j, "prompt_tokens": len(t.prompt), "reply_tokens": len(t.completion)}
             for i, ts in enumerate(turns) for j, t in enumerate(ts)]  # fmt: skip
-    return {"model": H.GRPO_MODEL, "task": task.id, "group": group, "max_tokens": max_tokens,
+    return {"model": name, "task": task.id, "group": group, "max_tokens": max_tokens,
             "seconds": seconds, "turns": rows, "rounds": max(len(t) for t in turns),
             "passed": sum(r.passed for r in runs)}  # fmt: skip
 
@@ -331,7 +332,8 @@ def sft_part(device: str, tiny: bool, qwen: bool) -> dict:
 
     from lab.posttrain import agent as A
 
-    tok, model = load_qwen(H.CUSTOMER_MODEL if not tiny else "Qwen/Qwen3.5-0.8B", device)
+    name = H.CUSTOMER_MODEL if not tiny else "Qwen/Qwen3.5-0.8B"
+    tok, model = load_qwen(name, device)
     params, _ = PT.with_lora(model, 16)
     opt = torch.optim.AdamW(params, lr=1e-4)
     data = [e for e, _ in A.frontier_examples(tok)]
@@ -359,7 +361,7 @@ def sft_part(device: str, tiny: bool, qwen: bool) -> dict:
         bench.sync(device)
         times.append(time.perf_counter() - t0)
         tokens.append(sum(len(e.prompt) + len(e.completion) for e in part))
-    body = {"model": H.CUSTOMER_MODEL, "lora_rank": 16, "batch": batch, "seconds": times, "tokens": tokens,
+    body = {"model": name, "lora_rank": 16, "batch": batch, "seconds": times, "tokens": tokens,
             "completion_tokens": [sum(len(e.completion) for e in p) for p in parts[1:4]]}  # fmt: skip
     if device.startswith("cuda"):
         bench.sync(device)
