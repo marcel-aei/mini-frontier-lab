@@ -274,7 +274,7 @@ def replay_part(device: str, tiny: bool, qwen: bool) -> dict:
     )
     bench.sync(device)
     seconds = time.perf_counter() - t0
-    rows = [{"episode": i, "turn": j, "prompt_tokens": len(t.prompt), "reply_tokens": len(t.completion)}
+    rows = [{"episode": i, "turn": j, "prompt_tokens": len(t.prompt_ids), "reply_tokens": len(t.reply_ids)}
             for i, ts in enumerate(turns) for j, t in enumerate(ts)]  # fmt: skip
     return {"model": name, "task": task.id, "group": group, "max_tokens": max_tokens,
             "seconds": seconds, "turns": rows, "rounds": max(len(t) for t in turns),
