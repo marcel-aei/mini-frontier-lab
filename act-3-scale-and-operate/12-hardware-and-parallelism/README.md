@@ -59,7 +59,7 @@ Chapter 07 (the transformer), chapter 09 (pretraining, its main run on 8 H100 an
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 12.10 | [The Memory of a Fine-Tuning Step](lessons/10-the-memory-of-a-fine-tuning-step.ipynb) | PENDING | PENDING |
+| 12.10 | [The Memory of a Fine-Tuning Step](lessons/10-the-memory-of-a-fine-tuning-step.ipynb) | Does full fine-tuning of the customer's model fit on one H100, and can a plan say so in advance? | Yes, 38 to 45 GB; the plan matches LoRA to 0.5 percent and is 11 to 16 percent low for full fine-tuning |
 | 12.11 | [Collectives on Eight GPUs](lessons/11-collectives-on-eight-gpus.ipynb) | PENDING | PENDING |
 | 12.12 | [Data Parallelism from Scratch](lessons/12-data-parallelism-from-scratch.ipynb) | PENDING | PENDING |
 | 12.13 | [Sharding the Optimizer State](lessons/13-sharding-the-optimizer-state.ipynb) | PENDING | PENDING |
@@ -94,7 +94,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 12.7 | What goes wrong without the rescaling | [`ex07_no_rescaling.py`](solutions/ex07_no_rescaling.py) |
 | 12.8 | How fast naive attention would be at the memory roof | [`ex08_naive_at_the_memory_roof.py`](solutions/ex08_naive_at_the_memory_roof.py) |
 | 12.9 | How many gradient entries vanish in e5m2 | [`ex09_gradient_underflow.py`](solutions/ex09_gradient_underflow.py) |
-| 12.10 | PENDING | PENDING |
+| 12.10 | Where the peak of a full fine-tuning step is | [`ex10_where_the_peak_is.py`](solutions/ex10_where_the_peak_is.py) |
 | 12.11 | PENDING | PENDING |
 | 12.12 | PENDING | PENDING |
 | 12.13 | PENDING | PENDING |

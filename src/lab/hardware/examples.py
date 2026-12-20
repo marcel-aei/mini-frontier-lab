@@ -38,12 +38,13 @@ def fp8_pairs() -> list[tuple[str, str]]:
 BENCH = "hw-bench-20261220-162521"
 BENCH2 = "hw-bench-20261220-165424"
 BENCH3 = "hw-bench-20261220-174018"
+BENCH4 = "hw-bench-20261220-185536"
 PARTS = {
     "environment": BENCH,
     "roofline": BENCH,
     "kernels": BENCH,
-    "gpt-memory": BENCH,
     "train-profile": BENCH3,
+    "qwen-memory": BENCH4,
     "decode": BENCH2,
     "replay": BENCH2,
     "sft": BENCH2,

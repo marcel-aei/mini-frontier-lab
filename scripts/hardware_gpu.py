@@ -415,80 +415,6 @@ def sft_part(device: str, tiny: bool, qwen: bool) -> dict:
     return body
 
 
-def gpt_memory_part(device: str, tiny: bool) -> dict:
-    """Peak memory of training steps of the lab's GPT against ``lab.hardware.memory.gpt_step``."""
-    from lab.pretrain.muon import make_optimizer
-
-    if tiny:
-        cfg = GPTConfig(
-            vocab=512,
-            d_model=64,
-            n_layers=2,
-            n_heads=2,
-            max_seq=64,
-            sdpa=True,
-            qk_norm=True,
-            softcap=15.0,
-        )
-        cases = [
-            ("tiny", cfg, b, ck, o)
-            for b in (1, 2)
-            for ck in (False, True)
-            for o in ("muon", "adamw")
-        ]
-    else:
-        cases = [(name, cfg, b, ck, "muon") for name, cfg in H.memory_models().items()
-                 for b in (4, 16) for ck in (False, True)]  # fmt: skip
-        cases += [(name, cfg, 4, False, "adamw") for name, cfg in H.memory_models().items()]
-    rows = []
-    dev = device.split(":")[0]
-    for name, cfg, batch, ck, opt_kind in cases:
-        seq = 64 if tiny else 2048
-        try:
-            torch.manual_seed(0)
-            model = GPT(cfg).to(device)
-            opt = make_optimizer(model, opt_kind, 0.02 if opt_kind == "muon" else 1e-4)
-            x = torch.randint(0, cfg.vocab, (batch, seq), device=device)
-
-            def loss_fn(model=model, x=x, ck=ck):
-                with torch.autocast(dev, dtype=torch.bfloat16, enabled=True):
-                    return memory.forward_loss(model, x, x, ck)
-
-            base = 0
-            for _ in range(2):  # the second step: the optimizer's state exists
-                if device.startswith("cuda"):
-                    torch.cuda.reset_peak_memory_stats()
-                    base = torch.cuda.memory_allocated()
-                loss = loss_fn()
-                opt.zero_grad()
-                loss.backward()
-                opt.step()
-                del loss
-            peak = torch.cuda.max_memory_allocated() if device.startswith("cuda") else 0
-            state = sum(v.numel() * v.element_size() for o in opt.opts for s in o.state.values() for v in s.values()
-                        if torch.is_tensor(v) and v.dim() > 0)  # fmt: skip
-            saved = memory.saved_bytes(model, loss_fn)
-            plan = memory.gpt_step(cfg, batch, seq, opt_kind, ck)
-            rows.append({"model": name, "params": sum(p.numel() for p in model.parameters()), "batch": batch,
-                         "seq": seq, "checkpointing": ck, "optimizer": opt_kind, "peak": peak,
-                         "before_step": base, "optimizer_state": state,
-                         "saved": saved, "plan": plan.gib(), "plan_peak": plan.peak})  # fmt: skip
-            del model, opt, x
-        except torch.OutOfMemoryError:
-            rows.append(
-                {
-                    "model": name,
-                    "batch": batch,
-                    "checkpointing": ck,
-                    "optimizer": opt_kind,
-                    "oom": True,
-                }
-            )
-        if device.startswith("cuda"):
-            torch.cuda.empty_cache()
-    return {"rows": rows}
-
-
 def qwen_memory_part(device: str, tiny: bool, qwen: bool) -> dict:
     """Peak memory of a fine-tuning step of the customer's model: LoRA with and without
     activation checkpointing, and full fine-tuning (fp32 master, bf16 autocast, AdamW, with
@@ -577,7 +503,6 @@ def hw_bench(args, out: Out) -> None:
     out.part("roofline", roofline_part, device, args.tiny)
     out.part("kernels", kernels_part, device, args.tiny)
     out.part("train-profile", train_profile_part, device, args.tiny)
-    out.part("gpt-memory", gpt_memory_part, device, args.tiny)
     out.part("decode", decode_part, device, args.tiny, args.qwen)
     out.part("replay", replay_part, device, args.tiny, args.qwen)
     out.part("sft", sft_part, device, args.tiny, args.qwen)
@@ -703,55 +628,63 @@ class _Loss(torch.nn.Module):
 
 def zero_part(device: str, tiny: bool, world: int) -> dict:
     """Memory per GPU and seconds per step of the course's ZeRO-3 against data parallelism with
-    every state on every GPU, on the d26 model with AdamW, and the planner's numbers for both."""
-    from lab.hardware.parallel import DataParallel, Sharded
-
+    every state on every GPU, on the d26 model with AdamW, and the planner's numbers for both.
+    Each kind runs in a function of its own and records what the GPU held before it, so that a
+    leftover of the first cannot hide in the second's peak."""
     cfg = GPTConfig(vocab=512, d_model=64, n_layers=2, n_heads=2, max_seq=64, sdpa=True,
                     qk_norm=True, softcap=15.0) if tiny else H.memory_models()["d26"]  # fmt: skip
     batch, seq = (2, 64) if tiny else (4, 2048)
-    dev = device.split(":")[0]
     rows = []
     for kind in ("data parallel", "zero-3"):
-        torch.manual_seed(0)
-        model = GPT(cfg).to(device)
-        x = torch.randint(0, cfg.vocab, (batch, seq), device=device)
-        if dev == "cuda":
-            torch.cuda.reset_peak_memory_stats()
-        if kind == "data parallel":
-            dp = DataParallel(model, bucket_mb=25)
-            opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
-
-            def step(model=model, dp=dp, opt=opt, x=x):
-                with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
-                    loss = memory.forward_loss(model, x, x)
-                opt.zero_grad(set_to_none=True)
-                loss.backward()
-                dp.finish()
-                opt.step()
-        else:
-            units = [m for b in model.blocks for m in (b.attn, b.mlp)]
-            sh = Sharded(model, units, lambda ps: torch.optim.AdamW(ps, lr=1e-4))
-
-            def step(model=model, sh=sh, x=x):
-                sh.begin()
-                with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
-                    loss = memory.forward_loss(model, x, x)
-                loss.backward()
-                sh.step()
-
+        free_memory()
+        held = torch.cuda.memory_allocated() if device.startswith("cuda") else 0
         try:
-            s = bench.timed(step, device, reps=3 if tiny else 5, warmup=2)
-            peak = torch.cuda.max_memory_allocated() if dev == "cuda" else 0
-            rows.append({"kind": kind, "seconds": s, "peak": peak})
+            row = _zero_case(kind, cfg, batch, seq, device, tiny)
         except torch.OutOfMemoryError:
-            rows.append({"kind": kind, "oom": True})
-        del model
-        if dev == "cuda":
-            torch.cuda.empty_cache()
+            row = {"kind": kind, "oom": True}
+        row["memory_held_before"] = held
+        rows.append(row)
+        free_memory()
         dist.barrier()
     plan = memory.gpt_step(cfg, batch, seq, "adamw")
     return {"model": cfg.to_dict(), "batch_per_gpu": batch, "seq": seq, "world": world, "rows": rows,
             "plan": plan.gib(), "plan_zero3": memory.zero(plan, world, 3).gib()}  # fmt: skip
+
+
+def _zero_case(kind: str, cfg, batch: int, seq: int, device: str, tiny: bool) -> dict:
+    from lab.hardware.parallel import DataParallel, Sharded
+
+    dev = device.split(":")[0]
+    torch.manual_seed(0)
+    model = GPT(cfg).to(device)
+    x = torch.randint(0, cfg.vocab, (batch, seq), device=device)
+    if dev == "cuda":
+        torch.cuda.reset_peak_memory_stats()
+    if kind == "data parallel":
+        dp = DataParallel(model, bucket_mb=25)
+        opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+
+        def step():
+            with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
+                loss = memory.forward_loss(model, x, x)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            dp.finish()
+            opt.step()
+    else:
+        units = [m for b in model.blocks for m in (b.attn, b.mlp)]
+        sh = Sharded(model, units, lambda ps: torch.optim.AdamW(ps, lr=1e-4))
+
+        def step():
+            sh.begin()
+            with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
+                loss = memory.forward_loss(model, x, x)
+            loss.backward()
+            sh.step()
+
+    s = bench.timed(step, device, reps=3 if tiny else 5, warmup=2)
+    peak = torch.cuda.max_memory_allocated() if dev == "cuda" else 0
+    return {"kind": kind, "seconds": s, "peak": peak}
 
 
 def hw_multi(args, out: Out) -> None:
