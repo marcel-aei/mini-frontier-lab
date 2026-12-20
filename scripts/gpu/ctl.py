@@ -41,6 +41,12 @@ try:  # chapter 10's plans (pt-*): post-training an open-weight model
     PLANS = {**PLANS, **POSTTRAIN_PLANS}
 except ImportError:
     pass
+try:  # chapter 12's plans (hw-*): measurements of the hardware
+    from lab.hardware.gpu import PLANS as HARDWARE_PLANS
+
+    PLANS = {**PLANS, **HARDWARE_PLANS}
+except ImportError:
+    pass
 
 DISK_GB = {
     "prep": 100,
@@ -56,6 +62,7 @@ DISK_GB |= {
     "pt-eval": 100,
     "pt-align": 100,
 }  # a 2B model and its checkpoints
+DISK_GB |= {"hw-bench": 100, "hw-multi": 100}
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 

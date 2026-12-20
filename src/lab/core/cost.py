@@ -119,10 +119,13 @@ GPU_AS_OF = "2026-12-11"
 GPU_SOURCES = {
     "us-central1": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
     "europe-west4": "https://gcloud-compute.com/a3-highgpu-8g.html, g2-standard-8.html, "
+    "a2-ultragpu-1g.html (checked 2026-12-20), "
     "a3-highgpu-2g.html and n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
     "nebius": "https://nebius.com/prices (on demand per GPU hour, 16 vCPU and 200 GB per GPU; "
     "checked 2026-12-13; preemptible prices move with demand and are not used)",
+    "tpu": "https://cloud.google.com/tpu/pricing (on demand per chip hour; the page publishes "
+    "no Spot price, so none is used; checked 2026-12-20)",
 }
 
 
@@ -149,6 +152,7 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         MachinePrice("a3-highgpu-2g", 2, "H100 80GB", 28.1351, 16.8741, "europe-west4"),
         MachinePrice("a2-ultragpu-8g", 8, "A100 80GB", 40.55, 24.07, "us-central1"),
         MachinePrice("a2-ultragpu-1g", 1, "A100 80GB", 5.07, 3.01, "us-central1"),
+        MachinePrice("a2-ultragpu-1g", 1, "A100 80GB", 5.5809, 3.0359, "europe-west4"),
         MachinePrice("g2-standard-8", 1, "L4", 0.85, 0.51, "us-central1"),
         MachinePrice("g2-standard-8", 1, "L4", 0.90, 0.54, "europe-west4"),
         MachinePrice("g2-standard-4", 1, "L4", 0.71, 0.42, "us-central1"),
@@ -158,6 +162,10 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         # Nebius: machine = platform/preset, one price in every region that has the platform
         MachinePrice("gpu-h100-sxm/8gpu-128vcpu-1600gb", 8, "H100 80GB", 36.00, None, "nebius"),
         MachinePrice("gpu-h100-sxm/1gpu-16vcpu-200gb", 1, "H100 80GB", 4.50, None, "nebius"),
+        # TPU: one chip, on demand only (chapter 12 compares them by calculation, nothing runs)
+        MachinePrice("ct5lp-hightpu-1t", 1, "TPU v5e", 1.56, None, "europe-west4"),
+        MachinePrice("ct5lp-hightpu-1t", 1, "TPU v5e", 1.20, None, "us-central1"),
+        MachinePrice("ct6e-standard-1t", 1, "TPU v6e", 2.97, None, "europe-west4"),
     )
 }
 

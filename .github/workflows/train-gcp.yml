@@ -34,7 +34,7 @@ on:
       plan:
         description: "launch: the plan"
         type: choice
-        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align]
+        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi]
         default: smoke
       machine:
         description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
@@ -170,10 +170,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN_ID="${RUN_ID%-u[0-9]*}"  # the machine's name works too
-          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align|hw-bench|hw-multi)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
           dir=data/fixtures/09/gpu/"$RUN_ID"
           if [[ "$RUN_ID" == pt-* ]]; then dir=data/fixtures/10/gpu/"$RUN_ID"; fi
           if [[ "$RUN_ID" == pt-align-* ]]; then dir=data/fixtures/11/gpu/"$RUN_ID"; fi
+          if [[ "$RUN_ID" == hw-* ]]; then dir=data/fixtures/12/gpu/"$RUN_ID"; fi
           mkdir -p "$dir"
           gcloud storage cp "$GCP_BUCKET/runs/$RUN_ID/*.json" "$GCP_BUCKET/runs/$RUN_ID/vm.log" "$dir"/ || true
           if [ -z "$(ls "$dir")" ]; then echo "::error::nothing in $GCP_BUCKET/runs/$RUN_ID"; exit 1; fi
