@@ -538,7 +538,7 @@ def act_number(core: float, hours: float, machine: str, region: str, spot: bool 
 # --- pretrain or post-train: the customer's question at the end of the act --------------------
 
 H100_BF16_FLOPS = 989e12  # dense bfloat16 peak of one H100 SXM, without sparsity
-OPEN_WEIGHT = {  # the candidate the customer could run on its own hardware
+OPEN_WEIGHT = {  # predecessor of the Qwen3.5 candidates; its report states the tokens
     "name": "Qwen3-4B",
     "params": 4.0e9,
     "tokens": 36e12,

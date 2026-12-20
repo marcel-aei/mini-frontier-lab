@@ -1,6 +1,6 @@
 """Exercise 11.7: what does a request cost if the slower evaluation's seconds are the true ones?
 
-Lesson 10.8 calculated 0.058 USD per episode from an evaluation that took 5,890 seconds; the
+Lesson 10.14 calculated 0.058 USD per episode from an evaluation that took 5,890 seconds; the
 evaluation of lesson 11.6, the same model on the same machine type, took 9,207. With its cost per
 episode, the customer's model costs 0.090 USD per episode instead of 0.058, and a request at the
 threshold of 0.8 costs 0.027 USD instead of 0.018 (the API alone: 0.003). The router's choice of
@@ -28,7 +28,7 @@ def serving_cost(threshold: float = THRESHOLD) -> dict[str, float]:
     p = X.router_probabilities(t)
     sent = p >= threshold
     out = {"break_even": R.break_even(p, t.api_usd, threshold)}
-    for name, traced in (("lesson 10.8", False), ("lesson 11.6", True)):
+    for name, traced in (("lesson 10.14", False), ("lesson 11.6", True)):
         own = P.usd_per_episode("GRPO", traced)
         out[f"{name} per episode"] = own
         out[f"{name} per request"] = float(np.where(sent, own, t.api_usd).mean())
@@ -40,5 +40,5 @@ if __name__ == "__main__":
     c = serving_cost()
     for key, value in c.items():
         print(f"{key:26s} {value:.4f}")
-    assert c["lesson 11.6 per episode"] > c["lesson 10.8 per episode"]
-    assert c["lesson 11.6 factor"] > c["lesson 10.8 factor"] > 1
+    assert c["lesson 11.6 per episode"] > c["lesson 10.14 per episode"]
+    assert c["lesson 11.6 factor"] > c["lesson 10.14 factor"] > 1

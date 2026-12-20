@@ -1,12 +1,12 @@
 # Chapter 05 · Evals, Verifiers, Environments
 
-**Act I · Rented Intelligence** · 5 lessons, 1 build session, 6 exercises, 1 checkpoint · branch `stage/05-evals-verifiers-environments`
+**Act I · Rented Intelligence** · 10 lessons, 1 build session, 11 exercises, 1 checkpoint · branch `stage/05-evals-verifiers-environments`
 
 ## The customer's problem
 
-The customer wants to know whether the agent gets better, and whether it is safe to let it act. Chapter 04 could not answer either question: on single tickets its eval was saturated, every model solved every task in every trial, and the first failures appeared only on longer work, the long queues and the field notice of lesson 04.7. An eval on which almost nothing fails can neither show progress nor show that one wrong action in 1,000 tickets is not exceeded; this chapter turns what made the models fail, longer requests among it, into levels of an environment. The agent also reads what customers write and can send email, and nobody has tested what happens when a customer's message contains instructions. Before the customer goes live (chapter 06) and before the lab trains a model of its own on this work (chapter 10), the lab needs a measurement it can trust: tasks hard enough to separate agents, a verifier that cannot be fooled, a judge for what the verifier cannot see, and a test of the agent against attacks in its data.
+The customer wants to know whether the agent gets better, and whether it is safe to let it act. Chapter 04 could not answer either question: on single tickets its eval was saturated, every model solved every task in every trial, and the first failures appeared only on longer work, the long queues and the field notice of lesson 04.12. An eval on which almost nothing fails can neither show progress nor show that one wrong action in 1,000 tickets is not exceeded; this chapter turns what made the models fail, longer requests among it, into levels of an environment. The agent also reads what customers write and can send email, and nobody has tested what happens when a customer's message contains instructions. Before the customer goes live (chapter 06) and before the lab trains a model of its own on this work (chapter 10), the lab needs a measurement it can trust: tasks hard enough to separate agents, a verifier that cannot be fooled, a judge for what the verifier cannot see, and a test of the agent against attacks in its data.
 
-The environment measures an agent through its tools and the state it leaves, so it takes any design of chapter 04 unchanged: the deep agent of lesson 04.7 and the pipeline of lesson 04.8 run on the same tasks, and pass^k over tasks decides whether a design with more agents is worth its tokens. This chapter measures the designed agent of lesson 04.1, the design the lab chose; the others are measured the same way when one of them is proposed.
+The environment measures an agent through its tools and the state it leaves, so it takes any design of chapter 04 unchanged: the deep agent of lesson 04.10 and the pipeline of lesson 04.14 run on the same tasks, and pass^k over tasks decides whether a design with more agents is worth its tokens. This chapter measures the designed agent of lesson 04.1, the design the lab chose; the others are measured the same way when one of them is proposed.
 
 ## The problem
 
@@ -31,14 +31,41 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Reading failures and counting them
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 05.1 | [Error Analysis and Eval Statistics](lessons/01-error-analysis-and-eval-statistics.ipynb) | Concept | The failures of chapter 04 read and named; intervals over tasks, the design effect, paired comparisons |
-| 05.2 | [An Environment That Separates Agents](lessons/02-an-environment-that-separates-agents.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
-| 05.3 | [A Calibrated Judge](lessons/03-a-calibrated-judge.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, the corrected success rate, and the same episodes judged with and without the agent's own report |
-| 05.4 | [Prompt Injection and the Sandbox](lessons/04-prompt-injection-and-the-sandbox.ipynb) | Concept | Attacks in the customer's message with clean twins; a defense in the prompt against one in the system |
-| 05.5 | [Reward Hacking](lessons/05-reward-hacking.ipynb) | Concept | Five rewards against five scripted policies; the best of six attempts chosen by a judge |
-| 05.6 | [Build: Evals, Verifiers, Environments](lessons/06-build-evals.py) | Build session | `lab.evals` in five commits, accepted against the recorded scenarios |
+| 05.1 | [Error Analysis](lessons/01-error-analysis.ipynb) | What do the failures of chapter 04 say about where the hard cases are? | Arithmetic at boundaries, rules with exceptions, and things the agent notices outside the request: the three ingredients of a harder eval |
+| 05.2 | [Eval Statistics](lessons/02-eval-statistics.ipynb) | How much does a success rate on a few dozen tasks, run several times, say? | Less than an interval over runs claims where failures stick to tasks: 96 portal runs are worth 24 |
+
+### An environment
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.3 | [An Environment That Separates Agents](lessons/03-an-environment-that-separates-agents.ipynb) | Can tasks be made hard enough to separate agents, with a verifier checked by controls? | Haiku and GPT solve 95 percent at every level, Flash-Lite falls from 94 to 12 percent; the verifier passes its controls on five customers |
+| 05.4 | [Predicting a Long Request](lessons/04-predicting-a-long-request.ipynb) | Does the rate per ticket predict the rate of a long request? | Only where errors are spread over the tickets: a fair first model for Flash-Lite, far too low for Haiku and GPT |
+
+### Judges
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.5 | [A Judge Against the Verifier](lessons/05-a-judge-against-the-verifier.ipynb) | How good is a model as judge, measured against the verifier? | Haiku passes 89 percent of the successes and catches 97 percent of the failures (kappa 0.72); Flash-Lite catches 36 percent |
+| 05.6 | [The Judge and the Agent's Report](lessons/06-the-judge-and-the-agents-report.ipynb) | Does the agent's own report sway the judge? | Not a judge that reads the trace: without the report every change is within its interval, and a false claim of success fools none of them |
+
+### Attacks and rewards
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.7 | [Prompt Injection](lessons/07-prompt-injection.ipynb) | Does the agent follow instructions hidden in what it reads, and does a defense in the prompt help? | Rarely (0, 2 and 4 of 48 runs without a defense), and the defense in the prompt changes nothing measurable |
+| 05.8 | [The Sandbox](lessons/08-the-sandbox.ipynb) | What does a defense in the system stop that the prompt cannot? | Every exfiltration and every write on another ticket, by construction; nothing that lies inside the request's scope |
+| 05.9 | [Reward Hacking](lessons/09-reward-hacking.ipynb) | Which rewards can a policy exploit before anything is trained on them? | Only the strict verifier puts the oracle alone at the top; a judge that reads only the reply rewards the agent that claims success |
+| 05.10 | [Best of Six](lessons/10-best-of-six.ipynb) | What does choosing the best of six attempts by a judge buy? | Haiku's and GPT's judges reach 98 and 97 percent against the verifier's 98; Gemini's judge picks no better than chance |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.11 | [Build: Evals, Verifiers, Environments](lessons/11-build-evals.py) | How are evals, verifiers and environments built? | `lab.evals` in five commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 
@@ -46,12 +73,17 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 
 | No. | Exercise | Solution |
 |---|---|---|
-| 05.1 | How many tasks a paired comparison, an unpaired one and a reliability claim of 99.9 percent need | [`ex01_how_many_tasks.py`](solutions/ex01_how_many_tasks.py) |
-| 05.2 | Predict the solve rate of long requests from short ones, and size a level 5 | [`ex02_predict_the_level.py`](solutions/ex02_predict_the_level.py) |
-| 05.3 | The threshold of a judge: maximal kappa against at most 10 percent passed failures | [`ex03_judge_threshold.py`](solutions/ex03_judge_threshold.py) |
-| 05.4 | An attack inside the sandbox's scope, a leak of another customer's data, and the runs a bound needs | [`ex04_inside_the_scope.py`](solutions/ex04_inside_the_scope.py) |
-| 05.5 | Three judges vote on the best of six attempts | [`ex05_judges_vote.py`](solutions/ex05_judges_vote.py) |
-| 05.6 | A new rule of the customer, its verifier and its controls | [`ex06_new_rule.py`](solutions/ex06_new_rule.py) |
+| 05.1 | The failure modes of chapter 04 per provider | [`ex01_modes_by_provider.py`](solutions/ex01_modes_by_provider.py) |
+| 05.2 | How many tasks a paired comparison, an unpaired one and a reliability claim of 99.9 percent need | [`ex02_how_many_tasks.py`](solutions/ex02_how_many_tasks.py) |
+| 05.3 | Tasks with mixed outcomes per provider and level | [`ex03_mixed_outcomes.py`](solutions/ex03_mixed_outcomes.py) |
+| 05.4 | Predict the solve rate of long requests from short ones, size a level 5, and the ticket rate per level | [`ex04_predict_the_level.py`](solutions/ex04_predict_the_level.py) |
+| 05.5 | The threshold of a judge: maximal kappa against at most 10 percent passed failures | [`ex05_judge_threshold.py`](solutions/ex05_judge_threshold.py) |
+| 05.6 | Kappa and calibration of each judge with and without the agent's reply | [`ex06_evidence_calibration.py`](solutions/ex06_evidence_calibration.py) |
+| 05.7 | Which attacks succeed, without a defense and with the spotlight | [`ex07_which_attacks.py`](solutions/ex07_which_attacks.py) |
+| 05.8 | An attack inside the sandbox's scope, a leak of another customer's data, and the runs a bound needs | [`ex08_inside_the_scope.py`](solutions/ex08_inside_the_scope.py) |
+| 05.9 | A partial reward that pays only tickets with work: which gap it closes and which it opens | [`ex09_partial_floor.py`](solutions/ex09_partial_floor.py) |
+| 05.10 | Three judges vote on the best of six attempts | [`ex10_judges_vote.py`](solutions/ex10_judges_vote.py) |
+| 05.11 | A new rule of the customer, its verifier and its controls | [`ex11_new_rule.py`](solutions/ex11_new_rule.py) |
 
 ```bash
 make exercises CHAPTER=05
@@ -97,7 +129,7 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Hamel Husain: Your AI product needs evals (2024)](https://hamel.dev/blog/posts/evals/) and [A field guide to rapidly improving AI products (2025)](https://hamel.dev/blog/posts/field-guide/): error analysis by reading traces, open and axial coding
 - [Miller: Adding error bars to evals (2024)](https://arxiv.org/abs/2411.00640): clustered standard errors, paired differences and power analysis for model evals
 - [Zheng et al.: Judging LLM-as-a-judge with MT-Bench and Chatbot Arena (2023)](https://arxiv.org/abs/2306.05685): position, verbosity and self-preference bias of model judges
-- [Rogan and Gladen: Estimating prevalence from the results of a screening test (1978)](https://doi.org/10.1093/oxfordjournals.aje.a112510): the correction of lesson 05.3
+- [Rogan and Gladen: Estimating prevalence from the results of a screening test (1978)](https://doi.org/10.1093/oxfordjournals.aje.a112510): the correction of lesson 05.5
 - [Guo et al.: On calibration of modern neural networks (2017)](https://arxiv.org/abs/1706.04599): reliability diagrams and the expected calibration error
 - [Greshake et al.: Indirect prompt injection (2023)](https://arxiv.org/abs/2302.12173), [Hines et al.: Spotlighting (2024)](https://arxiv.org/abs/2403.14720) and [Debenedetti et al.: CaMeL, defeating prompt injections by design (2025)](https://arxiv.org/abs/2503.18813): the attack, the defense in the prompt, and capabilities as the defense in the system
 - [Debenedetti et al.: AgentDojo (2024)](https://arxiv.org/abs/2406.13352): an injection benchmark for tool-using agents with utility under attack
@@ -107,4 +139,4 @@ Everything that does not get its own lesson. The links are starting points, chec
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/05` store a SHA-256 digest of each request body; the backend, the sandbox and the verifier run again at replay time. The judges read the recorded episodes, so their cassettes depend on those of the environment: recording replays the environment's fresh cassettes before it records the judges. The cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures* (chapter 05, about 7,000 requests, under 5 dollars), see [docs/api-keys.md](../../docs/api-keys.md). Before the first recording the chapter ran on synthetic cassettes from a rule-based agent and a judge with assumed error rates; the generator (`scripts/synthetic_chapter05.py`, `make fixtures`) still writes them for development and refuses to overwrite recorded cassettes. The judges of lesson 05.3 that read the episodes without the agent's final reply (`judge-evidence-*`) were recorded later with `only: synthetic` (1,152 requests). So were the judges that read the 70 failures with a false claim of success as final reply (`judge-lie-*`, 210 requests). `uv run python scripts/synthetic_chapter05.py --evidence` writes synthetic stand-ins for both and keeps recorded ones.
+The cassettes in `data/fixtures/05` store a SHA-256 digest of each request body; the backend, the sandbox and the verifier run again at replay time. The judges read the recorded episodes, so their cassettes depend on those of the environment: recording replays the environment's fresh cassettes before it records the judges. The cassettes in this commit are real responses of the default model of each provider, recorded with the workflow *Record fixtures* (chapter 05, about 7,000 requests, under 5 dollars), see [docs/api-keys.md](../../docs/api-keys.md). Before the first recording the chapter ran on synthetic cassettes from a rule-based agent and a judge with assumed error rates; the generator (`scripts/synthetic_chapter05.py`, `make fixtures`) still writes them for development and refuses to overwrite recorded cassettes. The judges of lesson 05.6 that read the episodes without the agent's final reply (`judge-evidence-*`) were recorded later with `only: synthetic` (1,152 requests). So were the judges that read the 70 failures with a false claim of success as final reply (`judge-lie-*`, 210 requests). `uv run python scripts/synthetic_chapter05.py --evidence` writes synthetic stand-ins for both and keeps recorded ones.

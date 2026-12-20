@@ -480,7 +480,7 @@ def _first_free(result: str, hours: int) -> str:
 
 
 def _triage(provider: str, system: str, user: str, calls, results, names) -> list:
-    """Triage in one of three contexts (lesson 04.9): skills, workflows in the prompt (static),
+    """Triage in one of three contexts (lesson 04.15): skills, workflows in the prompt (static),
     or the ticket through the read-only REST API (raw). A visit is decided from the slots the
     read returned, so a triage on a changed calendar picks the slot that is free now."""
     task = _tasks()[user]
@@ -712,8 +712,8 @@ def _client(provider: str, cassette: str):
 
 
 def generate_agents(keep_recorded: bool = False) -> None:
-    """Only the cassettes of lessons 04.7 and 04.8, beside recorded ones of 04.1 to 04.6. With
-    ``keep_recorded`` a cassette of 04.7 or 04.8 that holds recorded responses stays."""
+    """Only the cassettes of lessons 04.10 to 04.16, beside recorded ones of 04.1 to 04.9. With
+    ``keep_recorded`` a cassette of 04.10 to 04.16 that holds recorded responses stays."""
     OUT.mkdir(parents=True, exist_ok=True)
     recorded = set(recorded_cassettes()) if keep_recorded else set()
     for provider in ex.PROVIDERS:
@@ -774,7 +774,7 @@ def main(force: bool = False, only: str = "") -> None:
         real = [n for n in recorded_cassettes() if n in names]
         if real and not force:
             print(
-                f"{len(real)} cassettes of 04.7 and 04.8 are recorded and stay; --force replaces them."
+                f"{len(real)} cassettes of 04.10 to 04.16 are recorded and stay; --force replaces them."
             )
         generate_agents(keep_recorded=not force)
         return

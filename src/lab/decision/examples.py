@@ -150,14 +150,14 @@ class OwnRun:
     trace: Trace | None  # None where the run kept no calls
 
 
-OPEN_STAGES = ("base", "distilled", "GRPO")  # chapter 10's open-weight model (lesson 10.8)
+OPEN_STAGES = ("base", "distilled", "GRPO")  # chapter 10's open-weight model (lesson 10.12)
 
 
 @cache
 def own_runs(own: str = STAND_IN) -> tuple[OwnRun, ...]:
     """The runs of the model that plays the own model on chapter 05's 64 tasks: a recorded
     provider, or a stage of chapter 10's open-weight model. The open model's cost is a
-    calculation (the GPU's price times its seconds per episode, lesson 10.8)."""
+    calculation (the GPU's price times its seconds per episode, lesson 10.14)."""
     if own in E.PROVIDERS:
         n = len(E.tasks())
         return tuple(OwnRun(r.task, i // n, r.passed, r.cost_usd, Trace.of(r))
@@ -168,7 +168,7 @@ def own_runs(own: str = STAND_IN) -> tuple[OwnRun, ...]:
         raise ValueError(f"unknown own model {own!r}: one of {E.PROVIDERS} or {OPEN_STAGES}")
     tasks = {t.id: t for t in E.tasks()}
     traced = own in P.TRACED  # chapter 11's evaluation with the tool calls, where there is one
-    usd = P.usd_per_episode(own)  # lesson 10.8's calculation, also for the traced evaluation
+    usd = P.usd_per_episode(own)  # lesson 10.14's calculation, also for the traced evaluation
     return tuple(
         OwnRun(tasks[e["task"]], int(e["trial"]), bool(e["passed"]), usd,
                Trace.of_row(e, tasks[e["task"]]) if "calls" in e else None)

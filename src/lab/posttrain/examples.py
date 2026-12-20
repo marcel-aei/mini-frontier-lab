@@ -146,7 +146,7 @@ def episode_fabrications(rows) -> list[bool]:
                          [*r["writes"], *K.found_writes(tasks[r["task"]])]) for r in rows]  # fmt: skip
 
 
-# --- lesson 10.8: the open-weight model on chapter 05's suite -----------------------------------
+# --- lessons 10.12 to 10.14: the open-weight model on chapter 05's suite -------------------------
 
 from lab.agent.examples import PROVIDERS as PROVIDERS  # noqa: E402
 

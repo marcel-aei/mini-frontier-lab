@@ -5,7 +5,7 @@ band hands on goes back to a frontier model. Two measures from earlier chapters 
 that traffic: the frontier model on a cloud's EU endpoint (``lab.core.cost.EU_ENDPOINT_FACTOR``)
 and chapter 06's gateway, which removes names, addresses and serials from structured tickets.
 Neither covers a request whose contract allows no processing outside the customer's own
-systems, or free text the gateway cannot clean (06.6). Such a request is marked sensitive, and
+systems, or free text the gateway cannot clean (06.12). Such a request is marked sensitive, and
 for it the fallback is a person instead of the frontier model.
 
 Sensitivity is a rule, not a learned weight: a contract is not a probability. ``simulate``

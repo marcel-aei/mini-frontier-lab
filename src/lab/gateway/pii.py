@@ -14,7 +14,7 @@ Two kinds of input need two kinds of detection:
 * **Free text.** A customer's message, a history entry or an installer's request is prose. A
   detector (``Detector``) finds what its rules recognize: the patterns and the list of names of
   the detector in ``lab.gateway.batches``, and every later mention of a name found once. What none
-  of the rules recognizes goes out unchanged. Lesson 06.6 measures how often.
+  of the rules recognizes goes out unchanged. Lesson 06.12 measures how often.
 
 Tokens are derived with a keyed hash (HMAC-SHA-256) from the tenant's key and the value: the same
 value gets the same token in every request of a tenant, so a conversation stays consistent across

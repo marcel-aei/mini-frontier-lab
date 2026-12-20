@@ -6,18 +6,18 @@ what to do next, and a guard against a second RMA for the same ticket.
 
 ``raw_api_tool`` is the other common design: the existing REST API wrapped as one tool. It is
 complete, but the model gets dates instead of durations, plan codes instead of names, all slots
-instead of the free ones, and bare status codes as errors. Lesson 04.2 measures the difference on
+instead of the free ones, and bare status codes as errors. Lesson 04.3 measures the difference on
 the same tasks.
 
 ``shell_tool`` is a third design: one tool that runs commands of a small command-line program
 over the same backend. Its commands return what the designed tools return, in the same units, as
 plain text; it differs in shape, not in content. Several commands go into one call, separated by
 ``;`` or new lines, so a model can read a ticket and its product in one step, and the skills are
-a command too. Lesson 04.2 measures whether one generic tool costs fewer tokens and steps than
+a command too. Lesson 04.4 measures whether one generic tool costs fewer tokens and steps than
 eight specific ones at the same success rate.
 
 Skills are the workflow instructions, loaded when needed: the system prompt lists a name and one
-line for each, ``load_skill`` returns the body. Lesson 04.3 compares that with putting all of it,
+line for each, ``load_skill`` returns the body. Lesson 04.5 compares that with putting all of it,
 and all documents, into the system prompt.
 """
 
@@ -222,7 +222,7 @@ RAW_READ_DESCRIPTION = (
 
 def raw_api_tool(backend: Backend, *, read_only: bool = False) -> FunctionTool:
     """The whole REST API behind one tool, as many integrations start. ``read_only`` offers only
-    the GET endpoints, for an agent that decides and does not write (lesson 04.8)."""
+    the GET endpoints, for an agent that decides and does not write (lesson 04.14)."""
 
     def route(method: str, path: str, body: dict[str, Any]) -> Any:
         parts = [p for p in path.strip().split("?")[0].split("/") if p]

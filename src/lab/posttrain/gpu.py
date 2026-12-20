@@ -13,11 +13,11 @@ Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES`
 * ``pt-eval``: only the 64 tasks, with the model of ``--init-run`` or, without it, the base
   model. Every evaluation keeps the agent's last message, its tool calls with their results and
   the writes the backend holds, so that a claim can be checked against the state (the
-  fabrication rate of lesson 10.8) and a judge can read the trace (chapter 11).
+  fabrication rate of lesson 10.13) and a judge can read the trace (chapter 11).
 
 ``rollout_group`` runs several episodes in lockstep: at every turn the open episodes' prompts go
 to the model as one batch. That is the part of RL that costs most on a GPU; inference servers
-(vLLM) do it faster with continuous batching and a paged KV cache, and lesson 10.6 shows why a
+(vLLM) do it faster with continuous batching and a paged KV cache, and lesson 10.10 shows why a
 trainer then lets them run ahead.
 """
 
