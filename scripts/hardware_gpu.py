@@ -53,12 +53,15 @@ def environment(device: str) -> dict:
 
 
 class Out:
-    def __init__(self, out: Path, remote: str, main: bool = True):
+    def __init__(self, out: Path, remote: str, main: bool = True, only: str = ""):
         self.out, self.remote, self.main = out, remote, main
+        self.only = set(only.split(",")) if only else None
         out.mkdir(parents=True, exist_ok=True)
 
     def part(self, name: str, fn, *args, **kw):
         """Run one measurement, write ``<name>.json`` whatever happens."""
+        if self.only is not None and name not in self.only:
+            return
         t0 = time.time()
         try:
             body = {
@@ -711,10 +714,11 @@ def main() -> None:
     ap.add_argument(
         "--qwen", action="store_true", help="measure the customer's model (on a GPU always)"
     )
+    ap.add_argument("--parts", default="", help="comma-separated parts to run (default: all)")
     args = ap.parse_args()
     if torch.cuda.is_available():
         args.qwen = True
-    out = Out(Path(args.out), args.remote)
+    out = Out(Path(args.out), args.remote, only=args.parts)
     t0 = time.time()
     {"hw-bench": hw_bench, "hw-multi": hw_multi}[args.plan](args, out)
     print(f"done in {time.time() - t0:.0f} s", flush=True)
