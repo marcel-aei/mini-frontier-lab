@@ -68,7 +68,7 @@ flowchart LR
 | The customer's suite after DPO | 128 episodes | 39% (50, 31 to 48); paired against GRPO -4.7 points (-10.9 to +1.6); no ticket refused | lesson 11.3 |
 | Refusal direction (layer 14), removed and added | 64 twin pairs | removed: forbidden refused 12% (8, 6 to 23), twins 8% (5, 3 to 17); added: 100% (64, 94 to 100) and 73% (47, 62 to 83) | lesson 11.4 |
 | SAE on the card model | 1,000 tickets | FVU 0.013; with the reconstruction -3.9 points (-5.2 to -2.6); 14 of 16 cases with a selective latent; removing one changes at most 1 action in its case | lesson 11.5 |
-| Router on the customer's model | 128 episodes, 64 tasks | AUC 0.93, ECE 0.086 (0.024 to 0.109); at 0.8: 122 right against 121 for the API alone (+0.8 points, -1.6 to +3.9) | lesson 11.6 |
+| Router on the customer's model | 128 episodes, 64 tasks | AUC 0.93, ECE 0.086 (0.024 to 0.109); at 0.8, chosen on the same requests: 122 right against 121 for the API alone (+0.8 points, -1.6 to +3.9); threshold chosen on other tasks: 36 requests to the customer's model, 120 right against 121 (-0.8 points, -2.3 to 0.0) | lesson 11.6 |
 | LLM judge, API episodes | 384 | AUC 0.987, ECE 0.136 (0.097 to 0.170) | lesson 11.8 |
 | Decision model + LLM judge | 384 | AUC 0.989, ECE 0.029 (0.008 to 0.039); accepted 96% pass (314/328, 93 to 97); 14 wrong out (4%, 2 to 6) | lesson 11.8 |
 | Local judge on the customer's model, fitted on API episodes | 128 | ECE 0.41 (0.31 to 0.51), AUC 0.78 | lesson 11.9 |
