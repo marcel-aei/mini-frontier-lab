@@ -30,3 +30,24 @@ def fp8_pairs() -> list[tuple[str, str]]:
     """(fp8 run, chapter 09's run with the same seed and data) for every recorded fp8 run."""
     return [(n, "base-s" + n[-1]) for n in ("fp8-s0", "fp8-s1", "fp8-s2", "fp8-unscaled-s0")
             if (RUNS_DIR / f"{n}.json").exists()]  # fmt: skip
+
+
+# Which recorded GPU run holds each measurement: the first hw-bench run lost decode, sft and
+# qwen-memory to an out-of-memory error and recorded train-profile and replay without their
+# step times; a second run repeated those five parts.
+BENCH = "hw-bench-20261220-162521"
+PARTS = {
+    "environment": BENCH,
+    "roofline": BENCH,
+    "kernels": BENCH,
+    "gpt-memory": BENCH,
+}
+
+
+@cache
+def gpu(part: str) -> dict:
+    """One measurement of chapter 12's GPU runs (``scripts/hardware_gpu.py``)."""
+    body = json.loads((GPU_DIR / PARTS[part] / f"{part}.json").read_text())
+    if "error" in body:
+        raise ValueError(f"{part} in {PARTS[part]} failed: {body['error']}")
+    return body
