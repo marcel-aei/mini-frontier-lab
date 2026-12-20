@@ -15,6 +15,12 @@ Goal 5: fp8 with scales costs less than the seed: each paired difference to the 
         worse by more than ten times that.
 Goal 6: The monitor finds what the logs hold: every checkpoint save of chapter 09's main run, no
         alarm on a healthy small run, and Young and Daly's interval minimizes the overhead.
+Goal 7: Every measurement on the H100 stays behind the roofline: copies below the datasheet's
+        bandwidth, matrix products below its peak, every decode step slower than its bound; and
+        the own kernels win where the bytes say they should.
+Goal 8: The profiles say where the time goes: a decode step keeps the GPU busy for less than
+        half of its time, and TF32 with ``torch.compile`` more than doubles the MFU of chapter
+        09's training step.
 
 Run: ``make checkpoint CHAPTER=12``
 """
@@ -112,3 +118,33 @@ def test_goal6_monitor_and_checkpoint_interval():
     c, m = 56.0, 4 * 3600.0
     best = spot.young_daly(c, m)
     assert all(spot.overhead(best, c, m) <= spot.overhead(t, c, m) for t in (best / 2, best * 2))
+
+
+def test_goal7_the_h100_stays_behind_the_roofline():
+    h100, q = S.ACCELERATORS["H100 80GB"], R.qwen35_2b()
+    m = X.gpu("roofline")
+    assert all(r["bytes_per_s"] < h100.bandwidth for r in m["copy"])
+    assert all(r["flops_per_s"] < h100.flops["bf16"] for r in m["matmul"])
+    assert all(r["flops_per_s"] < h100.flops["fp8"] for r in m["matmul_fp8"])
+    for r in X.gpu("decode")["rows"]:
+        if r["path"] == "forward":
+            assert r["seconds"] > R.decode_step(h100, q, r["batch"], r["context"]).seconds
+    k = X.gpu("kernels")
+    for seq in (2048, 4096):
+        t = {r["kernel"]: r for r in k["attention"] if r["seq"] == seq}
+        assert t["tiled"]["seconds"] < t["naive"]["seconds"]
+        assert t["tiled"]["io_bytes"] < t["naive"]["io_bytes"]
+    widest = max(r["rows"] * r["d"] for r in k["norm"])
+    n = {r["kernel"]: r["seconds"] for r in k["norm"] if r["rows"] * r["d"] == widest}
+    assert n["triton"] < n["eager"] / 5
+
+
+def test_goal8_the_profiles_say_where_the_time_goes():
+    p = X.gpu("decode")["profile"]
+    assert p["gpu_seconds"] < 0.5 * p["wall_seconds"]
+    t = X.gpu("train-profile")
+    peak = S.ACCELERATORS["H100 80GB"].flops["bf16"]
+    mfu = {s["name"]: monitor.mfu(t["flops_per_token"], t["tokens"], s["seconds"], peak)
+           for s in t["settings"]}  # fmt: skip
+    assert mfu["fp32"] < mfu["tf32"] < mfu["tf32+compile"]
+    assert mfu["tf32+compile"] > 2 * mfu["fp32"]
