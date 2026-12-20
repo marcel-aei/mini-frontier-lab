@@ -20,6 +20,7 @@ import json
 import os
 import platform
 import statistics
+import subprocess
 import sys
 import time
 import traceback
@@ -492,25 +493,41 @@ def qwen_memory_part(device: str, tiny: bool, qwen: bool) -> dict:
     """Peak memory of a fine-tuning step of the customer's model: LoRA with and without
     activation checkpointing, and full fine-tuning (fp32 master, bf16 autocast, AdamW, with
     checkpointing), at several lengths; and the saved bytes per token (the planner's input).
-    Each case loads its own model in a function of its own, so that nothing of it outlives the
-    case (a closure or a traceback would keep the previous model on the GPU)."""
+    Each case runs in a process of its own: in one process, every case left several GB on the
+    GPU that no collection freed, and the later cases measured the earlier ones' memory too."""
     if not qwen or not device.startswith("cuda"):
         return {"skipped": "needs --qwen and a GPU"}
     rows = []
     for method, ck in (("lora", True), ("lora", False), ("full", True)):
         for seq in (1024, 2048, 4096):
-            held = torch.cuda.memory_allocated()
-            try:
-                row = _qwen_memory_case(method, ck, seq, device)
-            except torch.OutOfMemoryError:
-                row = {"method": method, "checkpointing": ck, "seq": seq, "oom": True}
-            except Exception as e:  # noqa: BLE001 -- record the case and go on
-                row = {"method": method, "checkpointing": ck, "seq": seq,
-                       "error": f"{type(e).__name__}: {str(e)[:200]}"}  # fmt: skip
-            row["memory_held_before"] = held
-            rows.append(row)
-            free_memory()
+            cmd = [sys.executable, __file__, "memory-case", method, str(int(ck)), str(seq)]
+            run = subprocess.run(cmd, capture_output=True, text=True)
+            lines = [x for x in run.stdout.splitlines() if x.startswith(CASE)]
+            if lines:
+                rows.append(json.loads(lines[-1][len(CASE) :]))
+            else:
+                rows.append({"method": method, "checkpointing": ck, "seq": seq,
+                             "error": f"exit {run.returncode}: {run.stderr[-300:]}"})  # fmt: skip
+            print(f"qwen-memory {method} checkpointing={ck} seq={seq}: {rows[-1]}", flush=True)
     return {"model": H.CUSTOMER_MODEL, "rows": rows}
+
+
+CASE = "memory-case: "
+
+
+def memory_case_main(method: str, ck: str, seq: str) -> None:
+    """One case of ``qwen_memory_part``, in its own process; prints one line with the result."""
+    ck_, seq_ = bool(int(ck)), int(seq)
+    held = torch.cuda.memory_allocated()
+    try:
+        row = _qwen_memory_case(method, ck_, seq_, "cuda")
+    except torch.OutOfMemoryError:
+        row = {"method": method, "checkpointing": ck_, "seq": seq_, "oom": True}
+    except Exception as e:  # noqa: BLE001 -- record the case
+        row = {"method": method, "checkpointing": ck_, "seq": seq_,
+               "error": f"{type(e).__name__}: {str(e)[:200]}"}  # fmt: skip
+    row["memory_held_before"] = held
+    print(CASE + json.dumps(row), flush=True)
 
 
 def _qwen_memory_case(method: str, ck: bool, seq: int, device: str) -> dict:
@@ -749,6 +766,9 @@ def hw_multi(args, out: Out) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["memory-case"]:
+        memory_case_main(*sys.argv[2:5])
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("plan", choices=sorted(H.PLANS))
     ap.add_argument("--out", default="/out")

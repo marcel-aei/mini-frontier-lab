@@ -32,17 +32,18 @@ def fp8_pairs() -> list[tuple[str, str]]:
             if (RUNS_DIR / f"{n}.json").exists()]  # fmt: skip
 
 
-# Which recorded GPU run holds each measurement: the first hw-bench run lost decode, sft and
-# qwen-memory to an out-of-memory error and recorded train-profile and replay without their
-# step times; a second run repeated those five parts.
+# Which recorded GPU run holds each measurement. Three hw-bench runs, each repeating the parts
+# that failed or were changed in the one before (an out-of-memory error, step times that were
+# not recorded, the training step in three settings); only the valid parts are kept.
 BENCH = "hw-bench-20261220-162521"
 BENCH2 = "hw-bench-20261220-165424"
+BENCH3 = "hw-bench-20261220-174018"
 PARTS = {
     "environment": BENCH,
     "roofline": BENCH,
     "kernels": BENCH,
     "gpt-memory": BENCH,
-    "train-profile": BENCH2,
+    "train-profile": BENCH3,
     "decode": BENCH2,
     "replay": BENCH2,
     "sft": BENCH2,
