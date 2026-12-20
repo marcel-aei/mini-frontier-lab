@@ -35,23 +35,40 @@ Linear algebra (matrix products, a change of basis), the idea of backpropagation
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### The model
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 07.1 | [A Decoder in Forty Lines](lessons/01-a-decoder-in-forty-lines.ipynb) | Concept | Embedding, attention, MLP and unembedding written out in the notebook and equal to `lab.model` to rounding; a copying head on the customer's manual |
-| 07.2 | [RoPE and the Parts of a Current Model](lessons/02-rope-and-the-parts-of-a-current-model.ipynb) | Concept | RoPE, RMSNorm and SwiGLU: what separates a current decoder from GPT-2; a RoPE score depends only on the distance |
-| 07.3 | [A Model of the Customer's Documents](lessons/03-a-model-of-the-customers-documents.ipynb) | Concept | Next-byte loss in bits per byte; a model of manuals measured on the customer's own, which it never saw |
-| 07.4 | [Parameters and Where the Loss Sits](lessons/04-parameters-and-where-the-loss-sits.ipynb) | Concept | The parameter count from the shapes; the template learned, the facts guessed |
-| 07.5 | [FLOPs, Forecast and Measured](lessons/05-flops-forecast-and-measured.ipynb) | Concept | 6 FLOPs per weight and token plus attention, equal to PyTorch's count; time through utilization |
-| 07.6 | [Memory and the Customer's Hardware](lessons/06-memory-and-the-customers-hardware.ipynb) | Concept | 16 bytes per parameter, activations per op and what FlashAttention changes; the candidates sized for serving and fine-tuning (calculation) |
-| 07.7 | [Formats for the Weights](lessons/07-formats-for-the-weights.ipynb) | Concept | fp32, bf16, fp16, fp8, int8, int4: range, precision, scales; the cost of each on held-out data, paired |
-| 07.8 | [The Accumulator](lessons/08-the-accumulator.ipynb) | Concept | Why sums and norms stay wide, and why matrix products accumulate in fp32 |
-| 07.9 | [The KV Cache](lessons/09-the-kv-cache.ipynb) | Concept | The same tokens with and without a cache at a fraction of the FLOPs |
-| 07.10 | [Sampling and Log-Probabilities](lessons/10-sampling-and-log-probabilities.ipynb) | Concept | Temperature, top-k, top-p; calibration of the model's probabilities, over all bytes and on the digits |
-| 07.11 | [Grokking](lessons/11-grokking.ipynb) | Concept | Memorization first, generalization thousands of steps later, driven by weight decay |
-| 07.12 | [The Fourier Circuit](lessons/12-the-fourier-circuit.ipynb) | Concept | The weights show the algorithm, a few frequencies, before the test accuracy does |
-| 07.13 | [Linear Probes](lessons/13-linear-probes.ipynb) | Concept | What can be read where, guarded by controls |
-| 07.14 | [Activation Patching](lessons/14-activation-patching.ipynb) | Concept | What the output depends on, and the circuit confirmed by keeping only its frequencies |
-| 07.15 | [Build: The Model and Its Arithmetic](lessons/15-build-the-model.py) | Build session | `lab.model` in six commits, accepted against the recorded runs |
+| 07.1 | [A Decoder in Forty Lines](lessons/01-a-decoder-in-forty-lines.ipynb) | What does a GPT compute, written out in forty lines? | The same logits as `lab.model` to rounding; one head copies the byte that followed an error code's first mention |
+| 07.2 | [RoPE and the Parts of a Current Model](lessons/02-rope-and-the-parts-of-a-current-model.ipynb) | What separates a current decoder from GPT-2? | RoPE, RMSNorm and SwiGLU; with RoPE a score depends only on the distance between query and key |
+| 07.3 | [A Model of the Customer's Documents](lessons/03-a-model-of-the-customers-documents.ipynb) | How well does a small model predict manuals it never saw? | 0.10 bits per byte against 4.74 for byte frequencies: it learned the template, not the documents |
+| 07.4 | [Parameters and Where the Loss Sits](lessons/04-parameters-and-where-the-loss-sits.ipynb) | How large is the model, and where does its remaining loss sit? | 869,504 parameters, exactly the forecast; the digits are 3.5 percent of the bytes and 53 percent of the loss |
+
+### Compute, memory and formats
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 07.5 | [FLOPs, Forecast and Measured](lessons/05-flops-forecast-and-measured.ipynb) | Can the FLOPs of a step be known from the config alone? | To the FLOP: 6 per weight and token plus attention, equal to PyTorch's count |
+| 07.6 | [Memory and the Customer's Hardware](lessons/06-memory-and-the-customers-hardware.ipynb) | How much memory do training and serving take, and which hardware does the customer need? | Forecast equals measurement to the byte; an L4 serves the candidates, LoRA fine-tunes the 4B model on it, a full fine-tune needs 80 GB (calculation) |
+| 07.7 | [Formats for the Weights](lessons/07-formats-for-the-weights.ipynb) | What does each number format cost the model? | bf16 and fp16 nothing measurable; int8 per row and fp8 per tensor a few ten-thousandths of a bit per byte |
+| 07.8 | [The Accumulator](lessons/08-the-accumulator.ipynb) | If weights survive two bytes, why not compute everything in two bytes? | A long sum stops growing in a narrow format (0.01 added 4,000 times gives 4 in bf16), so products accumulate in fp32 |
+| 07.9 | [The KV Cache](lessons/09-the-kv-cache.ipynb) | What does a KV cache save, and does it change what the model writes? | The same tokens at 134 times fewer FLOPs |
+| 07.10 | [Sampling and Log-Probabilities](lessons/10-sampling-and-log-probabilities.ipynb) | Is the model calibrated, and on which bytes? | Over all bytes almost perfectly; on the digits, where the facts sit, the calibration error is thirty times larger |
+
+### What the model computes
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 07.11 | [Grokking](lessons/11-grokking.ipynb) | Does a model that memorized its training pairs ever generalize? | Thousands of steps later, driven by weight decay: all 8,939 test pairs right; without weight decay it stays a lookup table |
+| 07.12 | [The Fourier Circuit](lessons/12-the-fourier-circuit.ipynb) | What algorithm did it find, and do the weights show it before the accuracy does? | A few frequencies that turn addition into rotation, visible in the embedding while the test accuracy is still below 8 percent |
+| 07.13 | [Linear Probes](lessons/13-linear-probes.ipynb) | What can be read from the activations, and where? | The MLP turns the waves of the two numbers into the wave of their sum; two controls keep the probes honest |
+| 07.14 | [Activation Patching](lessons/14-activation-patching.ipynb) | Is the Fourier circuit the computation or only a description of it? | The computation: keeping only its frequencies keeps the loss, removing them makes the model worse than guessing |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 07.15 | [Build: The Model and Its Arithmetic](lessons/15-build-the-model.py) | How is the model built? | `lab.model` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 

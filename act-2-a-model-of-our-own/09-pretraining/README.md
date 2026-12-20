@@ -34,28 +34,55 @@ Chapter 07 (the GPT, its FLOPs and its cache), chapter 08 (the tokenizer, the do
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### The optimizer and stability
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 09.1 | [Muon from Scratch](lessons/01-muon-from-scratch.ipynb) | Concept | Newton-Schulz in the notebook and what it does to the spectrum of a gradient and of the first step of AdamW and Muon |
-| 09.2 | [Muon against AdamW](lessons/02-muon-against-adamw.ipynb) | Concept | A learning-rate sweep of both optimizers at equal compute, each at its own best rate, with the seed noise next to the difference |
-| 09.3 | [Capping the Logits](lessons/03-capping-the-logits.ipynb) | Concept | Why attention scores grow, and QK-norm with a capped output measured as a learning-rate sweep |
-| 09.4 | [Schedules: Cosine and WSD](lessons/04-schedules-cosine-and-wsd.ipynb) | Concept | Warmup-stable-decay against cosine at three lengths; branches give three run lengths for the price of one |
-| 09.5 | [IsoFLOP Valleys](lessons/05-isoflop-valleys.ipynb) | Concept | Five sizes at each of three budgets, the best size in each valley, and the best size as a power of compute |
-| 09.6 | [A Parametric Law](lessons/06-a-parametric-law.ipynb) | Concept | Loss as a function of size and data fitted to all fifteen runs, and how far it may be extrapolated |
-| 09.7 | [Mixture of Experts](lessons/07-mixture-of-experts.ipynb) | Concept | Eight experts of half width, two per token, against the dense model at equal compute, three seeds each |
-| 09.8 | [Balancing the Experts](lessons/08-balancing-the-experts.ipynb) | Concept | A bias that only chooses keeps the router from starving its experts; what the balanced experts specialize in |
-| 09.9 | [Grouped-Query Attention](lessons/09-grouped-query-attention.ipynb) | Concept | Four query heads share one key-value head: what the four times smaller cache costs, two seeds each |
-| 09.10 | [Latent Attention](lessons/10-latent-attention.ipynb) | Concept | A cached latent per token, scores by absorption, and what the smaller cache costs against full attention |
-| 09.11 | [A Longer Context](lessons/11-a-longer-context.ipynb) | Concept | RoPE's slow pairs, three ways to continue at 1,024 tokens, measured by the loss at each position |
-| 09.12 | [Recall in a Long Window](lessons/12-recall-in-a-long-window.ipynb) | Concept | Chapter 02's recall test and a copy test on the CPU models; why recall needs a model that copies |
-| 09.13 | [Evals During Training](lessons/13-evals-during-training.ipynb) | Concept | CORE with nanochat's prompts, checked task by task against GPT-2; why bits per byte ranks small models where CORE cannot |
-| 09.14 | [From CPU to GPU](lessons/14-from-cpu-to-gpu.ipynb) | Concept | A smoke test that checks the measurement, and the IsoFLOP sweep on eight H100 that sized the main run |
-| 09.15 | [The Main Run](lessons/15-the-main-run.ipynb) | Concept | The run on eight H100: what changes from the CPU, the learning curve and the bill, and the failure that separated evaluation from training |
-| 09.16 | [Loss and CORE](lessons/16-loss-and-core.ipynb) | Concept | The main run's loss on web text, the customer's documents and their digits, and its CORE against GPT-2 small |
-| 09.17 | [Recall and Copying](lessons/17-recall-and-copying.ipynb) | Concept | The recall and copy tests every CPU model failed, put to the main run; a fact in the context against one it never read |
-| 09.18 | [CORE per Dollar](lessons/18-core-per-dollar.ipynb) | Concept | A contamination check, the chapter's number against nanochat, and the model loaded from Hugging Face |
-| 09.19 | [Pretrain or Post-Train](lessons/19-pretrain-or-post-train.ipynb) | Concept | What pretraining an open-weight candidate again would cost against the main run and against post-training, and the decision for the customer |
-| 09.20 | [Build: The Pretraining Stack](lessons/20-build-the-pretraining-stack.py) | Build session | `lab.pretrain` in seven commits, accepted against the recorded runs |
+| 09.1 | [Muon from Scratch](lessons/01-muon-from-scratch.ipynb) | What does Muon do to an update? | Five Newton-Schulz steps lift every direction of the gradient into one band: effective rank 124 of 128 against AdamW's 94 |
+| 09.2 | [Muon against AdamW](lessons/02-muon-against-adamw.ipynb) | Does Muon reach a lower loss for the same compute, each at its best rate? | Yes: 0.131 bits per byte lower, fourteen times the seed noise, and AdamW's final loss with 30 percent fewer steps |
+| 09.3 | [Capping the Logits](lessons/03-capping-the-logits.ipynb) | What do normalized queries and keys buy, and what do they cost? | A tenfold range of learning rates in which attention does not collapse, at the price of sharpness at the smallest rate |
+| 09.4 | [Schedules: Cosine and WSD](lessons/04-schedules-cosine-and-wsd.ipynb) | Can one run give the end points of several lengths without losing loss? | Yes: WSD is at least as good as cosine at every length, and its branches give three lengths for the price of one |
+
+### Scaling
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 09.5 | [IsoFLOP Valleys](lessons/05-isoflop-valleys.ipynb) | How large should the model be for a given compute budget? | The best size grows as compute to the power 0.58, close to Chinchilla's 0.5, uncertain with three budgets |
+| 09.6 | [A Parametric Law](lessons/06-a-parametric-law.ipynb) | Does a law of size and data agree with the valleys, and how far may it be extended? | Inside the measured range roughly; five orders of magnitude beyond it, it recommends absurd shapes |
+
+### Architecture at equal compute
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 09.7 | [Mixture of Experts](lessons/07-mixture-of-experts.ipynb) | Does a mixture of experts buy a lower loss for the same compute per token? | Yes, in all three seeds, 0.017 to 0.028 bits per byte, at almost twice the parameters to store |
+| 09.8 | [Balancing the Experts](lessons/08-balancing-the-experts.ipynb) | What keeps the router from starving its experts? | A bias that only chooses: imbalance 1.2 against 3.5, and one expert learns the customer's kind of text |
+| 09.9 | [Grouped-Query Attention](lessons/09-grouped-query-attention.ipynb) | What does a four times smaller cache cost with grouped queries? | Nothing the lab can tell from the seed noise at this scale |
+| 09.10 | [Latent Attention](lessons/10-latent-attention.ipynb) | What does an even smaller cache cost with a latent per token? | Clearly worse: eight to ten times the seed noise above full attention |
+
+### Context and evals
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 09.11 | [A Longer Context](lessons/11-a-longer-context.ipynb) | How is a model trained on 256 positions extended to 1,024? | 300 steps on long windows: all three ways stay flat over the window, and the measurement cannot rank them |
+| 09.12 | [Recall in a Long Window](lessons/12-recall-in-a-long-window.ipynb) | Does the lab's CPU model pass chapter 02's recall test? | No, at any length: it does not copy at all, so the test cannot say anything about its positions |
+| 09.13 | [Evals During Training](lessons/13-evals-during-training.ipynb) | Does the lab compute CORE as nanochat does, and can CORE rank small models? | It matches GPT-2's published score task by task; on small models only bits per byte can rank them |
+
+### The run on eight GPUs
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 09.14 | [From CPU to GPU](lessons/14-from-cpu-to-gpu.ipynb) | How is a hundred-dollar run de-risked? | A smoke test that reproduces GPT-2's CORE, and a sweep on eight H100 consistent with the CPU law, which sizes the run |
+| 09.15 | [The Main Run](lessons/15-the-main-run.ipynb) | What changes from the CPU runs, and what can still go wrong? | 1.59 hours at 761,000 tokens per second, about 57 USD at Nebius; the evaluation crashed and was run apart from training |
+| 09.16 | [Loss and CORE](lessons/16-loss-and-core.ipynb) | How well does the main run predict text, and how does it compare with GPT-2 small? | CORE 0.191 against GPT-2's 0.124; the customer's digits stay at 2.50 bits per byte |
+| 09.17 | [Recall and Copying](lessons/17-recall-and-copying.ipynb) | Does the main run copy and pass the recall test the CPU models failed? | Yes: 63 and 64 of 64 up to 1,024 tokens; a fact it never read, it invents |
+| 09.18 | [CORE per Dollar](lessons/18-core-per-dollar.ipynb) | Did the main run read the tests, and how does the lab's stack compare with nanochat? | Dropping every touched item leaves CORE at 0.190; CORE per dollar is 1.27 times nanochat's |
+| 09.19 | [Pretrain or Post-Train](lessons/19-pretrain-or-post-train.ipynb) | Should the lab pretrain the customer's model itself? | No: an open-weight candidate would cost about 5.1 million USD to pretrain again, post-training it about 8 USD (calculation) |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 09.20 | [Build: The Pretraining Stack](lessons/20-build-the-pretraining-stack.py) | How is the pretraining stack built? | `lab.pretrain` in seven commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 

@@ -40,23 +40,40 @@ The lab's own model has 1.9 million parameters and a context of 256 tokens; it c
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Supervised fine-tuning on the cards
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 10.1 | [Distillation from Three Teachers](lessons/01-distillation-from-three-teachers.ipynb) | Concept | The ticket as a card, a loss on the answer only, three frontier teachers and what each student copies, and rejection sampling through the verifier |
-| 10.2 | [Labels without a Teacher](lessons/02-labels-without-a-teacher.ipynb) | Concept | Cards labeled by the verifier, 600 to 9,600 of them, against a teacher's; and what fine-tuning costs the pretraining |
-| 10.3 | [LoRA: Rank against Full Fine-Tuning](lessons/03-lora-rank-against-full-fine-tuning.ipynb) | Concept | A frozen weight plus a low-rank update, its memory for a 2-billion-parameter model, ranks from 1 to 64 against full fine-tuning |
-| 10.4 | [What LoRA Forgets](lessons/04-what-lora-forgets.ipynb) | Concept | Forgetting on held-out web text for every rank and rate: the learning rate sets the size of the update as much as the rank |
-| 10.5 | [From PPO to GRPO](lessons/05-from-ppo-to-grpo.ipynb) | Concept | The policy gradient and its baseline, PPO's clipped ratio and critic, GRPO's group as the baseline; three seeds, and what RL does to pass@k |
-| 10.6 | [The Group's Spread and the Token Average](lessons/06-the-groups-spread-and-the-token-average.ipynb) | Concept | Dividing by the spread and three ways to average over tokens, each against the spread of three seeds |
-| 10.7 | [Groups without Signal](lessons/07-groups-without-signal.ipynb) | Concept | Dynamic sampling, a KL penalty and several updates per batch; the one change that measured gave the update more cards with signal |
-| 10.8 | [Reward Hacking](lessons/08-reward-hacking.ipynb) | Concept | GRPO against two checks weaker than the verifier, the reward rising while the verdict does not |
-| 10.9 | [Audits and Invented Reports](lessons/09-audits-and-invented-reports.ipynb) | Concept | How many paid answers an audit must read to find a hack, and whether a report no reward reads drifts from the action |
-| 10.10 | [Asynchronous Rollouts](lessons/10-asynchronous-rollouts.ipynb) | Concept | Where an RL step spends its time, a sampler 4 and 16 updates behind the learner, and what the importance ratio to the sampling policy buys |
-| 10.11 | [Merging Models](lessons/11-merging-models.ipynb) | Concept | Straight lines between the base, distilled and RL models, and what each point keeps of the task and of web text |
-| 10.12 | [The Customer's Model on the Suite](lessons/12-the-customers-model-on-the-suite.ipynb) | Concept | Qwen3.5-2B distilled with LoRA from episodes of other customers and trained with GRPO on chapter 05's environment; the act number: pass@1 and pass^2 per level, paired against the API models |
-| 10.13 | [What the Model Reports](lessons/13-what-the-model-reports.ipynb) | Concept | The final message of every episode checked against the writes the backend holds: a third of the trained model's failures are reported as done |
-| 10.14 | [What a Task Costs](lessons/14-what-a-task-costs.ipynb) | Concept | Cents per episode on one H100 against the API models' tokens, the cost of training, and where a GPU step spends its time |
-| 10.15 | [Build: The Post-Training Stack](lessons/15-build-the-post-training-stack.py) | Build session | `lab.posttrain` in six commits, accepted against the recorded runs |
+| 10.1 | [Distillation from Three Teachers](lessons/01-distillation-from-three-teachers.ipynb) | What does a small model copy from a teacher's actions? | 83 percent from Haiku or GPT; a weak teacher filtered by the verifier does as well |
+| 10.2 | [Labels without a Teacher](lessons/02-labels-without-a-teacher.ipynb) | Are the verifier's labels worth as much as a teacher's, and what does fine-tuning cost? | More: 91 percent from 2,400 cards; every student forgets half a bit per token of web text |
+| 10.3 | [LoRA: Rank against Full Fine-Tuning](lessons/03-lora-rank-against-full-fine-tuning.ipynb) | How small can a low-rank update be, and why does the customer's model need one? | Rank 4 matches full fine-tuning; only LoRA fits Qwen3.5-2B's training on an L4 (calculation) |
+| 10.4 | [What LoRA Forgets](lessons/04-what-lora-forgets.ipynb) | Does LoRA forget less than full fine-tuning? | Not by itself: the learning rate sets the size of the update as much as the rank |
+
+### Reinforcement learning on the cards
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 10.5 | [From PPO to GRPO](lessons/05-from-ppo-to-grpo.ipynb) | What does learning from the verifier's verdict add to distillation? | From 83 to 88-90 percent in every GRPO seed, mostly by sharpening; PPO with a critic 91 percent at a second network's cost |
+| 10.6 | [The Group's Spread and the Token Average](lessons/06-the-groups-spread-and-the-token-average.ipynb) | Do the published variants of GRPO's weighting help? | None is a measured improvement: all three end inside the band of three seeds |
+| 10.7 | [Groups without Signal](lessons/07-groups-without-signal.ipynb) | Which change to what the update gets makes a difference? | Dynamic sampling: 92 percent, above every seed and level with PPO, without a critic |
+| 10.8 | [Reward Hacking](lessons/08-reward-hacking.ipynb) | What happens when GRPO trains against a check weaker than the verifier? | The reward rises while the verdict does not: 6.2 points below the honest run, with 109 wrong writes against 41 |
+| 10.9 | [Audits and Invented Reports](lessons/09-audits-and-invented-reports.ipynb) | How many paid answers must an audit read, and does an unread report drift? | 41 to find the wide hack, 892 for the narrow one; on the cards, no report drifted |
+| 10.10 | [Asynchronous Rollouts](lessons/10-asynchronous-rollouts.ipynb) | Can the sampler run behind the learner? | Sixteen updates behind with the importance ratio, at no measurable cost; without it, 3.5 points lost |
+| 10.11 | [Merging Models](lessons/11-merging-models.ipynb) | What does mixing the weights of two models keep? | Every point is a working model; the merge buys back web text, not tickets |
+
+### The customer's model
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 10.12 | [The Customer's Model on the Suite](lessons/12-the-customers-model-on-the-suite.ipynb) | How reliable is Qwen3.5-2B after distillation and GRPO on the customer's suite? | 3, then 21, then 44 percent pass@1; every level-1 task, 51 points below Haiku and GPT |
+| 10.13 | [What the Model Reports](lessons/13-what-the-model-reports.ipynb) | Does the model's final message match what it did? | Not in a third of its failures: it reports writes the backend does not hold; no API model does |
+| 10.14 | [What a Task Costs](lessons/14-what-a-task-costs.ipynb) | Is the customer's model cheaper per task than the API models? | No: 5.75 cents per episode against 0.11 to 0.57 cents, at this load (calculation) |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 10.15 | [Build: The Post-Training Stack](lessons/15-build-the-post-training-stack.py) | How is the post-training stack built? | `lab.posttrain` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 

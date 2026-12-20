@@ -17,6 +17,6 @@ description: Creates a new lesson (concept, whiteboard, program or build session
 6. Write one exercise and its reference solution `solutions/exNN_slug.py`: runs without an API key, prints the result, checks it with `assert`. Link it from the Exercises section and add it to the exercise table of the chapter README.
 7. Logic belongs in `src/lab/`, with a test in `tests/`. The notebook only imports.
 8. If the lesson needs a frontier model, add a cassette in `data/fixtures/<chapter>/` (synthetic via a script like `scripts/make_synthetic_fixtures.py`, or real with `make record`) and label it.
-9. Add a row to the lesson table of the chapter README.
+9. Add a row to the lesson table of the chapter README, in the block where it belongs: the lesson's question and the answer its measurement gives, with the number to remember.
 10. Apply the skill `check-lesson` to the new file.
 11. Update the chapter's design doc in `design/` if the lesson adds a measurement or a decision.

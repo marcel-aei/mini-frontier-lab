@@ -34,21 +34,38 @@ Chapter 07 (the GPT and its costs per token), the statistics of chapters 05 and 
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Tokens
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 08.1 | [BPE from Scratch](lessons/01-bpe-from-scratch.ipynb) | Concept | Byte-pair encoding in twenty lines, equal to nanochat's trainer merge for merge; what a web tokenizer makes of the customer's manual |
-| 08.2 | [Bytes per Token on the Customer's Text](lessons/02-bytes-per-token-on-the-customers-text.ipynb) | Concept | Bytes per token against vocabulary size on four kinds of text, and how the candidates' tokenizer counts an installer batch |
-| 08.3 | [What the Vocabulary Costs the Model](lessons/03-what-the-vocabulary-costs-the-model.ipynb) | Concept | The share of the parameters in the embedding and unembedding (calculation); what a rule that splits every digit costs and buys |
-| 08.4 | [Distilling the Judge](lessons/04-distilling-the-judge.ipynb) | Concept | A classifier trained on an LLM judge's verdicts, measured on held-out verdicts and against FineWeb-Edu's classifier; which F1 to report |
-| 08.5 | [What the Filter Keeps](lessons/05-what-the-filter-keeps.ipynb) | Concept | The pages the classifier keeps, by the judge's score: its mistakes sit at the judge's boundary |
-| 08.6 | [MinHash and the S-Curve](lessons/06-minhash-and-the-s-curve.ipynb) | Concept | Signatures, banding and the S-curve, predicted and measured on near copies; the web sample is already clean |
-| 08.7 | [What to Do with Candidates](lessons/07-what-to-do-with-candidates.ipynb) | Concept | In the domain text, checked candidates remove only the policies and workflows; unchecked clusters chain unlike documents together |
-| 08.8 | [Personal Data: What May Go In](lessons/08-personal-data.ipynb) | Concept | The gateway's detector of chapter 06 measured per piece: every format, 98 percent of the names with the named-entity model, 406 names left in 3,000 batches; the batches stay out of pretraining, the tickets go in through the detector; how many checked names a claim needs |
-| 08.9 | [Contamination](lessons/09-contamination.ipynb) | Concept | An n-gram index of every test, planted items found and missed, short items, and the held-out documents that the domain text half contains |
-| 08.10 | [The Domain Share](lessons/10-the-domain-share.ipynb) | Concept | The pipeline put together on the domain text; recorded runs at four shares of domain text: what the share buys on the customer's documents and costs on the web |
-| 08.11 | [Template or Facts](lessons/11-template-or-facts.ipynb) | Concept | The loss on the customer's documents split into digits and the rest: the domain text taught the template, the facts stay expensive |
-| 08.12 | [Memorization](lessons/12-memorization.ipynb) | Concept | Planted records read back by repetition, by exposure and by extraction; what the lab tells the data protection officer |
-| 08.13 | [Build: The Data Pipeline](lessons/13-build-the-data-pipeline.py) | Build session | `lab.data` in six commits, accepted against the recorded sample and runs |
+| 08.1 | [BPE from Scratch](lessons/01-bpe-from-scratch.ipynb) | What is byte-pair encoding, written out? | Twenty lines, equal to nanochat's trainer merge for merge on all 3,840 merges |
+| 08.2 | [Bytes per Token on the Customer's Text](lessons/02-bytes-per-token-on-the-customers-text.ipynb) | How many tokens is the customer's text, and what does a larger vocabulary save? | The kind of text matters more than the vocabulary: installer batches take about twice as many tokens per byte as the web |
+| 08.3 | [What the Vocabulary Costs the Model](lessons/03-what-the-vocabulary-costs-the-model.ipynb) | What does a vocabulary cost the model, and a rule that splits every digit? | 3 percent of the parameters at 4,096 tokens, 62 percent at Qwen's size (calculation); splitting digits costs little on the web |
+
+### Quality and copies
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 08.4 | [Distilling the Judge](lessons/04-distilling-the-judge.ipynb) | Can a cheap classifier replace an LLM judge as a filter? | Partly: F1 0.50 on the kept pages after 8,000 pages, against 0.68 for FineWeb-Edu's classifier |
+| 08.5 | [What the Filter Keeps](lessons/05-what-the-filter-keeps.ipynb) | Which pages does the filter keep, by the judge's score? | About half of what it keeps the judge would drop, almost all one point below the boundary |
+| 08.6 | [MinHash and the S-Curve](lessons/06-minhash-and-the-s-curve.ipynb) | Can near copies be found without comparing every pair? | Yes: the predicted S-curve matches the near copies at every similarity; the web sample has none |
+| 08.7 | [What to Do with Candidates](lessons/07-what-to-do-with-candidates.ipynb) | Which candidate copies should go? | Only checked ones: unchecked clusters chain unlike manuals together, checked candidates remove the shared policies and workflows |
+
+### The customer's text
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 08.8 | [Personal Data: What May Go In](lessons/08-personal-data.ipynb) | Which of the customer's text may enter training? | Every formatted piece is caught, 98 percent of the names with the model, 406 left: the batches stay out, the tickets go in through the detector |
+| 08.9 | [Contamination](lessons/09-contamination.ipynb) | Does the training text contain any test of the course? | The index finds all 391 planted items and flags no clean page; rewording is the gap it cannot close |
+| 08.10 | [The Domain Share](lessons/10-the-domain-share.ipynb) | What does a share of domain text buy on the customer's documents, and cost on the web? | Five percent cuts the loss on the customer's documents eightfold and costs the web nothing measurable |
+| 08.11 | [Template or Facts](lessons/11-template-or-facts.ipynb) | Did the domain text teach the template or the facts? | The template: the rest falls from 2.11 to 0.19 bits per byte, the digits only from 4.43 to 2.40 |
+| 08.12 | [Memorization](lessons/12-memorization.ipynb) | How often must a record be seen before the model gives it away? | Once is nothing; seen 40 to 80 times, every planted phone number ranks first |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 08.13 | [Build: The Data Pipeline](lessons/13-build-the-data-pipeline.py) | How is the data pipeline built? | `lab.data` in six commits, accepted against the recorded sample and runs |
 
 ## Exercises and solutions
 

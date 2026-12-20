@@ -34,24 +34,41 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### The requirement and the model
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 06.1 | [The Requirement as a Number](lessons/01-the-requirement-as-a-number.ipynb) | Concept | 2,995 runs without a failure; the operating characteristic of a plan |
-| 06.2 | [Fresh Tasks or Repeated Trials](lessons/02-fresh-tasks-or-repeated-trials.ipynb) | Concept | Why a bound per ticket needs distinct tasks run once; a second trial is worth $(1-\rho)/(1+\rho)$ of a fresh task |
-| 06.3 | [Small Model or Frontier Model](lessons/03-small-model-or-frontier-model.ipynb) | Concept | Six models on the same hardened suite with the signed workflows: pass@1, pass^2, paired differences |
-| 06.4 | [The Cost per Solved Task](lessons/04-the-cost-per-solved-task.ipynb) | Concept | Cost per solved task with the person for the failures, compared on the single tickets the deployment hands over |
-| 06.5 | [Go or No-Go per Workflow](lessons/05-go-or-no-go-per-workflow.ipynb) | Concept | The sequential gate per workflow and the scope cut with a person approving the rest |
-| 06.6 | [The Failure That Stopped the Gate](lessons/06-the-failure-that-stopped-the-gate.ipynb) | Concept | Every visit failure is one kind of ticket, where two signed rules contradict each other |
-| 06.7 | [A Shadow Pilot](lessons/07-a-shadow-pilot.ipynb) | Concept | A simulated week of the customer's tickets beside the team, disagreements settled against the signed rules |
-| 06.8 | [The Data Flywheel](lessons/08-the-data-flywheel.ipynb) | Concept | What the pilot found turned into tasks, and the new rules measured on them before and after |
-| 06.9 | [A Guard Before Every Write](lessons/09-a-guard-before-every-write.ipynb) | Concept | A guard on the signed invariants of every write, measured on the recorded episodes both ways |
-| 06.10 | [Quotas and the Audit Log](lessons/10-quotas-and-the-audit-log.ipynb) | Concept | A quota per tenant against a runaway, and an audit log chained by hashes, with the cost of every request |
-| 06.11 | [Pseudonyms Before the Model](lessons/11-pseudonyms-before-the-model.ipynb) | Concept | A gateway that replaces personal data by keyed tokens and restores them before a tool runs; nothing personal in 2,146 requests of the suite at no measurable cost |
-| 06.12 | [Names in Free Text](lessons/12-names-in-free-text.ipynb) | Concept | A rule-based detector on the installer batches: 95 percent of the pieces, 20 percent clean batches, every miss a name |
-| 06.13 | [A Local Model for Names](lessons/13-a-local-model-for-names.ipynb) | Concept | A named-entity model on the customer's CPU beside the rules: names caught from 76 to 94 percent, clean batches from 20 to 63 percent |
-| 06.14 | [Where Batches Still Leak](lessons/14-where-batches-still-leak.ipynb) | Concept | The table form still leaks, the model replaces error codes, and no threshold reaches 2,995 clean batches |
-| 06.15 | [The Report and the Deployment](lessons/15-report-and-deployment.py) | Program | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
-| 06.16 | [Build: The Handover](lessons/16-build-the-handover.py) | Build session | `lab.handover` and `lab.gateway` in six commits, accepted against the recorded scenarios |
+| 06.1 | [The Requirement as a Number](lessons/01-the-requirement-as-a-number.ipynb) | What does "99.9 percent reliable" demand as a test? | A plan, not a rate: 2,995 runs without a failure, which an agent at exactly 0.1 percent passes only 5 times in 100 |
+| 06.2 | [Fresh Tasks or Repeated Trials](lessons/02-fresh-tasks-or-repeated-trials.ipynb) | Is a second run of a task worth as much as a new task? | No: at a correlation of 0.85 it is worth little, so the handover runs 2,995 fresh tasks once each |
+| 06.3 | [Small Model or Frontier Model](lessons/03-small-model-or-frontier-model.ipynb) | Is a small model good enough, and how much better are the frontier models? | With the signed workflows Haiku and GPT Luna solve 98 and 97 percent; the frontier models solve every task, 1.6 and 3.1 points better, almost all on long requests |
+| 06.4 | [The Cost per Solved Task](lessons/04-the-cost-per-solved-task.ipynb) | Which model is cheaper once the failures are counted? | The small ones, on the single tickets the deployment hands over: there both solve every run, at 37 to 62 times less per solved task |
+
+### The handover test
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 06.5 | [Go or No-Go per Workflow](lessons/05-go-or-no-go-per-workflow.ipynb) | Which workflows pass the test? | Returns and escalations: 3,000 tickets each without a failure. Visits stop after the first batch |
+| 06.6 | [The Failure That Stopped the Gate](lessons/06-the-failure-that-stopped-the-gate.ipynb) | What stopped the visit gate? | One kind of ticket, where two signed rules contradict each other: 12 of 69 overdue tickets without a slot failed, none of 27 others |
+| 06.7 | [A Shadow Pilot](lessons/07-a-shadow-pilot.ipynb) | Does the agent hold up beside the team on a real week of tickets? | Wrong on 2 and 1 of 500 tickets, all in cases the suite has, consistent with the gate |
+| 06.8 | [The Data Flywheel](lessons/08-the-data-flywheel.ipynb) | How do the pilot's findings become tasks, and what did the new rules change? | The reopened ticket: 0 of 24 on the signed rules, 24 of 24 after the new rule; the other new cases were already handled |
+
+### The gateway
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 06.9 | [A Guard Before Every Write](lessons/09-a-guard-before-every-write.ipynb) | What does a guard on the signed invariants refuse, and what can it not see? | No passing write in 14,970 episodes; 69 forbidden writes of Flash-Lite; none of the steps an agent leaves out |
+| 06.10 | [Quotas and the Audit Log](lessons/10-quotas-and-the-audit-log.ipynb) | How does the gateway keep one tenant from starving the others, and keep a record of every request? | A quota per tenant puts the runaway's cost on the runaway; a hash chain breaks at the first changed entry |
+| 06.11 | [Pseudonyms Before the Model](lessons/11-pseudonyms-before-the-model.ipynb) | Can personal data in fields stay in the customer's systems without costing the agent? | Yes: nothing personal in 2,146 requests, every difference in success inside its interval |
+| 06.12 | [Names in Free Text](lessons/12-names-in-free-text.ipynb) | Can rules find every piece of personal data in free text? | 95 percent of the pieces, but only 20 percent clean batches, and every miss is a name |
+| 06.13 | [A Local Model for Names](lessons/13-a-local-model-for-names.ipynb) | What does a named-entity model on the customer's CPU add? | Names caught from 76 to 94 percent, clean batches from 20 to 63 percent |
+| 06.14 | [Where Batches Still Leak](lessons/14-where-batches-still-leak.ipynb) | Can any setting of the detector reach 2,995 clean batches? | No: the table form still leaks, and the model replaces error codes it should leave alone |
+
+### Report and build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 06.15 | [The Report and the Deployment](lessons/15-report-and-deployment.py) (program) | What does the customer sign, and what gets deployed? | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
+| 06.16 | [Build: The Handover](lessons/16-build-the-handover.py) | How are the handover and the gateway built? | `lab.handover` and `lab.gateway` in six commits, accepted against the recorded scenarios |
 
 The generated report for the customer: [go-no-go-report.md](go-no-go-report.md).
 

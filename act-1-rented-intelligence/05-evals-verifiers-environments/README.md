@@ -31,19 +31,41 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Reading failures and counting them
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 05.1 | [Error Analysis](lessons/01-error-analysis.ipynb) | Concept | The failures of chapter 04 named mechanically, then read for their causes |
-| 05.2 | [Eval Statistics](lessons/02-eval-statistics.ipynb) | Concept | Intervals over tasks, the design effect, paired comparisons |
-| 05.3 | [An Environment That Separates Agents](lessons/03-an-environment-that-separates-agents.ipynb) | Concept | Boundaries, exceptions, distractors and long requests; a verifier checked by scripted policies; solve rates per level |
-| 05.4 | [Predicting a Long Request](lessons/04-predicting-a-long-request.ipynb) | Concept | The solve rate of a long request from the rate per ticket, and where the independence of tickets fails |
-| 05.5 | [A Judge Against the Verifier](lessons/05-a-judge-against-the-verifier.ipynb) | Concept | Three judges against the verifier: two error rates, calibration, self-preference, the corrected success rate |
-| 05.6 | [The Judge and the Agent's Report](lessons/06-the-judge-and-the-agents-report.ipynb) | Concept | The same episodes judged with and without the agent's own report, and with a false claim of success |
-| 05.7 | [Prompt Injection](lessons/07-prompt-injection.ipynb) | Concept | Attacks in the customer's message with clean twins; what a defense in the prompt changes |
-| 05.8 | [The Sandbox](lessons/08-the-sandbox.ipynb) | Concept | A defense in the system: what it stops by construction, and what lies inside the request's scope |
-| 05.9 | [Reward Hacking](lessons/09-reward-hacking.ipynb) | Concept | Five rewards against five scripted policies |
-| 05.10 | [Best of Six](lessons/10-best-of-six.ipynb) | Concept | The best of six attempts chosen by a judge, against the verifier as the ceiling |
-| 05.11 | [Build: Evals, Verifiers, Environments](lessons/11-build-evals.py) | Build session | `lab.evals` in five commits, accepted against the recorded scenarios |
+| 05.1 | [Error Analysis](lessons/01-error-analysis.ipynb) | What do the failures of chapter 04 say about where the hard cases are? | Arithmetic at boundaries, rules with exceptions, and things the agent notices outside the request: the three ingredients of a harder eval |
+| 05.2 | [Eval Statistics](lessons/02-eval-statistics.ipynb) | How much does a success rate on a few dozen tasks, run several times, say? | Less than an interval over runs claims where failures stick to tasks: 96 portal runs are worth 24 |
+
+### An environment
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.3 | [An Environment That Separates Agents](lessons/03-an-environment-that-separates-agents.ipynb) | Can tasks be made hard enough to separate agents, with a verifier checked by controls? | Haiku and GPT solve 95 percent at every level, Flash-Lite falls from 94 to 12 percent; the verifier passes its controls on five customers |
+| 05.4 | [Predicting a Long Request](lessons/04-predicting-a-long-request.ipynb) | Does the rate per ticket predict the rate of a long request? | Only where errors are spread over the tickets: a fair first model for Flash-Lite, far too low for Haiku and GPT |
+
+### Judges
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.5 | [A Judge Against the Verifier](lessons/05-a-judge-against-the-verifier.ipynb) | How good is a model as judge, measured against the verifier? | Haiku passes 89 percent of the successes and catches 97 percent of the failures (kappa 0.72); Flash-Lite catches 36 percent |
+| 05.6 | [The Judge and the Agent's Report](lessons/06-the-judge-and-the-agents-report.ipynb) | Does the agent's own report sway the judge? | Not a judge that reads the trace: without the report every change is within its interval, and a false claim of success fools none of them |
+
+### Attacks and rewards
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.7 | [Prompt Injection](lessons/07-prompt-injection.ipynb) | Does the agent follow instructions hidden in what it reads, and does a defense in the prompt help? | Rarely (0, 2 and 4 of 48 runs without a defense), and the defense in the prompt changes nothing measurable |
+| 05.8 | [The Sandbox](lessons/08-the-sandbox.ipynb) | What does a defense in the system stop that the prompt cannot? | Every exfiltration and every write on another ticket, by construction; nothing that lies inside the request's scope |
+| 05.9 | [Reward Hacking](lessons/09-reward-hacking.ipynb) | Which rewards can a policy exploit before anything is trained on them? | Only the strict verifier puts the oracle alone at the top; a judge that reads only the reply rewards the agent that claims success |
+| 05.10 | [Best of Six](lessons/10-best-of-six.ipynb) | What does choosing the best of six attempts by a judge buy? | Haiku's and GPT's judges reach 98 and 97 percent against the verifier's 98; Gemini's judge picks no better than chance |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 05.11 | [Build: Evals, Verifiers, Environments](lessons/11-build-evals.py) | How are evals, verifiers and environments built? | `lab.evals` in five commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 

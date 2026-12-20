@@ -37,18 +37,40 @@ Chapter 05 (the verifier, the LLM judge and its cassettes), chapter 06 (the gate
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Preferences
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 11.1 | [Reward Models: Preferences from the Customer's Spec](lessons/01-reward-models.ipynb) | Concept | Preference pairs from the spec's order of failures, a Bradley-Terry reward model, and the kinds of pairs it orders like the spec and the kinds it does not |
-| 11.2 | [DPO: Preferences without a Reward Model](lessons/02-dpo.ipynb) | Concept | The implicit reward, plain DPO losing the answer format, and three fixes against the distilled model and GRPO |
-| 11.3 | [Refusal and Over-Refusal](lessons/03-refusal-and-over-refusal.ipynb) | Concept | Requests the customer forbids, each with a legitimate twin; the customer's model before and after DPO on pairs of other customers, one setting changed at a time |
-| 11.4 | [The Refusal Direction](lessons/04-the-refusal-direction.ipynb) | Concept | A difference of means between refused and answered requests, ablated and added, and what it does to both sides of the twins |
-| 11.5 | [Sparse Autoencoders: Features in the Card Model](lessons/05-sparse-autoencoders.ipynb) | Concept | A TopK SAE on the residual stream, reconstruction by variance and by success, a latent per kind of ticket, and an intervention that tests it |
-| 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Concept | A logistic decision model on the request, trained by log loss on the verifier's outcomes, its ECE with an interval, and what it buys in success |
-| 11.7 | [Why the Router Does Not Save Money](lessons/07-why-the-router-does-not-save-money.ipynb) | Concept | Success against cost at every threshold, and the break-even cost per episode on exactly the requests the router sends |
-| 11.8 | [The Judge in Three Bands](lessons/08-the-judge-in-three-bands.ipynb) | Concept | The LLM judge calibrated by a decision model, and accept, revise and escalate chosen from the customer's two targets |
-| 11.9 | [Requests That Must Stay](lessons/09-requests-that-must-stay.ipynb) | Concept | A local judge on the customer's model, fitted on which episodes, and a person's share as the sensitive share grows |
-| 11.10 | [Build: The Decision and Alignment Stack](lessons/10-build-the-decision-and-alignment-stack.py) | Build session | `lab.decision` and `lab.align` in six commits, accepted against the recorded runs |
+| 11.1 | [Reward Models: Preferences from the Customer's Spec](lessons/01-reward-models.ipynb) | Does a reward model trained on the spec's order of failures judge like the spec? | 87 percent of the test pairs; on a right action over a missed write only 61 percent, an interval that includes chance |
+| 11.2 | [DPO: Preferences without a Reward Model](lessons/02-dpo.ipynb) | Can preferences train the model without a reward model? | Plain DPO loses the answer format; with an NLL term it ends within the interval of GRPO, from fixed pairs |
+
+### Refusals
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 11.3 | [Refusal and Over-Refusal](lessons/03-refusal-and-over-refusal.ipynb) | Does DPO make the customer's model refuse what is forbidden without refusing what is allowed? | As sampled, it refuses everything; a ten times smaller step on balanced pairs refuses 92 percent of the forbidden and 41 percent of the twins |
+| 11.4 | [The Refusal Direction](lessons/04-the-refusal-direction.ipynb) | Is there one direction in the model that decides refusing? | Yes, from layer 14: removed, refusals fall from 70 to 12 percent; added, the twins are refused too. It is a lever for refusing, not a detector of forbidden requests |
+
+### Features
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 11.5 | [Sparse Autoencoders: Features in the Card Model](lessons/05-sparse-autoencoders.ipynb) | Does a sparse autoencoder find features the model decides by? | It finds a latent for 14 of 16 kinds of ticket, but removing one changes at most one action: none is a lever on its own |
+
+### Router and judge
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 11.6 | [A Calibrated Router](lessons/06-a-calibrated-router.ipynb) | Can a decision model on the request alone say whether the customer's model will handle it? | Yes: AUC 0.93, ECE 0.086; at 0.8 a quarter of the traffic stays on the customer's systems at the API's success |
+| 11.7 | [Why the Router Does Not Save Money](lessons/07-why-the-router-does-not-save-money.ipynb) | Does the router make the system cheaper? | No: the customer's model would have to cost about 48 times less per episode |
+| 11.8 | [The Judge in Three Bands](lessons/08-the-judge-in-three-bands.ipynb) | Can the LLM judge be turned into calibrated accept, revise and escalate decisions? | With its score as one feature of a decision model: ECE from 0.136 to 0.029, and both targets met on held-out tasks |
+| 11.9 | [Requests That Must Stay](lessons/09-requests-that-must-stay.ipynb) | Who judges a request the API may not see, and how much is left for a person? | A judge fitted on the model's own episodes; with every request sensitive, a person takes 81 percent |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 11.10 | [Build: The Decision and Alignment Stack](lessons/10-build-the-decision-and-alignment-stack.py) | How are the decision and alignment stacks built? | `lab.decision` and `lab.align` in six commits, accepted against the recorded runs |
 
 ## Exercises and solutions
 

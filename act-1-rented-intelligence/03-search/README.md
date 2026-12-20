@@ -37,18 +37,18 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 03.1 | [Lexical Search and Its Blind Spots](lessons/01-lexical-search-bm25.ipynb) | Concept | A test set with ground truth first; BM25 finds codes and misses users' words |
-| 03.2 | [Contrastive Training](lessons/02-contrastive-training.ipynb) | Concept | A two-tower model trained with InfoNCE: it learns templates and entities, not language |
-| 03.3 | [Embedding Models](lessons/03-embedding-models.ipynb) | Concept | The embedding models of two providers against BM25, by kind of question |
-| 03.4 | [Contextual Retrieval](lessons/04-contextual-retrieval.ipynb) | Concept | A section that does not name its product: the title, or a context written by a model |
-| 03.5 | [Hybrid Search](lessons/05-hybrid-search.ipynb) | Concept | Reciprocal rank fusion against each of its parts, and the full ablation |
-| 03.6 | [Reranking](lessons/06-reranking.ipynb) | Concept | A listwise reranker on the top 20: the answer moves to the first place, at a price per question |
-| 03.7 | [Search as a Tool](lessons/07-search-as-a-tool.ipynb) | Concept | One search before answering against a model that searches as often as it needs, over the lab's search and the chosen one |
-| 03.8 | [Search Without an Index](lessons/08-search-without-an-index.ipynb) | Concept | An agent with only grep and reading against both search tools |
-| 03.9 | [The Search as an MCP Server](lessons/09-mcp-search-server.py) | Program | JSON-RPC over stdio from scratch, stateless protocol revision, used by the tool loop and Claude Code |
-| 03.10 | [Build: Search](lessons/10-build-search.py) | Build session | `lab.customer` and `lab.search` in seven commits, accepted against the recorded scenarios |
+| 03.1 | [Lexical Search and Its Blind Spots](lessons/01-lexical-search-bm25.ipynb) | Where does search by words fail on the customer's documents? | BM25 finds 42 percent in the top ten: every error code (50 of 50), no symptom (0 of 50) |
+| 03.2 | [Contrastive Training](lessons/02-contrastive-training.ipynb) | What does a two-tower model trained on 2,108 pairs learn? | The customer's templates and entities (recall from 30 to 55 percent), not language: 3 of 50 reworded questions |
+| 03.3 | [Embedding Models](lessons/03-embedding-models.ipynb) | Do the providers' embedding models find what BM25 cannot? | Reworded questions, yes (46 and 50 of 50 against 26); most symptoms, no, because the chunk does not name its product |
+| 03.4 | [Contextual Retrieval](lessons/04-contextual-retrieval.ipynb) | What does the document's context in every chunk buy? | The title lifts scoped questions from 21-46 to 71-86 percent; a context written by a model finds 69 or 70 of 70 for every retriever |
+| 03.5 | [Hybrid Search](lessons/05-hybrid-search.ipynb) | When does fusing BM25 with embeddings beat its better part? | It depends on the partner: with OpenAI's embeddings it never loses, with Gemini's it always does |
+| 03.6 | [Reranking](lessons/06-reranking.ipynb) | What does a reranker move to the first place, and at what cost? | recall@1 from 62 to 83 percent, recall@10 hardly; 0.045 ct and 2.2 seconds per search |
+| 03.7 | [Search as a Tool](lessons/07-search-as-a-tool.ipynb) | Does a model that searches as often as it needs answer questions that take two lookups? | 18 or 19 of 20 against 0 of 20 with one search, at three to five times the cost |
+| 03.8 | [Search Without an Index](lessons/08-search-without-an-index.ipynb) | Does an agent with grep and reading need an index? | Not at this size: as many answers within the intervals, every error code found, at about twice the cost per question |
+| 03.9 | [The Search as an MCP Server](lessons/09-mcp-search-server.py) (program) | How does the search become a tool for any MCP host? | JSON-RPC over stdio from scratch, stateless, used by the tool loop and by Claude Code |
+| 03.10 | [Build: Search](lessons/10-build-search.py) | How are the customer and the search built? | `lab.customer` and `lab.search` in seven commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 

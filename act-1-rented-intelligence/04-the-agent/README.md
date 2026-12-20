@@ -35,25 +35,47 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+### Tasks with a verifier
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 04.1 | [Workflows as Tasks with a Verifier](lessons/01-workflows-as-tasks.ipynb) | Concept | The customer's workflows as 24 tasks with a state verifier, checked with two controls |
-| 04.2 | [pass@k and pass^k](lessons/02-pass-k.ipynb) | Concept | The share of tasks solved on every attempt, and failures that stick to tasks |
-| 04.3 | [Designed Tools and the Raw API](lessons/03-designed-tools-and-the-raw-api.ipynb) | Concept | Tools designed for the model against the REST API wrapped as one tool; what one success costs |
-| 04.4 | [One Shell Tool](lessons/04-one-shell-tool.ipynb) | Concept | One command-line tool with the content of the designed tools: as many successes, a third fewer tokens |
-| 04.5 | [Skills](lessons/05-skills.ipynb) | Concept | Everything in the prompt against skills loaded on demand: the context budget, and what the context invites |
-| 04.6 | [Subagents](lessons/06-subagents.ipynb) | Concept | A subagent with its own context: a small main context, extra requests, and advice the main agent cannot check |
-| 04.7 | [Durable State](lessons/07-durable-state.ipynb) | Concept | A crash at every write: restart, resume from a journal, and idempotency keys |
-| 04.8 | [A Coding Agent on Its Own Repo](lessons/08-a-coding-agent-on-its-own-repo.py) | Program | Mutants of the lab's code in a sandbox, the lab's tests as verifier, and where the verifier is weaker than the ground truth |
-| 04.9 | [Computer Use](lessons/09-computer-use.ipynb) | Concept | The return workflow through a portal without an API: screens, input actions, and what they cost |
-| 04.10 | [A Deep Agent on a Long Queue](lessons/10-a-deep-agent-on-a-long-queue.ipynb) | Concept | Queues of 1 to 32 tickets: the loop against a lead with a plan file, a workspace, compaction and workers |
-| 04.11 | [One Loop per Ticket](lessons/11-one-loop-per-ticket.ipynb) | Concept | A queue split by code into one loop per ticket, against the loop and the deep agent |
-| 04.12 | [Work That Must Be Read First](lessons/12-work-that-must-be-read-first.ipynb) | Concept | A field notice whose affected tickets must be found in their histories and ranked: code, one loop per ticket, the loop and the lead |
-| 04.13 | [Fan-Out](lessons/13-fan-out.ipynb) | Concept | Independent tickets to workers side by side: wall clock against tokens, and where shared state breaks it |
-| 04.14 | [A Pipeline of Roles](lessons/14-a-pipeline-of-roles.ipynb) | Concept | Triage and executor joined by a handoff: what it costs and how often a wrong handoff is carried out |
-| 04.15 | [A Quorum](lessons/15-a-quorum.ipynb) | Concept | Three triage agents vote, from one context or three, against the independence the vote assumes |
-| 04.16 | [A Handoff Contract](lessons/16-a-handoff-contract.ipynb) | Concept | Handoff states checked in code when the calendar changes between the agents, and what they cannot decide |
-| 04.17 | [Build: The Agent](lessons/17-build-the-agent.py) | Build session | `lab.agent` in seven commits, accepted against the recorded scenarios |
+| 04.1 | [Workflows as Tasks with a Verifier](lessons/01-workflows-as-tasks.ipynb) | How does a workflow become a task that a verifier can check? | 24 tasks checked on the state the agent leaves; the verifier passes two controls, the designed agent 96 of 96 runs per provider |
+| 04.2 | [pass@k and pass^k](lessons/02-pass-k.ipynb) | How often does the agent succeed on every attempt? | Every time, and that is the finding: the eval is saturated, and 288 runs without a failure bound the failure rate only below 1 percent |
+
+### Tools and context
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 04.3 | [Designed Tools and the Raw API](lessons/03-designed-tools-and-the-raw-api.ipynb) | Are tools designed for the model worth the work, against the REST API as one tool? | Slightly: 137 against 144 of 144 runs, and every failure is arithmetic the designed tools do for the model |
+| 04.4 | [One Shell Tool](lessons/04-one-shell-tool.ipynb) | Does one command-line tool do as well, for fewer tokens? | As many successes, a third fewer tokens per solved run |
+| 04.5 | [Skills](lessons/05-skills.ipynb) | Everything in the prompt, or skills loaded when the task needs them? | Skills read 15 to 20 times fewer tokens per task; what that saves depends on each provider's cache |
+| 04.6 | [Subagents](lessons/06-subagents.ipynb) | What does a subagent with its own context cost, and what does its advice do? | A small main context, 40 to 90 percent more tokens per task, and 133 against 144 of 144 runs: the main agent follows advice it cannot check |
+
+### Durability and other interfaces
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 04.7 | [Durable State](lessons/07-durable-state.ipynb) | How does an agent continue after a crash without doing a write twice? | Restart is clean in 25 percent of the crashes after a write; resume with idempotency keys in 360 of 360 runs |
+| 04.8 | [A Coding Agent on Its Own Repo](lessons/08-a-coding-agent-on-its-own-repo.py) (program) | Can a coding agent fix mutants of the lab's own code, judged by the lab's tests? | The tests accept 47 of 54 runs, the original line is back in 37; every run in between is a correct fix written differently |
+| 04.9 | [Computer Use](lessons/09-computer-use.ipynb) | What does a workflow cost through a portal without an API? | Twice the steps and 52 to 80 percent more cost per task; Gemini fails the returns whose days the portal leaves it to count |
+
+### Long queues and several agents
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 04.10 | [A Deep Agent on a Long Queue](lessons/10-a-deep-agent-on-a-long-queue.ipynb) | When does a lead with a plan file and workers beat the loop on a long queue? | Not on tokens at any length: the loop batches tickets, and its tokens per ticket fall as the queue grows |
+| 04.11 | [One Loop per Ticket](lessons/11-one-loop-per-ticket.ipynb) | What if code splits the queue into one loop per ticket? | The best design here: 64 of 64 tickets per provider, cheaper than the deep agent at any length |
+| 04.12 | [Work That Must Be Read First](lessons/12-work-that-must-be-read-first.ipynb) | Which design finds and ranks the tickets a field notice affects? | Code where the criterion is in a field; one loop per ticket fails every sweep, because it never sees the others |
+| 04.13 | [Fan-Out](lessons/13-fan-out.ipynb) | What do workers side by side save in time, and what do they cost? | Two to three and a half times faster, two to three times the tokens, and wrong where tickets share the calendar |
+| 04.14 | [A Pipeline of Roles](lessons/14-a-pipeline-of-roles.ipynb) | How often does an executor carry out a wrong handoff? | In 56 to 67 percent: it obeys almost every wrong "do nothing", and refuses most forbidden actions on its own |
+| 04.15 | [A Quorum](lessons/15-a-quorum.ipynb) | Do three triage votes lower the error as much as independent votes would? | Not from one context: its votes repeat each other's errors; votes from different contexts rarely do |
+| 04.16 | [A Handoff Contract](lessons/16-a-handoff-contract.ipynb) | What does a handoff state checked in code catch when the calendar changes between the agents? | Every change of the calendar, without a better end result: the backend already refuses a taken slot |
+
+### Build
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 04.17 | [Build: The Agent](lessons/17-build-the-agent.py) | How is the agent built? | `lab.agent` in seven commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 
