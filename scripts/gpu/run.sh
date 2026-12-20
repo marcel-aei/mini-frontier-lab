@@ -13,7 +13,7 @@ exec > >(tee -a "$LOG" /dev/console) 2>&1  # the console shows it in the provide
 finish() {
   echo "== finishing $RUN"
   if [ -n "$BUCKET" ]; then  # works also when the run failed before its environment existed
-    PYTHONPATH=/opt/lab/src "$HOME/.local/bin/uv" run -q --no-project --with boto3 python \
+    PYTHONPATH=/opt/lab/src "$HOME/.local/bin/uv" run -q --no-project --with boto3 --with numpy python \
       -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log" \
       || /opt/lab/.gpu/bin/python -m lab.core.store up "$LOG" "$BUCKET/runs/$RUN/vm.log"
   fi

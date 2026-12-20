@@ -15,6 +15,7 @@ without the customer's model unless ``--qwen`` (a download of about 5 GB).
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import platform
@@ -52,6 +53,14 @@ def environment(device: str) -> dict:
             "commit": os.popen("git rev-parse HEAD").read().strip()}  # fmt: skip
 
 
+def free_memory() -> None:
+    """Drop what a finished or failed part left: an exception's traceback keeps its frames, and
+    with them the model and the caches, in a reference cycle until the collector runs."""
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 class Out:
     def __init__(self, out: Path, remote: str, main: bool = True, only: str = ""):
         self.out, self.remote, self.main = out, remote, main
@@ -63,6 +72,7 @@ class Out:
         if self.only is not None and name not in self.only:
             return
         t0 = time.time()
+        held = torch.cuda.memory_allocated() if torch.cuda.is_available() else 0
         try:
             body = {
                 "synthetic": False,
@@ -73,18 +83,18 @@ class Out:
             traceback.print_exc()
             body = {"synthetic": False, "kind": f"chapter 12 GPU measurement: {name}",
                     "error": f"{type(e).__name__}: {str(e)[:500]}"}  # fmt: skip
-        body["seconds"] = round(time.time() - t0, 1)
+        body["part_seconds"] = round(time.time() - t0, 1)  # the whole part, loading included
+        body["memory_held_before"] = held  # bytes another part left on the GPU (should be ~0)
         if self.main:
             path = self.out / f"{name}.json"
             path.write_text(json.dumps(body, indent=1) + "\n")
             if self.remote:
                 P.upload(path, f"{self.remote}/{name}.json")
             print(
-                f"== {name}: {body['seconds']} s{' ERROR ' + body['error'] if 'error' in body else ''}",
+                f"== {name}: {body['part_seconds']} s{' ERROR ' + body['error'] if 'error' in body else ''}",
                 flush=True,
             )
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        free_memory()
         return body
 
 
@@ -160,28 +170,29 @@ def decode_part(device: str, tiny: bool, qwen: bool) -> dict:
                 del cache, out
             except torch.OutOfMemoryError:
                 rows.append({"path": "forward", "batch": b, "context": context, "oom": True})
-            if device.startswith("cuda"):
-                torch.cuda.empty_cache()
+            ids = out = cache = nxt = None  # noqa: F841 -- release the GPU tensors
+            free_memory()
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
     new = 8 if tiny else 128
-    for b in [1, 8] if tiny else [1, 8, 32, 128]:
-        ids = torch.randint(1000, 100_000, (b, 512 if not tiny else 32), device=device)
-        with torch.no_grad():
-            model.generate(
-                input_ids=ids, max_new_tokens=4, min_new_tokens=4, do_sample=False, pad_token_id=pad
-            )
-            bench.sync(device)
-            t0 = time.perf_counter()
-            model.generate(
-                input_ids=ids,
-                max_new_tokens=new,
-                min_new_tokens=new,
-                do_sample=False,
-                pad_token_id=pad,
-            )
-            bench.sync(device)
-        rows.append({"path": "generate", "batch": b, "context": ids.shape[1], "new_tokens": new,
-                     "seconds": (time.perf_counter() - t0) / new})  # fmt: skip
+    # generate computes the logits of every prompt token in its prefill (batch x 512 x 248,320
+    # numbers): at batch 128 that alone exceeds the GPU, so the path stops at 64
+    for b in [1, 8] if tiny else [1, 8, 32, 64]:
+        try:
+            ids = torch.randint(1000, 100_000, (b, 512 if not tiny else 32), device=device)
+            with torch.no_grad():
+                model.generate(input_ids=ids, max_new_tokens=4, min_new_tokens=4, do_sample=False,
+                               pad_token_id=pad)  # fmt: skip
+                bench.sync(device)
+                t0 = time.perf_counter()
+                model.generate(input_ids=ids, max_new_tokens=new, min_new_tokens=new,
+                               do_sample=False, pad_token_id=pad)  # fmt: skip
+                bench.sync(device)
+            rows.append({"path": "generate", "batch": b, "context": ids.shape[1], "new_tokens": new,
+                         "seconds": (time.perf_counter() - t0) / new})  # fmt: skip
+        except torch.OutOfMemoryError:
+            rows.append({"path": "generate", "batch": b, "context": 512, "oom": True})
+        ids = None
+        free_memory()
     prof = (
         profile_decode(model, device, 8 if tiny else 32, 32 if tiny else 2048)
         if device.startswith("cuda")
@@ -340,6 +351,8 @@ def sft_part(device: str, tiny: bool, qwen: bool) -> dict:
     params, _ = PT.with_lora(model, 16)
     opt = torch.optim.AdamW(params, lr=1e-4)
     data = [e for e, _ in A.frontier_examples(tok)]
+    if tiny:  # a CPU check of the code path: short episodes fit a laptop's memory
+        data = [A.Example(e.prompt[-128:], e.completion[:32]) for e in data]
     import random
 
     rng = random.Random(0)
@@ -349,8 +362,8 @@ def sft_part(device: str, tiny: bool, qwen: bool) -> dict:
     def step(part):
         total = sum(len(e.completion) for e in part)
         opt.zero_grad()
-        for i in range(0, len(part), 2):
-            lp, _ = PT.logprobs(model, part[i : i + 2])
+        for i in range(len(part)):  # one episode at a time: its logits are 248,320 per token
+            lp, _ = PT.logprobs(model, part[i : i + 1])
             (-lp.sum() / total).backward()
         opt.step()
 
