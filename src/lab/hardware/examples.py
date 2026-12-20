@@ -36,11 +36,16 @@ def fp8_pairs() -> list[tuple[str, str]]:
 # qwen-memory to an out-of-memory error and recorded train-profile and replay without their
 # step times; a second run repeated those five parts.
 BENCH = "hw-bench-20261220-162521"
+BENCH2 = "hw-bench-20261220-165424"
 PARTS = {
     "environment": BENCH,
     "roofline": BENCH,
     "kernels": BENCH,
     "gpt-memory": BENCH,
+    "train-profile": BENCH2,
+    "decode": BENCH2,
+    "replay": BENCH2,
+    "sft": BENCH2,
 }
 
 

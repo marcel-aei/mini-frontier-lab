@@ -27,6 +27,7 @@ from pathlib import Path
 
 import torch
 import torch.distributed as dist
+import torch.nn.functional as F
 
 from lab.hardware import bench, memory
 from lab.hardware import gpu as H
@@ -235,6 +236,8 @@ def kernel_table(prof, wall: float) -> dict:
             t <= 0
             or getattr(e, "device_type", None) is not None
             and str(e.device_type) != "DeviceType.CUDA"
+            or getattr(e, "is_user_annotation", False)
+            or "#" in e.key  # the optimizer's annotation spans its kernels: counted twice otherwise
         ):
             continue
         cats[categorize(e.key)] = cats.get(categorize(e.key), 0.0) + t / 1e6
@@ -296,8 +299,10 @@ def replay_part(device: str, tiny: bool, qwen: bool) -> dict:
 
 
 def train_profile_part(device: str, tiny: bool) -> dict:
-    """One training step of chapter 09's main model on one GPU (bf16 autocast, Muon, no compile):
-    time, MFU, and where the GPU time goes."""
+    """One training step of chapter 09's main model on one GPU (bf16 autocast, Muon) in three
+    settings: plain fp32 for what autocast leaves in fp32 (Muon's Newton-Schulz products), TF32
+    for those, and TF32 with ``torch.compile`` as in chapter 09's run: time, MFU, and where the
+    GPU time goes."""
     from torch.profiler import ProfilerActivity, profile
 
     from lab.pretrain.muon import make_optimizer
@@ -308,31 +313,49 @@ def train_profile_part(device: str, tiny: bool) -> dict:
         else H.main_model()
     )
     batch, seq = (2, 64) if tiny else (16, 2048)
-    torch.manual_seed(0)
-    model = GPT(cfg).to(device)
-    opt = make_optimizer(model, "muon", 0.02)
-    x = torch.randint(0, cfg.vocab, (batch, seq), device=device)
     dev = device.split(":")[0]
+    body = {"model": cfg.to_dict(), "batch": batch, "seq": seq,
+            "flops_per_token": flops_per_token(cfg, seq), "tokens": batch * seq, "settings": []}  # fmt: skip
+    for name, tf32, compiled in (("fp32", False, False), ("tf32", True, False), ("tf32+compile", True, True)):  # fmt: skip
+        if compiled and dev != "cuda":
+            continue
+        torch.backends.cuda.matmul.allow_tf32 = tf32
+        torch.set_float32_matmul_precision("high" if tf32 else "highest")
+        torch.manual_seed(0)
+        model = GPT(cfg).to(device)
+        opt = make_optimizer(model, "muon", 0.02)
+        fwd = torch.compile(model) if compiled else model
+        x = torch.randint(0, cfg.vocab, (batch, seq), device=device)
 
-    def step():
-        with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
-            loss = memory.forward_loss(model, x, x)
-        opt.zero_grad()
-        loss.backward()
-        opt.step()
+        def step(fwd=fwd, opt=opt, x=x):
+            with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "cuda"):
+                logits = fwd(x).logits  # the model's own forward, as in chapter 09's loop
+                loss = F.cross_entropy(logits.float().reshape(-1, logits.shape[-1]), x.reshape(-1))
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
 
-    seconds = bench.timed(step, device, reps=3 if tiny else 10, warmup=2)
-    body = {"model": cfg.to_dict(), "batch": batch, "seq": seq, "seconds": seconds,
-            "flops_per_token": flops_per_token(cfg, seq), "tokens": batch * seq}  # fmt: skip
-    if device.startswith("cuda"):
-        with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
-            bench.sync(device)
+        row = {"name": name, "tf32": tf32, "compile": compiled,
+               "seconds": bench.timed(step, device, reps=3 if tiny else 10, warmup=3)}  # fmt: skip
+        if device.startswith("cuda"):
+            with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+                bench.sync(device)
+                t0 = time.perf_counter()
+                for _ in range(3):
+                    step()
+                bench.sync(device)
+                wall = time.perf_counter() - t0
+            row["profile"] = {"steps": 3, **kernel_table(prof, wall)}
             t0 = time.perf_counter()
             for _ in range(3):
-                step()
+                opt.step()
             bench.sync(device)
-            wall = time.perf_counter() - t0
-        body["profile"] = {"steps": 3, **kernel_table(prof, wall)}
+            row["optimizer_seconds"] = (time.perf_counter() - t0) / 3
+        body["settings"].append(row)
+        del model, opt, fwd, step
+        free_memory()
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.set_float32_matmul_precision("highest")
     return body
 
 
