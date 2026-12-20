@@ -4,7 +4,7 @@ vLLM, Ollama and llama.cpp all speak Chat Completions. Instead of starting a ser
 small fake one as a transport: it reads the request body like a real server would and answers in
 the Chat Completions format. ``LocalClient`` and the unchanged ``run_tool_loop`` do the rest.
 
-    uv run python act-1-rented-intelligence/01-first-contact/solutions/ex05_local_server.py
+    uv run python act-1-rented-intelligence/01-first-contact/solutions/ex06_local_server.py
 
 To run it against a real server, replace ``fake_server`` with ``httpx_transport()`` and start
 for example ``vllm serve Qwen/Qwen3-0.6B --enable-auto-tool-choice --tool-call-parser hermes``.

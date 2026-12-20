@@ -60,7 +60,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 01.2 | How fast old thinking fills the context over 10 turns, for three template policies | [`ex02_thinking_in_context.py`](solutions/ex02_thinking_in_context.py) |
 | 01.3 | Add "mixed" to the schema and measure how the model's answers change | [`ex03_allow_mixed.py`](solutions/ex03_allow_mixed.py) |
 | 01.4 | A new tool, driven by a scripted model: normal answer, unknown tool, step limit | [`ex04_new_tool.py`](solutions/ex04_new_tool.py) |
-| 01.6 | A fourth dialect: the tool loop against a local OpenAI-compatible server | [`ex05_local_server.py`](solutions/ex05_local_server.py) |
+| 01.6 | A fourth dialect: the tool loop against a local OpenAI-compatible server | [`ex06_local_server.py`](solutions/ex06_local_server.py) |
 
 ```bash
 make exercises CHAPTER=01
