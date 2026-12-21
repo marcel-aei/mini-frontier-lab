@@ -7,7 +7,7 @@ an escalation, a note) is appended to ``writes``; the verifier of a task compare
 consequential writes with the expected ones.
 
 Writes can carry an idempotency key. A write whose key was seen before returns the first result
-and changes nothing: lesson 04.4 shows why an agent that can crash and resume needs that.
+and changes nothing: lesson 04.7 shows why an agent that can crash and resume needs that.
 """
 
 from __future__ import annotations

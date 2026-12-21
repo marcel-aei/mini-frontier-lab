@@ -5,7 +5,7 @@ file that matches, and greps again. Nothing is built ahead of time and nothing g
 the model has to spell what it looks for the way the documents spell it. ``file_tools`` gives a
 model the customer's documents in the same way: ``grep_documents`` returns every line that
 matches a regular expression, with its document and line number, and ``read_document`` returns
-a whole document. Lesson 03.5 measures this agent on the questions of the search agent.
+a whole document. Lesson 03.8 measures this agent on the questions of the search agent.
 """
 
 from __future__ import annotations

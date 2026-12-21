@@ -1,0 +1,30 @@
+{
+ "workflow": "Train on GPU (.github/workflows/train-gpu.yml)",
+ "actions_run": 50148063051,
+ "launched": "2026-12-17T20:16:49Z",
+ "inputs": {
+  "action": "launch",
+  "provider": "nebius",
+  "plan": "pt-grpo",
+  "machine": "default",
+  "max_usd": "45",
+  "args": "--init-run pt-sft-20261217-192712 --trials 0"
+ },
+ "commit": "67ba9bc15f2f3abe66d236b26d8733bebd0bbd61",
+ "environment": {
+  "note": "not recorded by the run; the newest releases on PyPI when it was launched, as scripts/gpu/posttrain-constraints.txt pins them for new runs",
+  "uv": "0.13.17",
+  "python": "3.12 (uv managed)",
+  "torch": "2.15.0 (cu132)",
+  "transformers": "5.27.1",
+  "tokenizers": "0.23.3",
+  "huggingface-hub": "2.8.0",
+  "numpy": "2.5.5",
+  "kernels": "0.19.3",
+  "flash-linear-attention": "0.6.1",
+  "fla-core": "0.6.1",
+  "attention": "kernels-community/flash-attn3",
+  "model": "Qwen/Qwen3.5-2B@15852e8c16360a2fea060d615a32b45270f8a8fc"
+ },
+ "gpu": "Nebius gpu-h100-sxm/1gpu-16vcpu-200gb (1x H100)"
+}

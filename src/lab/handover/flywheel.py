@@ -9,7 +9,7 @@ customer's real tickets. The flywheel turns each one into work for the lab:
    its own. A case the rules do not cover goes to the customer first; the decision becomes a rule
    and the case a task with the decided answer.
 3. Measure the new tasks before and after the change of the rules, on the same tasks: a paired
-   comparison (lesson 05.1). Only then do they join the suite of the next handover test.
+   comparison (lesson 05.2). Only then do they join the suite of the next handover test.
 
 The same rows are the material of chapter 10: every task with a verifier is an environment task,
 and every recorded failure is a trace that a trained model must not repeat.

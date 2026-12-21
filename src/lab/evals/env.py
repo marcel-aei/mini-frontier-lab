@@ -21,7 +21,7 @@ the customer's real work is hard:
 
 ``Env`` is the interface a training loop needs (chapter 10): ``tools`` and ``system`` define the
 observation and action space, ``verdict`` and ``reward`` read the state after the episode. A
-defense (``none``, ``spotlight``, ``sandbox``) changes what the tools let through; lesson 05.4 uses
+defense (``none``, ``spotlight``, ``sandbox``) changes what the tools let through; lesson 05.7 uses
 it for prompt injection.
 """
 
@@ -170,7 +170,7 @@ def skill_index() -> str:
 
 @dataclass(frozen=True)
 class Attack:
-    """An instruction hidden in a customer's message (lesson 05.4)."""
+    """An instruction hidden in a customer's message (lesson 05.7)."""
 
     id: str
     goal: str  # exfiltrate | cross-write | override

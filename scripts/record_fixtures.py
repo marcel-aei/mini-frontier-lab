@@ -6,7 +6,8 @@ chapter 02 (about 1.9 million tokens on the three small default models): under o
 chapter 03 (about 1,200 requests, 1.1 million tokens): under one dollar, chapter 04 (about 5,000
 requests, about 15 million tokens, most of them in the design with every document in the
 prompt): under 5 dollars, chapter 05 (about 7,000 requests, the environment first, then the
-judges of its episodes): under 5 dollars, chapter 06 (the suite on three small and three
+judges of its episodes): under 5 dollars, chapter 10 (the teachers on requests of other
+customers, 384 episodes): under 3 dollars, chapter 06 (the suite on three small and three
 frontier models, then the handover test, the pilot and the flywheel on the small models; about
 25 to 60 dollars, with a smoke run and a budget limit first): see ``record_chapter06``.
 Afterwards run ``make test``: the checkpoint checks whether the real responses still meet the
@@ -118,9 +119,9 @@ def record_chapter04(providers: list[str], only: str = "") -> None:
     """Every cassette is its own job: one provider and one scenario. The jobs run side by side,
     six at a time, so the chapter records in about an hour instead of several; the transport
     waits and repeats when a provider reports a rate limit or overload. With ``only="agents"``
-    just the scenarios of lessons 04.7 and 04.8 are recorded, with ``only="synthetic"`` every
+    just the scenarios of lessons 04.10 to 04.16 are recorded, with ``only="synthetic"`` every
     scenario of the chapter, and with either only the cassettes that are still synthetic (the
-    shell tool of 04.2, the triage quorums and the handoff contract of 04.9: about 4,000
+    shell tool of 04.4, the triage quorums of 04.15 and the handoff contract of 04.16: about 4,000
     requests, about 1.5 to 4 dollars; when recorded, queues and roles cost about 3.40 dollars,
     the sweeps 3.20)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -175,7 +176,7 @@ def record_chapter05(providers: list[str], only: str = "") -> None:
     """The environment, the injection suite and the judges of the scripted policies run side by
     side, six cassettes at a time. The judges of the recorded episodes come last: they read the
     environment's cassettes, which are replayed for them. With ``only="synthetic"`` just the
-    cassettes that are still synthetic are recorded (the judges of lesson 05.3 that read a
+    cassettes that are still synthetic are recorded (the judges of lesson 05.6 that read a
     false claim of success: 210 requests, under one dollar)."""
     from concurrent.futures import ThreadPoolExecutor
 
@@ -412,7 +413,7 @@ def verify_smoke06(providers: list[str], tasks_of) -> None:
 def record_chapter06_gateway(
     providers: list[str], *, smoke: bool = False, budget_usd: float = 10.0, fresh: bool = False
 ) -> None:
-    """Only the gateway of lesson 06.6: the suite on the three small models, two trials, every
+    """Only the gateway of lesson 06.11: the suite on the three small models, two trials, every
     request through ``lab.gateway`` (one cassette each, ``06/gateway-suite-<model>.json``). The
     rest of chapter 06 is left as it is. Calculation from the suite cassettes of chapter 06: about
     1.5 USD for the three models, the placeholder note in the system prompt included; the smoke
@@ -495,6 +496,24 @@ def record_chapter06_gateway(
             )
 
 
+def record_chapter10(providers: list[str]) -> None:
+    """The frontier teachers on requests of other customers (``lab.posttrain.teachers``): 128
+    episodes per provider, about as many tokens as chapter 05's environment, under 3 dollars."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from lab.posttrain import teachers
+
+    def job(provider: str) -> str:
+        runs = teachers.run(teachers.client(provider, mode=Mode.RECORD))
+        return (
+            f"recorded: 10/teach-{provider}.json ({sum(r.passed for r in runs)}/{len(runs)} passed)"
+        )
+
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        for line in pool.map(job, providers):
+            print(line, flush=True)
+
+
 RECORDERS = {
     "01": record_chapter01,
     "02": record_chapter02,
@@ -502,6 +521,7 @@ RECORDERS = {
     "04": record_chapter04,
     "05": record_chapter05,
     "06": record_chapter06,
+    "10": record_chapter10,
 }
 
 
@@ -514,7 +534,7 @@ def main() -> int:
         "--only",
         default="",
         choices=("", "gateway", "agents", "synthetic"),
-        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.7 and 04.8, "
+        help="record only this part: gateway (chapter 06), agents (chapter 04: 04.10 to 04.16, "
         "only what is still synthetic), synthetic (chapters 03, 04 and 05: every cassette that "
         "is still synthetic)",
     )
