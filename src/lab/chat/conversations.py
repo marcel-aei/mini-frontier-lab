@@ -11,12 +11,14 @@ strategy; only the final question goes to the model.
 
 from __future__ import annotations
 
+import json
 import random
 import re
 from dataclasses import dataclass, field
 from functools import cache
 
 from lab.clients.base import Message
+from lab.clients.fake import approx_tokens
 
 
 @dataclass(frozen=True)
@@ -267,7 +269,7 @@ class Fact:
 
     @property
     def updated(self) -> bool:
-        raise NotImplementedError("built in the build session 02.7")
+        return bool(self.stale)
 
 
 @dataclass(frozen=True)
@@ -279,32 +281,60 @@ class Conversation:
     meta: dict = field(default_factory=dict, compare=False)
 
     def messages(self) -> list[Message]:
-        raise NotImplementedError("built in the build session 02.7")
+        out: list[Message] = []
+        for user, assistant in self.turns:
+            out += [Message.user(user), Message.assistant(assistant)]
+        return out
 
     def question_prompt(self) -> str:
-        raise NotImplementedError("built in the build session 02.7")
+        lines = [f"{i}. {SLOTS[f.slot].question}" for i, f in enumerate(self.facts, 1)]
+        return QUESTION_INTRO + "\n" + "\n".join(lines)
 
     @property
     def tokens(self) -> int:
-        raise NotImplementedError("built in the build session 02.7")
+        return sum(approx_tokens(m.text) for m in self.messages())
 
     def score(self, answer_text: str) -> list[bool]:
         """One bool per fact: does the answer to question i contain the latest value?"""
-        raise NotImplementedError("built in the build session 02.7")
+        answers = parse_answers(answer_text)
+        return [
+            _norm(f.value) in _norm(answers.get(str(i), "")) for i, f in enumerate(self.facts, 1)
+        ]
 
     def errors(self, answer_text: str) -> list[str]:
         """Per fact: ``correct``, or why not: ``stale`` (an old value), ``distractor`` (someone
         else's value), ``unknown`` (no answer) or ``wrong`` (anything else)."""
-        raise NotImplementedError("built in the build session 02.7")
+        answers = parse_answers(answer_text)
+        out = []
+        for i, f in enumerate(self.facts, 1):
+            a = _norm(answers.get(str(i), ""))
+            if _norm(f.value) in a:
+                out.append("correct")
+            elif any(_norm(v) in a for v in f.stale):
+                out.append("stale")
+            elif f.distractor and _norm(f.distractor) in a:
+                out.append("distractor")
+            elif not a or "unknown" in a:
+                out.append("unknown")
+            else:
+                out.append("wrong")
+        return out
 
 
 def _norm(text: str) -> str:
-    raise NotImplementedError("built in the build session 02.7")
+    return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
 def parse_answers(text: str) -> dict[str, str]:
     """The first JSON object in a reply, as {"1": "...", ...}. Code fences and prose are ignored."""
-    raise NotImplementedError("built in the build session 02.7")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return {}
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return {}
+    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
 
 def make_conversation(
@@ -315,27 +345,94 @@ def make_conversation(
     p_distractor: float = 0.5,
 ) -> Conversation:
     """A conversation of ``n_turns`` exchanges with ``n_facts`` planted facts and ground truth."""
-    raise NotImplementedError("built in the build session 02.7")
+    rng = random.Random(seed)
+    slots = rng.sample(list(SLOTS), n_facts)
+    # Each event (statement, update, distractor) gets its own turn; the last turn stays filler.
+    plan: list[tuple[str, str]] = []  # (slot, kind)
+    for key in slots:
+        plan.append((key, "state"))
+        if SLOTS[key].update and rng.random() < p_update:
+            plan.append((key, "update"))
+        if rng.random() < p_distractor:
+            plan.append((key, "distractor"))
+    if len(plan) > n_turns - 1:
+        raise ValueError(f"{len(plan)} events do not fit into {n_turns} turns")
+    event_turns = sorted(rng.sample(range(n_turns - 1), len(plan)))
+    rng.shuffle(plan)
+    when = dict(zip(plan, event_turns, strict=True))
+    for key in slots:  # a statement comes before its update
+        s, u = (key, "state"), (key, "update")
+        if u in when and when[u] < when[s]:
+            when[s], when[u] = when[u], when[s]
+    by_turn = {turn: event for event, turn in when.items()}
+
+    values: dict[str, list[tuple[int, str]]] = {k: [] for k in slots}
+    distractors: dict[str, str] = {}
+    topics = list(TOPICS)
+    turns: list[tuple[str, str]] = []
+    for t in range(n_turns):
+        topic = topics[rng.randrange(len(topics))]
+        user, assistant = TOPICS[topic][rng.randrange(len(TOPICS[topic]))]
+        opener = _OPENERS[rng.randrange(len(_OPENERS))]
+        if t in by_turn:
+            key, kind = by_turn[t]
+            slot = SLOTS[key]
+            used = {v for _, v in values[key]} | set(distractors.values())
+            value = rng.choice([v for v in slot.values if v not in used])
+            template = {"state": slot.state, "update": slot.update, "distractor": slot.distractor}
+            sentence = str(template[kind]).format(v=value)
+            if kind == "distractor":
+                distractors[key] = value
+            else:
+                values[key].append((t, value))
+            ack = _ACKS[rng.randrange(len(_ACKS))]
+            turns.append((f"{sentence} {opener}{user}", f"{ack}{assistant}"))
+        else:
+            turns.append((f"{opener}{user}", assistant))
+
+    facts = []
+    for key in slots:
+        history = values[key]
+        facts.append(
+            Fact(
+                slot=key,
+                value=history[-1][1],
+                turn=history[-1][0],
+                first_turn=history[0][0],
+                stale=tuple(v for _, v in history[:-1]),
+                distractor=distractors.get(key),
+            )
+        )
+    facts.sort(key=lambda f: f.first_turn)
+    events = tuple(sorted((turn, key, kind) for turn, (key, kind) in by_turn.items()))
+    return Conversation(seed, tuple(turns), tuple(facts), events, {"n_turns": n_turns})
 
 
 def make_conversations(n: int, n_turns: int = 100, seed: int = 0, **kw) -> list[Conversation]:
-    raise NotImplementedError("built in the build session 02.7")
+    return [make_conversation(seed + i, n_turns, **kw) for i in range(n)]
 
 
 # --- The oracle: what a perfect reader of the prompt would answer -----------------------------
 
 
 def _value_pattern(slot: Slot) -> str:
-    raise NotImplementedError("built in the build session 02.7")
+    return "(?P<v>" + "|".join(re.escape(v) for v in slot.values) + ")"
 
 
 def _patterns(slot: Slot) -> list[re.Pattern[str]]:
-    raise NotImplementedError("built in the build session 02.7")
+    pats = []
+    for template in (slot.state, slot.update):
+        if template:
+            head, tail = template.split("{v}")
+            pats.append(re.compile(r"(?<![\w'])" + re.escape(head) + _value_pattern(slot)))
+    # Memory notes written by the oracle: "- city: Leipzig"
+    pats.append(re.compile(r"^- " + re.escape(slot.key) + r": " + _value_pattern(slot), re.M))
+    return pats
 
 
 @cache
 def _all_patterns() -> dict[str, list[re.Pattern[str]]]:
-    raise NotImplementedError("built in the build session 02.7")
+    return {key: _patterns(slot) for key, slot in SLOTS.items()}
 
 
 def oracle_facts(text: str) -> dict[str, str]:
@@ -344,13 +441,26 @@ def oracle_facts(text: str) -> dict[str, str]:
     This is the ceiling a perfect reader reaches. The synthetic cassettes use it, and exercises
     use it to test context strategies without an API.
     """
-    raise NotImplementedError("built in the build session 02.7")
+    found: dict[str, tuple[int, str]] = {}
+    for key, pats in _all_patterns().items():
+        for pat in pats:
+            for m in pat.finditer(text):
+                if key not in found or m.start() > found[key][0]:
+                    found[key] = (m.start(), m.group("v"))
+    return {k: v for k, (_, v) in found.items()}
 
 
 def fact_sentence(key: str, value: str) -> str:
-    raise NotImplementedError("built in the build session 02.7")
+    return SLOTS[key].state.format(v=value)
 
 
 def oracle_answer(text: str, questions: str) -> str:
     """Answer the numbered questions in ``questions`` from ``text``, as JSON."""
-    raise NotImplementedError("built in the build session 02.7")
+    facts = oracle_facts(text)
+    by_question = {slot.question: key for key, slot in SLOTS.items()}
+    out = {}
+    for line in questions.splitlines():
+        m = re.match(r"(\d+)\. (.+)$", line.strip())
+        if m and m.group(2) in by_question:
+            out[m.group(1)] = facts.get(by_question[m.group(2)], "unknown")
+    return json.dumps(out)
