@@ -3,6 +3,9 @@
 Docs: https://developers.openai.com/api/reference/resources/responses
 Quirks: messages and tool calls are peer *items* in ``input``/``output``. A tool result is its
 own item ``function_call_output``, and arguments arrive as a JSON *string*.
+``usage.input_tokens`` includes cached tokens and tokens written to the cache, so we subtract
+both. Newer models report writes as ``input_tokens_details.cache_write_tokens`` and bill them at
+1.25 times the input price: https://developers.openai.com/api/docs/guides/prompt-caching
 """
 
 from __future__ import annotations
@@ -104,12 +107,15 @@ class OpenAIClient(HttpClient):
                     summary = " ".join(s.get("text", "") for s in item.get("summary", []))
                     blocks.append(Thinking(summary, raw=item))
         u = data.get("usage", {})
-        cached = (u.get("input_tokens_details") or {}).get("cached_tokens", 0)
+        details = u.get("input_tokens_details") or {}
+        cached = details.get("cached_tokens", 0) or 0
+        written = details.get("cache_write_tokens", 0) or 0
         reasoning = (u.get("output_tokens_details") or {}).get("reasoning_tokens", 0)
         usage = Usage(
-            input_tokens=u.get("input_tokens", 0),
+            input_tokens=u.get("input_tokens", 0) - cached - written,
             output_tokens=u.get("output_tokens", 0),
             cache_read_tokens=cached,
+            cache_write_tokens=written,
             reasoning_tokens=reasoning,
         )
         stop: StopReason

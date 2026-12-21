@@ -2,7 +2,8 @@
 
 Docs: https://ai.google.dev/api/generate-content
 Quirks: the model's role is called ``model``, content is ``parts``, tool calls carry no ID and
-are matched by function name. Thinking tokens are reported separately in ``thoughtsTokenCount``.
+are matched by function name. ``promptTokenCount`` includes cached tokens, thinking tokens are
+reported separately in ``thoughtsTokenCount``.
 
 Two quirks matter for tools:
 
@@ -158,7 +159,7 @@ class GeminiClient(HttpClient):
         cached = u.get("cachedContentTokenCount", 0)
         thoughts = u.get("thoughtsTokenCount", 0)
         usage = Usage(
-            input_tokens=u.get("promptTokenCount", 0),
+            input_tokens=u.get("promptTokenCount", 0) - cached,
             output_tokens=u.get("candidatesTokenCount", 0) + thoughts,
             cache_read_tokens=cached,
             reasoning_tokens=thoughts,
