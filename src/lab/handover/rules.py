@@ -125,17 +125,9 @@ ADDED = {  # (decision, workflow) -> sentence appended to that workflow's text
 
 
 def decisions(version: str) -> tuple[Decision, ...]:
-    if version not in VERSIONS:
-        raise ValueError(f"unknown version {version!r}, allowed: {VERSIONS}")
-    stages = {"v1": (), "signed": ("before",), "v2": ("before", "pilot")}[version]
-    return tuple(d for d in DECISIONS if d.stage in stages)
+    raise NotImplementedError
 
 
 def rules(customer: Customer, version: str = "signed") -> dict[str, str]:
     """The workflow texts of ``version`` with the customer's numbers."""
-    texts = dict(skills(customer))
-    for d in decisions(version):
-        for (decision, workflow), sentence in ADDED.items():
-            if decision == d.id:
-                texts[workflow] += "\n" + sentence
-    return texts
+    raise NotImplementedError

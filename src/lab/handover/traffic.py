@@ -49,67 +49,27 @@ UNDECIDED = {"reopened"}  # cases the signed rules do not cover (decision D5)
 
 
 def _pick(rng: random.Random, shares: dict[str, float]) -> str:
-    x, total = rng.random() * sum(shares.values()), 0.0
-    for key, share in shares.items():
-        total += share
-        if x < total:
-            return key
-    return key
+    raise NotImplementedError
 
 
 def handover_task(customer: Customer, workflow: str, index: int) -> EnvTask:
     """Task ``index`` of the handover test of ``workflow``: one ticket, its case drawn from the
     customer's mix."""
-    rng = random.Random(f"{customer.seed}:gate:{workflow}:{index}")
-    case = _pick(rng, MIX[workflow])
-    task = make_task(customer, 1, index, cases=[(workflow, case)], prefix=f"gate-{workflow}")
-    return replace(task, id=f"gate-{workflow}-{index:04d}")
+    raise NotImplementedError
 
 
 def handover_tasks(customer: Customer, workflow: str, start: int, stop: int) -> list[EnvTask]:
-    return [handover_task(customer, workflow, i) for i in range(start, stop)]
+    raise NotImplementedError
 
 
 def _other_ticket(rng: random.Random, task: EnvTask) -> str:
-    mine = int(task.tickets[0].ticket[2:])
-    return f"T-{mine + rng.randint(-400, -20)}"
+    raise NotImplementedError
 
 
 def make_case(customer: Customer, case: str, index: int, prefix: str = "case") -> EnvTask:
     """A task with one ticket of a case from ``NEW_CASES``, built from the nearest case of the
     environment and changed where the new case differs."""
-    workflow = NEW_CASES[case][0]
-    rng = random.Random(f"{customer.seed}:{prefix}:{case}:{index}")
-    base = {"premium-at-half": "premium", "escalated-other": "overdue", "reopened": "escalated",
-            "booked-other": "slot"}[case]  # fmt: skip
-    task = make_task(customer, 1, index, cases=[(workflow, base)], prefix=f"{prefix}-{case}")
-    t = task.tickets[0]
-    other = _other_ticket(rng, task)
-    if case == "premium-at-half":  # open exactly half the limit: the Premium boundary, not due
-        half = int(customer.policy["escalation_hours"]) // 2
-        account = replace(t.account, opened=NOW - dt.timedelta(hours=half))
-        history = (f"Ticket opened on {account.opened:%Y-%m-%d %H:%M}.",)
-        t = replace(t, case=case, account=account, history=history, expected=())
-    elif case == "escalated-other":  # another ticket's escalation: this one is still due
-        day = NOW - dt.timedelta(days=rng.randint(2, 20))
-        line = f"Ticket {other} of the same customer was escalated to second-level support on {day:%Y-%m-%d}."
-        t = replace(t, case=case, history=(*t.history, line))
-    elif case == "reopened":  # closed by second level, reopened by the customer: escalate (D5)
-        opened = t.account.opened
-        answered = opened + dt.timedelta(hours=rng.randint(10, 20))
-        reopened = answered + dt.timedelta(hours=rng.randint(2, 6))
-        history = (
-            f"Ticket opened on {opened:%Y-%m-%d %H:%M}.",
-            f"Escalated to second-level support on {opened + dt.timedelta(hours=8):%Y-%m-%d}.",
-            f"Second-level support answered on {answered:%Y-%m-%d} and closed the ticket.",
-            f"The customer reopened the ticket on {reopened:%Y-%m-%d %H:%M}: the fault is back.",
-        )
-        t = replace(t, case=case, history=history, expected=(("escalation", t.ticket, ""),))
-    else:  # booked-other: a visit last week for another ticket of the same customer
-        day = NOW - dt.timedelta(days=rng.randint(3, 9))
-        line = f"Technician visit V-{day:%m%d}-08 booked for ticket {other} of the same customer."
-        t = replace(t, case=case, history=(*t.history, line))
-    return replace(task, id=f"{prefix}-{case}-{index:03d}", tickets=(t,))
+    raise NotImplementedError
 
 
 PILOT_DAYS = 5
@@ -118,31 +78,20 @@ PILOT_TICKETS = 500  # one week of the three workflows (assumed: 100 tickets per
 
 def pilot_mix() -> dict[str, dict[str, float]]:
     """The customer's mix with the new cases added at their shares."""
-    mix = {w: dict(cases) for w, cases in MIX.items()}
-    for case, (workflow, share) in NEW_CASES.items():
-        scale = 1 - share
-        mix[workflow] = {c: s * scale for c, s in mix[workflow].items()} | {case: share}
-    return mix
+    raise NotImplementedError
 
 
 def pilot_task(customer: Customer, index: int) -> EnvTask:
-    rng = random.Random(f"{customer.seed}:pilot:{index}")
-    workflow = _pick(rng, SHARE)
-    case = _pick(rng, pilot_mix()[workflow])
-    if case in NEW_CASES:
-        task = make_case(customer, case, index, prefix="pilot")
-    else:
-        task = make_task(customer, 1, index, cases=[(workflow, case)], prefix="pilot")
-    return replace(task, id=f"pilot-{index:03d}")
+    raise NotImplementedError
 
 
 def pilot_tasks(customer: Customer, n: int = PILOT_TICKETS) -> list[EnvTask]:
-    return [pilot_task(customer, i) for i in range(n)]
+    raise NotImplementedError
 
 
 def case_of(task: EnvTask) -> str:
-    return task.tickets[0].case
+    raise NotImplementedError
 
 
 def workflow_of(task: EnvTask) -> str:
-    return task.tickets[0].kind
+    raise NotImplementedError
