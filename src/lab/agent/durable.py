@@ -15,7 +15,7 @@ continue:
   step is harmless.
 
 ``OracleClient`` plays a perfect agent, so that every failure here is caused by the crash and not
-by the model. Lesson 04.4 injects a crash at every write of every task and counts the damage.
+by the model. Lesson 04.7 injects a crash at every write of every task and counts the damage.
 """
 
 from __future__ import annotations

@@ -18,7 +18,7 @@ from lab.handover.gate import (
     route,
 )
 from lab.handover.pilot import TEAM_ERROR, Comparison, agent_errors, compare, tally, team_writes
-from lab.handover.report import report, tfvars
+from lab.handover.report import agent_env, report
 from lab.handover.requirement import (
     TARGET,
     expected_runs,
@@ -55,6 +55,7 @@ __all__ = [
     "Item",
     "Plan",
     "Store",
+    "agent_env",
     "agent_errors",
     "assist_value",
     "audit",
@@ -79,7 +80,6 @@ __all__ = [
     "suite_bounds",
     "tally",
     "team_writes",
-    "tfvars",
     "true_rate_for",
     "upper_bound",
 ]

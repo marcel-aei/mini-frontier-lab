@@ -1,0 +1,105 @@
+{
+ "synthetic": false,
+ "kind": "chapter 12 GPU measurement: ddp",
+ "model": {
+  "vocab": 32768,
+  "d_model": 1280,
+  "n_layers": 20,
+  "n_heads": 10,
+  "max_seq": 2048,
+  "n_kv_heads": 0,
+  "d_ff": 0,
+  "norm": "rms",
+  "mlp": "swiglu",
+  "pos": "rope",
+  "rope_base": 100000.0,
+  "tie_embeddings": false,
+  "bias": false,
+  "init": "small",
+  "qk_norm": true,
+  "softcap": 15.0,
+  "kv_latent": 0,
+  "rope_dim": 0,
+  "n_experts": 0,
+  "top_k": 2,
+  "expert_hidden": 0,
+  "rope_interp": 1.0,
+  "sdpa": true
+ },
+ "batch_per_gpu": 8,
+ "seq": 2048,
+ "rows": [
+  {
+   "world": 1,
+   "kind": "torch",
+   "seconds": 0.22160834950000208,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 73932.23241347162
+  },
+  {
+   "world": 2,
+   "kind": "torch",
+   "seconds": 0.2336564004999957,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 140240.1129602294
+  },
+  {
+   "world": 2,
+   "kind": "ours",
+   "seconds": 0.23035485500000163,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 142250.09496760886
+  },
+  {
+   "world": 2,
+   "kind": "ours-no-overlap",
+   "seconds": 0.23274573599999826,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 140788.83060611793
+  },
+  {
+   "world": 4,
+   "kind": "torch",
+   "seconds": 0.23584462399999495,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 277877.86250324454
+  },
+  {
+   "world": 4,
+   "kind": "ours",
+   "seconds": 0.23218957699999976,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 282252.1184919514
+  },
+  {
+   "world": 4,
+   "kind": "ours-no-overlap",
+   "seconds": 0.23518697899999097,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 278654.8825052195
+  },
+  {
+   "world": 8,
+   "kind": "torch",
+   "seconds": 0.24105828500000825,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 543735.7193510089
+  },
+  {
+   "world": 8,
+   "kind": "ours",
+   "seconds": 0.23765396749999468,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 551524.5605988166
+  },
+  {
+   "world": 8,
+   "kind": "ours-no-overlap",
+   "seconds": 0.2389446399999997,
+   "tokens_per_gpu": 16384,
+   "tokens_per_second": 548545.4706161233
+  }
+ ],
+ "part_seconds": 92.0,
+ "memory_held_before": 512
+}

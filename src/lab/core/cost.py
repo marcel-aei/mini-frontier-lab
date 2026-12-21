@@ -74,6 +74,17 @@ DEFAULT_MODELS = {
 }
 
 
+# --- the frontier model on an EU endpoint (chapter 11) ------------------------------------------
+# The provider's own API offers no EU location (Anthropic: inference_geo "global" or "us"); the
+# cloud platforms do, at a premium on every token price over their global endpoints.
+EU_ENDPOINT_AS_OF = "2026-12-18"
+EU_ENDPOINT_SOURCES = (
+    "https://platform.claude.com/docs/en/build-with-claude/data-residency",
+    "https://platform.claude.com/docs/en/about-claude/pricing",  # regional endpoints, +10 %
+)
+EU_ENDPOINT_FACTOR = 1.1
+
+
 def price_for(model: str) -> Price:
     if model in PRICES:
         return PRICES[model]
@@ -100,3 +111,69 @@ def cost_per_million_requests(
     n_cached = n_in * cached_fraction
     per_request = ((n_in - n_cached) * p.input + n_cached * p.cache_read + n_out * p.output) / 1e6
     return per_request * 1_000_000
+
+
+# --- GPU machines (chapter 09 on) ---------------------------------------------------------------
+
+# What the course rents, at Nebius: every cost of a run is priced here, on demand. A price that
+# moves with demand cannot price a comparison, so the preemptible one is only a published floor.
+GPU_AS_OF = "2026-12-22"
+GPU_SOURCES = {
+    "nebius": "https://nebius.com/prices and https://docs.nebius.com/compute/resources/pricing "
+    "(on demand; H100, L40S and CPU checked 2026-12-22, H200 2026-12-21)",
+    "reference": "list prices in the EU of accelerators the course compares but does not rent, for "
+    "the calculations of chapters 12 and 13 only: https://gcloud-compute.com/g2-standard-8.html, "
+    "a2-ultragpu-1g.html (third-party list) and https://cloud.google.com/tpu/pricing "
+    "(checked 2026-12-20)",
+}
+
+
+@dataclass(frozen=True)
+class MachinePrice:
+    """USD per hour on demand for a whole machine, GPUs included. ``where`` is the key of the
+    provider that charges it."""
+
+    machine: str
+    gpus: int
+    gpu: str
+    on_demand: float
+    where: str
+
+
+H100_X8 = "gpu-h100-sxm/8gpu-128vcpu-1600gb"
+H100_X1 = "gpu-h100-sxm/1gpu-16vcpu-200gb"
+
+MACHINES: dict[tuple[str, str], MachinePrice] = {
+    (m.machine, m.where): m
+    for m in (
+        # machine = platform/preset, one price in every region that has the platform
+        MachinePrice(H100_X8, 8, "H100 80GB", 36.00, "nebius"),
+        MachinePrice(H100_X1, 1, "H100 80GB", 4.50, "nebius"),
+        # H200: the H100's chip with 141 GB at 4.8 TB/s, for when no H100 machine is free
+        MachinePrice("gpu-h200-sxm/8gpu-128vcpu-1600gb", 8, "H200 141GB", 43.20, "nebius"),
+        MachinePrice("gpu-h200-sxm/1gpu-16vcpu-200gb", 1, "H200 141GB", 5.40, "nebius"),
+        # L40S: 1.35 for the GPU, 0.0032 per GiB of memory, 0.012 per vCPU (Intel) or 0.010 (AMD)
+        MachinePrice("gpu-l40s-a/1gpu-8vcpu-32gb", 1, "L40S 48GB", 1.55, "nebius"),
+        MachinePrice("gpu-l40s-d/1gpu-16vcpu-96gb", 1, "L40S 48GB", 1.82, "nebius"),
+        # no GPU, for data preparation: 0.015 per vCPU, 0.0045 per GiB of memory
+        MachinePrice("cpu-d3/8vcpu-32gb", 0, "none", 0.264, "nebius"),
+        # not rented by the course: reference prices for calculations
+        MachinePrice("l4-x1", 1, "L4", 0.90, "reference"),
+        MachinePrice("a100-x1", 1, "A100 80GB", 5.5809, "reference"),
+        MachinePrice("tpu-v5e-x1", 1, "TPU v5e", 1.56, "reference"),
+        MachinePrice("tpu-v6e-x1", 1, "TPU v6e", 2.97, "reference"),
+    )
+}
+
+# The lowest price per GPU hour Nebius publishes for a preemptible H100 ("from"): the price of the
+# moment moves with demand and is not capped by the on-demand price.
+PREEMPTIBLE_H100_FROM = 0.79
+# What nanochat's README charges itself for eight H100 ("~$3/GPU/hr, an 8XH100 node is ~$24/hr")
+NANOCHAT_NODE_PER_HOUR = 24.0
+
+
+def machine_price(machine: str, where: str = "nebius") -> float:
+    """USD per hour on demand. Machines without an entry are refused rather than guessed."""
+    if (machine, where) not in MACHINES:
+        raise KeyError(f"No price for {machine} at {where} (lab.core.cost.MACHINES, {GPU_AS_OF}).")
+    return MACHINES[(machine, where)].on_demand

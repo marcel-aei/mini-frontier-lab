@@ -15,6 +15,7 @@ from lab.clients.embeddings import GeminiEmbedder, OpenAIEmbedder
 from lab.clients.recorder import RecordingTransport, ReplayTransport, pack_floats, unpack_floats
 from lab.search import BM25, DenseIndex, McpClient, McpServer, TwoTower, rrf
 from lab.search import examples as ex
+from lab.search.files import GREP_LIMIT, grep
 from lab.search.mcp import LEGACY, META, PROTOCOL, UNSUPPORTED_PROTOCOL_VERSION, serve_stdio
 from lab.search.metrics import by_kind, recall_at_k
 from lab.search.rerank import parse_ranking, rerank
@@ -183,7 +184,7 @@ def test_every_chunk_has_a_context():
 
 def test_answers_replay_for_every_provider_and_mode():
     for provider in ex.PROVIDERS:
-        for mode in ("rag", "agent"):
+        for mode in ex.ANSWER_MODES:
             items = ex.run_answers(ex.answer_client(provider, mode), mode)
             assert len(items) == len(ex.answer_questions())
             if mode == "rag":
@@ -271,3 +272,35 @@ def test_scripted_model_can_use_the_search_tool():
     llm = ScriptedLLM([[ToolCall("1", "search_documents", {"query": code})], "Answer: done"])
     result = run_tool_loop(llm, [Message.user("?")], ex.tools())
     assert code in result.messages[2].content[0].content
+
+
+# --- search without an index ------------------------------------------------------------------
+
+
+def test_grep_returns_lines_with_document_and_line_number():
+    product, error = ex.customer().products[0], ex.customer().products[0].errors[0]
+    out = grep(ex.customer().documents, error.code)
+    assert out.splitlines()[0].startswith(f"[manual-{product.sku}, line ")
+    assert error.fault.title in out
+    assert grep(ex.customer().documents, "no such phrase anywhere") == "No matching lines."
+
+
+def test_grep_caps_its_output_and_survives_a_broken_expression():
+    out = grep(ex.customer().documents, "firmware")
+    assert len(out.splitlines()) == GREP_LIMIT + 1 and "more matching lines" in out
+    assert grep(ex.customer().documents, "E-4[") == grep(ex.customer().documents, r"E-4\[")
+
+
+def test_read_document_returns_the_text_the_answer_needs():
+    grep_tool, read_tool = ex.grep_tools()
+    doc = ex.customer().documents[0]
+    assert read_tool.fn(document_id=doc.id) == doc.text
+    assert "No document" in read_tool.fn(document_id="nope")
+    assert doc.id in grep_tool.fn(pattern=doc.title.split(" · ")[0])
+
+
+def test_answers_without_an_index_never_touch_the_search():
+    for provider in ex.PROVIDERS:
+        items = ex.run_answers(ex.answer_client(provider, "grep"), "grep")
+        names = {c.name for a in items for r in a.responses for c in r.tool_calls}
+        assert names <= {"grep_documents", "read_document"}

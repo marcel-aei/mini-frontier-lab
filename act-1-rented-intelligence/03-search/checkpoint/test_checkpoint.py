@@ -130,7 +130,8 @@ def test_every_scenario_was_recorded():
     names = {p.stem for p in (FIXTURES_DIR / "03").glob("*.json")}
     expected = {"context-anthropic", "rerank-anthropic"}
     expected |= {f"embed-{t}-{p}" for p in ex.EMBED_PROVIDERS for t in (*ex.VARIANTS, "queries")}
-    expected |= {f"answer-{m}-{p}" for p in ex.PROVIDERS for m in ("rag", "agent")}
+    expected |= {f"answer-{m}-{p}" for p in ex.PROVIDERS for m in ex.ANSWER_MODES}
+    expected |= {f"embed-best-{p}-gemini" for p in ex.PROVIDERS}
     assert expected <= names
 
 

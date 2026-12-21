@@ -7,7 +7,7 @@ setup:
 	uv run pre-commit install
 
 test:
-	uv run pytest
+	uv run pytest tests act-*/
 
 lint:
 	uv run ruff check .
@@ -51,4 +51,4 @@ stages:
 	uv run python scripts/check_stages.py --require
 
 platform-up platform-down:
-	@echo "Arrives with chapter 13 (platform/)."
+	@echo "Arrives with chapter 15 (platform/)."
