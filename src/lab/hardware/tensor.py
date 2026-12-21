@@ -29,10 +29,20 @@ class ParallelMLP(nn.Module):
     projection. ``forward`` returns the full output after one all-reduce."""
 
     def __init__(self, mlp: nn.Module, rank: int, world: int, group=None):
-        raise NotImplementedError
+        super().__init__()
+        hidden = mlp.up.out_features
+        if hidden % world:
+            raise ValueError("the MLP's width must split evenly")
+        part = slice(rank * hidden // world, (rank + 1) * hidden // world)
+        self.gate = nn.Parameter(mlp.gate.weight.detach()[part].clone())
+        self.up = nn.Parameter(mlp.up.weight.detach()[part].clone())
+        self.down = nn.Parameter(mlp.down.weight.detach()[:, part].clone())
+        self.group = group
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError
+        x = _Copy.apply(x, self.group)
+        partial = F.linear(F.silu(F.linear(x, self.gate)) * F.linear(x, self.up), self.down)
+        return _AllReduce.apply(partial, self.group)
 
 
 class _AllReduce(torch.autograd.Function):
@@ -41,11 +51,13 @@ class _AllReduce(torch.autograd.Function):
 
     @staticmethod
     def forward(ctx, x, group):
-        raise NotImplementedError
+        y = x.clone()
+        dist.all_reduce(y, group=group)
+        return y
 
     @staticmethod
     def backward(ctx, g):
-        raise NotImplementedError
+        return g, None
 
 
 class _Copy(torch.autograd.Function):
@@ -54,20 +66,23 @@ class _Copy(torch.autograd.Function):
 
     @staticmethod
     def forward(ctx, x, group):
-        raise NotImplementedError
+        ctx.group = group
+        return x
 
     @staticmethod
     def backward(ctx, g):
-        raise NotImplementedError
+        g = g.clone()
+        dist.all_reduce(g, group=ctx.group)
+        return g, None
 
 
 def tp_bytes_per_token(d_model: int, layers: int, elt: int = 2) -> float:
     """Activations a tensor-parallel group all-reduces per token in one training step: two per
     block in the forward pass (after attention and after the MLP) and two in the backward."""
-    raise NotImplementedError
+    return 4 * layers * d_model * elt
 
 
 def bubble(stages: int, micro_batches: int) -> float:
     """The idle share of a pipeline with ``stages`` GPUs and ``micro_batches`` (GPipe and 1F1B
     alike; 1F1B only lowers the activations each stage holds)."""
-    raise NotImplementedError
+    return (stages - 1) / (micro_batches + stages - 1)
