@@ -34,33 +34,61 @@ from lab.model.gpt import GPTConfig
 
 class MoE(nn.Module):
     def __init__(self, cfg: GPTConfig):
-        raise NotImplementedError
+        super().__init__()
+        e, d, h = cfg.n_experts, cfg.d_model, cfg.expert_size
+        self.top_k = cfg.top_k
+        self.router = nn.Linear(d, e, bias=False)
+        # each expert's matrices in nn.Linear's layout (out, in), so that Muon's
+        # sqrt(max(1, rows / cols)) treats them like the dense MLP's
+        self.gate = nn.Parameter(torch.empty(e, h, d))
+        self.up = nn.Parameter(torch.empty(e, h, d))
+        self.down = nn.Parameter(torch.empty(e, d, h))
+        self.register_buffer("bias", torch.zeros(e))  # chooses, does not weight; no gradient
+        self.register_buffer("load", torch.zeros(e))  # tokens per expert in the last forward
 
     def reset(self, std: float) -> None:
-        raise NotImplementedError
+        for p in (self.gate, self.up, self.down):
+            nn.init.normal_(p, std=std)
 
     def route(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """For tokens ``(n, d)``: the chosen experts ``(n, k)`` and their weights, summing to 1."""
-        raise NotImplementedError
+        scores = torch.sigmoid(self.router(x))
+        chosen = (scores + self.bias).topk(self.top_k, dim=-1).indices
+        weights = scores.gather(-1, chosen)
+        return chosen, weights / weights.sum(-1, keepdim=True)
 
     def forward(self, x: torch.Tensor, hook: Callable[[str, torch.Tensor], torch.Tensor]):
-        raise NotImplementedError
+        shape = x.shape
+        tokens = x.reshape(-1, shape[-1])
+        chosen, weights = self.route(tokens)
+        self.load = torch.bincount(chosen.flatten(), minlength=len(self.bias)).float()
+        out = torch.zeros_like(tokens)
+        for e in range(len(self.bias)):
+            rows, slot = (chosen == e).nonzero(as_tuple=True)
+            if len(rows) == 0:
+                continue
+            t = tokens[rows]
+            hidden = F.silu(t @ self.gate[e].T) * (t @ self.up[e].T)
+            out.index_add_(0, rows, (hidden @ self.down[e].T) * weights[rows, slot, None])
+        return out.view(shape)
 
     @torch.no_grad()
     def balance(self, rate: float) -> None:
         """Raise the bias of experts below the mean load, lower it above (DeepSeek-V3)."""
-        raise NotImplementedError
+        self.bias += rate * torch.sign(self.load.mean() - self.load)
 
 
 def experts(model: nn.Module) -> list[MoE]:
-    raise NotImplementedError
+    return [m for m in model.modules() if isinstance(m, MoE)]
 
 
 def balance(model: nn.Module, rate: float) -> None:
-    raise NotImplementedError
+    for m in experts(model):
+        m.balance(rate)
 
 
 def imbalance(model: nn.Module) -> float:
     """Largest load over mean load, averaged over the layers: 1 is perfectly balanced, and
     ``n_experts / top_k`` means one expert gets every token it can."""
-    raise NotImplementedError
+    ms = experts(model)
+    return sum(float(m.load.max() / m.load.mean().clamp_min(1e-9)) for m in ms) / max(1, len(ms))
