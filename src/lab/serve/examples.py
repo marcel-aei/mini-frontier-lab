@@ -122,3 +122,24 @@ def api_streams() -> dict[str, dict]:
         out[p] = {"ttft": r.ttft_s, "tpot": (r.deltas[-1].t - r.deltas[0].t) / max(n - 1, 1),
                   "tokens": n}  # fmt: skip
     return out
+
+
+# --- the recorded simulations (scripts/simulate_chapter13.py) ------------------------------------
+
+
+@cache
+def simulations() -> dict:
+    """The simulator's runs of the peak hour, with the step-time models fitted on the GPU run."""
+    return json.loads((FIXTURES / "13" / "sim.json").read_text())
+
+
+def run_summary(name: str) -> dict:
+    """The summary of one recorded run (``lab.serve.sim.summary``)."""
+    return simulations()["runs"][name]["summary"]
+
+
+@cache
+def run_done(name: str) -> tuple:
+    """Every request a recorded run served (only the runs the lessons follow request by request)."""
+    return tuple(Trace.from_dict({"steps": {}, "rejected": [], "preemptions": 0, "truncated": False,
+                                  **simulations()["runs"][name]["trace"]}).done)  # fmt: skip
