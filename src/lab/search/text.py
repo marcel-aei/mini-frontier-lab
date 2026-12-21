@@ -16,4 +16,4 @@ STOP_WORDS = frozenset(_STOP.split())
 
 
 def tokenize(text: str) -> list[str]:
-    raise NotImplementedError("tokenize: not written yet")
+    return [t for t in TOKEN.findall(text.lower()) if t not in STOP_WORDS]
