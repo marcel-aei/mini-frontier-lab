@@ -1,7 +1,7 @@
 """Multi-agent: roles, handoffs, and how an error travels from one agent to the next.
 
 Work can be split among agents in two ways. A fan-out gives independent pieces to agents side by
-side: the tickets of a queue (lesson 04.7) need nothing from each other, so their workers can run
+side: the tickets of a queue (lesson 04.10) need nothing from each other, so their workers can run
 at the same time. A pipeline of roles splits one piece of work: here a triage agent reads the
 ticket and decides, and an executor carries out the decision. The two are joined by a handoff,
 and everything the executor knows about the ticket's case is in it.
@@ -198,7 +198,7 @@ def triage(
 
     ``context`` sets what it reads: ``skills`` the designed read tools and the skills on demand,
     ``static`` the designed read tools with every workflow in the prompt, ``raw`` the skills on
-    demand and the ticket through the read-only REST API (dates and plan codes, lesson 04.2)."""
+    demand and the ticket through the read-only REST API (dates and plan codes, lesson 04.3)."""
     if context not in CONTEXTS:
         raise ValueError(f"unknown context {context!r}, allowed: {CONTEXTS}")
     box: list[dict[str, Any]] = []
@@ -528,7 +528,7 @@ def fan_out_cost(pairs: list[tuple[QueueRun, list[QueueRun]]]) -> dict[str, floa
 
 def interleave(steps: list[list[str]]) -> list[tuple[int, str]]:
     """Round-robin order of the steps of several agents that run at the same time: one step of
-    each agent per round, in a fixed order. Exercise 04.8 plays the shared calendar with it."""
+    each agent per round, in a fixed order. Exercise 04.13 plays the shared calendar with it."""
     order = []
     for i in range(max((len(s) for s in steps), default=0)):
         order += [(a, s[i]) for a, s in enumerate(steps) if i < len(s)]

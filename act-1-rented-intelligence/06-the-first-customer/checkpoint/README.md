@@ -11,8 +11,8 @@
 | Audit | every kept episode of every store replays to its row; every failed run is kept | the recordings |
 | Pilot | 500 tickets per model; every disagreement kept; only cases the rules do not cover sent to the customer; the simulated team wrong on at most 3 percent | the signed rules |
 | Flywheel | the new cases measured on the same tasks before and after the rules the pilot forced | the generator |
-| Report and deployment | the committed report and Terraform variables equal the generated ones; every workflow starts in shadow; live only where the gate said Go; region in the EU; no broad role, no secret value | the gate results and the module |
-| Hygiene | every scenario recorded, no keys in cassettes, stores or Terraform files | regex scan |
+| Report and deployment | the committed report and the agent's settings equal the generated ones; every workflow starts in shadow; live only where the gate said Go; nodes in the EU; no rights in the cluster, no secret value; a ticket that fails five times reaches a person | the gate results and the manifests |
+| Hygiene | every scenario recorded, no keys in cassettes, stores or deployment files | regex scan |
 | Gateway | in every request of the suite behind the gateway no name, email address or serial number of a ticket, while the same check finds them without the gateway; every placeholder the models wrote restored | the tickets' values |
 | Write guard | no write refused in any recorded episode that passed; some wrong writes refused in failed ones | the verifier's verdicts |
 | Audit | every log an intact hash chain with one entry per request and no personal value; a changed entry found | the chain |
@@ -30,9 +30,9 @@ The audit is what makes the outcome tables usable. Thousands of episodes are kep
 
 The pilot check guards the reviewer, not the agent: a disagreement may only be sent to the customer if the rules really say nothing about its case, otherwise the reviewer has to decide it. The team's error rate is bounded because the team is simulated with an assumed rate; with a real team, the same check would show whether the pilot's baseline is plausible.
 
-The gateway check reads every request body as it leaves, not the gateway's own count: a value that slipped through anywhere in a request, a field, a history entry, the system prompt, would be found. The same check on the plain suite shows that it can find them. The guard check is the guard's false refusals on thousands of episodes the verifier passed; what it lets through in the failed ones is a measurement of lesson 06.5, not a requirement.
+The gateway check reads every request body as it leaves, not the gateway's own count: a value that slipped through anywhere in a request, a field, a history entry, the system prompt, would be found. The same check on the plain suite shows that it can find them. The guard check is the guard's false refusals on thousands of episodes the verifier passed; what it lets through in the failed ones is a measurement of lesson 06.9, not a requirement.
 
-The deployment check reads the Terraform files as text. It cannot prove that the module works on GCP; it proves that the rules the customer signed are in the files: shadow until signed, live only after a Go, data in the EU, and an agent account that can read one secret and write traces, nothing more. `terraform validate` with the Google provider is the next check, run where Terraform and the provider registry are available.
+The deployment check reads the Kubernetes manifests. It cannot prove that the deployment works on a cluster; it proves that the rules the customer signed are in the files: shadow until signed, live only after a Go, nodes in the EU, and an agent that has no rights in the cluster and whose secrets stand in no file. `kubectl apply -k deploy/base --dry-run=server` is the next check, run against a cluster in which `deploy/base/namespace.yaml` was applied first: its API server checks every field and the namespace's security level.
 
 ## Reference solution
 
@@ -42,8 +42,8 @@ The checkpoint tests the code in `src/lab/handover` and `src/lab/gateway`, which
 
 These tasks cost from a few dollars to several tens of dollars and have no automated solution, because the result depends on what the real models return.
 
-1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `08-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
+1. Record the chapter with the workflow *Record fixtures* (chapter 06), regenerate the report with `15-report-and-deployment.py --write`, and run `make checkpoint CHAPTER=06`. Which workflows get a Go, and what stopped the others?
 2. Run the gate of one workflow with a frontier model, capped at the first batch of 250. What did the batch cost, and how does it compare with the small model's failures in the same batch?
 3. Change one tool so that it computes the boundary the failures fall on (for example, whether a delivery lies inside the return window), run the gate of that workflow again on fresh tasks (start at index 3,000), and compare the runs until the first failure.
-4. Record the suite behind the gateway again with your own keys (workflow *Record fixtures*, chapter 06, `only: gateway`, about 1.5 USD) and compare pass@1 and pass^2 with and without placeholders, paired over tasks, with the result of lesson 06.6.
-5. Apply the Terraform module to a project of your own with `shadow.tfvars.json`, publish a ticket to the topic, and find its trace in the bucket.
+4. Record the suite behind the gateway again with your own keys (workflow *Record fixtures*, chapter 06, `only: gateway`, about 1.5 USD) and compare pass@1 and pass^2 with and without placeholders, paired over tasks, with the result of lesson 06.11.
+5. The repository ships no container image of the agent. Write one: a process that takes a ticket from the queue, runs `lab.evals` on it in the mode of its workflow, stores the trace and only then acknowledges the ticket. Apply `deploy/base` to a cluster of your own (a local one needs the label `topology.kubernetes.io/region=eu-north1` on its nodes), publish a ticket, and find its trace in the bucket. Then make the agent reject one ticket and watch it reach the second queue.

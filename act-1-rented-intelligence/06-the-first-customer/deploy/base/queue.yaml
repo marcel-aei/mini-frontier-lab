@@ -1,0 +1,100 @@
+# The ticket queue: RabbitMQ with one durable queue for tickets and one for the tickets that failed
+# five times (definitions.json; the limit of 4 counts the retries after the first delivery). A
+# failure is a rejected ticket or an agent that went away with it; a ticket the agent hands back
+# with basic.nack counts as returned, not as failed. The queue's account is created out of band
+# as the Secret ticket-queue-account. It is the queue's administrator, and the agent and the ticket
+# system share it here; in operation each gets a user of its own that may only read or only write
+# support-tickets.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticket-queue
+spec:
+  clusterIP: None
+  selector:
+    app: ticket-queue
+  ports:
+    - name: amqp
+      port: 5672
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ticket-queue
+spec:
+  serviceName: ticket-queue
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ticket-queue
+  template:
+    metadata:
+      labels:
+        app: ticket-queue
+    spec:
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values: [eu-north1]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch # the queue keeps its cookie file private to its user
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.4.2
+          ports:
+            - containerPort: 5672
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom:
+                secretKeyRef: {name: ticket-queue-account, key: username}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef: {name: ticket-queue-account, key: password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          lifecycle:
+            postStart: # imported at boot instead, the definitions would suppress the account above
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - until rabbitmqctl -q await_startup; do sleep 2; done && rabbitmqctl import_definitions /etc/lab/definitions.json
+          readinessProbe:
+            exec:
+              command: [rabbitmq-diagnostics, -q, check_port_connectivity]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+            - name: config
+              mountPath: /etc/lab
+      volumes:
+        - name: config
+          configMap:
+            name: ticket-queue
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 10Gi

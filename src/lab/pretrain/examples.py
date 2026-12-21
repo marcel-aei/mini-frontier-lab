@@ -74,7 +74,7 @@ def best(rows: list[tuple[float, T.Record]]) -> tuple[float, T.Record]:
     return min(rows, key=lambda r: final_bpb(r[1]))
 
 
-# --- 09.2 stability and schedules ------------------------------------------------------------
+# --- 09.3 and 09.4 stability and schedules --------------------------------------------------
 
 
 def stability_sweep() -> dict[str, list[tuple[float, T.Record]]]:
@@ -105,7 +105,7 @@ def wsd_curve(n: int) -> tuple[list[int], list[float]]:
     return [s1[i] for i in keep] + s2, [v1[i] for i in keep] + v2
 
 
-# --- 09.3 scaling ------------------------------------------------------------------------------
+# --- 09.5 and 09.6 scaling --------------------------------------------------------------------
 
 
 def iso_points(budget: float) -> list[scaling.Point]:
@@ -149,7 +149,7 @@ def gradient_spectra(model, x, y, name: str = "blocks.1.mlp.up.weight") -> dict[
     return out
 
 
-# --- 09.4 experts ------------------------------------------------------------------------------
+# --- 09.7 and 09.8 experts --------------------------------------------------------------------
 
 
 def expert_loads(rec: T.Record, tokens, seq: int = 256, rows: int = 32) -> np.ndarray:
@@ -167,7 +167,7 @@ def expert_loads(rec: T.Record, tokens, seq: int = 256, rows: int = 32) -> np.nd
     return loads / loads.sum(1, keepdims=True)
 
 
-# --- 09.6 context ------------------------------------------------------------------------------
+# --- 09.11 and 09.12 context ------------------------------------------------------------------
 
 
 def recall_table() -> dict[str, list[dict]]:
@@ -256,7 +256,7 @@ def _final(name: str, key: str) -> float:
     return final["customer_digits"]["digit_bpb"] if key == "digit_bpb" else final[key]
 
 
-# --- 09.8 the GPU runs -------------------------------------------------------------------------
+# --- 09.14 to 09.18 the GPU runs ----------------------------------------------------------------
 
 GPU_DIR = T.RUNS_DIR / "gpu"
 

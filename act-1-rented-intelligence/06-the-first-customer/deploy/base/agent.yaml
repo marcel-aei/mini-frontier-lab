@@ -1,0 +1,82 @@
+# The agent. Its values come from ConfigMaps, its three secrets are created out of band and never
+# stand in these files: the model provider's API key, the queue's account, and a key for the
+# trace bucket that may add objects and nothing else. The bucket itself lies outside the cluster, in
+# the same EU region; its rule that deletes a trace after 180 days and the rights of the key are set
+# there by hand, no file here can check them. The gateway of lessons 06.11 to 06.14 is not part of
+# these manifests: with it, the provider's key moves to the gateway and the agent calls only that.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: support-agent
+automountServiceAccountToken: false # no Role is bound to it either: the agent never calls the cluster
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: support-agent
+  template:
+    metadata:
+      labels:
+        app: support-agent
+    spec:
+      serviceAccountName: support-agent
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 300 # an episode may finish; an unfinished ticket returns to the queue
+      affinity: # the customer's data stay in the EU: on no other node does the agent start
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values: [eu-north1]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: support-agent
+          envFrom:
+            - configMapRef: {name: support-agent}
+            - configMapRef: {name: traces}
+          env:
+            - name: QUEUE_HOST
+              value: ticket-queue
+            - name: QUEUE_NAME
+              value: support-tickets
+            - name: QUEUE_USERNAME
+              valueFrom:
+                secretKeyRef: {name: ticket-queue-account, key: username}
+            - name: QUEUE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: ticket-queue-account, key: password}
+            - name: MODEL_API_KEY
+              valueFrom:
+                secretKeyRef: {name: model-api-key, key: key}
+            - name: TRACE_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef: {name: trace-bucket-key, key: id}
+            - name: TRACE_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: {name: trace-bucket-key, key: secret}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

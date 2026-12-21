@@ -1,5 +1,5 @@
 """Record chapter 09's measurements of trained models: recall, copying and the loss by position at
-long contexts (lesson 09.6) and the CORE scores of four CPU models on the same items (lesson 09.7).
+long contexts (lessons 09.11 and 09.12) and the CORE scores of four CPU models on the same items (lesson 09.13).
 
 Needs the recorded weights of ``base-s0`` and the three ``ctx-*`` runs
 (``scripts/train_chapter09.py``), the stored held-out tokens for the filler text

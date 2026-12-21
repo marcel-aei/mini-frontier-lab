@@ -181,7 +181,7 @@ def run_agent(
     """Run one task on a fresh backend and verify the state it leaves behind.
 
     ``tools`` and ``system`` replace the variant's, for agents with another interface (the legacy
-    portal of lesson 04.6).
+    portal of lesson 04.9).
     """
     backend = task.backend(customer)
     sub_log: list[Response] = []

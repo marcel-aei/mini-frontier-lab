@@ -1,0 +1,40 @@
+== pt-eval-20261218-075125: plan pt-eval at f42cc10915a9bce4b90d27e620a80454075e2226 on lab-pt-eval-20261218-075125-u1797609985, at most 25920 s of training
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-0045b564-649c-23b4-e82f-2ecfad7c5b8b)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:01,  3.27it/s]Fetching 8 files:  38%|███▊      | 3/8 [00:00<00:01,  4.31it/s]Fetching 8 files: 100%|██████████| 8/8 [00:24<00:00,  3.61s/it]Fetching 8 files: 100%|██████████| 8/8 [00:24<00:00,  3.06s/it]
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 10413.60it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+attention: kernels-community/flash-attn3
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+eval 32/128: 11 passed
+[W1218 10:29:10.337654710 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 21168128, total: 85017493504).
+[W1218 10:29:11.816695659 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:29:13.754868641 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:29:13.223709667 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 6488064, total: 85017493504).
+[W1218 10:29:14.694076933 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 6488064, total: 85017493504).
+[W1218 10:33:19.361690660 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 6488064, total: 85017493504).
+[W1218 10:33:24.652393497 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:27.293870448 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:28.833447103 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:28.369380656 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:30.972953008 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:30.252576633 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+[W1218 10:33:30.259749747 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 8585216, total: 85017493504).
+eval: out of memory with 32 episodes, splitting the batch
+eval 64/128: 11 passed
+eval: deadline, 64 of 128 episodes
+done: 11/64 passed in 20135 s
+== exit 0
+== finishing pt-eval-20261218-075125

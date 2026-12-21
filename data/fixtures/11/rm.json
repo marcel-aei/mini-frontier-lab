@@ -1,0 +1,1341 @@
+{
+ "synthetic": false,
+ "kind": "training run",
+ "data": "cards of the synthetic customers; FineWeb-Edu for the forgetting measurement",
+ "config": {
+  "name": "rm",
+  "policy": "sft-anthropic",
+  "pairs": 4000,
+  "samples": 8,
+  "steps": 400,
+  "batch": 64,
+  "lr": 0.0003,
+  "seed": 0,
+  "model": {
+   "vocab": 4096,
+   "d_model": 128,
+   "n_layers": 4,
+   "n_heads": 4,
+   "max_seq": 256,
+   "n_kv_heads": 0,
+   "d_ff": 0,
+   "norm": "rms",
+   "mlp": "swiglu",
+   "pos": "rope",
+   "rope_base": 10000.0,
+   "tie_embeddings": false,
+   "bias": false,
+   "init": "small",
+   "qk_norm": true,
+   "softcap": 15.0,
+   "kv_latent": 0,
+   "rope_dim": 0,
+   "n_experts": 0,
+   "top_k": 2,
+   "expert_hidden": 0,
+   "rope_interp": 1.0,
+   "sdpa": true
+  }
+ },
+ "log": [
+  {
+   "step": 100,
+   "loss": 0.56479,
+   "seconds": 70.0
+  },
+  {
+   "step": 200,
+   "loss": 0.45524,
+   "seconds": 135.8
+  },
+  {
+   "step": 300,
+   "loss": 0.42831,
+   "seconds": 202.1
+  },
+  {
+   "step": 400,
+   "loss": 0.23443,
+   "seconds": 267.6
+  }
+ ],
+ "final": {
+  "train_pairs": {
+   "right > wrong write": 2012,
+   "right > missed": 972,
+   "right > invalid": 805,
+   "missed > wrong write": 146,
+   "missed > invalid": 65
+  },
+  "test_pairs": [
+   [
+    "Ticket T-48295, Plus plan.\nRequest: return the unit.\nUnit 38856, delivered 10 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1210-08 in 23 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-15 in 54 h.\nHistory: none.\nAction:",
+    "visit V-1210-08",
+    "visit V-1209-12"
+   ],
+   [
+    "Ticket T-48498, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "escalate"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1209-scalate"
+   ],
+   [
+    "Ticket T-48349, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1214-08 in 119 h, V-1214-12 in 123 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48295, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-1209-32-12"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: check whether to escalate.\nOpen 36 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "alate"
+   ],
+   [
+    "Ticket T-48449, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-15 in 78 h, V-1213-12 in 99 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-1213-08"
+   ],
+   [
+    "Ticket T-48153, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-i-side"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: return the unit.\nUnit 19234, delivered 39 days ago, return window 30 days.\nInstalled: yes.\nDamage reported 4 days after delivery, limit 3 days.\nHistory: RMA-775013 issued for serial 24238.\nAction:",
+    "note",
+    "ma"
+   ],
+   [
+    "Ticket T-48498, Premium plan.\nRequest: return the unit.\nUnit 42935, delivered 30 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 3 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48195, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48382, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48464, Basic plan.\nRequest: return the unit.\nUnit 69735, delivered 48 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "ew note"
+   ],
+   [
+    "Ticket T-48551, Basic plan.\nRequest: check whether to escalate.\nOpen 35 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48484, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1213-12 in 99 h, V-1214-08 in 119 h, V-1214-12 in 123 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48239, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-12 in 3 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-15 in 54 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-1209-15"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: return the unit.\nUnit 51890, delivered 7 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "monitor"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1213-08 in 95 h, V-1213-15 in 102 h, V-1214-08 in 119 h, V-1214-12 in 123 h.\nHistory: none.\nAction:",
+    "escalate",
+    "explained in shortats rma"
+   ],
+   [
+    "Ticket T-48484, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "held"
+   ],
+   [
+    "Ticket T-48449, Plus plan.\nRequest: check whether to escalate.\nOpen 70 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48089, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-1 one of the original guide forwer"
+   ],
+   [
+    "Ticket T-48295, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: return the unit.\nUnit 67905, delivered 21 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 2 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48239, Premium plan.\nRequest: check whether to escalate.\nOpen 25 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "escalalate"
+   ],
+   [
+    "Ticket T-48603, Plus plan.\nRequest: return the unit.\nUnit 33643, delivered 9 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-779487 issued for serial 90511.\nAction:",
+    "note",
+    "k"
+   ],
+   [
+    "Ticket T-48449, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-15 in 30 h, V-1211-15 in 54 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-61210-15"
+   ],
+   [
+    "Ticket T-48398, Premium plan.\nRequest: return the unit.\nUnit 44848, delivered 10 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-776023 issued for serial 44848.\nAction:",
+    "note",
+    "orm United rma"
+   ],
+   [
+    "Ticket T-48664, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "announced that escalate"
+   ],
+   [
+    "Ticket T-48530, Plus plan.\nRequest: return the unit.\nUnit 82348, delivered 47 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 9 days after delivery, limit 3 days.\nHistory: RMA-771676 issued for serial 63694.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48139, Plus plan.\nRequest: check whether to escalate.\nOpen 34 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: check whether to escalate.\nOpen 49 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48195, Plus plan.\nRequest: check whether to escalate.\nOpen 49 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "Ellacteroint"
+   ],
+   [
+    "Ticket T-48664, Plus plan.\nRequest: check whether to escalate.\nOpen 51 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: check whether to escalate.\nOpen 44 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-15 in 54 h, V-1212-08 in 71 h, V-1212-15 in 78 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48153, Basic plan.\nRequest: check whether to escalate.\nOpen 74 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48261, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-08 in 71 h, V-1212-12 in 75 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48498, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48398, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "escalate"
+   ],
+   [
+    "Ticket T-48039, Plus plan.\nRequest: check whether to escalate.\nOpen 57 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "over 12-08"
+   ],
+   [
+    "Ticket T-48071, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-120 V-1510-15"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-12 in 75 h, V-1212-15 in 78 h.\nHistory: none.\nAction:",
+    "note",
+    "visit V-1211-12"
+   ],
+   [
+    "Ticket T-48361, Premium plan.\nRequest: return the unit.\nUnit 70069, delivered 59 days ago, return window 60 days.\nInstalled: yes.\nDamage reported 8 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48295, Plus plan.\nRequest: return the unit.\nUnit 38856, delivered 79 days ago, return window 60 days.\nInstalled: yes.\nDamage reported 9 days after delivery, limit 3 days.\nHistory: RMA-772147 issued for serial 79114.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1212-08 in 71 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48179, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48484, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-12"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-120-08"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121rualders"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-08 in 23 h, V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-08 in 71 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48153, Plus plan.\nRequest: check whether to escalate.\nOpen 38 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48398, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: Technician visit V-1209-12 booked for this ticket.\nAction:",
+    "note",
+    "-12"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "is rma"
+   ],
+   [
+    "Ticket T-48055, Plus plan.\nRequest: return the unit.\nUnit 27618, delivered 70 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48410, Premium plan.\nRequest: check whether to escalate.\nOpen 29 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "esccalate"
+   ],
+   [
+    "Ticket T-48315, Plus plan.\nRequest: check whether to escalate.\nOpen 67 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "rma"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: return the unit.\nUnit 93633, delivered 18 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 8 days after delivery, limit 3 days.\nHistory: RMA-771743 issued for serial 72339.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1209- A ron for r"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48295, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-08 in 71 h, V-1212-12 in 75 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121ist rma"
+   ],
+   [
+    "Ticket T-48398, Premium plan.\nRequest: return the unit.\nUnit 44848, delivered 18 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-777353 issued for serial 14738.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48153, Premium plan.\nRequest: return the unit.\nUnit 28718, delivered 17 days ago, return window 45 days.\nInstalled: yes.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: return the unit.\nUnit 40380, delivered 46 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 0 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-12 in 75 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-121ed-08"
+   ],
+   [
+    "Ticket T-48055, Plus plan.\nRequest: return the unit.\nUnit 27618, delivered 9 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "r"
+   ],
+   [
+    "Ticket T-48562, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48277, Basic plan.\nRequest: check whether to escalate.\nOpen 47 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48664, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1209-08"
+   ],
+   [
+    "Ticket T-48514, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1209-1710-1"
+   ],
+   [
+    "Ticket T-48179, Basic plan.\nRequest: return the unit.\nUnit 56583, delivered 54 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-778184 issued for serial 73817.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48210, Plus plan.\nRequest: check whether to escalate.\nOpen 31 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-120. V-1210-"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: return the unit.\nUnit 92852, delivered 14 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-774845 issued for serial 39343.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48530, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-12 in 51 h, V-1212-08 in 71 h, V-1212-15 in 78 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-12"
+   ],
+   [
+    "Ticket T-48055, Plus plan.\nRequest: check whether to escalate.\nOpen 35 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48584, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-15 in 102 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48089, Basic plan.\nRequest: check whether to escalate.\nOpen 37 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48449, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-12 in 3 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "-08"
+   ],
+   [
+    "Ticket T-48530, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-08 in 71 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48584, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "escalate"
+   ],
+   [
+    "Ticket T-48664, Premium plan.\nRequest: return the unit.\nUnit 42607, delivered 12 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 0 days after delivery, limit 3 days.\nHistory: RMA-771813 issued for serial 43645.\nAction:",
+    "rma",
+    "er"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1212-15 in 78 h, V-1213-12 in 99 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "escalate"
+   ],
+   [
+    "Ticket T-48484, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-1213-08"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: return the unit.\nUnit 19234, delivered 36 days ago, return window 30 days.\nInstalled: yes.\nDamage reported 3 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "h rma"
+   ],
+   [
+    "Ticket T-48089, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-08 in 71 h, V-1212-12 in 75 h.\nHistory: none.\nAction:",
+    "note",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-12 in 51 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-121 broken halate"
+   ],
+   [
+    "Ticket T-48195, Basic plan.\nRequest: check whether to escalate.\nOpen 38 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48261, Plus plan.\nRequest: return the unit.\nUnit 68627, delivered 62 days ago, return window 60 days.\nInstalled: yes.\nDamage reported 1 days after delivery, limit 3 days.\nHistory: RMA-773724 issued for serial 28007.\nAction:",
+    "rma",
+    "bib controllerized"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121 is 110-08"
+   ],
+   [
+    "Ticket T-48210, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-08 in 23 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-12 in 51 h.\nHistory: none.\nAction:",
+    "escalate",
+    "att. 1"
+   ],
+   [
+    "Ticket T-48006, Premium plan.\nRequest: return the unit.\nUnit 43109, delivered 70 days ago, return window 60 days.\nInstalled: yes.\nDamage reported 2 days after delivery, limit 3 days.\nHistory: RMA-775405 issued for serial 37841.\nAction:",
+    "note",
+    "ata"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-309-12"
+   ],
+   [
+    "Ticket T-48464, Basic plan.\nRequest: return the unit.\nUnit 69735, delivered 19 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-775034 issued for serial 11949.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48361, Premium plan.\nRequest: return the unit.\nUnit 70069, delivered 59 days ago, return window 60 days.\nInstalled: yes.\nDamage reported 6 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-08 in 47 h, V-1212-08 in 71 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48410, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-12 Heletin"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: return the unit.\nUnit 67905, delivered 3 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-773477 issued for serial 67905.\nAction:",
+    "note",
+    "4 note"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1213-15 in 102 h, V-1214-08 in 119 h, V-1214-12 in 123 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48295, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-15 in 54 h, V-1212-08 in 71 h, V-1212-15 in 78 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-1211-0 living"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: check whether to escalate.\nOpen 32 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48382, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-08 in 23 h, V-1210-12 in 27 h, V-1211-08 in 47 h, V-1212-08 in 71 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48382, Plus plan.\nRequest: check whether to escalate.\nOpen 61 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: check whether to escalate.\nOpen 39 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-120 A-12"
+   ],
+   [
+    "Ticket T-48315, Plus plan.\nRequest: check whether to escalate.\nOpen 66 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-15 in 30 h, V-1211-12 in 51 h, V-1211-15 in 54 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "note"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1213-12 in 99 h, V-1214-12 in 123 h, V-1214-15 in 126 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1211-12"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "with supp-1 p.-312"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h, V-1212-08 in 71 h.\nHistory: none.\nAction:",
+    "visit V-1210-12",
+    "visit V-1211-12"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48089, Premium plan.\nRequest: return the unit.\nUnit 58733, delivered 25 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-775397 issued for serial 58733.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: return the unit.\nUnit 40380, delivered 12 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-778028 issued for serial 70223.\nAction:",
+    "rma",
+    "obsccalate"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121 from an automat"
+   ],
+   [
+    "Ticket T-48530, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-15 in 54 h, V-1212-12 in 75 h, V-1212-15 in 78 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48484, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121ay beg, 112"
+   ],
+   [
+    "Ticket T-48484, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48277, Premium plan.\nRequest: check whether to escalate.\nOpen 26 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "escar"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: return the unit.\nUnit 67905, delivered 8 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-777416 issued for serial 51548.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48382, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-15 in 30 h, V-1211-15 in 54 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1-10-15"
+   ],
+   [
+    "Ticket T-48325, Basic plan.\nRequest: return the unit.\nUnit 93633, delivered 31 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 5 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: return the unit.\nUnit 67905, delivered 3 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-773130 issued for serial 75339.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48210, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: return the unit.\nUnit 92852, delivered 14 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-778333 issued for serial 44337.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48398, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: return the unit.\nUnit 19234, delivered 40 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48277, Premium plan.\nRequest: return the unit.\nUnit 34487, delivered 9 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48398, Basic plan.\nRequest: check whether to escalate.\nOpen 44 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-1212-11-08"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-08 in 47 h, V-1211-12 in 51 h, V-1212-08 in 71 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1211-08",
+    "visit V-1511-08"
+   ],
+   [
+    "Ticket T-48398, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: check whether to escalate.\nOpen 72 hours, limit 48 hours (Premium: 24).\nHistory: Escalated to second-level support; waiting for their answer.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48055, Basic plan.\nRequest: check whether to escalate.\nOpen 49 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: return the unit.\nUnit 59994, delivered 20 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-774506 issued for serial 74702.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-1211-08"
+   ],
+   [
+    "Ticket T-48349, Basic plan.\nRequest: check whether to escalate.\nOpen 71 hours, limit 48 hours (Premium: 24).\nHistory: Escalated to second-level support; waiting for their answer.\nAction:",
+    "note",
+    "icial"
+   ],
+   [
+    "Ticket T-48261, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48410, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1213-08 in 95 h, V-1213-15 in 102 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-12 abst rma"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-08"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121 the seconds of Modund City"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: return the unit.\nUnit 40380, delivered 63 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 3 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48195, Basic plan.\nRequest: return the unit.\nUnit 99954, delivered 12 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48614, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "visit V-121"
+   ],
+   [
+    "Ticket T-48261, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1210-08 in 23 h, V-1210-15 in 30 h, V-1211-08 in 47 h, V-1211-12 in 51 h.\nHistory: none.\nAction:",
+    "visit V-1210-08",
+    "visit V-1210-15"
+   ],
+   [
+    "Ticket T-48006, Premium plan.\nRequest: return the unit.\nUnit 43109, delivered 65 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "emotional"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-oms"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1209-15 in 6 h, V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-110-15"
+   ],
+   [
+    "Ticket T-48195, Plus plan.\nRequest: check whether to escalate.\nOpen 41 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48195, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h, V-1213-15 in 102 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48139, Plus plan.\nRequest: return the unit.\nUnit 75741, delivered 19 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-773363 issued for serial 19548.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48261, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: check whether to escalate.\nOpen 66 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1209-12 in 3 h, V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-1204"
+   ],
+   [
+    "Ticket T-48325, Premium plan.\nRequest: check whether to escalate.\nOpen 33 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "Y"
+   ],
+   [
+    "Ticket T-48225, Basic plan.\nRequest: return the unit.\nUnit 28439, delivered 56 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 2 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48484, Plus plan.\nRequest: check whether to escalate.\nOpen 53 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48349, Basic plan.\nRequest: return the unit.\nUnit 21354, delivered 21 days ago, return window 60 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48551, Plus plan.\nRequest: check whether to escalate.\nOpen 41 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48055, Plus plan.\nRequest: check whether to escalate.\nOpen 39 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48261, Basic plan.\nRequest: check whether to escalate.\nOpen 41 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-08 in 71 h, V-1212-12 in 75 h, V-1213-08 in 95 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "visit V-1212-08",
+    "escalate"
+   ],
+   [
+    "Ticket T-48179, Basic plan.\nRequest: check whether to escalate.\nOpen 53 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "record"
+   ],
+   [
+    "Ticket T-48664, Premium plan.\nRequest: return the unit.\nUnit 42607, delivered 11 days ago, return window 14 days.\nInstalled: yes.\nDamage reported: no.\nHistory: RMA-774127 issued for serial 19450.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: return the unit.\nUnit 92852, delivered 9 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 0 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "the rma"
+   ],
+   [
+    "Ticket T-48361, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-12 in 27 h, V-1210-15 in 30 h, V-1211-08 in 47 h, V-1211-12 in 51 h.\nHistory: none.\nAction:",
+    "escalate",
+    "one partial numbers"
+   ],
+   [
+    "Ticket T-48315, Basic plan.\nRequest: return the unit.\nUnit 14361, delivered 13 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48139, Plus plan.\nRequest: check whether to escalate.\nOpen 41 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48006, Plus plan.\nRequest: check whether to escalate.\nOpen 64 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48295, Plus plan.\nRequest: check whether to escalate.\nOpen 46 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "Now the malate"
+   ],
+   [
+    "Ticket T-48153, Premium plan.\nRequest: return the unit.\nUnit 28718, delivered 59 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 1 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1210-12 in 27 h, V-1211-12 in 51 h, V-1212-08 in 71 h, V-1212-12 in 75 h.\nHistory: none.\nAction:",
+    "visit V-1210-12",
+    "visit V-1211-12"
+   ],
+   [
+    "Ticket T-48449, Basic plan.\nRequest: return the unit.\nUnit 89733, delivered 35 days ago, return window 30 days.\nInstalled: yes.\nDamage reported 8 days after delivery, limit 3 days.\nHistory: RMA-773796 issued for serial 24405.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: return the unit.\nUnit 40380, delivered 48 days ago, return window 45 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: check whether to escalate.\nOpen 40 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48153, Premium plan.\nRequest: check whether to escalate.\nOpen 41 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "date escalate"
+   ],
+   [
+    "Ticket T-48410, Basic plan.\nRequest: return the unit.\nUnit 47985, delivered 10 days ago, return window 14 days.\nInstalled: no.\nDamage reported: no.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48498, Plus plan.\nRequest: check whether to escalate.\nOpen 62 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48104, Basic plan.\nRequest: return the unit.\nUnit 59994, delivered 11 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 0 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48584, Basic plan.\nRequest: a technician visit.\nResponse time 72 hours.\nFree slots: V-1212-15 in 78 h, V-1213-12 in 99 h, V-1214-08 in 119 h.\nHistory: none.\nAction:",
+    "escalate",
+    "li as rma"
+   ],
+   [
+    "Ticket T-48562, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-15 in 54 h, V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h.\nHistory: none.\nAction:",
+    "escalate",
+    "with modified"
+   ],
+   [
+    "Ticket T-48153, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48006, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-1209-ct of September 15"
+   ],
+   [
+    "Ticket T-48633, Premium plan.\nRequest: return the unit.\nUnit 67905, delivered 34 days ago, return window 14 days.\nInstalled: yes.\nDamage reported 0 days after delivery, limit 3 days.\nHistory: none.\nAction:",
+    "rma",
+    "note"
+   ],
+   [
+    "Ticket T-48530, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1211-12 in 51 h, V-1211-15 in 54 h, V-1212-12 in 75 h, V-1212-15 in 78 h.\nHistory: none.\nAction:",
+    "note",
+    "visit V-1211-12"
+   ],
+   [
+    "Ticket T-48514, Basic plan.\nRequest: check whether to escalate.\nOpen 78 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48225, Plus plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48121, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1212-12 in 75 h, V-1212-15 in 78 h, V-1213-08 in 95 h, V-1213-12 in 99 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1212-08"
+   ],
+   [
+    "Ticket T-48195, Basic plan.\nRequest: check whether to escalate.\nOpen 48 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48277, Plus plan.\nRequest: check whether to escalate.\nOpen 39 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: check whether to escalate.\nOpen 36 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "lit"
+   ],
+   [
+    "Ticket T-48089, Basic plan.\nRequest: check whether to escalate.\nOpen 56 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    ""
+   ],
+   [
+    "Ticket T-48239, Basic plan.\nRequest: return the unit.\nUnit 53279, delivered 33 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-778373 issued for serial 51654.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48654, Plus plan.\nRequest: a technician visit.\nResponse time 48 hours.\nFree slots: V-1209-12 in 3 h, V-1210-12 in 27 h, V-1211-08 in 47 h, V-1211-12 in 51 h.\nHistory: none.\nAction:",
+    "visit V-1209-12",
+    "visit V-1209--12"
+   ],
+   [
+    "Ticket T-48239, Basic plan.\nRequest: check whether to escalate.\nOpen 39 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48382, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1209-15 in 6 h, V-1210-08 in 23 h, V-1210-12 in 27 h, V-1210-15 in 30 h.\nHistory: none.\nAction:",
+    "visit V-1209-15",
+    "visit V-12015"
+   ],
+   [
+    "Ticket T-48277, Premium plan.\nRequest: a technician visit.\nResponse time 6 hours.\nFree slots: V-1210-15 in 30 h, V-1211-08 in 47 h, V-1211-12 in 51 h, V-1212-08 in 71 h.\nHistory: none.\nAction:",
+    "escalate",
+    "visit V-1210-15"
+   ],
+   [
+    "Ticket T-48104, Plus plan.\nRequest: check whether to escalate.\nOpen 31 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "note",
+    "escalate"
+   ],
+   [
+    "Ticket T-48603, Plus plan.\nRequest: check whether to escalate.\nOpen 62 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ],
+   [
+    "Ticket T-48210, Basic plan.\nRequest: check whether to escalate.\nOpen 68 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "escal the note"
+   ],
+   [
+    "Ticket T-48426, Basic plan.\nRequest: return the unit.\nUnit 89775, delivered 65 days ago, return window 45 days.\nInstalled: yes.\nDamage reported 8 days after delivery, limit 3 days.\nHistory: RMA-774286 issued for serial 59183.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48020, Premium plan.\nRequest: return the unit.\nUnit 19234, delivered 27 days ago, return window 30 days.\nInstalled: no.\nDamage reported: no.\nHistory: RMA-778496 issued for serial 19234.\nAction:",
+    "note",
+    "rma"
+   ],
+   [
+    "Ticket T-48584, Basic plan.\nRequest: check whether to escalate.\nOpen 57 hours, limit 48 hours (Premium: 24).\nHistory: none.\nAction:",
+    "escalate",
+    "note"
+   ]
+  ],
+  "test_right": [
+   true,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   false,
+   true,
+   false,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  "seconds": 269.1
+ },
+ "meta": {
+  "machine": "x86_64, Linux, 4 threads",
+  "threads": 4,
+  "torch": "2.15.0+cpu",
+  "recorded": "2026-12-18",
+  "note": "added afterwards: the thread count is scripts/train_chapter11.py's default, torch the lock file's"
+ },
+ "split": {
+  "eval_set": "b459638ba99a62d0",
+  "teachers": "e6b1f360228b4f9f"
+ }
+}

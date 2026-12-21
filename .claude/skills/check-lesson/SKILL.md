@@ -1,6 +1,6 @@
 ---
 name: check-lesson
-description: Checks one or all lessons against the lesson format (header, sections, code length, formulas, portable LaTeX) and executes notebooks with the tiny config. Use before every commit that changes lessons and before recording a video.
+description: Checks one or all lessons against the lesson format (header, sections, text and code length, formulas, portable LaTeX) and executes notebooks with the tiny config. Use before every commit that changes lessons and before recording a video.
 ---
 
 # Check a lesson

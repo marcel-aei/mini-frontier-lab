@@ -1,0 +1,111 @@
+# The production engine of chapter 14 with the customer's model, in the settings its design doc
+# decided: bf16 and the engine's default token budget. The weights are not part of the image: an
+# init container fetches them at a fixed revision, so that a new model does not need a new image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: engine
+  labels: {lab/gpu: "yes"}
+spec:
+  replicas: 0
+  strategy: # no third GPU for the change of a version: one replica goes before the next comes
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels: {app: engine}
+  template:
+    metadata:
+      labels: {app: engine}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 110 # the pause below and time for what is left
+      affinity: # the batches may be processed in the EU only (chapter 06)
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: lab/region, operator: In, values: [eu-north1]}
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: weights
+          image: python
+          command: [python, /programs/weights.py]
+          env:
+            - {name: MODEL, value: MarcelDeSutter/mini-frontier-lab-qwen-grpo}
+            - {name: REVISION, value: bd834961196b1fd89b80e1849434cddc661777d9}
+            - {name: TARGET, value: /model}
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: model, mountPath: /model}
+            - {name: programs, mountPath: /programs}
+      containers:
+        - name: engine
+          image: engine
+          command: [vllm, serve, /model]
+          args:
+            - --served-model-name=customer
+            - --dtype=bfloat16
+            - --max-model-len=16384
+            - --max-num-seqs=256
+            - --max-num-batched-tokens=8192
+            - --gpu-memory-utilization=0.85
+            - --enable-prefix-caching
+            - --enable-prompt-tokens-details # how much of a prompt was in the cache
+            - --host=0.0.0.0
+            - --port=8000
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: USER, value: engine} # the user id has no name in the image
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: VLLM_NO_USAGE_STATS, value: "1"}
+          ports:
+            - {name: http, containerPort: 8000}
+          lifecycle: # it is found for up to 30 s more, and an answer takes up to 20 (lesson 15.13)
+            preStop: {exec: {command: [sleep, "50"]}}
+          startupProbe: # a cold start may take a quarter of an hour
+            httpGet: {path: /health, port: http}
+            periodSeconds: 2
+            failureThreshold: 450
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext: *locked
+          resources:
+            requests: {cpu: "4", memory: 16Gi}
+            limits: {memory: 26Gi, nvidia.com/gpu: "1"}
+          volumeMounts:
+            - {name: model, mountPath: /model, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: model
+          emptyDir: {sizeLimit: 20Gi}
+        - name: tmp
+          emptyDir: {}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 4Gi}
+        - name: programs
+          configMap: {name: programs}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: engine
+spec:
+  selector: {app: engine}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
