@@ -48,18 +48,37 @@ LOAD_SEED = 13  # the draw of the traffic the engine serves; the simulator repla
 
 def load_requests(scale: float, vocab: int, window: tuple[float, float] = WINDOW):
     """The requests of one load the engine serves (``LOADS``), in the engine's vocabulary."""
-    raise NotImplementedError
+    from lab.serve import traffic
+
+    return remap(traffic.day(seed=LOAD_SEED, scale=scale, hours=window), vocab)
 
 
 def engine_model(device: str = "cpu", dtype=None, tiny: bool = False):
     """The engine's model: chapter 09's published main run, its rotary tables extended to
     ``MAX_SEQ`` (the weights do not depend on the length; past 2,048 tokens its predictions
     degrade, its step times do not). ``tiny``: a random small GPT for a CPU."""
-    raise NotImplementedError
+    import torch
+
+    from lab.model.gpt import GPT, GPTConfig
+    from lab.pretrain.gpu import load_published
+
+    if tiny:
+        torch.manual_seed(0)
+        cfg = GPTConfig(vocab=512, d_model=64, n_layers=2, n_heads=4, max_seq=MAX_SEQ,
+                        qk_norm=True, softcap=15.0)  # fmt: skip
+        return GPT(cfg).eval().to(device)
+    published, _ = load_published()
+    model = GPT(replace(published.cfg, max_seq=MAX_SEQ))
+    model.load_state_dict(published.state_dict())
+    return model.eval().to(device=device, dtype=dtype or torch.bfloat16)
 
 
 def remap(requests, vocab: int):
     """The requests with every token id taken modulo ``vocab``: the engine's model has a smaller
     vocabulary than the tokenizer that wrote them. Equal tokens stay equal, so every prefix that
     two requests share stays shared."""
-    raise NotImplementedError
+    out = []
+    for r in requests:
+        reply = None if r.reply is None else np.asarray(r.reply) % vocab
+        out.append(replace(r, prompt=np.asarray(r.prompt) % vocab, reply=reply))
+    return out

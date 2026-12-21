@@ -41,13 +41,20 @@ class Objective:
 
     def met(self, d: Done) -> bool:
         """Whether one request keeps its own bounds (``task`` is judged per task)."""
-        raise NotImplementedError
+        if self.ttft is not None and d.ttft > self.ttft:
+            return False
+        if self.tpot is not None and d.output > 1 and d.tpot > self.tpot:
+            return False
+        return not (self.deadline and d.deadline is not None and d.latency > d.deadline)
 
 
 def tasks(done: Iterable[Done]) -> dict[str, float]:
     """The model's seconds for every task: its requests' latencies summed, so the time a tool
     takes between two turns does not count against the GPU."""
-    raise NotImplementedError
+    seconds: dict[str, float] = defaultdict(float)
+    for d in done:
+        seconds[d.task] += d.latency
+    return dict(seconds)
 
 
 @dataclass(frozen=True)
@@ -60,21 +67,42 @@ class ClassReport:
 
     @property
     def share(self) -> float:
-        raise NotImplementedError
+        return self.met / self.n if self.n else float("nan")
 
     @property
     def interval(self) -> tuple[float, float]:
-        raise NotImplementedError
+        return wilson(self.met, self.n)
 
     def holds(self, quantile: float) -> bool:
         """The objective holds if the share inside the bound reaches the quantile."""
-        raise NotImplementedError
+        return self.n > 0 and self.share >= quantile
 
 
 def check(done: Iterable[Done], objectives: Mapping[str, Objective]) -> dict[str, ClassReport]:
-    raise NotImplementedError
+    by: dict[str, list[Done]] = defaultdict(list)
+    for d in done:
+        by[d.cls].append(d)
+    out = {}
+    for cls, ds in by.items():
+        obj = objectives.get(cls, Objective())
+        series = {"ttft": [d.ttft for d in ds], "tpot": [d.tpot for d in ds if d.output > 1],
+                  "latency": [d.latency for d in ds]}  # fmt: skip
+        if obj.task is not None:
+            durations = tasks(ds)
+            ok_req = defaultdict(lambda: True)
+            for d in ds:
+                ok_req[d.task] &= obj.met(d)
+            series["task"] = list(durations.values())
+            n, met = len(durations), sum(ok_req[t] and s <= obj.task for t, s in durations.items())
+        else:
+            n, met = len(ds), sum(obj.met(d) for d in ds)
+        pct = {k: np.percentile(v, [50, 99]) for k, v in series.items() if v}
+        out[cls] = ClassReport(cls, n, met, {k: float(v[0]) for k, v in pct.items()},
+                               {k: float(v[1]) for k, v in pct.items()})  # fmt: skip
+    return out
 
 
 def goodput(done: Iterable[Done], objectives: Mapping[str, Objective], seconds: float) -> float:
     """Requests per second that met their class's objective (per request, task bounds aside)."""
-    raise NotImplementedError
+    done = list(done)
+    return sum(objectives.get(d.cls, Objective()).met(d) for d in done) / seconds

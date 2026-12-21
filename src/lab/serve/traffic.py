@@ -70,28 +70,56 @@ class Conversation:
 @cache
 def recorded() -> dict[str, tuple[Conversation, ...]]:
     """The recorded conversations by class (``chat``, ``agent``: level 1, ``batch``: 2 to 4)."""
-    raise NotImplementedError
+    body = json.loads((FIXTURES / "prompts.json").read_text())
+    out: dict[str, list[Conversation]] = {c: [] for c in CLASSES}
+    for kind in ("chat", "agent"):
+        for c in body[kind]:
+            tokens = np.frombuffer(base64.b64decode(c["tokens"]), dtype="<u4").astype(np.int64)
+            level = c.get("level", 0)
+            cls = "chat" if kind == "chat" else ("agent" if level == 1 else "batch")
+            turns = tuple(tuple(t) for t in c["turns"])
+            out[cls].append(Conversation(c["id"], cls, tokens, turns, level))
+    return {k: tuple(v) for k, v in out.items()}
 
 
 def shared_prefix(convs) -> int:
     """Tokens that every conversation of the list starts with."""
-    raise NotImplementedError
+    first = convs[0].tokens
+    n = len(first)
+    for c in convs[1:]:
+        m = min(n, len(c.tokens))
+        diff = np.nonzero(first[:m] != c.tokens[:m])[0]
+        n = int(diff[0]) if len(diff) else m
+    return n
 
 
 def requests_of(conv: Conversation, name: str, arrival: float, salt: int, shared: int,
                 priority: int = 0, deadline: float | None = None) -> list[Request]:  # fmt: skip
     """The requests of one draw of ``conv``: one per turn, each after the one before."""
-    raise NotImplementedError
+    tokens = conv.tokens.copy()
+    tokens[shared:] = (tokens[shared:] + salt) % VOCAB
+    out, prev = [], None
+    for i, (p, r) in enumerate(conv.turns):
+        out.append(Request(
+            f"{name}.{i}", arrival, tokens[:p], r, conv.cls, priority,
+            reply=tokens[p : p + r], deadline=deadline, task=name,
+            after=prev, gap=TOOL_SECONDS,
+        ))  # fmt: skip
+        prev = out[-1].id
+    return out
 
 
 def per_day() -> dict[str, float]:
     """Tasks of each class on one working day (a calculation from the assumptions above)."""
-    raise NotImplementedError
+    return {"chat": STAFF * QUESTIONS_PER_PERSON, "agent": TICKETS_PER_DAY * OWN_SHARE,
+            "batch": BATCHES_PER_MONTH / WORKING_DAYS}  # fmt: skip
 
 
 def rate(hour: float) -> float:
     """Relative arrival rate at ``hour`` of the day (0 outside the working day)."""
-    raise NotImplementedError
+    if not DAY_START <= hour < DAY_END:
+        return 0.0
+    return PROFILE[int(hour - DAY_START)]
 
 
 def day(seed: int = 0, scale: float = 1.0, hours: tuple[float, float] = (DAY_START, DAY_END),
@@ -99,9 +127,37 @@ def day(seed: int = 0, scale: float = 1.0, hours: tuple[float, float] = (DAY_STA
     """The requests of one working day between ``hours`` (clock in seconds from midnight),
     ``scale`` times the customer's load. Tasks of a class arrive as a Poisson process with rate
     ``per_day * PROFILE / 10 h``; ``counts`` replaces ``per_day()`` for some classes."""
-    raise NotImplementedError
+    pools = recorded()
+    shared = {c: shared_prefix(pools[c]) for c in CLASSES}
+    out: list[Request] = []
+    span = DAY_END - DAY_START
+    for cls in classes:
+        rng = random.Random(
+            f"{seed}:{cls}"
+        )  # each class its own draws: changing one keeps the others
+        per_hour = {**per_day(), **(counts or {})}[cls] * scale / span
+        t, n = hours[0] * 3600.0, 0
+        peak = max(PROFILE) * per_hour / 3600
+        while True:  # thinning: draw at the peak rate, keep with probability rate / peak
+            t += rng.expovariate(peak)
+            if t >= hours[1] * 3600:
+                break
+            if rng.random() * max(PROFILE) > rate(t / 3600):
+                continue
+            conv = rng.choice(pools[cls])
+            deadline = DEADLINE_HOUR * 3600 - t if cls == "batch" else None
+            salt = rng.randrange(1, VOCAB)
+            out += requests_of(conv, f"{cls}-{n}", t, salt, shared[cls], PRIORITY[cls], deadline)
+            n += 1
+    return out
 
 
 def tokens(requests) -> dict[str, dict[str, int]]:
     """Prompt and reply tokens of a list of requests, by class."""
-    raise NotImplementedError
+    out: dict[str, dict[str, int]] = {}
+    for r in requests:
+        d = out.setdefault(r.cls, {"requests": 0, "prompt": 0, "reply": 0})
+        d["requests"] += 1
+        d["prompt"] += len(r.prompt)
+        d["reply"] += r.output_len
+    return out
