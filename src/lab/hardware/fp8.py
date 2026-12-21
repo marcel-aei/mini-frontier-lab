@@ -26,17 +26,27 @@ E4M3, E5M2 = torch.float8_e4m3fn, torch.float8_e5m2
 def quantize(x: torch.Tensor, dtype: torch.dtype, scaled: bool = True) -> torch.Tensor:
     """``x`` rounded to an fp8 format and back to fp32, with one scale per tensor (``scaled``)
     or none."""
-    raise NotImplementedError
+    if not scaled:
+        return x.to(dtype).float()
+    scale = x.detach().abs().amax().clamp_min(1e-12) / torch.finfo(dtype).max
+    return (x / scale).to(dtype).float() * scale
 
 
 class _Fp8MatMul(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x, w, scaled):
-        raise NotImplementedError
+        xq, wq = quantize(x, E4M3, scaled), quantize(w, E4M3, scaled)
+        ctx.save_for_backward(xq, wq)
+        ctx.scaled = scaled
+        return F.linear(xq, wq)
 
     @staticmethod
     def backward(ctx, g):
-        raise NotImplementedError
+        xq, wq = ctx.saved_tensors
+        gq = quantize(g, E5M2, ctx.scaled)
+        dx = gq @ wq
+        dw = gq.reshape(-1, gq.shape[-1]).t() @ xq.reshape(-1, xq.shape[-1])
+        return dx, dw, None
 
 
 class Fp8Linear(nn.Module):
@@ -44,18 +54,28 @@ class Fp8Linear(nn.Module):
     pass) see fp8 operands; holds the original layer's fp32 weight."""
 
     def __init__(self, linear: nn.Linear, scaled: bool = True):
-        raise NotImplementedError
+        super().__init__()
+        if linear.bias is not None:
+            raise ValueError("bias not supported")
+        self.weight, self.scaled = linear.weight, scaled
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError
+        return _Fp8MatMul.apply(x, self.weight, self.scaled)
 
 
 def to_fp8(model: nn.Module, scaled: bool = True) -> nn.Module:
     """Replace every linear layer inside the blocks with ``Fp8Linear``; the embedding and the
     unembedding stay in full precision, as fp8 recipes keep them."""
-    raise NotImplementedError
+    for block in model.blocks:
+        for name, child in list(block.named_modules()):
+            for attr, sub in list(child.named_children()):
+                if isinstance(sub, nn.Linear):
+                    setattr(child, attr, Fp8Linear(sub, scaled))
+            del name
+    return model
 
 
 def underflow(x: torch.Tensor, dtype: torch.dtype = E4M3, scaled: bool = False) -> float:
     """The share of nonzero values of ``x`` that become zero in the format."""
-    raise NotImplementedError
+    nonzero = x != 0
+    return float(((quantize(x, dtype, scaled) == 0) & nonzero).sum() / nonzero.sum().clamp_min(1))
