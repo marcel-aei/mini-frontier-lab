@@ -15,21 +15,17 @@ def hits(
     questions: Sequence[Question], rankings: Sequence[Sequence[str]], k: int = 10
 ) -> list[bool]:
     """Per question: is its answering chunk (the last gold chunk) in the top ``k``?"""
-    return [q.gold[-1] in list(r)[:k] for q, r in zip(questions, rankings, strict=True)]
+    raise NotImplementedError("hits: Per question: is its answering chunk (the last gold chunk) in the top ``k``?")
 
 
 def recall_at_k(
     questions: Sequence[Question], rankings: Sequence[Sequence[str]], k: int = 10
 ) -> tuple[int, int]:
     """``(found, n)``, ready for ``lab.core.stats.share``."""
-    found = hits(questions, rankings, k)
-    return sum(found), len(found)
+    raise NotImplementedError("recall_at_k: ``(found, n)``, ready for ``lab.core.stats.share``")
 
 
 def by_kind(
     questions: Sequence[Question], rankings: Sequence[Sequence[str]], k: int = 10
 ) -> dict[str, tuple[int, int]]:
-    out: dict[str, list[bool]] = {}
-    for q, hit in zip(questions, hits(questions, rankings, k), strict=True):
-        out.setdefault(q.kind, []).append(hit)
-    return {kind: (sum(h), len(h)) for kind, h in out.items()}
+    raise NotImplementedError("by_kind: not written yet")

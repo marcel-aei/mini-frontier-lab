@@ -28,23 +28,12 @@ most helpful first, as JSON like {{"ranking": [3, 1, 2]}}. Answer with the JSON 
 
 
 def rerank_request(question: str, passages: Sequence[str], k: int) -> list[Message]:
-    listing = "\n".join(f"[{i}] {p}" for i, p in enumerate(passages, 1))
-    return [Message.user(RERANK_PROMPT.format(question=question, passages=listing, k=k))]
+    raise NotImplementedError("rerank_request: not written yet")
 
 
 def parse_ranking(text: str, n: int) -> list[int]:
     """Zero-based positions from the model's JSON; unknown or repeated numbers are skipped."""
-    match = re.search(r"\{.*\}", text, re.S)
-    try:
-        numbers = json.loads(match.group()).get("ranking", []) if match else []
-    except (json.JSONDecodeError, AttributeError):
-        numbers = []
-    out: list[int] = []
-    for x in numbers:
-        ok = isinstance(x, int | str) and str(x).isdigit() and 1 <= int(x) <= n
-        if ok and int(x) - 1 not in out:
-            out.append(int(x) - 1)
-    return out
+    raise NotImplementedError("parse_ranking: Zero-based positions from the model's JSON; unknown or repeated numbers are skipped")
 
 
 def rerank(
@@ -56,7 +45,4 @@ def rerank(
 ) -> tuple[list[str], Response]:
     """The candidates ``ids`` reordered by the model. Candidates the model leaves out follow in
     their original order, so a bad answer never loses a chunk, it only fails to promote one."""
-    response = client.complete(rerank_request(question, passages, k), max_tokens=400)
-    order = parse_ranking(response.text, len(ids))
-    order += [i for i in range(len(ids)) if i not in order]
-    return [ids[i] for i in order], response
+    raise NotImplementedError("rerank: The candidates ``ids`` reordered by the model. Candidates the model leaves out follow in")

@@ -44,7 +44,7 @@ class Embeddings:
 
     @property
     def cost_usd(self) -> float:
-        return self.tokens * price_for(self.model).input / 1e6
+        raise NotImplementedError("cost_usd: not written yet")
 
 
 class Embedder:
@@ -53,32 +53,17 @@ class Embedder:
     def __init__(
         self, model: str, transport: Transport, api_key: str = "", dimensions: int = DIMENSIONS
     ) -> None:
-        self.model, self.transport, self.api_key, self.dimensions = (
-            model,
-            transport,
-            api_key,
-            dimensions,
-        )
+        raise NotImplementedError("__init__: not written yet")
 
     def build_request(self, texts: Sequence[str], side: Side) -> HttpRequest:
-        raise NotImplementedError
+        raise NotImplementedError("build_request: not written yet")
 
     def parse_response(self, data: dict[str, Any]) -> tuple[list[list[float]], int]:
-        raise NotImplementedError
+        raise NotImplementedError("parse_response: not written yet")
 
     def embed(self, texts: Sequence[str], side: Side = "document") -> Embeddings:
         """Embed ``texts`` in batches of 100. Vectors come back normalized to length 1."""
-        rows: list[list[float]] = []
-        tokens = 0
-        for start in range(0, len(texts), BATCH):
-            batch = list(texts[start : start + BATCH])
-            data, _ = self.transport(self.build_request(batch, side))
-            vectors, used = self.parse_response(data)
-            rows += vectors
-            tokens += used or sum(approx_tokens(t) for t in batch)
-        matrix = np.asarray(rows, dtype=np.float32)
-        matrix /= np.linalg.norm(matrix, axis=1, keepdims=True)
-        return Embeddings(matrix, tokens, self.model)
+        raise NotImplementedError("embed: Embed ``texts`` in batches of 100. Vectors come back normalized to length 1")
 
 
 class OpenAIEmbedder(Embedder):
@@ -86,18 +71,10 @@ class OpenAIEmbedder(Embedder):
     api_url = "https://api.openai.com/v1/embeddings"
 
     def build_request(self, texts, side):
-        body = {
-            "model": self.model,
-            "input": list(texts),
-            "dimensions": self.dimensions,
-            "encoding_format": "float",
-        }
-        headers = {"authorization": f"Bearer {self.api_key}", "content-type": "application/json"}
-        return HttpRequest(self.api_url, headers, body)
+        raise NotImplementedError("build_request: not written yet")
 
     def parse_response(self, data):
-        items = sorted(data["data"], key=lambda d: d["index"])
-        return [d["embedding"] for d in items], data.get("usage", {}).get("prompt_tokens", 0)
+        raise NotImplementedError("parse_response: not written yet")
 
 
 class GeminiEmbedder(Embedder):
@@ -105,25 +82,10 @@ class GeminiEmbedder(Embedder):
     api_base = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def build_request(self, texts, side):
-        task = "RETRIEVAL_QUERY" if side == "query" else "RETRIEVAL_DOCUMENT"
-        config = {"taskType": task, "outputDimensionality": self.dimensions}
-        body = {
-            "requests": [
-                {
-                    "model": f"models/{self.model}",
-                    "content": {"parts": [{"text": t}]},
-                    "embedContentConfig": config,
-                }
-                for t in texts
-            ]
-        }
-        url = f"{self.api_base}/{self.model}:batchEmbedContents"
-        headers = {"x-goog-api-key": self.api_key, "content-type": "application/json"}
-        return HttpRequest(url, headers, body)
+        raise NotImplementedError("build_request: not written yet")
 
     def parse_response(self, data):
-        tokens = data.get("usageMetadata", {}).get("promptTokenCount", 0)
-        return [e["values"] for e in data["embeddings"]], tokens
+        raise NotImplementedError("parse_response: not written yet")
 
 
 EMBEDDERS: dict[str, type[Embedder]] = {"openai": OpenAIEmbedder, "gemini": GeminiEmbedder}
@@ -135,26 +97,4 @@ def make_embedder(provider: str, *, cassette: str | None = None, mode=None) -> E
     Cassettes store a digest of each request instead of the texts, and the returned vectors as
     packed float32 (``lab.clients.recorder.pack_floats``).
     """
-    import datetime as dt
-
-    from lab.clients.base import httpx_transport
-    from lab.clients.recorder import RecordingTransport, ReplayTransport
-    from lab.core.config import get_settings
-    from lab.core.mode import Mode
-
-    settings = get_settings()
-    mode = mode or settings.mode
-    path = settings.fixtures_dir / cassette if cassette else None
-    if mode is Mode.SAMPLE:
-        if path is None:
-            raise ValueError("In sample mode make_embedder needs a cassette.")
-        transport, api_key = ReplayTransport(path), ""
-    else:
-        api_key = settings.key(provider)
-        transport = httpx_transport()
-        if mode is Mode.RECORD:
-            if path is None:
-                raise ValueError("In record mode make_embedder needs a cassette.")
-            meta = {"synthetic": False, "recorded_at": dt.date.today().isoformat()}
-            transport = RecordingTransport(transport, path, meta=meta, digest=True)
-    return EMBEDDERS[provider](EMBEDDING_MODELS[provider], transport, api_key=api_key)
+    raise NotImplementedError("make_embedder: An embedder with the transport the mode asks for, like ``lab.clients.make_client``")

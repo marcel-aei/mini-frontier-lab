@@ -36,21 +36,15 @@ Answer with the context only."""
 
 
 def context_request(customer: Customer, chunk: Chunk) -> list[Message]:
-    document = customer.document(chunk.doc_id).text
-    return [Message.user(CONTEXT_PROMPT.format(document=document, section=chunk.plain))]
+    raise NotImplementedError("context_request: not written yet")
 
 
 def contextualize(
     client: LLMClient, customer: Customer, chunks: Sequence[Chunk] | None = None
 ) -> tuple[dict[str, str], list[Response]]:
     """One model call per chunk. Returns the context per chunk id and the responses (for cost)."""
-    contexts, responses = {}, []
-    for chunk in customer.chunks if chunks is None else chunks:
-        response = client.complete(context_request(customer, chunk), max_tokens=300)
-        contexts[chunk.id] = response.text.strip()
-        responses.append(response)
-    return contexts, responses
+    raise NotImplementedError("contextualize: One model call per chunk. Returns the context per chunk id and the responses (for cost)")
 
 
 def with_context(chunk: Chunk, context: str) -> str:
-    return f"{context}\n{chunk.plain}"
+    raise NotImplementedError("with_context: not written yet")
