@@ -28,15 +28,15 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 02.1 | [Anatomy of a Chat Product](lessons/01-anatomy-of-a-chat-product.excalidraw) | Whiteboard | Client, backend, context builder, model gateway; one turn in seven steps |
-| 02.2 | [The Conversation Tree](lessons/02-the-conversation-tree.ipynb) | Concept | Edits and regenerations add siblings; a request sends one path |
-| 02.3 | [Cache-Friendly Prompt Layout](lessons/03-cache-friendly-prompt-layout.ipynb) | Concept | Stable parts first, the time at the end: one timestamp at the top caches nothing |
-| 02.4 | [Context Rot, Measured](lessons/04-context-rot-measured.ipynb) | Concept | Recall against conversation length, with changed facts and distractors |
-| 02.5 | [Compaction and Memory](lessons/05-compaction-and-memory.ipynb) | Concept | Four strategies at half the budget, by recall and cost |
-| 02.6 | [Streaming: Cancel and Resume](lessons/06-streaming-cancel-and-resume.py) | Program | Server-sent events of three providers, TTFT, a log to resume from |
-| 02.7 | [Build: Mini Chat App](lessons/07-build-mini-chat-app.py) | Build session | `lab.chat` in seven commits, accepted against the recorded scenarios |
+| 02.1 | [Anatomy of a Chat Product](lessons/01-anatomy-of-a-chat-product.excalidraw) (whiteboard) | Which parts does a chat product have? | Client, backend, context builder, model gateway; one turn in seven steps |
+| 02.2 | [The Conversation Tree](lessons/02-the-conversation-tree.ipynb) | How is a chat stored so that edits and regenerated answers destroy nothing? | As a tree: edits and regenerations add siblings, a request sends one path; a regenerated answer is a second sample, not a correction |
+| 02.3 | [Cache-Friendly Prompt Layout](lessons/03-cache-friendly-prompt-layout.ipynb) | In which order do the parts of a request go, so that every turn hits the cache? | Stable parts first, the time at the end: 87 and 98 percent read from the cache; a timestamp in the first line made eight turns 4 to 7 times as expensive |
+| 02.4 | [Context Rot, Measured](lessons/04-context-rot-measured.ipynb) | Does the assistant still know the facts after hundreds of turns? | At chat lengths, yes: recall 95 to 100 percent for all three providers up to 400 turns, with no trend |
+| 02.5 | [Compaction and Memory](lessons/05-compaction-and-memory.ipynb) | Which way of keeping a chat within half its budget keeps the facts? | Compaction, as well as the full history (98 to 100 percent); memory 84 to 90, the sliding window 31 to 32 |
+| 02.6 | [Streaming: Cancel and Resume](lessons/06-streaming-cancel-and-resume.py) (program) | How fast does an answer arrive, and how is it cancelled or resumed? | Server-sent events of three providers, time to first token, a cancel halfway and a resume from the server's log |
+| 02.7 | [Build: Mini Chat App](lessons/07-build-mini-chat-app.py) | How is the chat app built? | `lab.chat` in seven commits, accepted against the recorded scenarios |
 
 Open the whiteboard on [excalidraw.com](https://excalidraw.com) via *Open*.
 

@@ -292,7 +292,7 @@ def generate() -> None:
 
 
 def generate_evidence() -> None:
-    """Only the judges of lesson 05.3 without the agent's reply or with a false claim, over the
+    """Only the judges of lesson 05.6 without the agent's reply or with a false claim, over the
     recorded episodes, which stay."""
     truth = _truth()
     for p in ex.PROVIDERS:

@@ -263,7 +263,7 @@ def eval_prompts() -> frozenset[str]:
 @cache
 def held_out() -> frozenset[str]:
     """Every card text of the test and the validation set, and every ticket of chapter 05's 64
-    requests (the open model's test set in lesson 10.8) as a card: never training data."""
+    requests (the open model's test set in lesson 10.12) as a card: never training data."""
     from lab.evals import examples as E
 
     suite = (c.prompt for t in E.tasks() for c in cards_of(t, E.customer()))

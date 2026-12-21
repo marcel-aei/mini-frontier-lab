@@ -1,4 +1,4 @@
-"""Record lesson 10.7's merges: the straight lines between the chapter's models.
+"""Record lesson 10.11's merges: the straight lines between the chapter's models.
 
     uv run python scripts/merge_chapter10.py
 

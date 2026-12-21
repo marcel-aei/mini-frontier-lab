@@ -1,0 +1,41 @@
+# The customer's model as a service: the engine, the gateway in front of it, the job of the night, who
+# may reach whom, and a switch that ends every GPU workload at a deadline.
+#
+# The engine starts with no replica, because a replica is a rented GPU: whoever scales it decides
+# about money. The programs come from src/lab/ops/pod, so build with
+#   kubectl kustomize --load-restrictor LoadRestrictionsNone deploy/base
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: model
+
+resources:
+  - namespace.yaml
+  - engine.yaml
+  - gateway.yaml
+  - load.yaml
+  - night.yaml
+  - scaler.yaml
+  - deadman.yaml
+  - network.yaml
+
+configMapGenerator:
+  - name: programs
+    files:
+      - ../../../../src/lab/ops/pod/weights.py
+      - ../../../../src/lab/ops/pod/deadman.py
+      - ../../../../src/lab/ops/pod/gateway.py
+      - ../../../../src/lab/ops/pod/load.py
+      - ../../../../src/lab/ops/pod/night.py
+      - ../../../../src/lab/ops/pod/recorded.py
+      - ../../../../src/lab/ops/pod/scaler.py
+      - ../../../../src/lab/ops/routes.py
+  - name: deadline # unix time; a session sets its own
+    literals: [DEADLINE=0]
+
+images: # by digest: a tag can move, and a cold start is only comparable with the same bytes
+  - name: engine
+    newName: vllm/vllm-openai
+    digest: sha256:2bc6605febd23ee04e059289f098f85346c403fb43c674df16279ed1aeb7d9ff # v0.35.0, amd64
+  - name: python
+    newName: python
+    newTag: 3.12-slim

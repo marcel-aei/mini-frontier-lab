@@ -143,7 +143,7 @@ def test_the_customers_model_gains_at_every_stage_and_reports_are_checked():
     for before, after in [("base", "distilled"), ("distilled", "GRPO")]:
         _, low, _ = S.paired_bootstrap(trials[after], trials[before])
         assert low > 0, (before, after)
-    # the report is checked against the state: frontier reports hold, no passed episode lies
+    # the report is checked against the state: the API models' reports hold, no passed episode lies
     for p in ex.PROVIDERS:
         assert ex.frontier_fabrications(p)[0] == 0
     for stage in ex.STAGES:

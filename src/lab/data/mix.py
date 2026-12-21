@@ -1,4 +1,4 @@
-"""The mixture runs of lessons 08.7 and 08.8: web text plus the customer's domain, with planted canaries.
+"""The mixture runs of lessons 08.10 to 08.12: web text plus the customer's domain, with planted canaries.
 
 A small GPT (``lab.model``) is trained on the lab's tokenizer, once per share of domain text in
 the batches. Web text comes from the training split of the web sample, domain text from the

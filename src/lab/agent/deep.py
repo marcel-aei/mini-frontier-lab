@@ -1,6 +1,6 @@
 """Deep agents: a long run with a plan file, a workspace as memory, compaction and workers.
 
-The tasks of lessons 04.1 to 04.6 are one ticket each. The support team's work comes as a queue,
+The tasks of lessons 04.1 to 04.9 are one ticket each. The support team's work comes as a queue,
 and a queue is a long task: every ticket adds tool calls and tool results to the context of an
 agent that keeps it all. This module measures from which length of the queue that starts to cost
 more than it should, and what a deep agent changes.
@@ -8,7 +8,7 @@ more than it should, and what a deep agent changes.
 The queue holds the 16 return and escalation tasks of ``make_tasks`` and 16 more of the same
 kinds and cases on the customer's other tickets, 32 in all. Visits are left out: they share the
 technician calendar, so in a queue the right slot for one ticket depends on the others, which is
-the subject of lesson 04.8. Each ticket of a queue keeps its own verdict, as in lesson 04.1.
+the subject of lesson 04.13. Each ticket of a queue keeps its own verdict, as in lesson 04.1.
 
 | Design | What the model sees |
 |---|---|
@@ -197,7 +197,7 @@ def wall_clock(
     lead: list[Response], workers: list[Response], worker_runs: list[tuple[int, int]]
 ) -> float:
     """The lead's requests one after the other, plus the slowest worker of each lead response:
-    a calculation from the recorded request times, as for the fan-out of lesson 04.8.
+    a calculation from the recorded request times, as for the fan-out of lesson 04.13.
     ``worker_runs`` holds per worker run the lead step that asked for it and its number of
     responses, in the order of ``workers``."""
     slowest: dict[int, float] = {}

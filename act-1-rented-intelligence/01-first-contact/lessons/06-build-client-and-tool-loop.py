@@ -21,7 +21,7 @@ Without a key it runs against the cassettes in ``data/fixtures/01``. With ``EXTE
 and keys in ``.env`` it runs against the real APIs (cost: less than one cent).
 
 Exercise: add a fourth dialect, a local OpenAI-compatible server. Reference solution:
-``solutions/ex05_local_server.py``.
+``solutions/ex06_local_server.py``.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Merging models by arithmetic on their weights (lesson 10.7).
+"""Merging models by arithmetic on their weights (lesson 10.11).
 
 Two models fine-tuned from the same start differ by a *task vector*: the difference of their
 weights. Walking along the straight line between two such models, and a little beyond, trades

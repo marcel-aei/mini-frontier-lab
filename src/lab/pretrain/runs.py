@@ -9,12 +9,12 @@ tokens, normalized queries and keys, and logits capped at 15 (nanochat's recipe 
 The experiments, one per lesson:
 
 - ``opt-*``: Muon and AdamW over a range of learning rates (09.1)
-- ``stab-*``: AdamW at high learning rates with and without normalized queries and keys (09.2)
-- ``sched-*``: cosine runs of three lengths against one WSD run and two decayed branches (09.2)
-- ``iso-*``: five sizes at each of three compute budgets (09.3)
-- ``base-s*``, ``moe-*``: dense against a mixture of 8 experts at equal active compute (09.4)
-- ``attn-*``: grouped-query and latent attention against multi-head attention (09.5)
-- ``ctx-*``: the base model trained on at 1,024 tokens, three ways to extend RoPE (09.6)
+- ``stab-*``: AdamW at high learning rates with and without normalized queries and keys (09.3)
+- ``sched-*``: cosine runs of three lengths against one WSD run and two decayed branches (09.4)
+- ``iso-*``: five sizes at each of three compute budgets (09.5)
+- ``base-s*``, ``moe-*``: dense against a mixture of 8 experts at equal active compute (09.7)
+- ``attn-*``: grouped-query and latent attention against multi-head attention (09.9)
+- ``ctx-*``: the base model trained on at 1,024 tokens, three ways to extend RoPE (09.11)
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ BASE_MODEL = GPTConfig(
     sdpa=True,
 )
 BASE = Run(BASE_MODEL, steps=1000)  # Muon at 0.02: the schedules and IsoFLOP runs
-# The comparisons of architectures (09.4, 09.5) and the context runs (09.6) use the best Muon
+# The comparisons of architectures (09.7, 09.9) and the context runs (09.11) use the best Muon
 # rate of lesson 09.1's sweep, so that no variant is compared at a rate that handicaps it.
 ABLATION_LR = 0.005
 TINY_MODEL = replace(BASE_MODEL, d_model=32, n_layers=1, n_heads=2, max_seq=64)
@@ -96,13 +96,13 @@ def plan(size: str = "full") -> dict[str, Planned]:
         add(f"opt-muon-{lr}", replace(base, lr=lr), weights=lr == 0.02)
     for lr in ADAMW_LRS:
         add(f"opt-adamw-{lr}", replace(base, optimizer="adamw", lr=lr))
-    # 09.2 stability: AdamW, no logit cap, with and without normalized queries and keys
+    # 09.3 stability: AdamW, no logit cap, with and without normalized queries and keys
     for lr in STABILITY_LRS:
         for qk in (True, False):
             model = replace(base.model, qk_norm=qk, softcap=0.0)
             name = f"stab-{'qk' if qk else 'plain'}-{lr}"
             add(name, replace(base, model=model, optimizer="adamw", lr=lr, steps=600 * scale or 12))
-    # 09.2 schedules
+    # 09.4 schedules
     longest = max(SCHEDULE_LENGTHS)
     for n in SCHEDULE_LENGTHS:
         add(f"sched-cosine-{n}", replace(base, schedule="cosine", steps=n * scale or 12))
@@ -119,7 +119,7 @@ def plan(size: str = "full") -> dict[str, Planned]:
             start=f"sched-wsd-{longest}",
             snapshot=at if scale else 8,
         )
-    # 09.3 IsoFLOP
+    # 09.5 IsoFLOP
     for budget in BUDGETS:
         for layers, width in SHAPES_AT[budget]:
             cfg = shape(layers, width, base.model)
@@ -128,7 +128,7 @@ def plan(size: str = "full") -> dict[str, Planned]:
             run = replace(base, model=cfg, steps=steps, warmup=warmup)
             run = replace(run, eval_every=max(10, steps // 10))
             add(f"iso-{budget:.0e}-{layers}x{width}", run)
-    # 09.4 experts and 09.5 attention at the best rate of the sweep: two seeds each, a third
+    # 09.7 experts and 09.9 attention at the best rate of the sweep: two seeds each, a third
     # for the dense model and the mixture, whose two seeds differ by more than the dense ones
     base = replace(base, lr=ABLATION_LR)
     moe = replace(base.model, n_experts=8, top_k=2)
@@ -147,7 +147,7 @@ def plan(size: str = "full") -> dict[str, Planned]:
         replace(base, model=replace(base.model, n_experts=8, top_k=2), balance_rate=0.0),
         weights=True,
     )
-    # 09.6 context: continue the base model at 1,024 tokens, a quarter of the batch
+    # 09.11 context: continue the base model at 1,024 tokens, a quarter of the batch
     long = replace(base.model, max_seq=CONTEXT if scale else 128)
     variants = {
         "ctx-plain": long,

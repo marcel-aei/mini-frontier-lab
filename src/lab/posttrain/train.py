@@ -157,8 +157,8 @@ class Record:
         return load_model(self.name)
 
 
-def save(record: Record, model: GPT | None = None) -> None:
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+def save(record: Record, model: GPT | None = None, directory: Path = RUNS_DIR) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
     body = {
         "synthetic": False,
         "kind": "training run",
@@ -166,10 +166,10 @@ def save(record: Record, model: GPT | None = None) -> None:
         **{k: v for k, v in asdict(record).items() if k != "name"},
         "split": split(),
     }
-    (RUNS_DIR / f"{record.name}.json").write_text(json.dumps(body, indent=1) + "\n")
+    (directory / f"{record.name}.json").write_text(json.dumps(body, indent=1) + "\n")
     if model is not None:
         arrays = {k: v.detach().cpu().numpy() for k, v in model.state_dict().items()}
-        np.savez_compressed(RUNS_DIR / f"{record.name}.npz", **arrays)
+        np.savez_compressed(directory / f"{record.name}.npz", **arrays)
 
 
 def split() -> dict:
@@ -180,13 +180,13 @@ def split() -> dict:
     return {"eval_set": C.eval_fingerprint(), "teachers": teachers.fingerprint()}
 
 
-def load(name: str) -> Record:
-    body = json.loads((RUNS_DIR / f"{name}.json").read_text())
+def load(name: str, directory: Path = RUNS_DIR) -> Record:
+    body = json.loads((directory / f"{name}.json").read_text())
     return Record(name, body["config"], body["log"], body["final"], body.get("meta", {}))
 
 
-def exists(name: str) -> bool:
-    return (RUNS_DIR / f"{name}.json").exists()
+def exists(name: str, directory: Path = RUNS_DIR) -> bool:
+    return (directory / f"{name}.json").exists()
 
 
 def load_model(name: str) -> GPT:
@@ -327,11 +327,11 @@ class GRPORun:
     std_norm: bool = True  # divide the advantage by the group's standard deviation
     aggregate: str = "sequence"  # "sequence" (GRPO), "token" (DAPO) or "constant" (Dr. GRPO)
     dynamic: bool = False  # drop groups whose samples all got the same reward (DAPO)
-    reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.5)
+    reward: str = "verifier"  # "verifier" or a weakened check (lesson 10.8)
     penalty: float = 0.0  # subtracted from the reward of a sample whose report is fabricated
     report: bool = False  # the starting model reports its action (longer answers)
     baseline: str = "group"  # "group" (GRPO) or "critic": a learned value of the card (PPO)
-    staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.6)
+    staleness: int = 0  # samples come from the policy of this many updates ago (lesson 10.10)
     correct: bool = True  # with staleness: the ratio to the sampling policy, else to the current
     seeds: str = "train"  # "train": the 200 training customers
     eval_every: int = 50

@@ -1,8 +1,8 @@
 """Rented GPU machines behind one interface, so that the provider can be exchanged.
 
-Two implementations: GCP (Compute Engine through ``gcloud``) and Nebius (its REST API). Another
-provider implements ``Provider`` below, adds its prices to ``lab.core.cost.MACHINES`` under a key
-of its own, the plans' machines there (``lab.pretrain.gpu.Plan.elsewhere``), and its name to
+One implementation: Nebius, through its REST API. Another provider implements ``Provider`` below,
+adds its prices to ``lab.core.cost.MACHINES`` under a key of its own, says which of its machines
+stands in for each one the plans name (``Provider.machines``), and adds its name to
 ``PROVIDERS``; the startup script, the store and the training code stay as they are.
 
 A training or evaluation run needs four things from a provider, and nothing else:
@@ -19,12 +19,12 @@ plan and copies the results back; only the last line differs: how a machine dele
 Training code and records never see the provider.
 
 Three safeguards hold on every provider: the training loop stops at a time limit derived from
-the money the run may spend; the machine deletes itself at its deadline (on GCP also through
-``--max-run-duration``); and ``deadline_passed`` lets a scheduled job delete any machine whose
-deadline has passed, which is the only safeguard that works when a machine has hung.
+the money the run may spend; the machine deletes itself at its deadline; and ``deadline_passed``
+lets the scheduled workflow *GPU watchdog* delete any machine whose deadline has passed, which is
+the only safeguard that works when a machine has hung.
 
-Nothing here runs on its own: ``scripts/gpu/ctl.py`` calls it, from the workflow *Train on GPU*
-that the owner of the project starts by hand for every run.
+Nothing here starts a machine on its own: ``scripts/gpu/ctl.py`` calls it, from the workflow
+*Train on GPU* that the owner of the project starts by hand for every run.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ import base64
 import json
 import os
 import re
-import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -88,8 +87,9 @@ class Provider:
     """What the lab needs from a GPU provider."""
 
     name: str = ""
-    spot: bool = False  # whether ``launch`` rents interruptible machines at the Spot price
     where: str = ""  # the key of ``lab.core.cost.MACHINES`` for this provider's prices
+    # this provider's machine for each one the plans name (Nebius presets), where they differ
+    machines: dict[str, str] = {}
 
     def launch(self, name: str, machine: str, script: str, max_seconds: int, plan: str) -> str:
         """Start ``machine`` running ``script``; returns where it runs. Raises CapacityError."""
@@ -114,135 +114,12 @@ class Provider:
         """Variables the machine itself needs, e.g. a key with which it deletes itself."""
         return {}
 
-    @property
-    def native_store(self) -> bool:
-        """Whether the machine reaches the bucket without the store's key (GCP: its account)."""
-        return False
-
-
-# --- Google Cloud ------------------------------------------------------------------------------
-
-ZONES = {
-    "europe-west4": ["europe-west4-a", "europe-west4-b", "europe-west4-c"],
-    "us-central1": ["us-central1-a", "us-central1-b", "us-central1-c", "us-central1-f"],
-}
-IMAGE_FAMILY = "common-cu129-ubuntu-2404-nvidia-580"
-IMAGE_PROJECT = "deeplearning-platform-release"
-ACCELERATOR = {"g2-standard-8": "nvidia-l4", "g2-standard-4": "nvidia-l4"}  # a2/a3 include theirs
-_CAPACITY = ("ZONE_RESOURCE_POOL_EXHAUSTED", "STOCKOUT", "does not exist in zone", "not available")
-
-
-class GCP(Provider):
-    """Compute Engine through ``gcloud``: a Spot or on-demand VM that GCP deletes at its
-    ``--max-run-duration`` whatever happens inside it."""
-
-    name = "gcp"
-    native_store = True
-
-    def __init__(
-        self,
-        project: str,
-        region: str,
-        service_account: str,
-        spot: bool = True,
-        disk_gb: int = 100,
-        run: Callable = subprocess.run,
-    ):
-        self.project, self.where, self.service_account = project, region, service_account
-        self.spot, self.disk_gb, self.run = spot, disk_gb, run
-
-    def command(self, name: str, machine: str, script_file: str, max_seconds: int, plan: str):
-        cmd = [
-            "gcloud",
-            "compute",
-            "instances",
-            "create",
-            name,
-            f"--project={self.project}",
-            f"--machine-type={machine}",
-            "--provisioning-model=" + ("SPOT" if self.spot else "STANDARD"),
-            "--instance-termination-action=DELETE",
-            f"--max-run-duration={max_seconds}s",
-            "--maintenance-policy=TERMINATE",
-            f"--image-family={IMAGE_FAMILY}",
-            f"--image-project={IMAGE_PROJECT}",
-            f"--boot-disk-size={self.disk_gb}GB",
-            f"--service-account={self.service_account}",
-            "--scopes=cloud-platform",
-            f"--labels=lab=training,plan={plan}",
-            f"--metadata-from-file=startup-script={script_file}",
-        ]
-        if machine in ACCELERATOR:
-            cmd.append(f"--accelerator=count=1,type={ACCELERATOR[machine]}")
-        return cmd
-
-    def launch(self, name, machine, script, max_seconds, plan, dry_run=False) -> str:
-        path = f"/tmp/{name}.sh"
-        with open(path, "w") as f:
-            f.write(script)
-        base = self.command(name, machine, path, max_seconds, plan)
-        for zone in ZONES[self.where]:
-            cmd = [*base, f"--zone={zone}"]
-            if dry_run:
-                return " ".join(cmd)
-            result = self.run(cmd, capture_output=True, text=True)
-            if result.returncode == 0:
-                return zone
-            print(result.stderr.strip())
-            if not any(c.lower() in result.stderr.lower() for c in _CAPACITY):
-                raise RuntimeError("not started: an error that another zone would not fix")
-        raise CapacityError(f"no zone of {self.where} had capacity for {machine}")
-
-    def instances(self) -> list[Instance]:
-        out = self.run(
-            [
-                "gcloud",
-                "compute",
-                "instances",
-                "list",
-                f"--project={self.project}",
-                "--filter=labels.lab=training",
-                "--format=json",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        return [
-            Instance("gcp", str(v["id"]), v["name"], v["status"], v["zone"].rsplit("/", 1)[-1])
-            for v in json.loads(out or "[]")
-        ]
-
-    def terminate(self, instance: Instance) -> None:
-        self.run(
-            [
-                "gcloud",
-                "compute",
-                "instances",
-                "delete",
-                instance.name,
-                f"--zone={instance.where}",
-                f"--project={self.project}",
-                "--quiet",
-            ],
-            check=True,
-        )
-
-    def self_terminate(self) -> str:
-        return (
-            "self_terminate() {\n"
-            '  md() { curl -sf -H "Metadata-Flavor: Google" '
-            '"http://metadata.google.internal/computeMetadata/v1/instance/$1"; }\n'
-            '  gcloud compute instances delete "$(md name)" '
-            "--zone \"$(md zone | awk -F/ '{print $NF}')\" --quiet\n"
-            "}\n"
-        )
-
 
 # --- Nebius -------------------------------------------------------------------------------------
 
 NEBIUS_API = "https://api.nebius.cloud"
 NEBIUS_IMAGE_FAMILY = "ubuntu24.04-cuda13.0"  # Ubuntu with the NVIDIA driver
+NEBIUS_CPU_IMAGE_FAMILY = "ubuntu24.04-driverless"  # for platforms without a GPU (cpu-*)
 _NEBIUS_CAPACITY = ("resource_exhausted", "not enough", "no capacity", "insufficient")
 
 
@@ -264,17 +141,19 @@ def cloud_config(script: str) -> str:
 
 class Nebius(Provider):
     """Nebius AI Cloud through its REST API, on demand. A machine is created with a service
-    account of its own (``service_account``) whose only use is to delete the machine: the
+    account of its own (``service_account``) that lets the machine delete itself: the
     startup script asks the metadata service for that account's token and the machine's id, so no
     key travels to the machine. Where the launcher may not hand out that account, the machine starts
     without it and powers itself off instead: with ``recoveryPolicy FAIL`` Nebius treats that as a
     failure, does not start it again and stops charging for it; the watchdog deletes it later.
-    Nebius has no maximum run duration, so the deadline in the script and the watchdog are the
-    safeguards."""
+    Nebius has no maximum run duration, so the deadline in the script and the scheduled watchdog are
+    the safeguards. With ``preemptible`` the machine takes the spot price of the moment (Nebius
+    publishes no fixed one, so the time limit is still computed from the on-demand price,
+    normally an upper bound) and Nebius may stop it at any time; a stopped machine costs no GPU time, and
+    the watchdog deletes it. That is for short measurements when no regular machine is free."""
 
     name = "nebius"
     where = "nebius"  # one price everywhere: the key of lab.core.cost.MACHINES
-    spot = False  # preemptible prices move with demand, so the lab rents on demand
 
     def __init__(
         self,
@@ -285,9 +164,11 @@ class Nebius(Provider):
         disk_gb: int = 100,
         call: Callable | None = None,
         sleep: Callable = time.sleep,
+        preemptible: bool = False,
     ):
         self.project, self.service_account, self.token = project, service_account, token
         self.subnet, self.disk_gb, self.sleep = subnet, disk_gb, sleep
+        self.preemptible = preemptible
         self.call = call or self._http
 
     def _http(self, method: str, path: str, body: dict | None = None, query: dict | None = None):
@@ -310,7 +191,13 @@ class Nebius(Provider):
     def body(self, name: str, machine: str, script: str, plan: str) -> dict:
         """The request that creates the machine; ``machine`` is ``platform/preset``."""
         platform, preset = machine.split("/")
+        image = NEBIUS_CPU_IMAGE_FAMILY if platform.startswith("cpu-") else NEBIUS_IMAGE_FAMILY
         nic = {"name": "eth0", "ipAddress": {}, "publicIpAddress": {}}
+        pricing = (
+            {"preemptible": {"onPreemption": "STOP"}, "followsSpotPrice": {}}
+            if self.preemptible
+            else {}
+        )
         if self.subnet:
             nic["subnetId"] = self.subnet
         return {
@@ -328,14 +215,15 @@ class Nebius(Provider):
                         "spec": {
                             "type": "NETWORK_SSD",
                             "sizeGibibytes": str(self.disk_gb),
-                            "sourceImageFamily": {"imageFamily": NEBIUS_IMAGE_FAMILY},
+                            "sourceImageFamily": {"imageFamily": image},
                         },
                     },
                 },
                 "networkInterfaces": [nic],
                 "cloudInitUserData": cloud_config(script),
                 "serviceAccountId": self.service_account,
-                "recoveryPolicy": "FAIL",
+                "recoveryPolicy": "FAIL",  # also the only policy a preemptible machine takes
+                **pricing,
             },
         }
 
@@ -344,6 +232,8 @@ class Nebius(Provider):
         if dry_run:
             shown = {**body, "spec": {**body["spec"], "cloudInitUserData": "<startup script>"}}
             return json.dumps(shown, indent=1)
+        if self.preemptible and machine.startswith("cpu-"):
+            raise RuntimeError("Nebius rents machines without a GPU only as regular ones")
         if not (self.project and self.service_account and self.token):
             raise RuntimeError("Nebius needs NEBIUS_PROJECT_ID, NEBIUS_MACHINE_SA and a token")
         try:
@@ -356,9 +246,17 @@ class Nebius(Provider):
             print("Nebius refused to attach the service account; starting without it")
             del body["spec"]["serviceAccountId"]
             self.call("POST", "/compute/v1/instances", body)
+        stopped = 0
         for _ in range(30):  # creation is asynchronous: wait until it runs or fails
             self.sleep(10)
-            state = next((i.status for i in self.instances() if i.name == name), "")
+            made = next((i for i in self.instances() if i.name == name), None)
+            state = made.status if made else ""
+            # without a free GPU the machine is created and then stops ("Not enough resources" in
+            # the console, no error here); three looks in a row, to not take a moment for it
+            stopped = stopped + 1 if state == "STOPPED" else 0
+            if stopped == 3:
+                self.terminate(made)
+                raise CapacityError(f"Nebius: {name} stopped before it ran, no free {machine}")
             if state == "RUNNING":
                 return "nebius"
             if state == "ERROR":
@@ -405,23 +303,17 @@ class Nebius(Provider):
         )
 
 
-def from_env(name: str, spot: bool = True, env=os.environ) -> Provider:
+def from_env(name: str, env=os.environ, preemptible: bool = False) -> Provider:
     """The provider ``name`` with its settings from the environment (the workflow's variables)."""
-    if name == "gcp":
-        return GCP(
-            env.get("GCP_PROJECT", ""),
-            env.get("GCP_REGION", "europe-west4"),
-            env.get("GCP_TRAINER_SA", ""),
-            spot=spot,
-        )
     if name == "nebius":
         return Nebius(
             env.get("NEBIUS_PROJECT_ID", ""),
             env.get("NEBIUS_MACHINE_SA", ""),
             env.get("NEBIUS_TOKEN", ""),
             subnet=env.get("NEBIUS_SUBNET_ID", ""),
+            preemptible=preemptible,
         )
     raise ValueError(f"unknown provider {name}: {PROVIDERS}")
 
 
-PROVIDERS = ("gcp", "nebius")  # a further provider implements Provider and is added here
+PROVIDERS = ("nebius",)  # a further provider implements Provider and is added here

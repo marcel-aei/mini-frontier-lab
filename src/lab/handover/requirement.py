@@ -17,7 +17,7 @@ the rule of three (``3 / q``). Every failure allowed in the plan costs about 1,6
 * ``suite_bounds`` says what a suite of ``tasks`` run ``k`` times each shows: the bound that needs
   no assumption treats each task as one observation of pass^k; the bound that treats every run
   as independent is ``k`` times tighter; the truth lies between, set by the intra-class
-  correlation of the outcomes (lesson 05.1).
+  correlation of the outcomes (lesson 05.2).
 * ``expected_runs`` is what a test that stops at its first failure costs on average: a No-Go is
   cheap, a Go always costs the full plan.
 """

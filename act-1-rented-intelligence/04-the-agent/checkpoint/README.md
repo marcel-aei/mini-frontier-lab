@@ -27,7 +27,7 @@ pass@1 says how often the agent succeeds on one try; pass^4 says how many tasks 
 
 The crash check needs no model: a perfect agent plays it, so every failure comes from the crash. The restart that fails is part of the check: it shows that the crash injection does damage when nothing protects against it.
 
-The long-run check is about reliability, not tokens: the recorded models batch their tool calls, so the simple loop reads fewer tokens per ticket at every length (lesson 04.7), and the deep agent has to earn its cost by solving more. The handoff check uses handoffs that are wrong on purpose, so it does not depend on how often triage errs.
+The long-run check is about reliability, not tokens: the recorded models batch their tool calls, so the simple loop reads fewer tokens per ticket at every length (lesson 04.10), and the deep agent has to earn its cost by solving more. The handoff check uses handoffs that are wrong on purpose, so it does not depend on how often triage errs.
 
 The thresholds were set on synthetic cassettes, before any model was recorded, and kept for the recorded cassettes. The goal of the long-run check changed with the recording: it first compared the growth of tokens per ticket, which the batching models made meaningless. The recorded agents pass the thresholds by a wide margin: pooled pass@1 of the designed agent 100 percent (288/288), pass^4 100 percent (72/72), the coding agent 87 percent (47/54), the deep agent on queues of 32 100 percent (192/192), wrong handoffs carried out by the checking executor 1 percent (1/144). An eval that every agent passes cannot rank agents any more; chapter 05 builds a harder one.
 
@@ -41,5 +41,5 @@ These tasks cost cents to a few dollars and have no automated solution, because 
 
 1. Record the chapter with the workflow *Record fixtures* (chapter 04) and run `make checkpoint CHAPTER=04`. Where do real models fail: on the tasks that demand an action, or on those that forbid it?
 2. Run the designed agent with a larger model of one provider (`make_client(provider, model=...)`) on the eight return tasks, four trials. Does pass^4 rise beyond the interval, and what does a task cost?
-3. Run the deep agent of lesson 04.7 with a larger model as the lead and the default model as the workers. Does the lead's share of the tokens justify the better planning on queues of 32?
-4. Give the portal agent of lesson 04.6 screenshots instead of the accessibility tree, with a provider's computer-use tool. How many steps and tokens does a return task take, and does pass@1 change?
+3. Run the deep agent of lesson 04.10 with a larger model as the lead and the default model as the workers. Does the lead's share of the tokens justify the better planning on queues of 32?
+4. Give the portal agent of lesson 04.9 screenshots instead of the accessibility tree, with a provider's computer-use tool. How many steps and tokens does a return task take, and does pass@1 change?

@@ -2,7 +2,7 @@
 
 Two test sets: the card test set (``cards.eval_cards``, fresh tickets of the course's customer)
 and the 64 requests of chapter 05 (``evals.examples.tasks``), on which the open model of lesson
-10.8 is measured. Training data: oracle cards, the stream of reinforcement learning, the
+10.12 is measured. Training data: oracle cards, the stream of reinforcement learning, the
 teachers' episodes (``teachers``) with their cards, and the tasks of GRPO on the GPU."""
 
 from __future__ import annotations

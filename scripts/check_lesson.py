@@ -9,6 +9,8 @@ Rules for notebooks:
 * at most 2 display LaTeX formulas ($$ ... $$), each on its own lines with blank lines around
 * only LaTeX commands that render in KaTeX and MathJax (Colab, VS Code, GitHub)
 * at most 80 lines of code (excluding blank lines and pure comments)
+* at most 800 words of text from Motivation up to Key takeaways, formulas not counted: one
+  question per lesson, and a second question is a second lesson
 * no speaker notes: the notebook is what the viewer sees, the narration lives outside it
 Rules for .py lessons: docstring with title "NN.M · ..."
 Rules for .excalidraw: valid JSON with a title text "NN.M · ..."
@@ -30,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLE = re.compile(r"\d\d\.\d+ · ")
 MAX_CODE_LINES = 80
 MAX_FORMULAS = 2
+MAX_WORDS = 800
 # Commands that break in at least one of KaTeX (VS Code) and MathJax (Colab, GitHub).
 UNSAFE_LATEX = re.compile(
     r"\\(?:mathbb\{\d|newcommand|def\b|DeclareMathOperator|usepackage|bm\{|mathds|textsc|"
@@ -47,6 +50,17 @@ STAGE_DIRECTION = re.compile(
     r"|\bnext (?:video|short|episode)\b|\bspeaker\b|\bvoice-?over\b",
     re.I,
 )
+# Placeholders a generated lesson can keep when its text was never filled in: a marker word, a
+# format field, a one-letter bullet, or a Result section with no text.
+PLACEHOLDER = re.compile(r"\b(?:TBD|TODO|PENDING|FIXME)\b|\{(?:result|k\d)\}|^- \w$", re.M)
+
+
+def words(md: str) -> int:
+    """Words of the lesson's text from Motivation up to Key takeaways, without formulas."""
+    body = re.split(r"^## Key takeaways", md, flags=re.M)[0].split("## Motivation", 1)[-1]
+    body = re.sub(r"\$\$.*?\$\$", "X", body, flags=re.S)
+    body = re.sub(r"\$[^$]*\$", "X", body)
+    return len(re.findall(r"[A-Za-z0-9][\w'\-.]*", body))
 
 
 def check_notebook(path: Path) -> list[str]:
@@ -67,6 +81,9 @@ def check_notebook(path: Path) -> list[str]:
     ):
         if section not in md:
             errors.append(f"missing section: {section}")
+    headings = re.findall(r"^## .+$", md, flags=re.M)
+    for heading in sorted({h for h in headings if headings.count(h) > 1}):
+        errors.append(f"heading appears twice: {heading}")
     if "**Speaker:**" in md:
         errors.append("speaker notes do not belong in the notebook (it is shown on screen)")
     formulas = md.count("$$") // 2
@@ -99,6 +116,17 @@ def check_notebook(path: Path) -> list[str]:
     )
     if code_lines > MAX_CODE_LINES:
         errors.append(f"{code_lines} lines of code, at most {MAX_CODE_LINES} allowed")
+    placeholder = PLACEHOLDER.search(md)
+    if placeholder:
+        errors.append(f"placeholder left in the text: {placeholder.group(0)!r}")
+    result = re.split(r"^## Result", md, flags=re.M)[-1].split("## Key takeaways")[0]
+    if "## Result" in md and len(re.findall(r"[A-Za-z]+", result)) < 20:
+        errors.append("the Result section has no text")
+    n_words = words(md)
+    if n_words > MAX_WORDS:
+        errors.append(
+            f"{n_words} words of text, at most {MAX_WORDS}: shorten it or split the lesson"
+        )
     return errors
 
 
@@ -133,7 +161,11 @@ def check_tone(path: Path) -> list[str]:
     except (json.JSONDecodeError, ValueError):
         return []  # reported by the format check
     errors = []
-    for rule, pattern in (("duration", DURATION), ("stage direction", STAGE_DIRECTION)):
+    for rule, pattern in (
+        ("duration", DURATION),
+        ("stage direction", STAGE_DIRECTION),
+        ("placeholder", PLACEHOLDER),
+    ):
         for m in pattern.finditer(text):
             errors.append(f"{rule} does not belong in chapter content: {m.group(0)!r}")
     return errors
