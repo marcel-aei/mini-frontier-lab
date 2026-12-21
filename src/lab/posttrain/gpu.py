@@ -68,8 +68,63 @@ def rollout_group(model, tokenizer, envs: list[Env], prompts: list[str], max_ste
     """Episodes on ``envs`` in lockstep: every turn, the open episodes are generated as one
     left-padded batch. ``max_steps`` is one limit for all or one per episode. Returns, per
     episode, the ``EnvRun`` and the turns it generated."""
-    raise NotImplementedError
+    import torch
+
+    from lab.posttrain.agent import render
+
+    tools = [[t.tool for t in env.tools()] for env in envs]
+    registry = [{t.name: t for t in env.tools()} for env in envs]
+    msgs = [[Message.user(p)] for p in prompts]
+    turns: list[list[Turn]] = [[] for _ in envs]
+    responses: list[list[Response]] = [[] for _ in envs]
+    open_ = list(range(len(envs)))
+    stopped = ["max_steps"] * len(envs)
+    pad = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
+    limits = [max_steps] * len(envs) if isinstance(max_steps, int) else list(max_steps)
+    for _ in range(max(limits)):
+        if not open_:
+            break
+        ids = [render(tokenizer, msgs[i], envs[i].system(), tools[i], True) for i in open_]
+        width = max(len(x) for x in ids)
+        x = torch.full((len(ids), width), pad, dtype=torch.long)
+        attn = torch.zeros((len(ids), width), dtype=torch.long)
+        for j, row in enumerate(ids):
+            x[j, width - len(row) :] = torch.tensor(row)
+            attn[j, width - len(row) :] = 1
+        kw = {"do_sample": temperature > 0}
+        if temperature > 0:
+            kw["temperature"] = temperature
+        with torch.no_grad():
+            out = model.generate(input_ids=x.to(model.device), attention_mask=attn.to(model.device),
+                                 max_new_tokens=max_tokens, pad_token_id=pad, **kw)  # fmt: skip
+        still = []
+        for j, i in enumerate(open_):
+            reply = out[j, width:].tolist()
+            while reply and reply[-1] == pad:
+                reply.pop()
+            turns[i].append(Turn(ids[j], reply))
+            text = tokenizer.decode(reply, skip_special_tokens=True)
+            head, calls = parse_calls(text, start=100 * len(turns[i]))
+            blocks = ([Text(head)] if head else []) + list(calls)
+            stop = "tool_use" if calls else "end_turn"
+            resp = Response("local", "local", tuple(blocks), stop, Usage(len(ids[j]), len(reply)))
+            responses[i].append(resp)
+            msgs[i].append(resp.as_message())
+            if calls:
+                msgs[i].append(Message("user", tuple(execute(c, registry[i]) for c in calls)))
+                if len(turns[i]) < limits[i]:
+                    still.append(i)
+            else:  # a turn cut at the token limit is no answer, and says so
+                stopped[i] = "max_tokens" if len(reply) >= max_tokens else "end_turn"
+        open_ = still
+    runs = []
+    for i, env in enumerate(envs):
+        trace = [(c.name, c.arguments) for r in responses[i] for c in r.tool_calls]
+        runs.append(EnvRun(env.task, env.defense, env.verdict(), responses[i], msgs[i], trace,
+                           list(env.emails), list(env.refused), stopped[i],
+                           env.backend.consequential()))  # fmt: skip
+    return runs, turns
 
 
 def episode_envs(task: EnvTask, customer, n: int) -> list[Env]:
-    raise NotImplementedError
+    return [Env(task, customer) for _ in range(n)]

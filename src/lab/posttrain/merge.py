@@ -27,23 +27,39 @@ LINES = {  # (from, to): the mixing weights lam of the model to
 
 def interpolate(a: dict, b: dict, lam: float) -> dict:
     """``(1 - lam) * a + lam * b`` for every float tensor; ``lam`` above 1 extrapolates."""
-    raise NotImplementedError
+    return {k: (1 - lam) * a[k] + lam * b[k] if a[k].is_floating_point() else a[k] for k in a}
 
 
 def line(a: str, b: str, lams, cards=None, val=None) -> list[dict]:
     """Success, web bits per token and KL from ``a`` along the line from model ``a`` to ``b``:
     success on the validation cards (``k_val``), where a weight is chosen, and on the test
     cards (``k``), where the chosen weight is reported."""
-    raise NotImplementedError
+    ma, mb = T.load_model(a), T.load_model(b)
+    sa, sb = ma.state_dict(), mb.state_dict()
+    cards = T.eval_cards() if cards is None else cards
+    val = C.val_cards() if val is None else val
+    model = T.load_model(a)
+    out = []
+    for lam in lams:
+        model.load_state_dict(interpolate(sa, sb, lam))
+        model.eval()
+        with torch.no_grad():
+            actions, on_val = T.evaluate(model, cards), T.evaluate(model, val)
+            row = {"lam": lam, "k": int(sum(T.success(cards, actions))), "n": len(cards),
+                   "k_val": int(sum(T.success(val, on_val))), "n_val": len(val),
+                   "val_bits": round(T.val_bits(model), 5), "kl_from": round(T.kl_from(model, ma), 6)}  # fmt: skip
+        out.append(row)
+    return out
 
 
 def record() -> dict:
-    raise NotImplementedError
+    return json.loads(PATH.read_text())
 
 
 def best(rows: list[dict]) -> dict:
-    raise NotImplementedError
+    return max(rows, key=lambda r: (r["k"], -r["val_bits"]))
 
 
 def as_arrays(rows: list[dict]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    raise NotImplementedError
+    return (np.array([r["lam"] for r in rows]), np.array([r["k"] / r["n"] for r in rows]),
+            np.array([r["val_bits"] for r in rows]))  # fmt: skip
