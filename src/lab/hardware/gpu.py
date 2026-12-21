@@ -30,9 +30,9 @@ GRPO_MODEL = "MarcelDeSutter/mini-frontier-lab-qwen-grpo"
 
 def main_model() -> GPTConfig:
     """Chapter 09's main run: depth 20, width 1,280, 436 M parameters, context 2,048."""
-    raise NotImplementedError
+    return gpu_model(20)
 
 
 def memory_models() -> dict[str, GPTConfig]:
     """The lab's GPTs whose training steps the planner predicts (lesson 12.10)."""
-    raise NotImplementedError
+    return {"d12": gpu_model(12), "d20": gpu_model(20), "d26": gpu_model(26)}
