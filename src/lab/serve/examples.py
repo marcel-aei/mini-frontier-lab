@@ -1,0 +1,124 @@
+"""The measurements of chapter 13's lessons, from the recordings in ``data/fixtures/13``: the
+customer's requests rendered with its model's tokenizer (``prompts.json``) and the GPU run
+``sv-bench`` (``scripts/serving_gpu.py``, started by the workflow *Train on GPU*)."""
+
+from __future__ import annotations
+
+import json
+from functools import cache
+from pathlib import Path
+
+from lab.serve.engine import StepShape, Trace
+from lab.serve.slo import Objective
+from lab.serve.steptime import StepTime, fit
+
+FIXTURES = Path(__file__).resolve().parents[3] / "data" / "fixtures"
+GPU_DIR = FIXTURES / "13" / "gpu"
+BENCH = "sv-bench"  # the recorded run, set when it is collected
+
+# The customer's objectives (lesson 13.2): staff reading a streamed answer, an agent's ticket
+# that a person checks, and a batch due the next morning.
+OBJECTIVES = {
+    "chat": Objective(ttft=1.0, tpot=0.05),
+    "agent": Objective(task=10.0),
+    "batch": Objective(deadline=True),
+}
+
+
+def _runs() -> list[Path]:
+    return sorted(GPU_DIR.glob(f"{BENCH}*")) if GPU_DIR.exists() else []
+
+
+@cache
+def gpu(part: str) -> dict:
+    """One measurement of the recorded ``sv-bench`` run."""
+    runs = _runs()
+    if not runs:
+        raise FileNotFoundError("no sv-bench run in data/fixtures/13/gpu")
+    body = json.loads((runs[-1] / f"{part}.json").read_text())
+    if "error" in body:
+        raise ValueError(f"{part} failed: {body['error']}")
+    return body
+
+
+def _shape(row: dict) -> StepShape:
+    return StepShape(**row["shape"])
+
+
+@cache
+def engine_steps() -> list[tuple[StepShape, float, dict]]:
+    """(shape, seconds, case) of every measured step of the engine."""
+    return [(_shape(r), r["seconds"], r) for r in gpu("engine-steps")["rows"] if "seconds" in r]
+
+
+@cache
+def engine_steptime() -> StepTime:
+    """The step-time model of the engine, fitted on all of its measured steps."""
+    rows = engine_steps()
+    return fit([s for s, _, _ in rows], [t for _, t, _ in rows], name="engine (lab GPT d20)")
+
+
+def qwen_shape(row: dict) -> StepShape:
+    """The shape of a measured step of the customer's model (one prefill or one decode)."""
+    if row["kind"] == "prefill":
+        n, s = row["tokens"], row["start"]
+        return StepShape(n, 1, n * s + n * (n + 1) // 2, 0, 0)
+    return StepShape(0, 0, 0, row["batch"], row["batch"] * (row["context"] + 1))
+
+
+@cache
+def qwen_steps() -> list[tuple[StepShape, float, dict]]:
+    return [(qwen_shape(r), r["seconds"], r) for r in gpu("qwen-steps")["rows"] if "seconds" in r]
+
+
+@cache
+def qwen_steptime() -> StepTime:
+    """The step-time model of the customer's model on the H100, fitted on its prefills and
+    decodes (Hugging Face's implementation, one kind of work per step)."""
+    rows = qwen_steps()
+    return fit([s for s, _, _ in rows], [t for _, t, _ in rows], name="Qwen3.5-2B (H100)")
+
+
+@cache
+def load(name: str) -> tuple[dict, Trace]:
+    """One load the engine served: its settings and its trace."""
+    body = gpu("engine-load")["loads"][name]
+    return {k: v for k, v in body.items() if k != "trace"}, Trace.from_dict(body["trace"])
+
+
+# --- what the API delivers today (lesson 13.2) ----------------------------------------------------
+
+
+@cache
+def api_chat_seconds() -> dict[str, list[float]]:
+    """Seconds from request to complete answer of chapter 03's chat questions with search, per
+    provider (recorded with the requests, not streamed)."""
+    body = json.loads((FIXTURES / "13" / "prompts.json").read_text())
+    out: dict[str, list[float]] = {}
+    for c in body["chat"]:
+        out.setdefault(c["id"].split("-")[0], []).append(c["latency_s"])
+    return out
+
+
+@cache
+def api_ticket_seconds() -> dict[str, list[float]]:
+    """Seconds the frontier model took over all turns of a one-ticket episode of chapter 05,
+    per provider (the model's time only; the tools answered at once)."""
+    from lab.evals import examples as E
+
+    return {p: [sum(r.latency_s for r in run.responses) for run in E.env_runs(p) if run.task.level == 1]
+            for p in ("anthropic", "openai", "gemini")}  # fmt: skip
+
+
+@cache
+def api_streams() -> dict[str, dict]:
+    """Time to the first token and per token of chapter 02's one streamed answer per provider."""
+    from lab.chat import examples as C
+
+    out = {}
+    for p in ("anthropic", "openai", "gemini"):
+        r = C.run_stream(C.chat_client(p, f"stream-{p}"))
+        n = r.response.usage.output_tokens
+        out[p] = {"ttft": r.ttft_s, "tpot": (r.deltas[-1].t - r.deltas[0].t) / max(n - 1, 1),
+                  "tokens": n}  # fmt: skip
+    return out

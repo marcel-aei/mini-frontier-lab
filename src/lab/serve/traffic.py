@@ -123,17 +123,17 @@ def rate(hour: float) -> float:
 
 
 def day(seed: int = 0, scale: float = 1.0, hours: tuple[float, float] = (DAY_START, DAY_END),
-        classes=CLASSES) -> list[Request]:  # fmt: skip
+        classes=CLASSES, counts: dict[str, float] | None = None) -> list[Request]:  # fmt: skip
     """The requests of one working day between ``hours`` (clock in seconds from midnight),
     ``scale`` times the customer's load. Tasks of a class arrive as a Poisson process with rate
-    ``per_day * PROFILE / 10 h``."""
-    rng = random.Random(seed)
+    ``per_day * PROFILE / 10 h``; ``counts`` replaces ``per_day()`` for some classes."""
     pools = recorded()
     shared = {c: shared_prefix(pools[c]) for c in CLASSES}
     out: list[Request] = []
     span = DAY_END - DAY_START
     for cls in classes:
-        per_hour = per_day()[cls] * scale / span
+        rng = random.Random(f"{seed}:{cls}")  # each class its own draws: changing one keeps the others
+        per_hour = {**per_day(), **(counts or {})}[cls] * scale / span
         t, n = hours[0] * 3600.0, 0
         peak = max(PROFILE) * per_hour / 3600
         while True:  # thinning: draw at the peak rate, keep with probability rate / peak

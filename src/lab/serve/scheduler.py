@@ -76,6 +76,7 @@ class Sequence:
     req: Request
     tokens: list[int]
     blocks: list[int] = field(default_factory=list)
+    state: list[int] = field(default_factory=list)  # blocks holding a fixed state per sequence
     hashes: list[int] = field(default_factory=list)  # chain hashes of the registered full blocks
     computed: int = 0  # tokens whose keys and values are in the cache
     emitted: int = 0
@@ -85,7 +86,7 @@ class Sequence:
     finished_at: float | None = None
     token_times: list[float] = field(default_factory=list)
     preempted: int = 0
-    state: str = "waiting"  # "waiting", "running" or "done"
+    phase: str = "waiting"  # "waiting", "running" or "done"
     cached_tokens: int = 0  # prompt tokens found in the prefix cache at the first admission
     computed_tokens: int = 0  # tokens computed for this sequence, recomputation included
 
@@ -119,6 +120,7 @@ class Scheduler:
     max_tokens: int = 8192  # tokens per step; a prefill longer than this runs alone
     chunk: bool = False  # split a prefill over several steps to keep within max_tokens
     reserve: int | None = None  # tokens reserved per sequence at admission; None: paged
+    state_blocks: int = 0  # blocks of fixed state every sequence holds (linear attention)
     waiting: list[Sequence] = field(default_factory=list)
     running: list[Sequence] = field(default_factory=list)
     preemptions: int = 0
@@ -159,12 +161,12 @@ class Scheduler:
         return True
 
     def _free(self, seq: Sequence) -> None:
-        self.allocator.release(seq.blocks)
-        seq.blocks, seq.hashes, seq.computed = [], [], 0
+        self.allocator.release(seq.blocks + seq.state)
+        seq.blocks, seq.state, seq.hashes, seq.computed = [], [], [], 0
 
     def _preempt(self, seq: Sequence) -> None:
         self.running.remove(seq)
-        seq.state = "waiting"
+        seq.phase = "waiting"
         self._free(seq)
         seq.preempted += 1
         self.preemptions += 1
@@ -181,11 +183,11 @@ class Scheduler:
         seq.hashes = chain(seq.tokens[: len(matched) * self.block_size], self.block_size)
         seq.computed = len(matched) * self.block_size
         need = max(total, self.reserve or 0)
-        if self._blocks_for(need) - len(seq.blocks) > self.allocator.available or not self._grow(
-            seq, need
-        ):
+        short = self._blocks_for(need) - len(seq.blocks) + self.state_blocks
+        if short > self.allocator.available or not self._grow(seq, need):
             self._free(seq)
             return False
+        seq.state = [self.allocator.allocate() for _ in range(self.state_blocks)]
         if seq.admitted_at is None:
             seq.admitted_at = now
             seq.cached_tokens = seq.computed
@@ -198,7 +200,7 @@ class Scheduler:
         budget = self.max_tokens
         # 1. sequences already running (kept in queue order): the next token or prefill chunk
         for seq in list(self.running):
-            if seq.state != "running":  # preempted below for an earlier sequence
+            if seq.phase != "running":  # preempted below for an earlier sequence
                 continue
             need = len(seq.tokens) - seq.computed
             n = min(need, budget) if self.chunk else need
@@ -209,7 +211,7 @@ class Scheduler:
                 self._preempt(victim)
                 if victim is seq:
                     break
-            if seq.state == "running":
+            if seq.phase == "running":
                 works.append(Work(seq, seq.computed, n))
                 budget -= n
         # 2. new sequences
@@ -225,7 +227,7 @@ class Scheduler:
                 self._free(seq)
                 break
             self.waiting.pop(0)
-            seq.state = "running"
+            seq.phase = "running"
             bisect.insort(self.running, seq, key=lambda s: s.key)
             works.append(Work(seq, seq.computed, n))
             budget -= n
@@ -252,10 +254,10 @@ class Scheduler:
                 seq.first_at = now
             if seq.done:
                 seq.finished_at = now
-                seq.state = "done"
+                seq.phase = "done"
                 self.running.remove(seq)
-                self.allocator.release(seq.blocks)
-                seq.blocks = []
+                self.allocator.release(seq.blocks + seq.state)
+                seq.blocks, seq.state = [], []
                 finished.append(seq)
         return finished
 
