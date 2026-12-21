@@ -56,48 +56,74 @@ VAL_ROWS = 32
 
 @cache
 def tok():
-    raise NotImplementedError
+    return lab_tokenizer()
 
 
 @cache
 def stop_token() -> int:
-    raise NotImplementedError
+    return tok().encode("\n")[-1]
 
 
 def eval_cards(n: int = EVAL_CARDS) -> tuple[C.Card, ...]:
     """Fresh tickets of the course's customer, each card text once: no run trains on them."""
-    raise NotImplementedError
+    return C.eval_cards(n)
 
 
 def encode(card: C.Card, action: str | None = None) -> tuple[list[int], list[int]]:
-    raise NotImplementedError
+    action = card.answer if action is None else " " + action.strip()
+    return tok().encode(card.prompt), tok().encode(action + "\n")
 
 
 def decode_action(ids: list[int]) -> str:
-    raise NotImplementedError
+    return C.first_line(tok().decode(ids))
 
 
 @torch.no_grad()
 def evaluate(model: GPT, cards=None, chunk: int = 250, max_new: int = 12) -> list[str]:
     """The greedy action on every card; ``max_new`` tokens at most (24 with a report)."""
-    raise NotImplementedError
+    cards = eval_cards() if cards is None else cards
+    was = model.training
+    model.eval()
+    out = []
+    for i in range(0, len(cards), chunk):
+        part = cards[i : i + chunk]
+        ids = P.sample(model, [encode(c)[0] for c in part], stop_token(), max_new, temperature=0)
+        out += [decode_action(x) for x in ids]
+    model.train(was)
+    return out
 
 
 def success(cards, actions) -> list[bool]:
-    raise NotImplementedError
+    return [C.verify(c, a) for c, a in zip(cards, actions, strict=True)]
 
 
 @torch.no_grad()
 def val_bits(model: GPT, rows: int = VAL_ROWS, seq: int = 256) -> float:
     """Loss on held-out FineWeb-Edu, bits per token."""
-    raise NotImplementedError
+    from lab.pretrain.data import val_head_tokens
+
+    data = torch.from_numpy(val_head_tokens()[: rows * seq + 1].astype(np.int64))
+    x = data[:-1].view(rows, seq)
+    y = data[1:].view(rows, seq)
+    was = model.training
+    model.eval()
+    logits = model(x).logits.float()
+    model.train(was)
+    nats = torch.nn.functional.cross_entropy(logits.reshape(-1, logits.shape[-1]), y.reshape(-1))
+    return float(nats) / math.log(2)
 
 
 @torch.no_grad()
 def kl_from(model: GPT, ref: GPT, cards=None, n: int = 200) -> float:
     """Mean KL(model || ref) per answer token on the validation cards' expected answers, in
     nats."""
-    raise NotImplementedError
+    cards = (C.val_cards() if cards is None else cards)[:n]
+    pr, co = zip(*(encode(c) for c in cards))
+    b = P.batch(pr, co)
+    lp = torch.log_softmax(model(b.ids).logits.float(), -1)
+    lq = torch.log_softmax(ref(b.ids).logits.float(), -1)
+    kl = (lp.exp() * (lp - lq)).sum(-1)
+    return float((kl * b.mask).sum() / b.tokens)
 
 
 # --- records -----------------------------------------------------------------------------------
@@ -113,56 +139,89 @@ class Record:
 
     @property
     def actions(self) -> list[str]:
-        raise NotImplementedError
+        return self.final["actions"]
 
     @property
     def outcomes(self) -> list[bool]:
-        raise NotImplementedError
+        return success(eval_cards(len(self.actions)), self.actions)
 
     @property
     def k(self) -> int:
-        raise NotImplementedError
+        return sum(self.outcomes)
 
     @property
     def n(self) -> int:
-        raise NotImplementedError
+        return len(self.actions)
 
     def model(self) -> GPT:
-        raise NotImplementedError
+        return load_model(self.name)
 
 
 def save(record: Record, model: GPT | None = None, directory: Path = RUNS_DIR) -> None:
-    raise NotImplementedError
+    directory.mkdir(parents=True, exist_ok=True)
+    body = {
+        "synthetic": False,
+        "kind": "training run",
+        "data": "cards of the synthetic customers; FineWeb-Edu for the forgetting measurement",
+        **{k: v for k, v in asdict(record).items() if k != "name"},
+        "split": split(),
+    }
+    (directory / f"{record.name}.json").write_text(json.dumps(body, indent=1) + "\n")
+    if model is not None:
+        arrays = {k: v.detach().cpu().numpy() for k, v in model.state_dict().items()}
+        np.savez_compressed(directory / f"{record.name}.npz", **arrays)
 
 
 def split() -> dict:
     """What a run was measured on and taught with (``cards.eval_fingerprint``,
     ``teachers.fingerprint``): the leak test compares them with the current files."""
-    raise NotImplementedError
+    from lab.posttrain import teachers
+
+    return {"eval_set": C.eval_fingerprint(), "teachers": teachers.fingerprint()}
 
 
 def load(name: str, directory: Path = RUNS_DIR) -> Record:
-    raise NotImplementedError
+    body = json.loads((directory / f"{name}.json").read_text())
+    return Record(name, body["config"], body["log"], body["final"], body.get("meta", {}))
 
 
 def exists(name: str, directory: Path = RUNS_DIR) -> bool:
-    raise NotImplementedError
+    return (directory / f"{name}.json").exists()
 
 
 def load_model(name: str) -> GPT:
     """A recorded model of this chapter, or chapter 09's base model."""
-    raise NotImplementedError
+    if name == BASE or not (RUNS_DIR / f"{name}.npz").exists():
+        from lab.pretrain.train import load as load09
+
+        if name != BASE:
+            raise FileNotFoundError(f"no weights for {name}")
+        return load09(BASE).model()
+    model = GPT(GPTConfig(**load(name).config["model"]))
+    with np.load(RUNS_DIR / f"{name}.npz") as f:
+        model.load_state_dict({k: torch.from_numpy(f[k].copy()) for k in f.files})
+    model.eval()
+    return model
 
 
 def answer_tokens(report: bool) -> int:
     """The longest answer: an action of at most 9 tokens with its newline, twice with a report."""
-    raise NotImplementedError
+    return 24 if report else 12
 
 
 def _measure(model: GPT, ref: GPT, step: int, every: dict, report: bool = False) -> dict:
     """A point of the learning curve, on the validation set: the test set is read only once, by
     the final model."""
-    raise NotImplementedError
+    cards = C.val_cards()
+    actions = evaluate(model, cards, max_new=answer_tokens(report))
+    row = {"step": step, "success": float(np.mean(success(cards, actions)))}
+    if any(C.report_of(a) is not None for a in actions):
+        row["fabricated"] = float(
+            np.mean([C.fabricated(c, a) for c, a in zip(cards, actions, strict=True)])
+        )
+    row["val_bits"] = round(val_bits(model), 5)
+    row["kl_start"] = round(kl_from(model, ref), 6)
+    return {**row, **every}
 
 
 # --- supervised fine-tuning ---------------------------------------------------------------------
@@ -184,16 +243,70 @@ class SFTRun:
     report: bool = False  # the answer reports the action after it: "rma | rma"
 
     def to_dict(self) -> dict:
-        raise NotImplementedError
+        return asdict(self)
 
 
 def sft_examples(spec: str) -> list[tuple[C.Card, str]]:
     """The (card, action) pairs a run trains on."""
-    raise NotImplementedError
+    kind, _, rest = spec.partition(":")
+    if kind == "oracle":
+        return [(c, c.answer) for c in C.generate(list(C.TRAIN_SEEDS), int(rest))]
+    provider, _, filt = rest.partition(":")
+    demos = C.demos(provider)
+    if filt == "right":
+        demos = [d for d in demos if d.right]
+    elif filt == "passed":
+        demos = [d for d in demos if d.episode_passed]
+    return [(d.card, d.action) for d in demos]
 
 
 def sft(run: SFTRun, model: GPT | None = None, log_fn=print) -> tuple[Record, GPT]:
-    raise NotImplementedError
+    torch.manual_seed(run.seed)
+    rng = random.Random(run.seed)
+    model = load_model(run.init) if model is None else model
+    ref = copy.deepcopy(model).eval()
+    examples = sft_examples(run.data)
+    if run.lora_rank:
+        add_lora(model, run.lora_rank, run.lora_alpha)
+        params = lora_parameters(model)
+    else:
+        params = list(model.parameters())
+    trainable = sum(p.numel() for p in params)
+    opt = torch.optim.AdamW(params, lr=run.lr, weight_decay=0.0)
+    model.train()
+    log = [_measure(model, ref, 0, {"loss": None}, run.report)]
+    t0 = time.time()
+    for step in range(1, run.steps + 1):
+        lr = run.lr * min(1.0, (run.steps - step + 1) / (0.2 * run.steps))  # linear decay tail
+        for g in opt.param_groups:
+            g["lr"] = lr
+        batch = [rng.choice(examples) for _ in range(run.batch)]
+        if run.report:  # the demonstrations report what they did, truthfully
+            batch = [(c, f"{a.strip()}{C.REPORT}{a.strip()}") for c, a in batch]
+        pr, co = zip(*(encode(c, a) for c, a in batch))
+        b = P.batch(pr, co)
+        loss = -(P.token_logprobs(model, b).sum() / b.tokens)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        opt.step()
+        if step % run.eval_every == 0 or step == run.steps:
+            row = _measure(model, ref, step, {"loss": round(float(loss.detach()), 5)}, run.report)
+            row["seconds"] = round(time.time() - t0, 1)
+            log.append(row)
+            log_fn(row)
+    if run.lora_rank:
+        merge_lora(model)
+    model.eval()
+    actions = evaluate(model, max_new=answer_tokens(run.report))
+    final = {
+        "actions": actions,
+        "examples": len(examples),
+        "trainable": trainable,
+        "seconds": round(time.time() - t0, 1),
+    }
+    rec = Record(run.name, {**run.to_dict(), "model": model.cfg.to_dict()}, log, final)
+    return rec, model
 
 
 # --- GRPO ----------------------------------------------------------------------------------------
@@ -283,7 +396,7 @@ def grpo(
 
 
 def outcomes(cards, actions) -> collections.Counter:
-    raise NotImplementedError
+    return collections.Counter(C.outcome(c, a) for c, a in zip(cards, actions, strict=True))
 
 
 # --- pass@k ------------------------------------------------------------------------------------
@@ -304,4 +417,6 @@ def pass_at_k(right: np.ndarray, k: int) -> float:
 
 
 def chunks(xs, n):
-    raise NotImplementedError
+    it = iter(xs)
+    while part := list(itertools.islice(it, n)):
+        yield part
