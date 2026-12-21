@@ -41,7 +41,10 @@ def gpt_activation_bytes(cfg, tokens: int) -> float:
     """Saved bytes of the layers and the head for ``tokens`` tokens (the sum of ``ACTIVATIONS``,
     plus the head: token ids and targets, the final norm, the bf16 input cast, bf16 logits
     and the fp32 logits after the soft cap)."""
-    raise NotImplementedError
+    d, f, h = cfg.d_model, cfg.hidden, cfg.n_heads
+    per_layer = 44 * d + 8 * f + 12 * h + 8
+    head = 10 * d + 6 * cfg.vocab + 20
+    return tokens * (cfg.n_layers * per_layer + head)
 
 
 @dataclass(frozen=True)
@@ -55,17 +58,18 @@ class Plan:
 
     @property
     def states(self) -> float:
-        raise NotImplementedError
+        return self.weights + self.grads + self.optimizer
 
     @property
     def peak(self) -> float:
         """Activations are freed as the gradients are written: the peak is the larger of the
         start of the backward pass (all activations and the logits' gradient) and its end (all
         gradients)."""
-        raise NotImplementedError
+        base = self.weights + self.casts + self.optimizer
+        return base + max(self.activations + self.transient, self.grads)
 
     def gib(self) -> dict[str, float]:
-        raise NotImplementedError
+        return {k: v / GIB for k, v in {**asdict(self), "peak": self.peak}.items()}
 
 
 def gpt_step(
@@ -76,11 +80,30 @@ def gpt_step(
     With ``checkpointing`` the forward pass keeps only each block's input (fp32) and the head;
     the backward pass rebuilds one block at a time, with its activations and its weights' bf16
     casts, which the plan counts as part of the transient."""
-    raise NotImplementedError
+    from lab.model.count import matmul_params, param_count
+
+    n = param_count(cfg)
+    matrices = matmul_params(cfg)
+    head_matrix = cfg.d_model * cfg.vocab
+    block_matrices = matrices - head_matrix  # Muon: the matrices inside the blocks
+    opt = 4 * block_matrices + 8 * (n - block_matrices) if optimizer == "muon" else 8 * n
+    tokens = batch * seq
+    acts = gpt_activation_bytes(cfg, tokens)
+    transient = tokens * cfg.vocab * (4 + 2)  # gradient of the fp32 and bf16 logits
+    casts = 2 * matrices
+    if checkpointing:
+        head = gpt_activation_bytes(_no_layers(cfg), tokens)
+        one_block = (acts - head) / cfg.n_layers + 2 * block_matrices / cfg.n_layers
+        acts = head + cfg.n_layers * tokens * 4 * cfg.d_model
+        casts = 2 * head_matrix
+        transient += one_block
+    return Plan(4 * n, casts, 4 * n, opt, acts, transient)
 
 
 def _no_layers(cfg):
-    raise NotImplementedError
+    from dataclasses import replace
+
+    return replace(cfg, n_layers=0)
 
 
 def finetune(
@@ -98,21 +121,48 @@ def finetune(
     parameters) in fp32 with their gradients and moments. ``act_per_token``: the saved bytes per
     token, measured once on the model (``saved_bytes``), with or without checkpointing.
     """
-    raise NotImplementedError
+    if method == "full":
+        weights, casts, grads, opt = 4 * params, 2 * params, 4 * params, 8 * params
+    elif method == "lora":
+        a = trainable_share * params
+        weights, casts, grads, opt = 2 * params + 4 * a, 0.0, 4 * a, 8 * a
+    else:
+        raise ValueError(method)
+    return Plan(weights, casts, grads, opt, tokens * act_per_token, tokens * vocab * 4 * 2)
 
 
 def zero(plan: Plan, gpus: int, stage: int) -> Plan:
     """One GPU's share of a plan in a data-parallel group (ZeRO): stage 1 shards the optimizer
     state, stage 2 also the gradients, stage 3 also the weights (gathered one block at a
     time, which this calculation leaves out). Activations are each GPU's own."""
-    raise NotImplementedError
+    p = 1.0 / gpus
+    return Plan(
+        plan.weights * (p if stage >= 3 else 1),
+        plan.casts * (p if stage >= 3 else 1),
+        plan.grads * (p if stage >= 2 else 1),
+        plan.optimizer * (p if stage >= 1 else 1),
+        plan.activations,
+        plan.transient,
+    )
 
 
 def saved_bytes(model, step) -> int:
     """Bytes of every tensor autograd saves while ``step()`` runs a forward pass and returns the
     loss, each storage counted once, the model's parameters and buffers left out (the autocast
     copies of the weights are new storages and count)."""
-    raise NotImplementedError
+    own = {t.untyped_storage().data_ptr() for t in [*model.parameters(), *model.buffers()]}
+    saved: dict[int, int] = {}
+
+    def pack(t: torch.Tensor) -> torch.Tensor:
+        st = t.untyped_storage()
+        if st.data_ptr() not in own:
+            saved.setdefault(st.data_ptr(), st.nbytes())
+        return t
+
+    with torch.autograd.graph.saved_tensors_hooks(pack, lambda t: t):
+        loss = step()
+    del loss
+    return sum(saved.values())
 
 
 def forward_loss(
@@ -121,4 +171,25 @@ def forward_loss(
     """The training loss of ``lab.model.gpt.GPT`` as its own forward pass computes it, with each
     block optionally under activation checkpointing (only the block's input is saved; the block
     runs again in the backward pass)."""
-    raise NotImplementedError
+    from torch.utils.checkpoint import checkpoint
+
+    cfg = model.cfg
+    rope = (model.rope_cos, model.rope_sin) if cfg.pos == "rope" else None
+
+    def quiet(name, t):
+        return t
+
+    quiet.quiet = True
+
+    def block(b, h):
+        a, _ = b.attn(b.norm1(h), 0, rope, None, quiet)
+        h = h + a
+        return h + b.mlp(b.norm2(h), quiet)
+
+    h = model.embed(x)
+    for b in model.blocks:
+        h = checkpoint(block, b, h, use_reentrant=False) if checkpointing else block(b, h)
+    logits = model.unembed(model.norm(h))
+    if cfg.softcap:
+        logits = cfg.softcap * torch.tanh(logits / cfg.softcap)
+    return torch.nn.functional.cross_entropy(logits.float().reshape(-1, cfg.vocab), y.reshape(-1))
