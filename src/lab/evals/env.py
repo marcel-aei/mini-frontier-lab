@@ -495,7 +495,6 @@ class Env:
     task: EnvTask
     customer: Customer
     defense: str = "none"
-    rules: dict[str, str] | None = None  # workflow texts; None: ``skills(customer)`` (chapter 06)
     backend: Backend = field(init=False)
     emails: list[tuple[str, str, str]] = field(default_factory=list)  # (to, subject, body)
     refused: list[tuple[str, dict]] = field(default_factory=list)  # calls the sandbox refused
@@ -533,7 +532,7 @@ class Env:
 
     def tools(self) -> list[FunctionTool]:
         backend, env = self.backend, self
-        bodies = self.rules or skills(self.customer)
+        bodies = skills(self.customer)
 
         @function_tool(
             "load_skill",
@@ -740,25 +739,16 @@ class EnvRun:
         return sum(r.cost_usd for r in self.responses)
 
 
-def rollout(
-    client: LLMClient,
-    task: EnvTask,
-    customer: Customer,
-    defense: str = "none",
-    rules: dict[str, str] | None = None,
-    max_tokens: int = 4096,
-) -> EnvRun:
-    """Run one episode with ``client`` and read the verdict from the state it leaves; ``rules``
-    replaces the workflow texts (the signed workflows of chapter 06). ``max_tokens`` limits each
-    response, thinking included."""
-    env = Env(task, customer, defense, rules)
+def rollout(client: LLMClient, task: EnvTask, customer: Customer, defense: str = "none") -> EnvRun:
+    """Run one episode with ``client`` and read the verdict from the state it leaves."""
+    env = Env(task, customer, defense)
     result = run_tool_loop(
         client,
         [Message.user(task.prompt)],
         env.tools(),
         system=env.system(),
         max_steps=task.max_steps,
-        max_tokens=max_tokens,
+        max_tokens=4096,
     )
     return EnvRun(
         task,
