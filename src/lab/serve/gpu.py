@@ -43,6 +43,14 @@ LOADS = (
     ("x8-static", 8, {"policy": "static", "max_seqs": 64}),
 )
 SETTINGS = {"policy": "continuous", "max_seqs": 256, "max_tokens": 8192, "share": True}
+LOAD_SEED = 13  # the draw of the traffic the engine serves; the simulator replays the same one
+
+
+def load_requests(scale: float, vocab: int, window: tuple[float, float] = WINDOW):
+    """The requests of one load the engine serves (``LOADS``), in the engine's vocabulary."""
+    from lab.serve import traffic
+
+    return remap(traffic.day(seed=LOAD_SEED, scale=scale, hours=window), vocab)
 
 
 def engine_model(device: str = "cpu", dtype=None, tiny: bool = False):

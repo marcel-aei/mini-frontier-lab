@@ -98,3 +98,24 @@ def roofline(acc, shape, fmt: str = "bf16") -> StepTime:
         per_pair=shape.attn_flops_per_position / acc.flops[fmt],
         name=f"roofline {shape.name} on {acc.name}",
     )
+
+
+def transfer(model: StepTime, shape, src, dst, fmt: str = "bf16") -> StepTime:
+    """``model``, measured on accelerator ``src``, carried over to ``dst`` (a calculation): the
+    part of the fixed time that reads the weights scales with the memory bandwidth, the rest of
+    it (launching kernels, the host's work) and the time per prefill stay; the time per prefill
+    token and per query-key pair scale with the matrix throughput, the time per decoding
+    sequence and per context token with the bandwidth. ``shape`` is the model's
+    ``lab.hardware.roofline.DecodeShape``."""
+    bw, fl = src.bandwidth / dst.bandwidth, src.flops[fmt] / dst.flops[fmt]
+    weights = shape.weight_bytes / src.bandwidth
+    host = max(model.fixed - weights, 0.0)
+    return StepTime(
+        fixed=host + min(weights, model.fixed) * bw,
+        per_prefill_token=model.per_prefill_token * fl,
+        per_prefill=model.per_prefill,
+        per_decode=model.per_decode * bw,
+        per_context=model.per_context * bw,
+        per_pair=model.per_pair * fl,
+        name=f"{model.name} carried over to {dst.name}",
+    )

@@ -200,7 +200,15 @@ class Scheduler:
 
     # --- one step ------------------------------------------------------------------------------
     def schedule(self, now: float) -> list[Work]:
-        """The work of the next step. Empty only if nothing is waiting or running."""
+        """The work of the next step. Empty only if nothing is waiting or running.
+
+        When a running sequence needs a block and none is free, the sequence that is last in
+        queue order (lowest priority, latest arrival) is preempted. It is usually the one with
+        the least work done, so recomputing it costs least, and preempting it never puts a
+        later request ahead of an earlier one. Preempting the longest sequence instead would
+        free the most blocks at once, but it throws away the most computed tokens, which come
+        back as recomputation, and it hits the oldest requests, whose latency is already the
+        largest: the tail grows."""
         works: list[Work] = []
         budget = self.max_tokens
         # 1. sequences already running (kept in queue order): the next token or prefill chunk

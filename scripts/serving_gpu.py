@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hardware_gpu import Out, environment, free_memory, load_qwen  # noqa: E402
 
-from lab.serve import bench, traffic  # noqa: E402
+from lab.serve import bench  # noqa: E402
 from lab.serve import gpu as G  # noqa: E402
 from lab.serve.blocks import BlockAllocator  # noqa: E402
 from lab.serve.engine import ModelExecutor, run  # noqa: E402
@@ -69,8 +69,7 @@ def engine_load_part(device: str, tiny: bool, until: float) -> dict:
         if until and time.time() > until:
             out[name] = {"skipped": "time limit"}
             continue
-        reqs = G.remap(traffic.day(seed=13, scale=scale * (0.5 if tiny else 1), hours=window),
-                       model.cfg.vocab)  # fmt: skip
+        reqs = G.load_requests(scale * (0.5 if tiny else 1), model.cfg.vocab, window)
         if tiny:  # a small CPU run: the tasks whose every turn stays short
             long = {r.task for r in reqs if len(r.prompt) + r.output_len > 3000}
             reqs = [r for r in reqs if r.task not in long][:40]
