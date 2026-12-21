@@ -1,7 +1,7 @@
-"""Checkpoints on Spot machines: how often to save, and what a preemption costs.
+"""Checkpoints on preemptible machines: how often to save, and what a preemption costs.
 
-A Spot machine costs a fraction of the on-demand price, and the provider may take it back at
-any time. Work since the last checkpoint is lost, and a restart costs setup time. Saving more
+A preemptible (Spot) machine usually costs a fraction of the on-demand price, and the provider
+may take it back at any time. Work since the last checkpoint is lost, and a restart costs setup time. Saving more
 often loses less work but spends more time saving. With ``C`` the seconds a checkpoint takes and
 ``M`` the mean time between preemptions, the time lost per second of work is about
 
@@ -80,8 +80,8 @@ def choose(
     mtbf_hours: float,
     restart_seconds: float = 600.0,
 ) -> Choice:
-    """Expected cost and time of one run on Spot (checkpoints at Young and Daly's interval,
-    preemptions) and on demand (no preemptions, no checkpoints needed)."""
+    """Expected cost and time of one run on a preemptible machine (checkpoints at Young and
+    Daly's interval, preemptions) and on demand (no preemptions, no checkpoints needed)."""
     m = mtbf_hours * 3600
     tau = young_daly(save_seconds, m)
     loss = overhead(tau, save_seconds, m, restart_seconds)

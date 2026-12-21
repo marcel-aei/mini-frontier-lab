@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from lab.core.cost import machine_price
+from lab.core.cost import H100_X1, machine_price
 
-MACHINE = ("gpu-h100-sxm/1gpu-16vcpu-200gb", "nebius")  # the machine of chapter 10's runs
+MACHINE = H100_X1  # the machine of chapter 10's runs
 GRPO_TASKS = 240  # 60 steps of 4 tasks
 NEW_TASKS_PER_WEEK = 96  # the flywheel's four new cases of 24 tasks (lab.handover.flywheel)
 
@@ -48,7 +48,7 @@ def retraining() -> Retraining:
     sft = PE.training_run(PE.TRAINING["distilled"][0])
     grpo = PE.training_run(PE.TRAINING["GRPO"][0])
     sample, update = PE.sampling_share(PE.TRAINING["GRPO"][0])
-    price = machine_price(*MACHINE, spot=False)
+    price = machine_price(MACHINE)
     return Retraining(sft["seconds"], grpo["seconds"], sample, update, price)
 
 

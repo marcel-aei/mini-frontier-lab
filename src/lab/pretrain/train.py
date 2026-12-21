@@ -8,7 +8,7 @@ expert received, and the lowest attention entropy (lesson 09.3's sign of instabi
 
 A ``Guard`` watches the run: it stops on a loss that is not finite or has grown far above the
 best so far, and at a wall-clock limit. On the GPU the same guard ends a run before the budget
-is gone; the virtual machine itself has a hard time limit on top (``scripts/gcp``).
+is gone; the machine itself has a deadline on top (``lab.core.compute``).
 
 Recorded runs are stored like chapter 08's: the log and the config in
 ``data/fixtures/09/<name>.json``, weights for some in ``<name>.npz``.

@@ -101,9 +101,7 @@ def test_core_is_computed_as_nanochat_computes_it():
 def test_the_act_number_comes_from_the_recorded_main_run():
     main = ex.gpu_run("main")
     hours = main["meta"]["train_seconds"] / 3600
-    act = gpu.act_number(
-        main["final"]["core"]["core"], hours, gpu.PLANS["main"].machine, "europe-west4"
-    )
+    act = gpu.act_number(main["final"]["core"]["core"], hours)
     assert act["nanochat_core_per_usd"] == pytest.approx(
         gpu.NANOCHAT["core"] / act["nanochat_usd"], rel=1e-3
     )

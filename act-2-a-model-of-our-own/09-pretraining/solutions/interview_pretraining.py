@@ -3,7 +3,7 @@
 1. A model of 560 million parameters (the matrices that multiply a token) trains on 10.5 tokens
    per parameter. How many tokens and FLOPs is that (6 per parameter and token), how long does
    it take on eight H100 at 989 TFLOP/s each and 40 percent utilization, and what does it cost
-   at 67.50 USD per hour for the machine?
+   at 36 USD per hour for the machine?
 2. One Newton-Schulz step of Muon with the coefficients (3.4445, -4.7750, 2.0315) on the
    matrix diag(1, 0.1): what are the two singular values after the step, and by how much did
    the ratio between them shrink?
@@ -26,10 +26,10 @@ d = 10.5 * n
 c = 6 * n * d
 seconds = c / (8 * 989e12 * 0.40)
 hours = seconds / 3600
-usd = hours * 67.50
+usd = hours * 36.00
 print(f"1. {d / 1e9:.2f} B tokens, {c:.2e} FLOPs, {hours:.2f} h, {usd:.0f} USD")
 assert round(d / 1e9, 2) == 5.88 and abs(c - 1.98e19) < 0.01e19
-assert round(hours, 2) == 1.73 and round(usd) == 117
+assert round(hours, 2) == 1.73 and round(usd) == 62
 
 # 2. one Newton-Schulz step: normalize by the Frobenius norm, then a s + b s^3 + c s^5
 a, b, cc = 3.4445, -4.7750, 2.0315

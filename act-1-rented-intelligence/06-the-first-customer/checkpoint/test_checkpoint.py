@@ -17,7 +17,7 @@ Goal 6: The pilot and the flywheel are complete: 500 tickets per model, every di
         after the rules they forced.
 Goal 7: The report and the deployment follow from the measurements: the committed files equal
         the generated ones, every workflow starts in shadow, live only after a Go, the data stays
-        in the EU, and the agent's account holds no broad role and no secret value.
+        in the EU, the agent has no rights in the cluster, and no secret value is in a file.
 Goal 8: Every scenario was recorded, and no file holds a key.
 Goal 9: Nothing personal leaves the gateway: in every request of the suite behind the gateway, no
         name, email address or serial number of a ticket; the same check finds them in the
@@ -32,9 +32,11 @@ every batch the rules leave clean, catch more names, and still stay below 2,995 
 Run: ``make checkpoint CHAPTER=06``
 """
 
+import json
 import re
 
 import pytest
+import yaml
 
 from lab.core.config import FIXTURES_DIR
 from lab.customer import make_customer
@@ -47,6 +49,7 @@ from lab.gateway import ner
 from lab.handover import examples as ex
 from lab.handover.gate import Plan
 from lab.handover.pilot import tally
+from lab.handover.report import read_env
 from lab.handover.requirement import runs_needed, upper_bound
 from lab.handover.rules import rules
 from lab.handover.traffic import NEW_CASES, UNDECIDED, handover_task, make_case
@@ -154,34 +157,64 @@ def test_the_report_and_the_deployment_follow_from_the_measurements():
         assert path.read_text(encoding="utf-8") == text, (
             f"{path.name} is out of date: run 15-report-and-deployment.py --write"
         )
-    import json
-
-    live = json.loads((DEPLOY / "handover.tfvars.json").read_text())
+    live = read_env((DEPLOY / "handover" / "agent.env").read_text())
     go = {
         r.workflow
         for r in ex.gate_results()
-        if r.provider == live["provider_name"] and r.decision == "go"
+        if r.provider == live["MODEL_PROVIDER"] and r.decision == "go"
     }
-    assert {w for w, m in live["workflow_modes"].items() if m == "live"} == go
-    shadow = json.loads((DEPLOY / "shadow.tfvars.json").read_text())
-    assert set(shadow["workflow_modes"].values()) == {"shadow"}
+    assert {w for w, m in json.loads(live["WORKFLOW_MODES"]).items() if m == "live"} == go
+    shadow = read_env((DEPLOY / "base" / "agent.env").read_text())
+    assert set(json.loads(shadow["WORKFLOW_MODES"]).values()) == {"shadow"}
 
 
-def test_the_terraform_module_keeps_its_rules():
-    tf = "\n".join(p.read_text() for p in sorted(DEPLOY.glob("*.tf")))
-    default = re.search(r'variable "workflow_modes".*?default = \{(.*?)\}', tf, re.S).group(1)
-    assert set(re.findall(r'=\s*"(\w+)"', default)) == {"shadow"}
-    assert 'default     = "europe-west3"' in tf and 'startswith(var.region, "europe-")' in tf
-    assert not re.search(r"roles/(owner|editor|viewer)\b", tf)
-    assert "google_secret_manager_secret_version" not in tf and "secret_data" not in tf
-    roles = set(re.findall(r'role\s*=\s*"(roles/[\w.]+)"', tf))
-    assert roles <= {
-        "roles/secretmanager.secretAccessor",
-        "roles/storage.objectCreator",
-        "roles/run.invoker",
-        "roles/pubsub.publisher",
-        "roles/pubsub.subscriber",
+def manifests() -> list[dict]:
+    files = [p for p in sorted(DEPLOY.rglob("*.yaml")) if p.name != "kustomization.yaml"]
+    return [doc for p in files for doc in yaml.safe_load_all(p.read_text(encoding="utf-8"))]
+
+
+def test_the_manifests_keep_the_rules():
+    docs = manifests()
+    # no rights in the cluster, and no secret value in a file
+    kinds = {d["kind"] for d in docs}
+    assert not kinds & {"Role", "ClusterRole", "RoleBinding", "ClusterRoleBinding", "Secret"}
+    for path in DEPLOY.rglob("kustomization.yaml"):
+        assert "secretGenerator" not in yaml.safe_load(path.read_text(encoding="utf-8"))
+    workloads = {
+        d["metadata"]["name"]: d["spec"]["template"]["spec"]
+        for d in docs
+        if d["kind"] in ("Deployment", "StatefulSet")
     }
+    assert set(workloads) == {"support-agent", "ticket-queue"}
+    for pod in workloads.values():
+        # the data stay in the EU: a pod starts on no other node
+        node = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+        for term in node["nodeSelectorTerms"]:
+            (rule,) = term["matchExpressions"]
+            assert rule["key"] == "topology.kubernetes.io/region"
+            assert rule["operator"] == "In" and all(r.startswith("eu-") for r in rule["values"])
+        assert pod["automountServiceAccountToken"] is False
+        assert pod["securityContext"]["runAsNonRoot"] is True
+        for container in pod["containers"]:
+            security = container["securityContext"]
+            assert security["allowPrivilegeEscalation"] is False
+            assert security["capabilities"] == {"drop": ["ALL"]}
+            for var in container["env"]:
+                if re.search("KEY|PASS|USER", var["name"]):
+                    assert "secretKeyRef" in var["valueFrom"], var["name"]
+    # everything not listed is refused, and nobody opens a connection to the agent
+    rules = {d["metadata"]["name"]: d["spec"] for d in docs if d["kind"] == "NetworkPolicy"}
+    closed = rules["refuse-everything-else"]
+    assert closed == {"podSelector": {}, "policyTypes": ["Ingress", "Egress"]}
+    assert "ingress" not in rules["support-agent"]
+
+
+def test_a_ticket_that_keeps_failing_reaches_a_person():
+    text = (DEPLOY / "base" / "definitions.json").read_text(encoding="utf-8")
+    queues = {q["name"]: q for q in json.loads(text)["queues"]}
+    tickets = queues["support-tickets"]["arguments"]
+    assert tickets["x-queue-type"] == "quorum" and tickets["x-delivery-limit"] == 4
+    assert tickets["x-dead-letter-routing-key"] in queues
 
 
 def test_every_scenario_was_recorded():
@@ -195,7 +228,7 @@ def test_no_file_contains_a_secret():
     pattern = re.compile(r"(sk-[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|x-api-key)")
     hits = [
         path.name
-        for path in [*(FIXTURES_DIR / "06").glob("*.json"), *DEPLOY.iterdir()]
+        for path in [*(FIXTURES_DIR / "06").glob("*.json"), *DEPLOY.rglob("*.*")]
         if pattern.search(path.read_text("utf-8"))
     ]
     assert hits == []
