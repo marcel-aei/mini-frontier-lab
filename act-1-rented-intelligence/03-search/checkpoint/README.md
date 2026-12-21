@@ -36,4 +36,4 @@ The checkpoint tests the code in `src/lab/customer` and `src/lab/search`, which 
 These tasks cost cents and have no automated solution, because the result depends on what the real models return.
 
 1. Record the chapter again with the workflow *Record fixtures* (chapter 03) and run `make checkpoint CHAPTER=03`. Do the gaps between the techniques stay where they were?
-2. Replace the 256 dimensions of `lab.clients.embeddings.DIMENSIONS` with the full size of each model and record only the `embed-*` cassettes. Does recall@10 change beyond the intervals?
+2. Replace the 256 dimensions of `lab.clients.embeddings.DIMENSIONS` with the full size of OpenAI's model (Gemini's vectors already came back at full size) and record only the `embed-*` cassettes. Does recall@10 change beyond the intervals?

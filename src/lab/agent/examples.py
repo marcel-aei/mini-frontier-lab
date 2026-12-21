@@ -7,6 +7,8 @@
 | ``run_coding`` | ``04/coding-<provider>`` | the 6 mutants of the lab's own code |
 | ``run_queues`` | ``04/queue-<design>-<provider>`` | queues of 1 to 32 tickets, the loop against the deep agent |
 | ``run_roles_all`` | ``04/roles-<executor>-<provider>`` | triage and executor on the 24 tasks, and wrong handoffs |
+| ``run_triage_all`` | ``04/triage-<context>-<provider>`` | triage alone in three contexts, the voters of a quorum |
+| ``run_contracts`` | ``04/contract-<provider>`` | visits whose slot is taken after triage, with and without a state check |
 
 The customer is ``make_customer(0)``. Every run starts from a fresh backend, so the trials of a
 task differ only in what the model does.
@@ -35,12 +37,14 @@ from lab.customer import Customer, make_customer
 __all__ = ["PROVIDERS", "VARIANTS"]
 
 CUSTOMER_SEED = 0
-TRIALS = {"skills": 4, "raw": 2, "static": 2, "subagent": 2}
+TRIALS = {"skills": 4, "raw": 2, "static": 2, "subagent": 2, "shell": 2}
 SCREEN_TRIALS = 4
 CODING_TRIALS = 3
 CODING_STEPS = 12
 QUEUE_TRIALS = 2
 ROLE_TRIALS = 2
+TRIAGE_TRIALS = 3
+CONTRACT_TRIALS = 2
 
 
 @cache
@@ -240,10 +244,51 @@ def role_runs(provider: str, executor: str) -> tuple[multi.RoleRun, ...]:
     return tuple(run_roles_all(client, executor))
 
 
+def run_triage_all(client: HttpClient, context: str, trials: int = TRIAGE_TRIALS) -> list:
+    """Triage alone on every task in one context, ``trials`` times, trial by trial."""
+    return [
+        multi.run_triage(client, task, customer(), context)
+        for _ in range(trials)
+        for task in tasks()
+    ]
+
+
+@cache
+def triage_runs(provider: str) -> tuple[multi.TriageRun, ...]:
+    """Every context's triage runs of ``provider``: the voters of lesson 04.15's quorums."""
+    out: list[multi.TriageRun] = []
+    for context in multi.CONTEXTS:
+        client = llm_client(provider, f"triage-{context}-{provider}", mode=replayed())
+        out += run_triage_all(client, context)
+    return tuple(out)
+
+
+def slot_tasks() -> tuple[Task, ...]:
+    """The visit tasks with a free slot in time: the ones a change of the calendar can affect."""
+    return tuple(t for t in tasks() if t.kind == "visit" and t.case == "slot")
+
+
+def run_contracts(client: HttpClient, trials: int = CONTRACT_TRIALS) -> list:
+    return [
+        multi.run_contract(client, task, customer(), kind)
+        for _ in range(trials)
+        for kind in multi.STALE_KINDS
+        for task in slot_tasks()
+    ]
+
+
+@cache
+def contract_runs(provider: str) -> tuple[multi.ContractRun, ...]:
+    client = llm_client(provider, f"contract-{provider}", mode=replayed())
+    return tuple(run_contracts(client))
+
+
 AGENT_SCENARIOS = (
     [f"queue-{d}" for d in deep.DESIGNS]
     + [f"roles-{e}" for e in multi.EXECUTORS]
     + [f"sweep-{d}" for d in sweep.DESIGNS]
+    + [f"triage-{c}" for c in multi.CONTEXTS]
+    + ["contract"]
 )
 
 

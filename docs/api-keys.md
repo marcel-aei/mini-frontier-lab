@@ -8,7 +8,7 @@ Everything in this repository runs without an API key, against recorded response
 |---|---|---|
 | Anthropic | [platform.claude.com/keys/api-keys](https://platform.claude.com/keys/api-keys), **Create key** | If the dialog offers other ways to connect, choose *Continue with an API key*. Linked account: yourself; scope: your default workspace. The key is shown only once. Buy credits under *Billing* first. |
 | OpenAI | [platform.openai.com](https://platform.openai.com), *API keys*, **Create new secret key** | Create it in a project. The organization needs a prepaid credit balance first, otherwise every call fails with status 429. |
-| Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), **Create API key** | Every key belongs to a Google Cloud project. The free tier works for recording, but prompts on the free tier may be used to improve Google products; with billing set up (*Set up billing* on the same page) they are not. |
+| Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), **Create API key** | Every key belongs to a project, which the page creates for you if you have none. The free tier works for recording, but prompts on the free tier may be used to improve Google products; with billing set up (*Set up billing* on the same page) they are not. |
 
 Give each key a name that says what it is for (for example `mini-frontier-lab`), set a spending limit or budget alert where the provider offers one, and never paste a key into a notebook, an issue or a commit.
 
@@ -21,13 +21,19 @@ make record CHAPTER=01    # records real cassettes, under 5 cents for chapter 01
 make record CHAPTER=02    # about 500 requests, under one dollar for chapter 02
 make record CHAPTER=03    # about 1,200 requests, under one dollar, takes most of an hour
 make record CHAPTER=04    # about 20,000 requests, about 10 to 15 dollars, six cassettes at a time
-make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.7 and 04.8 only: only cassettes that are still synthetic; all are recorded (queues and roles about 3.40, sweeps about 3.20 dollars)
-make record CHAPTER=05    # about 7,000 requests, under 5 dollars
+make record CHAPTER=03 RECORD_ARGS="--only synthetic"  # only the cassettes of chapter 03 that are still synthetic
+make record CHAPTER=04 RECORD_ARGS="--only agents"  # lessons 04.10 to 04.16 only: only cassettes that are still synthetic; all are recorded (queues and roles about 3.40, sweeps about 3.20 dollars)
+make record CHAPTER=04 RECORD_ARGS="--only synthetic"  # every cassette of chapter 04 that is still synthetic
+make record CHAPTER=05    # about 8,000 requests, under 5 dollars
+make record CHAPTER=05 RECORD_ARGS="--only synthetic"  # only the cassettes of chapter 05 that are still synthetic
+make record CHAPTER=10    # the teachers of chapter 10 (episodes of the three API models on other customers' tasks), under 3 dollars
 make record CHAPTER=06 RECORD_ARGS=--smoke    # trial run, under one dollar, writes to build/
 make record CHAPTER=06 RECORD_ARGS="--budget 60 --fresh"  # up to about 40,000 requests, about 25 to 60 dollars
 uv run python scripts/run_notebooks.py --inplace
 make test
 ```
+
+A new recording of chapter 05 or chapter 10 changes what later chapters were trained or fitted on: [reproducing.md](reproducing.md) lists what has to follow.
 
 ## Use them on GitHub
 

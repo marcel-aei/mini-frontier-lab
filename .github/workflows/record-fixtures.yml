@@ -4,10 +4,11 @@ name: Record fixtures
 # request with them. Started by hand: Actions tab, "Record fixtures", "Run workflow".
 # Needs the repository secrets ANTHROPIC_API_KEY, OPENAI_API_KEY and GEMINI_API_KEY and the
 # setting "Allow GitHub Actions to create and approve pull requests" (docs/api-keys.md).
-# Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each, chapter 04:
-# about 10 to 15 dollars (with only "agents", just lessons 04.7 and 04.8: only what is still synthetic; all recorded, queues and roles about 3.40, sweeps about 3.20), chapter 05: under 5 dollars, chapter 06: about 25 to 60 dollars (run it with
+# Cost for chapter 01: under 5 cents, chapters 02 and 03: under one dollar each (chapter 03
+# with only "synthetic": only what is still synthetic), chapter 04:
+# about 10 to 15 dollars (with only "agents", just lessons 04.10 to 04.16: only what is still synthetic; all recorded, queues and roles about 3.40, sweeps about 3.20; with only "synthetic", every cassette of the chapter that is still synthetic), chapter 05: under 5 dollars (with only "synthetic": only what is still synthetic), chapter 10 (the teachers of the post-training): under 3 dollars, chapter 06: about 25 to 60 dollars (run it with
 # "smoke" first: under one dollar, nothing is committed); chapter 06 with only "gateway" (the
-# suite of lesson 06.6 behind the gateway): about 1.5 dollars.
+# suite of lesson 06.11 behind the gateway): about 1.5 dollars.
 #
 # Chapter 06 is long. It stops itself at the budget and at signs of a broken run (cut-off
 # answers, client errors, a job that raises). Whatever it recorded until then is pushed to a
@@ -32,9 +33,9 @@ on:
         description: "Chapter 06: a fixtures/06-partial-... branch whose recording to continue"
         default: ""
       only:
-        description: "Record only this part: gateway (chapter 06), agents (chapter 04, lessons 04.7 and 04.8); empty for the whole chapter"
+        description: "Record only this part: gateway (chapter 06), agents (chapter 04, lessons 04.10 to 04.16), synthetic (chapters 03, 04 and 05, what is still synthetic); empty for the whole chapter"
         type: choice
-        options: ["", "gateway", "agents"]
+        options: ["", "gateway", "agents", "synthetic"]
         default: ""
 
 permissions:
@@ -108,10 +109,12 @@ jobs:
             # Without continue_from every real recording starts again (with "only": just that part).
             if [ -z "$CONTINUE_FROM" ]; then args="$args --fresh"; fi
             if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
-          elif [ "$CHAPTER" = "04" ] && [ "$SMOKE" != "true" ] && { [ -z "$ONLY" ] || [ "$ONLY" = "agents" ]; }; then
+          elif [ "$CHAPTER" = "04" ] && [ "$SMOKE" != "true" ] && { [ -z "$ONLY" ] || [ "$ONLY" = "agents" ] || [ "$ONLY" = "synthetic" ]; }; then
+            if [ -n "$ONLY" ]; then args="--only $ONLY"; fi
+          elif { [ "$CHAPTER" = "03" ] || [ "$CHAPTER" = "05" ]; } && [ "$SMOKE" != "true" ] && { [ -z "$ONLY" ] || [ "$ONLY" = "synthetic" ]; }; then
             if [ -n "$ONLY" ]; then args="--only $ONLY"; fi
           elif [ "$SMOKE" = "true" ] || [ -n "$ONLY" ]; then
-            echo "::error::smoke exists for chapter 06 only, only for chapters 04 (agents) and 06 (gateway)"; exit 1
+            echo "::error::smoke exists for chapter 06 only, only for chapters 03 (synthetic), 04 (agents, synthetic), 05 (synthetic) and 06 (gateway)"; exit 1
           fi
           make record CHAPTER="$CHAPTER" RECORD_ARGS="$args" 2>&1 | tee record.log
           { echo '```text'; tail -n 30 record.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

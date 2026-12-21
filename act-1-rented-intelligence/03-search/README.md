@@ -1,6 +1,6 @@
 # Chapter 03 · Search
 
-**Act I · Rented Intelligence** · 6 lessons, 1 build session, 7 exercises, 1 checkpoint · branch `stage/03-search`
+**Act I · Rented Intelligence** · 9 lessons, 1 build session, 10 exercises, 1 checkpoint · branch `stage/03-search`
 
 ## The customer's problem
 
@@ -14,7 +14,7 @@ A search system is judged by one number that the customer never sees: whether th
 
 ## What the lab can do afterwards
 
-Search the customer's documents with BM25, a two-tower model trained in NumPy, and the embedding models of OpenAI and Gemini; add document context to every chunk; fuse and rerank; give the search to a model as a tool; and serve it as an MCP server that any MCP host can use. Every technique is measured as recall@10 with its interval on 220 questions with ground truth.
+Search the customer's documents with BM25, a two-tower model trained in NumPy, and the embedding models of OpenAI and Gemini; add document context to every chunk; fuse and rerank; give the search to a model as a tool, over the lab's search and over the chosen pipeline, and measure both against an agent that has no index at all, only grep and reading; and serve it as an MCP server that any MCP host can use. Every technique is measured as recall@10 with its interval on 220 questions with ground truth.
 
 ```mermaid
 flowchart LR
@@ -28,21 +28,27 @@ flowchart LR
     fuse --> rerank["listwise reranker"]
     rerank --> eval["recall@10 with interval"]
     fuse --> tool["search_documents tool"]
+    dense -- "chosen: Gemini + context" --> tool
+    docs -- "no index" --> files["grep_documents, read_document"]
+    files --> loop
     tool --> mcp["MCP server<br/>stdio, 2026-07-28"]
     tool --> loop["tool loop<br/>Claude · GPT · Gemini"]
 ```
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 03.1 | [Lexical Search and Its Blind Spots](lessons/01-lexical-search-bm25.ipynb) | Concept | A test set with ground truth first; BM25 finds codes and misses users' words |
-| 03.2 | [Contrastive Embeddings](lessons/02-contrastive-embeddings.ipynb) | Concept | A two-tower model trained with InfoNCE, against the embedding models of two providers |
-| 03.3 | [Contextual Retrieval](lessons/03-contextual-retrieval.ipynb) | Concept | A section that does not name its product: the title, or a context written by a model |
-| 03.4 | [Hybrid Search and Reranking](lessons/04-hybrid-search-and-reranking.ipynb) | Concept | Reciprocal rank fusion, a listwise reranker, and the full ablation |
-| 03.5 | [Search as a Tool](lessons/05-search-as-a-tool.ipynb) | Concept | One search before answering against a model that searches as often as it needs |
-| 03.6 | [The Search as an MCP Server](lessons/06-mcp-search-server.py) | Program | JSON-RPC over stdio from scratch, stateless protocol revision, used by the tool loop and Claude Code |
-| 03.7 | [Build: Search](lessons/07-build-search.py) | Build session | `lab.customer` and `lab.search` in seven commits, accepted against the recorded scenarios |
+| 03.1 | [Lexical Search and Its Blind Spots](lessons/01-lexical-search-bm25.ipynb) | Where does search by words fail on the customer's documents? | BM25 finds 42 percent in the top ten: every error code (50 of 50), no symptom (0 of 50) |
+| 03.2 | [Contrastive Training](lessons/02-contrastive-training.ipynb) | What does a two-tower model trained on 2,108 pairs learn? | The customer's templates and entities (recall from 30 to 55 percent), not language: 3 of 50 reworded questions |
+| 03.3 | [Embedding Models](lessons/03-embedding-models.ipynb) | Do the providers' embedding models find what BM25 cannot? | Reworded questions, yes (46 and 50 of 50 against 26); most symptoms, no, because the chunk does not name its product |
+| 03.4 | [Contextual Retrieval](lessons/04-contextual-retrieval.ipynb) | What does the document's context in every chunk buy? | The title lifts scoped questions from 21-46 to 71-86 percent; a context written by a model finds 69 or 70 of 70 for every retriever |
+| 03.5 | [Hybrid Search](lessons/05-hybrid-search.ipynb) | When does fusing BM25 with embeddings beat its better part? | It depends on the partner: with OpenAI's embeddings it never loses, with Gemini's it always does |
+| 03.6 | [Reranking](lessons/06-reranking.ipynb) | What does a reranker move to the first place, and at what cost? | recall@1 from 62 to 83 percent, recall@10 hardly; 0.045 ct and 2.2 seconds per search |
+| 03.7 | [Search as a Tool](lessons/07-search-as-a-tool.ipynb) | Does a model that searches as often as it needs answer questions that take two lookups? | 18 or 19 of 20 against 0 of 20 with one search, at three to five times the cost |
+| 03.8 | [Search Without an Index](lessons/08-search-without-an-index.ipynb) | Does an agent with grep and reading need an index? | Not at this size: as many answers within the intervals, every error code found, at about twice the cost per question |
+| 03.9 | [The Search as an MCP Server](lessons/09-mcp-search-server.py) (program) | How does the search become a tool for any MCP host? | JSON-RPC over stdio from scratch, stateless, used by the tool loop and by Claude Code |
+| 03.10 | [Build: Search](lessons/10-build-search.py) | How are the customer and the search built? | `lab.customer` and `lab.search` in seven commits, accepted against the recorded scenarios |
 
 ## Exercises and solutions
 
@@ -52,11 +58,14 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 |---|---|---|
 | 03.1 | Sweep the BM25 parameters on plain and titled chunks | [`ex01_bm25_parameters.py`](solutions/ex01_bm25_parameters.py) |
 | 03.2 | Train the two-tower model with hard negatives | [`ex02_hard_negatives.py`](solutions/ex02_hard_negatives.py) |
-| 03.3 | The cost of model-written contexts for long manuals, with and without prompt caching | [`ex03_context_cost.py`](solutions/ex03_context_cost.py) |
-| 03.4 | The constant of reciprocal rank fusion and a weighted fusion | [`ex04_fusion_weights.py`](solutions/ex04_fusion_weights.py) |
-| 03.5 | A router: one search first, the tool only when the answer is unknown | [`ex05_fallback_router.py`](solutions/ex05_fallback_router.py) |
-| 03.6 | A second tool on the MCP server: fetch a whole document | [`ex06_second_tool.py`](solutions/ex06_second_tool.py) |
-| 03.7 | Index a new kind of document, a page of frequently asked questions | [`ex07_new_document.py`](solutions/ex07_new_document.py) |
+| 03.3 | How many dimensions each embedding model needs | [`ex03_dimensions.py`](solutions/ex03_dimensions.py) |
+| 03.4 | The cost of model-written contexts for long manuals, with and without prompt caching | [`ex04_context_cost.py`](solutions/ex04_context_cost.py) |
+| 03.5 | The constant of reciprocal rank fusion and a weighted fusion | [`ex05_fusion_weights.py`](solutions/ex05_fusion_weights.py) |
+| 03.6 | Mean reciprocal rank before and after reranking, per kind of question | [`ex06_rerank_mrr.py`](solutions/ex06_rerank_mrr.py) |
+| 03.7 | A router: one search first, the tool only when the answer is unknown | [`ex07_fallback_router.py`](solutions/ex07_fallback_router.py) |
+| 03.8 | Where grep spends its lookups, and runs that hit the limit | [`ex08_grep_lookups.py`](solutions/ex08_grep_lookups.py) |
+| 03.9 | A second tool on the MCP server: fetch a whole document | [`ex09_second_tool.py`](solutions/ex09_second_tool.py) |
+| 03.10 | Index a new kind of document, a page of frequently asked questions | [`ex10_new_document.py`](solutions/ex10_new_document.py) |
 
 ```bash
 make exercises CHAPTER=03
@@ -88,13 +97,14 @@ make checkpoint CHAPTER=03
 |---|---|
 | `src/lab/customer/company.py` | `make_customer`: products, manuals, bulletins, policies, workflows, tickets, chats, questions with ground truth |
 | `src/lab/customer/texts.py` | the text material of the generator: faults, policies, question templates (train and test wording) |
-| `src/lab/clients/embeddings.py` | OpenAI and Gemini embeddings over raw HTTP, 256 dimensions |
+| `src/lab/clients/embeddings.py` | OpenAI and Gemini embeddings over raw HTTP, 256 dimensions requested |
 | `src/lab/clients/recorder.py` | long float lists packed as float32 base64 in cassettes |
 | `src/lab/search/bm25.py`, `text.py` | tokenizer that keeps codes whole, BM25 |
 | `src/lab/search/twotower.py` | two-tower model with InfoNCE, gradients by hand, Adam |
 | `src/lab/search/dense.py`, `fusion.py`, `metrics.py` | cosine search, reciprocal rank fusion, recall@k by kind |
 | `src/lab/search/contextual.py`, `rerank.py` | model-written chunk contexts, listwise reranker |
-| `src/lab/search/tool.py` | `Searcher`, the `search_documents` tool, answers with one search and with the tool |
+| `src/lab/search/tool.py` | `Searcher` and `EmbeddingSearcher`, the `search_documents` tool, answers with one search and with the tool |
+| `src/lab/search/files.py` | no index: `grep_documents` and `read_document` over the documents |
 | `src/lab/search/mcp.py`, `server.py` | MCP server and client over stdio; `python -m lab.search.server` |
 | `src/lab/search/examples.py` | the recorded scenarios of the chapter and the ablation |
 
@@ -102,7 +112,7 @@ make checkpoint CHAPTER=03
 
 Everything that does not get its own lesson. The links are starting points, check them before publishing.
 
-- [Anthropic: Contextual Retrieval (2024)](https://www.anthropic.com/news/contextual-retrieval): the idea of lesson 03.3, with contextual BM25 and reranking
+- [Anthropic: Contextual Retrieval (2024)](https://www.anthropic.com/news/contextual-retrieval): the idea of lesson 03.4, with contextual BM25 and reranking
 - [Robertson and Zaragoza: The Probabilistic Relevance Framework: BM25 and Beyond (2009)](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)
 - [Cormack, Clarke and Büttcher: Reciprocal Rank Fusion (2009)](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)
 - [van den Oord et al.: InfoNCE (2018)](https://arxiv.org/abs/1807.03748) and [Karpukhin et al.: Dense Passage Retrieval (2020)](https://arxiv.org/abs/2004.04906): the contrastive objective and the two-tower retriever
@@ -112,9 +122,9 @@ Everything that does not get its own lesson. The links are starting points, chec
 - Approximate nearest neighbours, needed from millions of chunks on: [HNSW (Malkov and Yashunin, 2016)](https://arxiv.org/abs/1603.09320), [The Faiss library (2024)](https://arxiv.org/abs/2401.08281); quantization of vectors to int8 or binary
 - Variants of retrieval-augmented generation, not measured here: [HyDE (Gao et al., 2022)](https://arxiv.org/abs/2212.10496), [RAPTOR (Sarthi et al., 2024)](https://arxiv.org/abs/2401.18059), [Corrective RAG (Yan et al., 2024)](https://arxiv.org/abs/2401.15884), multi-query retrieval and [RAG-Fusion (Rackauckas, 2024)](https://arxiv.org/abs/2402.03367)
 - [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard): embedding models compared on public tasks, not on your customer's
-- [Model Context Protocol, revision 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28): the protocol of lesson 03.6
+- [Model Context Protocol, revision 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28): the protocol of lesson 03.9
 - [OpenAI: Embeddings](https://developers.openai.com/api/docs/guides/embeddings) and [Gemini API: Embeddings](https://ai.google.dev/api/embeddings)
 
 ## A note on the cassettes
 
-The cassettes in `data/fixtures/03` store a SHA-256 digest of each request body, and embedding vectors as float32 in base64 instead of long lists of numbers. The chunk contexts and chunk embeddings are part of the index: they are recorded once and always replayed, also with `EXTERNAL_MODE=live`, so that a live run only pays for the questions. Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it. Real responses are recorded with the workflow *Record fixtures* (chapter 03), see [docs/api-keys.md](../../docs/api-keys.md).
+The cassettes in `data/fixtures/03` store a SHA-256 digest of each request body, and embedding vectors as float32 in base64 instead of long lists of numbers. The chunk contexts and chunk embeddings are part of the index: they are recorded once and always replayed, also with `EXTERNAL_MODE=live`, so that a live run only pays for the questions. Every cassette says in its `meta` whether it is synthetic or recorded, and the plot captions follow it. Real responses are recorded with the workflow *Record fixtures* (chapter 03), see [docs/api-keys.md](../../docs/api-keys.md); with `only` set to `synthetic` it records just the cassettes that are still synthetic.

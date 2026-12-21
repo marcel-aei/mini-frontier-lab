@@ -528,7 +528,7 @@ def report_text() -> str:
 
 
 def controls(provider: str) -> list[str]:
-    """The gateway's part of the report, from the measurements of lessons 06.5 to 06.7."""
+    """The gateway's part of the report, from the measurements of lessons 06.9 to 06.14."""
     from lab.core.stats import share
     from lab.gateway import examples as gx
     from lab.handover.requirement import upper_bound
@@ -565,12 +565,17 @@ def masked_share() -> str:
 
 
 def deployment_files() -> dict[Path, str]:
-    """The generated files of the chapter: the report and the Terraform variables."""
-    from lab.handover.report import tfvars
+    """The generated files of the chapter: the report and the agent's settings in the
+    deployment, in shadow mode and as signed."""
+    from lab.handover.report import agent_env
 
     p = chosen()
     return {
         CHAPTER_DIR / "go-no-go-report.md": report_text(),
-        CHAPTER_DIR / "deploy" / "shadow.tfvars.json": tfvars(gate_results(), p, SMALL[p], False),
-        CHAPTER_DIR / "deploy" / "handover.tfvars.json": tfvars(gate_results(), p, SMALL[p], True),
+        CHAPTER_DIR / "deploy" / "base" / "agent.env": agent_env(
+            gate_results(), p, SMALL[p], False
+        ),
+        CHAPTER_DIR / "deploy" / "handover" / "agent.env": agent_env(
+            gate_results(), p, SMALL[p], True
+        ),
     }

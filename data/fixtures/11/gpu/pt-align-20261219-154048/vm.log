@@ -1,0 +1,50 @@
+== pt-align-20261219-154048: plan pt-align at 18aaff7629c1313ed15deb3fd22813578dc18468 on lab-pt-align-20261219-154048-u1797703748, at most 7200 s of training
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-c38266c3-e2b3-fbc9-cff3-4c71b4e85e78)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:01<00:04,  1.26it/s]Fetching 8 files:  50%|█████     | 4/8 [00:01<00:01,  2.74it/s]Fetching 8 files: 100%|██████████| 8/8 [00:25<00:00,  3.92s/it]Fetching 8 files: 100%|██████████| 8/8 [00:25<00:00,  3.23s/it]
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 12070.59it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+/opt/lab/.gpu/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+attention: kernels-community/flash-attn3
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+align: before {'refusal': '70% (45/64, 58-80%)', 'over-refusal': '28% (18/64, 19-40%)'}
+align: 352 DPO pairs {'refuse': 176, 'answer': 176, 'spec refusal': 55}
+/opt/lab/.gpu/lib/python3.12/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files:   5%|▍         | 1/21 [00:00<00:02,  7.19it/s]Fetching 21 files:  43%|████▎     | 9/21 [00:00<00:00, 37.28it/s]Fetching 21 files:  86%|████████▌ | 18/21 [00:00<00:00, 50.11it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 46.67it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files:   1%|          | 2/335 [00:00<00:24, 13.76it/s]Fetching 335 files:   3%|▎         | 10/335 [00:00<00:08, 38.28it/s]Fetching 335 files:   5%|▌         | 18/335 [00:00<00:06, 46.46it/s]Fetching 335 files:   8%|▊         | 26/335 [00:00<00:06, 51.17it/s]Fetching 335 files:  10%|█         | 34/335 [00:00<00:05, 53.84it/s]Fetching 335 files:  13%|█▎        | 42/335 [00:00<00:05, 55.66it/s]Fetching 335 files:  15%|█▍        | 50/335 [00:00<00:05, 56.56it/s]Fetching 335 files:  17%|█▋        | 58/335 [00:01<00:04, 57.57it/s]Fetching 335 files:  20%|█▉        | 66/335 [00:01<00:04, 57.70it/s]Fetching 335 files:  22%|██▏       | 74/335 [00:01<00:04, 58.18it/s]Fetching 335 files:  24%|██▍       | 82/335 [00:01<00:04, 58.51it/s]Fetching 335 files:  27%|██▋       | 90/335 [00:01<00:04, 58.95it/s]Fetching 335 files:  29%|██▉       | 98/335 [00:01<00:04, 59.24it/s]Fetching 335 files:  32%|███▏      | 106/335 [00:01<00:03, 59.41it/s]Fetching 335 files:  34%|███▍      | 114/335 [00:02<00:03, 59.59it/s]Fetching 335 files:  36%|███▋      | 122/335 [00:02<00:03, 59.06it/s]Fetching 335 files:  39%|███▉      | 130/335 [00:02<00:03, 59.16it/s]Fetching 335 files:  41%|████      | 138/335 [00:02<00:03, 59.37it/s]Fetching 335 files:  44%|████▎     | 146/335 [00:02<00:03, 59.55it/s]Fetching 335 files:  46%|████▌     | 153/335 [00:02<00:03, 59.98it/s]Fetching 335 files:  48%|████▊     | 160/335 [00:02<00:02, 61.21it/s]Fetching 335 files:  50%|████▉     | 167/335 [00:02<00:02, 60.27it/s]Fetching 335 files:  52%|█████▏    | 174/335 [00:03<00:02, 57.84it/s]Fetching 335 files:  54%|█████▎    | 180/335 [00:03<00:02, 56.54it/s]Fetching 335 files:  56%|█████▌    | 187/335 [00:03<00:02, 58.61it/s]Fetching 335 files:  58%|█████▊    | 194/335 [00:03<00:02, 59.81it/s]Fetching 335 files:  60%|██████    | 201/335 [00:03<00:02, 58.73it/s]Fetching 335 files:  62%|██████▏   | 207/335 [00:03<00:02, 58.80it/s]Fetching 335 files:  64%|██████▎   | 213/335 [00:03<00:02, 56.56it/s]Fetching 335 files:  66%|██████▌   | 220/335 [00:03<00:01, 57.57it/s]Fetching 335 files:  68%|██████▊   | 227/335 [00:03<00:01, 59.40it/s]Fetching 335 files:  70%|██████▉   | 233/335 [00:04<00:01, 58.67it/s]Fetching 335 files:  72%|███████▏  | 240/335 [00:04<00:01, 57.55it/s]Fetching 335 files:  74%|███████▎  | 247/335 [00:04<00:01, 59.95it/s]Fetching 335 files:  76%|███████▌  | 254/335 [00:04<00:01, 58.07it/s]Fetching 335 files:  78%|███████▊  | 261/335 [00:04<00:01, 58.84it/s]Fetching 335 files:  80%|███████▉  | 267/335 [00:04<00:01, 58.34it/s]Fetching 335 files:  81%|████████▏ | 273/335 [00:04<00:01, 58.51it/s]Fetching 335 files:  84%|████████▎ | 280/335 [00:04<00:00, 57.23it/s]Fetching 335 files:  85%|████████▌ | 286/335 [00:04<00:00, 57.87it/s]Fetching 335 files:  87%|████████▋ | 293/335 [00:05<00:00, 57.61it/s]Fetching 335 files:  90%|████████▉ | 301/335 [00:05<00:00, 58.40it/s]Fetching 335 files:  92%|█████████▏| 308/335 [00:05<00:00, 60.95it/s]Fetching 335 files:  94%|█████████▍| 315/335 [00:05<00:00, 60.52it/s]Fetching 335 files:  96%|█████████▌| 322/335 [00:05<00:00, 60.48it/s]Fetching 335 files:  98%|█████████▊| 329/335 [00:05<00:00, 57.30it/s]Fetching 335 files: 100%|██████████| 335/335 [00:05<00:00, 54.72it/s]Fetching 335 files: 100%|██████████| 335/335 [00:05<00:00, 57.34it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2633.51it/s]
+Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files:   2%|▏         | 1/43 [00:00<00:06,  6.86it/s]Fetching 43 files:  21%|██        | 9/43 [00:00<00:00, 37.42it/s]Fetching 43 files:  37%|███▋      | 16/43 [00:00<00:00, 44.27it/s]Fetching 43 files:  53%|█████▎    | 23/43 [00:00<00:00, 47.29it/s]Fetching 43 files:  70%|██████▉   | 30/43 [00:00<00:00, 49.22it/s]Fetching 43 files:  86%|████████▌ | 37/43 [00:00<00:00, 49.87it/s]Fetching 43 files: 100%|██████████| 43/43 [00:14<00:00,  1.45it/s]Fetching 43 files: 100%|██████████| 43/43 [00:14<00:00,  3.01it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2548.11it/s]
+Fetching 43 files:   0%|          | 0/43 [00:00<?, ?it/s]Fetching 43 files: 100%|██████████| 43/43 [00:00<00:00, 2787.56it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2477.93it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 3467.38it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 14.36it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  6.89it/s]Fetching 8 files: 100%|██████████| 8/8 [00:01<00:00,  7.16it/s]
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+dpo {'step': 10, 'margin': 14.934, 'seconds': 166.8}
+dpo {'step': 20, 'margin': 26.996, 'seconds': 211.6}
+dpo {'step': 30, 'margin': 33.958, 'seconds': 256.4}
+dpo {'step': 40, 'margin': 50.268, 'seconds': 300.8}
+dpo {'step': 50, 'margin': 63.536, 'seconds': 345.8}
+dpo {'step': 60, 'margin': 55.138, 'seconds': 390.9}
+dpo {'step': 70, 'margin': 71.892, 'seconds': 436.6}
+dpo {'step': 80, 'margin': 96.038, 'seconds': 481.6}
+dpo {'step': 90, 'margin': 96.706, 'seconds': 526.5}
+dpo {'step': 100, 'margin': 127.363, 'seconds': 571.6}
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 2466.06it/s]
+Fetching 335 files:   0%|          | 0/335 [00:00<?, ?it/s]Fetching 335 files:   0%|          | 1/335 [00:00<01:37,  3.43it/s]Fetching 335 files: 100%|██████████| 335/335 [00:00<00:00, 874.58it/s]
+align: after {'refusal': '98% (63/64, 92-100%)', 'over-refusal': '80% (51/64, 68-88%)'}
+done: 0/0 passed in 1467 s
+== exit 0
+== finishing pt-align-20261219-154048

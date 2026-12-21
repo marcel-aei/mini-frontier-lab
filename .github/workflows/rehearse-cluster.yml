@@ -1,0 +1,44 @@
+name: Rehearse the cluster
+
+# Chapter 15's manifests and the program that rents its cluster, on a cluster inside this runner and
+# with a stand-in for the engine (scripts/rehearse_cluster.py). It needs no account, no secret
+# and no GPU: what fails here would otherwise fail on a rented machine.
+
+on:
+  push:
+    branches-ignore: ["stage/**", "gpu/**"] # a ladder ends at code that was rehearsed already
+    paths:
+      - "act-3-scale-and-operate/15-platform-on-kubernetes/deploy/**"
+      - "act-1-rented-intelligence/06-the-first-customer/deploy/**"
+      - "src/lab/ops/**"
+      - "scripts/gpu/cluster.py"
+      - "scripts/rehearse_cluster.py"
+      - ".github/workflows/rehearse-cluster.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rehearse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: A cluster on this runner
+        run: kind create cluster --wait 120s
+      - name: Rehearse
+        run: PYTHONPATH=src uv run --no-project --python 3.12 --with numpy --with boto3 python scripts/rehearse_cluster.py
+      - name: What the cluster says
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40
+          kubectl -n model describe pods | tail -80
+          for d in gateway engine load; do kubectl -n model logs deployment/$d --tail=30 || true; done
+          kubectl -n model logs job/night-1 --tail=30 || true

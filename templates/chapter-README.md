@@ -16,9 +16,13 @@ One sentence. Below it a Mermaid diagram where data flow or architecture matters
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+Lessons in blocks of a few, one table per block. Each row gives the lesson's question and the answer its measurement gives, with the number to remember; a whiteboard or program is marked after its link.
+
+### Block title
+
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| NN.1 | [Title](lessons/01-slug.ipynb) | Concept | ... |
+| NN.1 | [Title](lessons/01-slug.ipynb) | The one question of the lesson? | The answer, with its number |
 
 ## Exercises and solutions
 

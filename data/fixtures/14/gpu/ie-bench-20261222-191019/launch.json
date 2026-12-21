@@ -1,0 +1,25 @@
+{
+ "workflow": "Train on GPU (.github/workflows/train-gpu.yml)",
+ "actions_run": 51145125593,
+ "launched": "2026-12-22T19:09:24Z",
+ "inputs": {
+  "action": "launch",
+  "provider": "nebius",
+  "plan": "ie-bench",
+  "machine": "default",
+  "provisioning": "on-demand",
+  "max_usd": "20",
+  "args": "--parts eval-bf16,eval-fp8,eval-int8,eval-int4,eval-int4-gptq,load-bf16-8,load-bf16-32,load-bf16-64,load-bf16-128,load-bf16-256,load-fp8-128,load-int8-128,load-int4-128,draft-none,draft-ngram-3,draft-mtp-1,draft-mtp-2,draft-mtp-3,chunk-512,chunk-2048,chunk-16384"
+ },
+ "commit": "bc2729bc35c341c037cce261c8020195907b4b0e",
+ "environment": {
+  "note": "as the run's environment part recorded it in ie-bench-20261222-150048",
+  "vllm": "0.35.0",
+  "torch": "2.14.0+cu130",
+  "triton": "3.8.0",
+  "transformers": "5.25.1",
+  "python": "3.12.16"
+ },
+ "gpu": "Nebius gpu-h100-sxm/1gpu-16vcpu-200gb (1x H100)",
+ "incomplete": "eval-int4: the part ran into its time limit and wrote no result"
+}

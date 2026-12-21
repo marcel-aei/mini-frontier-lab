@@ -2,7 +2,7 @@
 chapter 06.
 
 The installer batches with their ground truth and the rule-based detector were built for the
-gateway of lesson 06.6 (``lab.gateway.batches``), where they decide what reaches a model provider.
+gateway of lesson 06.12 (``lab.gateway.batches``), where they decide what reaches a model provider.
 Chapter 08 asks the same of training data: what may go into a corpus. This module names them for
 the pipeline; the code lives in one place, so a change to a pattern changes both measurements.
 To change the detector's list of names, change ``lab.gateway.batches.GAZETTEER``.

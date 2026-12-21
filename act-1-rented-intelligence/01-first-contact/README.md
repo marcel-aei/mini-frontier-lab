@@ -30,14 +30,14 @@ flowchart LR
 
 ## Lessons
 
-| No. | Lesson | Format | Core idea |
+| No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 01.1 | [Tokens, Cost and Latency](lessons/01-tokens-cost-and-latency.ipynb) | Concept | Cost = tokens × price, latency ≈ TTFT + output / speed |
-| 01.2 | [Chat Templates and Thinking](lessons/02-chat-templates-and-thinking.ipynb) | Concept | The model sees one text, thinking costs output tokens |
-| 01.3 | [Structured Output and Constrained Decoding](lessons/03-structured-output-and-constrained-decoding.ipynb) | Concept | A mask over the logits forces valid JSON and bends the opinion |
-| 01.4 | [Tool Calls Under the Hood](lessons/04-tool-calls-under-the-hood.ipynb) | Concept | The loop sends the whole history every step, input grows quadratically |
-| 01.5 | [MCP Architecture](lessons/05-mcp-architecture.excalidraw) | Whiteboard | Host, client, server; tools, resources, prompts; stdio and Streamable HTTP |
-| 01.6 | [Build: Client and Tool Loop](lessons/06-build-client-and-tool-loop.py) | Build session | `lab.clients` in six commits, accepted against the invoice |
+| 01.1 | [Tokens, Cost and Latency](lessons/01-tokens-cost-and-latency.ipynb) | What does a request cost, and how long does it take? | Cost is tokens times price, latency is about output length divided by speed; for the same work the cheapest and the dearest model are a factor of 80 apart |
+| 01.2 | [Chat Templates and Thinking](lessons/02-chat-templates-and-thinking.ipynb) | What does the model really see, and what is thinking paid for? | One text built by a template; thinking doubled the output tokens here (184 and 224 against 93) for the same answer |
+| 01.3 | [Structured Output and Constrained Decoding](lessons/03-structured-output-and-constrained-decoding.ipynb) | Why is native structured output always valid JSON, and what does that cost? | A mask over the logits makes every output valid at every temperature, and silently moves the model's preference onto the values the schema allows |
+| 01.4 | [Tool Calls Under the Hood](lessons/04-tool-calls-under-the-hood.ipynb) | What does a tool loop cost over many steps? | Every step resends the history, so the input grows quadratically: at 30 steps almost twice the input of 30 single calls |
+| 01.5 | [MCP Architecture](lessons/05-mcp-architecture.excalidraw) (whiteboard) | How do host, client and server of MCP fit together? | Host, client, server; tools, resources, prompts; stdio and Streamable HTTP |
+| 01.6 | [Build: Client and Tool Loop](lessons/06-build-client-and-tool-loop.py) | How is one client for every provider built without an SDK? | `lab.clients` in six commits, accepted against the invoice |
 
 Open the whiteboard on [excalidraw.com](https://excalidraw.com) via *Open*. The short version as a diagram:
 
@@ -60,7 +60,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 01.2 | How fast old thinking fills the context over 10 turns, for three template policies | [`ex02_thinking_in_context.py`](solutions/ex02_thinking_in_context.py) |
 | 01.3 | Add "mixed" to the schema and measure how the model's answers change | [`ex03_allow_mixed.py`](solutions/ex03_allow_mixed.py) |
 | 01.4 | A new tool, driven by a scripted model: normal answer, unknown tool, step limit | [`ex04_new_tool.py`](solutions/ex04_new_tool.py) |
-| 01.6 | A fourth dialect: the tool loop against a local OpenAI-compatible server | [`ex05_local_server.py`](solutions/ex05_local_server.py) |
+| 01.6 | A fourth dialect: the tool loop against a local OpenAI-compatible server | [`ex06_local_server.py`](solutions/ex06_local_server.py) |
 
 ```bash
 make exercises CHAPTER=01

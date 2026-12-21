@@ -17,10 +17,10 @@ from dataclasses import dataclass
 
 GIB = 2**30
 
-# Bytes per parameter or value in each storage format (lesson 07.4).
+# Bytes per parameter or value in each storage format (lesson 07.7).
 BYTES = {"fp32": 4.0, "bf16": 2.0, "fp8": 1.0, "int4": 0.5}
 
-# Memory of accelerators that GCP offers in EU regions, as the driver reports it (MiB / 1024):
+# Memory of accelerators that cloud providers rent in EU regions, as the driver reports it (MiB / 1024):
 # an "L4 24GB" shows 23,034 MiB, an "H100 80GB" 81,559 MiB. Prices live in lab.core.cost when a
 # chapter needs them.
 ACCELERATORS_GIB = {

@@ -1,4 +1,4 @@
-"""A sweep: work whose split is not known in advance (lesson 04.7, second experiment).
+"""A sweep: work whose split is not known in advance (lesson 04.12).
 
 The queues of ``deep`` arrive split: one line per ticket, each ticket independent of the others.
 A lead has nothing to plan there, and one loop per ticket, started by code, is the strongest

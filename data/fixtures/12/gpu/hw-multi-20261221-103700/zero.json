@@ -1,0 +1,66 @@
+{
+ "synthetic": false,
+ "kind": "chapter 12 GPU measurement: zero",
+ "model": {
+  "vocab": 32768,
+  "d_model": 1664,
+  "n_layers": 26,
+  "n_heads": 13,
+  "max_seq": 2048,
+  "n_kv_heads": 0,
+  "d_ff": 0,
+  "norm": "rms",
+  "mlp": "swiglu",
+  "pos": "rope",
+  "rope_base": 100000.0,
+  "tie_embeddings": false,
+  "bias": false,
+  "init": "small",
+  "qk_norm": true,
+  "softcap": 15.0,
+  "kv_latent": 0,
+  "rope_dim": 0,
+  "n_experts": 0,
+  "top_k": 2,
+  "expert_hidden": 0,
+  "rope_interp": 1.0,
+  "sdpa": true
+ },
+ "batch_per_gpu": 4,
+ "seq": 2048,
+ "world": 8,
+ "rows": [
+  {
+   "kind": "data parallel",
+   "seconds": 0.24878243500000963,
+   "peak": 66946541056,
+   "memory_held_before": 22949032448
+  },
+  {
+   "kind": "zero-3",
+   "seconds": 0.24224829899998213,
+   "peak": 61587291648,
+   "memory_held_before": 30745441792
+  }
+ ],
+ "plan": {
+  "weights": 3.629997730255127,
+  "casts": 1.7132720947265625,
+  "grads": 3.629997730255127,
+  "optimizer": 7.259995460510254,
+  "activations": 23.241668701171875,
+  "transient": 1.5,
+  "peak": 37.34493398666382
+ },
+ "plan_zero3": {
+  "weights": 0.45374971628189087,
+  "casts": 0.2141590118408203,
+  "grads": 0.45374971628189087,
+  "optimizer": 0.9074994325637817,
+  "activations": 23.241668701171875,
+  "transient": 1.5,
+  "peak": 26.317076861858368
+ },
+ "part_seconds": 24.0,
+ "memory_held_before": 22949032448
+}

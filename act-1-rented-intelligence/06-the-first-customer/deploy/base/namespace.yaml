@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: support-agent
+  labels:
+    # no pod of this namespace runs as root, gains privileges or touches its node
+    pod-security.kubernetes.io/enforce: restricted

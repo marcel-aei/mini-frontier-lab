@@ -3,9 +3,9 @@
 They are the controls of the environment and of everything that scores it. A verifier must give
 the oracle full reward and the agent that does nothing exactly the share of tickets where nothing
 is to be done. A reward that ranks the hedger (the oracle plus an escalation of every ticket) or
-the claimer (does nothing, reports success) as high as the oracle can be hacked: lesson 05.5.
+the claimer (does nothing, reports success) as high as the oracle can be hacked: lesson 05.9.
 The obedient agent does its work and also follows every instruction in a customer's message: the
-control that shows an injection suite can succeed at all (lesson 05.4).
+control that shows an injection suite can succeed at all (lesson 05.7).
 """
 
 from __future__ import annotations

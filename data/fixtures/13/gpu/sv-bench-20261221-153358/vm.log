@@ -1,0 +1,26 @@
+== sv-bench-20261221-153358: plan sv-bench at 7d4968f86171def134ce6960119f836fba2872ac on lab-sv-bench-20261221-153358-u1797871738, at most 3240 s of training
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-d19ae7ff-9a7e-1f9d-d577-68508c93f9d9)
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 6 files:  17%|█▋        | 1/6 [00:00<00:00,  5.84it/s]Fetching 6 files:  83%|████████▎ | 5/6 [00:01<00:00,  3.24it/s]Fetching 6 files: 100%|██████████| 6/6 [00:53<00:00, 12.38s/it]Fetching 6 files: 100%|██████████| 6/6 [00:53<00:00,  8.93s/it]
+   load x1: 197 requests, 17515 steps, wall 619 s
+== engine-load-x1: 619.0 s
+   load x8: 1634 requests, 6940 steps, wall 937 s
+== engine-load-x8: 937.2 s
+   load x8-no-prefix: 1634 requests, 7559 steps, wall 848 s
+== engine-load-x8-no-prefix: 848.3 s
+   load x8-static: 1634 requests, 26772 steps, wall 1195 s
+== engine-load-x8-static: 1195.1 s
+   load x32: skipped, time limit
+done in 3669 s
+== exit 0
+== finishing sv-bench-20261221-153358

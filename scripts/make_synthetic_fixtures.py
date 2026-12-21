@@ -308,8 +308,12 @@ def main() -> None:
     chapters = (
         [sys.argv[sys.argv.index("--chapter") + 1]]
         if "--chapter" in sys.argv
-        else ["01", "02", "03", "04", "05", "06"]
+        else ["01", "02", "03", "04", "05", "06", "10"]
     )
+    if "10" in chapters:
+        import synthetic_chapter10
+
+        synthetic_chapter10.main(force="--force" in sys.argv)
     if "06" in chapters:
         import synthetic_chapter06
 

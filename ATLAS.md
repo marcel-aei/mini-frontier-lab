@@ -26,21 +26,23 @@ The common names of agent patterns, and where the course builds and measures eac
 
 | Pattern | Where | What is measured there |
 |---|---|---|
-| Tool loop (reason, act, observe; ReAct) | 01.4, 04.1 | the loop without an SDK; pass@k and pass^k of the loop on the customer's tasks |
-| Prompt chaining | 03.3, 03.4 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
-| Routing | 03.5 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
-| Parallelization: sectioning | 04.8 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.8) |
-| Parallelization: voting | 05.5 (exercise) | three judges vote on the best of six attempts |
-| Orchestrator and workers | 04.3, 04.7 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
-| Plan and execute | 04.7 | a plan file written first and marked as the work proceeds, which survives compaction |
-| Evaluator and optimizer, reflection | 05.3, 05.5 | a calibrated judge and its two error rates; best-of-n against a judge, and how the optimizer finds the judge's errors |
-| Handoffs, a pipeline of roles | 04.8 | triage and executor: the error that travels across a handoff, with and without a check |
-| Skills, context loaded on demand | 04.3 | tokens and accuracy against everything in the prompt |
-| Compaction and memory | 02.5, 04.7 | four strategies on long chats; clearing old tool results in a long run |
-| Durable execution, checkpoint and resume | 04.4 | a journal, resume after a crash and idempotency keys at every crash point |
-| Computer use | 04.6 | screens and input actions against designed tools, in steps and tokens |
-| Human in the loop | 06.3, 06.4 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
-| Guardrails on actions | 06.5 | a guard on the signed invariants of every write, before it happens |
+| Tool loop (reason, act, observe; ReAct) | 01.4, 04.1, 04.2 | the loop without an SDK; pass@k and pass^k of the loop on the customer's tasks |
+| Prompt chaining | 03.4 to 03.6 | fixed steps one after the other: a context per chunk, then retrieval, fusion and reranking |
+| Routing | 03.7 (exercise), 11 | one search first and the tool only when needed; later the router that sends a ticket to the lab's own model or a frontier model |
+| Parallelization: sectioning | 04.13 | a fan-out of independent tickets: wall clock against tokens, and where shared state breaks it (exercise 04.13) |
+| Parallelization: voting | 04.15, 05.10 (exercise) | a quorum of three triage agents from one context or from three, and why errors tied to a context survive the vote; three judges vote on the best of six attempts |
+| Orchestrator and workers | 04.6, 04.10 | a subagent behind a tool; a lead that delegates every ticket to a worker with a fresh context |
+| Plan and execute | 04.10 | a plan file written first and marked as the work proceeds, which survives compaction |
+| Evaluator and optimizer, reflection | 05.5, 05.10 | a calibrated judge and its two error rates, with and without the agent's own report and against a false claim of success; best-of-n against a judge, and how the optimizer finds the judge's errors |
+| Handoffs, a pipeline of roles | 04.14, 04.16 | triage and executor: the error that travels across a handoff, with and without a check; handoff states (done, stale, unknown) checked in code |
+| Tool design, one command-line tool | 04.3, 04.4 | designed tools against the raw REST API and against one shell tool with the same results: success, pass^2 and the cost of one success |
+| Agentic search without an index (grep and read) | 03.8 | the agent with grep and reading over the documents against the agent with a search tool, on the same one- and two-hop questions |
+| Skills, context loaded on demand | 04.5 | tokens and accuracy against everything in the prompt |
+| Compaction and memory | 02.5, 04.10 | four strategies on long chats; clearing old tool results in a long run |
+| Durable execution, checkpoint and resume | 04.7 | a journal, resume after a crash and idempotency keys at every crash point |
+| Computer use | 04.9 | screens and input actions against designed tools, in steps and tokens |
+| Human in the loop | 06.5, 06.7 | proposals that a person confirms where the gate failed; a shadow pilot beside the team |
+| Guardrails on actions | 06.9 | a guard on the signed invariants of every write, before it happens |
 | Self-improvement | 16 | an agent that improves the lab's own runs and harness against a held-out verifier |
 
 ## Topics without a lesson
@@ -50,12 +52,12 @@ The common names of agent patterns, and where the course builds and measures eac
 | RAG variants: HyDE, RAPTOR, CRAG, multi-query | 03 | [RAG from Scratch](https://github.com/langchain-ai/rag-from-scratch) | Search is a tool of the agent, not a fixed pipeline; every variant is a short notebook there |
 | Approximate nearest-neighbour indexes, vector quantization | 03, 14 | [HNSW](https://arxiv.org/abs/1603.09320), [The Faiss library](https://arxiv.org/abs/2401.08281) | The customer's 446 chunks need brute force only; the interview exercise of chapter 03 sizes the case where they do not |
 | Late interaction and learned sparse retrieval | 03 | [ColBERT](https://arxiv.org/abs/2004.12832), [SPLADE](https://arxiv.org/abs/2107.05720) | Between a two-tower model and a cross-encoder; chapter 03 measures the two ends |
-| Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch, and lesson 04.7 names what a framework takes over and what it hides |
-| Trained recognizers for personal data | 06 | [Microsoft Presidio](https://github.com/microsoft/presidio) | Pattern rules and trained recognizers in one framework; lesson 06.6 measures rules alone, lesson 06.7 adds a named-entity model, both against the batches' ground truth |
-| Tamper-evident logs beyond a hash chain | 06 | [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf) | Proofs for single entries and for consistency between versions; the chain of lesson 06.5 is the simplest case |
-| Multi-agent deep research | 04 | [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | A product architecture, built on the subagents and the fan-out of chapter 04 (lessons 04.3, 04.7, 04.8) |
+| Agent frameworks, LangGraph | 04 | [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview) | Frameworks change faster than a course; chapter 04 teaches the pattern from scratch, and lesson 04.10 names what a framework takes over and what it hides |
+| Trained recognizers for personal data | 06 | [Microsoft Presidio](https://github.com/microsoft/presidio) | Pattern rules and trained recognizers in one framework; lesson 06.12 measures rules alone, lesson 06.13 adds a named-entity model, both against the batches' ground truth |
+| Tamper-evident logs beyond a hash chain | 06 | [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf) | Proofs for single entries and for consistency between versions; the chain of lesson 06.10 is the simplest case |
+| Multi-agent deep research | 04 | [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | A product architecture, built on the subagents and the fan-out of chapter 04 (lessons 04.6, 04.10, 04.13) |
 | Agent benchmarks with state verifiers | 04 | [τ-bench (Yao et al., 2024)](https://arxiv.org/abs/2406.12045) | Simulated customer service with database checks and pass^k, the model of the tasks in chapter 04 |
-| Durable execution | 04 | [Temporal: Workflows](https://docs.temporal.io/workflows) | The journal and resume of lesson 04.4 as infrastructure, with retries and timers |
+| Durable execution | 04 | [Temporal: Workflows](https://docs.temporal.io/workflows) | The journal and resume of lesson 04.7 as infrastructure, with retries and timers |
 | Computer-use benchmarks | 04 | [OSWorld (Xie et al., 2024)](https://arxiv.org/abs/2404.07972) | Real desktop applications with screenshots; shows how far screen agents are from API agents |
 | Autograd by hand | 07 | [micrograd](https://github.com/karpathy/micrograd) | A classic to type along; chapter 07 starts at the transformer |
 | Transcoders and attribution graphs | 07, 11 | [Circuit tracing: methods](https://transformer-circuits.pub/2025/attribution-graphs/methods.html) | Interpretability as a field of its own; the course practices patching, probes and SAE features on its own model |
