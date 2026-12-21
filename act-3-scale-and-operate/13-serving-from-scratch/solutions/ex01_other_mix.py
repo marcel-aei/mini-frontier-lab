@@ -23,12 +23,17 @@ def summary(counts: dict | None = None, seed: int = 0) -> dict:
     total = sum(t["prompt"] for t in tokens.values())
     hours = np.arange(traffic.DAY_START, traffic.DAY_END)
     per_hour = [sum(len(r.prompt) for r in reqs if int(r.arrival // 3600) == h) for h in hours]
-    return {"shares": {c: tokens[c]["prompt"] / total for c in tokens}, "peak": max(per_hour) / 3600}
+    return {
+        "shares": {c: tokens[c]["prompt"] / total for c in tokens},
+        "peak": max(per_hour) / 3600,
+    }
 
 
 if __name__ == "__main__":
     base = summary()
-    more = summary({"agent": traffic.TICKETS_PER_DAY, "chat": 2 * traffic.STAFF * traffic.QUESTIONS_PER_PERSON})
+    more = summary(
+        {"agent": traffic.TICKETS_PER_DAY, "chat": 2 * traffic.STAFF * traffic.QUESTIONS_PER_PERSON}
+    )
     for name, r in (("today", base), ("all tickets, twice the staff", more)):
         shares = ", ".join(f"{c} {s:.1%}" for c, s in r["shares"].items())
         print(f"{name:30s} {shares}; peak {r['peak']:,.0f} prompt tokens per second")

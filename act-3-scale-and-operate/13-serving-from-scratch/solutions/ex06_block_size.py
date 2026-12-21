@@ -33,7 +33,9 @@ def block_sizes(sizes=(1, 16, 128, 1024)) -> dict[int, tuple[float, float]]:
 if __name__ == "__main__":
     rows = block_sizes()
     for b, (waste, fit) in rows.items():
-        print(f"blocks of {b:5d}: {waste:6.1f} tokens wasted per sequence, {fit:5.1f} d20 sequences on an L4")
+        print(
+            f"blocks of {b:5d}: {waste:6.1f} tokens wasted per sequence, {fit:5.1f} d20 sequences on an L4"
+        )
     fits = [fit for _, fit in rows.values()]
     assert fits == sorted(fits, reverse=True)
     assert rows[16][1] > 0.99 * rows[1][1] and rows[1024][1] < 0.9 * rows[1][1]
