@@ -31,7 +31,18 @@ COEFFS = (3.4445, -4.7750, 2.0315)
 
 def newton_schulz(g: torch.Tensor, steps: int = 5) -> torch.Tensor:
     """The orthogonalized ``g`` (one matrix, or a stack of them in the leading dimensions)."""
-    raise NotImplementedError
+    a, b, c = COEFFS
+    x = g.float()
+    tall = x.shape[-2] > x.shape[-1]
+    if tall:  # iterate on the wide side: X X^T is the smaller product
+        x = x.transpose(-2, -1)
+    x = x / (x.norm(dim=(-2, -1), keepdim=True) + 1e-7)  # every singular value at most 1
+    for _ in range(steps):
+        gram = x @ x.transpose(-2, -1)
+        x = a * x + (b * gram + c * gram @ gram) @ x
+    if tall:
+        x = x.transpose(-2, -1)
+    return x.to(g.dtype)
 
 
 class Muon(torch.optim.Optimizer):
@@ -40,16 +51,27 @@ class Muon(torch.optim.Optimizer):
     of matrices, each orthogonalized on its own."""
 
     def __init__(self, params, lr: float = 0.02, momentum: float = 0.95, weight_decay: float = 0.0):
-        raise NotImplementedError
+        super().__init__(params, {"lr": lr, "momentum": momentum, "weight_decay": weight_decay})
 
     @torch.no_grad()
     def step(self) -> None:
-        raise NotImplementedError
+        for group in self.param_groups:
+            lr, mu, wd = group["lr"], group["momentum"], group["weight_decay"]
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                buf = self.state[p].setdefault("momentum", torch.zeros_like(p))
+                buf.mul_(mu).add_(p.grad)
+                update = newton_schulz(p.grad + mu * buf)  # Nesterov: look one step ahead
+                rows, cols = p.shape[-2], p.shape[-1]
+                if wd:
+                    p.mul_(1 - lr * wd)
+                p.add_(update, alpha=-lr * max(1.0, rows / cols) ** 0.5)
 
 
 def matrix_params(model: nn.Module) -> list[nn.Parameter]:
     """The matrices inside the blocks: attention, MLP, experts and router."""
-    raise NotImplementedError
+    return [p for p in model.blocks.parameters() if p.dim() >= 2]
 
 
 class Optimizers:
@@ -57,23 +79,33 @@ class Optimizers:
     schedule. Each group remembers its peak learning rate in ``peak_lr``."""
 
     def __init__(self, *opts: torch.optim.Optimizer):
-        raise NotImplementedError
+        self.opts = opts
+        self.param_groups = [g for o in opts for g in o.param_groups]
+        for g in self.param_groups:
+            g["peak_lr"] = g["lr"]
 
     def step(self) -> None:
-        raise NotImplementedError
+        for o in self.opts:
+            o.step()
 
     def zero_grad(self) -> None:
-        raise NotImplementedError
+        for o in self.opts:
+            o.zero_grad(set_to_none=True)
 
     def scale(self, factor: float) -> None:
         """Set every group's learning rate to ``factor`` times its peak."""
-        raise NotImplementedError
+        for g in self.param_groups:
+            g["lr"] = g["peak_lr"] * factor
 
     def state_dict(self) -> list[dict]:
-        raise NotImplementedError
+        return [o.state_dict() for o in self.opts]
 
     def load_state_dict(self, states: list[dict]) -> None:
-        raise NotImplementedError
+        for o, s in zip(self.opts, states, strict=True):
+            o.load_state_dict(s)
+        # torch replaces the group dicts on load: point the schedule at the new ones, or it
+        # sets the rate of groups no optimizer reads any more
+        self.param_groups = [g for o in self.opts for g in o.param_groups]
 
 
 def make_optimizer(
@@ -85,4 +117,27 @@ def make_optimizer(
 ) -> Optimizers:
     """``muon``: Muon at ``lr`` for the block matrices, AdamW at ``adam_lr`` for the rest.
     ``adamw``: AdamW at ``lr`` for everything, weight decay on the matrices only."""
-    raise NotImplementedError
+    matrices = matrix_params(model)
+    ids = {id(p) for p in matrices}
+    rest = [p for p in model.parameters() if id(p) not in ids]
+    betas = (0.9, 0.95)
+    if kind == "muon":
+        return Optimizers(
+            Muon(matrices, lr=lr, weight_decay=weight_decay),
+            torch.optim.AdamW(rest, lr=adam_lr, betas=betas, weight_decay=0.0),
+        )
+    if kind == "adamw":
+        decay = matrices + [p for p in rest if p.dim() >= 2]
+        ids = {id(p) for p in decay}
+        other = [p for p in model.parameters() if id(p) not in ids]
+        return Optimizers(
+            torch.optim.AdamW(
+                [
+                    {"params": decay, "weight_decay": weight_decay},
+                    {"params": other, "weight_decay": 0.0},
+                ],
+                lr=lr,
+                betas=betas,
+            )
+        )
+    raise ValueError(f"unknown optimizer {kind!r}")
