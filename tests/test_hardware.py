@@ -59,9 +59,12 @@ def test_tiling_saves_the_score_traffic():
     assert naive > 5 * tiled
 
 
-@pytest.mark.skipif(not kernels.available() or os.environ.get("TRITON_INTERPRET") != "1",
-                    reason="Triton interpreter not enabled")  # fmt: skip
+@pytest.mark.skipif(
+    os.environ.get("TRITON_INTERPRET") != "1", reason="Triton interpreter not enabled"
+)
 def test_triton_kernels_in_the_interpreter():
+    if not kernels.available():  # asked here, not at import, so that stubs fail one test only
+        pytest.skip("Triton is not installed")
     torch.manual_seed(0)
     x, w = torch.randn(5, 100), torch.randn(100)
     assert torch.allclose(kernels.rmsnorm(x, w), kernels.rmsnorm_eager(x, w), atol=1e-5)
