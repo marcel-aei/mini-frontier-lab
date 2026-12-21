@@ -7,9 +7,9 @@ Every number in the lessons comes from a recording in `data/fixtures/`. This pag
 | Kind | Chapters | Repeat with | What to expect |
 |---|---|---|---|
 | Reading the recordings | all | `uv sync --locked`, then `make test` and `make lessons` | identical: no network, no key, no GPU |
-| CPU training runs | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs) | each chapter's `scripts/train_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
+| CPU training runs and simulations | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs), 13 (simulations) | each chapter's `scripts/train_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
 | API cassettes | 01 to 06, 10 (the teachers) | the workflow *Record fixtures* (`docs/api-keys.md`) | different answers: the models are named by alias (`claude-haiku-5-5`, `gpt-6-luna`, `gemini-3.5-flash-lite`, as the responses report them), not by a dated snapshot, and sampling is not seeded |
-| GPU runs | 09, 10, 11, 12 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
+| GPU runs | 09, 10, 11, 12, 13 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
 
 A repeated run counts as a reproduction when its numbers lie inside the intervals the lessons report. Paired differences between two runs (for example GRPO against the distilled model) are the numbers to compare, not single rates.
 
@@ -60,6 +60,19 @@ Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and o
 | `hw-multi-20261221-103700` | hw-multi | | 333 | at most 3.33 (preemptible, below the on-demand price) | environment-multi, collectives, ddp, zero | 12.11, 12.12, 12.13 |
 
 The costs are 4.50 USD per hour times the seconds the script reported, without the machine's start and setup, which took about as long again.
+
+## The GPU runs of chapter 13
+
+Chapter 13's measurements are four runs of the plan `sv-bench` on one preemptible H100 at Nebius. Each run measures one version of the engine, and lesson 13.13 compares them: the first two with cuDNN and one padded rectangle per decode step, the third without cuDNN, the fourth with the width buckets of `lab.serve.engine.decode_groups`. `lab.serve.examples.gpu` reads each part from the newest run that holds it without an error; lesson 13.13 reads the older runs by name. Each folder holds `launch.json`. A repetition needs one run with empty `args` at the current commit and `max_usd` 8; the simulations of the lessons are then recorded again on a CPU with `uv run python scripts/simulate_chapter13.py` (about 20 CPU minutes), because they use the step times the run measured.
+
+| Run | Engine | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `sv-bench-20261221-135931` | cuDNN, one rectangle | | 2,204 | at most 2.76 | environment, engine-steps, qwen-steps | 13.4, 13.13; Qwen's steps in 13.8 to 13.15 |
+| `sv-bench-20261221-153358` | cuDNN, one rectangle | `--parts engine-load` | 3,600 | at most 4.50 | engine-load-x1, -x8, -x8-no-prefix, -x8-static | 13.13 |
+| `sv-bench-20261221-165907` | no cuDNN, one rectangle | `--parts engine-shapes,engine-steps,engine-load` | 4,540 | at most 5.68 | engine-shapes, engine-steps, all five loads | 13.13 |
+| `sv-bench-20261221-184109` | no cuDNN, buckets | `--parts engine-shapes,engine-steps,engine-load` | 3,592 | at most 4.49 | engine-shapes, engine-steps, all five loads | 13.3, 13.5, 13.7 to 13.15 |
+
+The costs are 4.50 USD per hour, the on-demand price, times the seconds the parts reported; the preemptible machines cost less. The first run's load part ran out of memory and is not kept.
 
 ## What a repetition needs
 

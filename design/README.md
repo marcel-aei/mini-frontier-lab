@@ -16,4 +16,7 @@ One design doc per chapter, written from the template [`templates/design-doc.md`
 | 10 | [Post-Training and RL](10-post-training-and-rl.md) | Distillation from verified frontier episodes with LoRA, then GRPO against the verifier with dynamic sampling, the reward audited against the verifier, and the reports checked against the state |
 | 11 | [Preferences, Alignment and Interpretability](11-preferences-alignment-and-interpretability.md) | DPO with an NLL term from the customer's spec but no refusal run shipped yet, forbidden requests stopped at the gateway, and a calibrated router and judge with sensitive requests kept on the customer's systems |
 
-The design docs of chapters 12 to 16 are written with their chapters.
+| 12 | [Hardware and Parallelism](12-hardware-and-parallelism.md) | One H100 per run, the code brought to the roofline before more hardware, fp8 with a scale per tensor for the lab's own training, data parallelism with sharded states instead of splitting a model that fits, and checkpoints at the interval the preemption rate sets |
+| 13 | [Serving from Scratch](13-serving-from-scratch.md) | The customer stays on the API: one H100 holds the objectives up to four times the load and pays only from 19 times; the own engine (continuous batching, paged and prefix cache, width buckets) and its simulator, checked against each other, are the reference for chapter 14 |
+
+The design docs of chapters 14 to 16 are written with their chapters.
