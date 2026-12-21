@@ -30,19 +30,23 @@ except ImportError:  # the CPU environment of the course: the kernels are not de
 
 
 def available() -> bool:
-    raise NotImplementedError
+    return triton is not None
 
 
 def rmsnorm_eager(x: torch.Tensor, w: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
     """RMSNorm as PyTorch runs it op by op (as in ``lab.model.gpt.RMSNorm``)."""
-    raise NotImplementedError
+    xf = x.float()
+    return (xf * torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + eps) * w.float()).to(x.dtype)
 
 
 def rmsnorm_bytes(rows: int, d: int, kind: str, elt: int = 2) -> float:
     """Main-memory traffic (a calculation). ``fused``: read x, write y. ``eager``: the cast to
     fp32, the square, the mean, the scaling and the weight each read and write the tensor in
     fp32, and the cast back writes it once more."""
-    raise NotImplementedError
+    n = rows * d
+    if kind == "fused":
+        return 2 * n * elt + d * 4
+    return n * (elt + 4) + 2 * n * 4 + n * 4 + 2 * (2 * n * 4) + n * (4 + elt)
 
 
 if triton is not None:
@@ -106,10 +110,25 @@ if triton is not None:
 
 def rmsnorm(x: torch.Tensor, w: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
     """The fused kernel: one program per row of ``x`` (the last dimension is normalized)."""
-    raise NotImplementedError
+    if triton is None:
+        raise RuntimeError("Triton is not installed")
+    x2 = x.reshape(-1, x.shape[-1]).contiguous()
+    y = torch.empty_like(x2)
+    d = x2.shape[1]
+    _rmsnorm_kernel[(x2.shape[0],)](x2, w, y, x2.stride(0), d, eps, BLOCK=triton.next_power_of_2(d))
+    return y.reshape(x.shape)
 
 
 def flash_forward(q, k, v, block_m: int = 64, block_n: int = 64):
     """Causal attention of ``(batch, heads, seq, d)`` tensors with the tiled kernel; returns the
     output and the log-sum-exp per query, like ``lab.hardware.flash.tiled_attention``."""
-    raise NotImplementedError
+    if triton is None:
+        raise RuntimeError("Triton is not installed")
+    b, h, n, d = q.shape
+    q, k, v = (t.contiguous() for t in (q, k, v))
+    o = torch.empty_like(q)
+    lse = torch.empty(b * h, n, dtype=torch.float32, device=q.device)
+    grid = (triton.cdiv(n, block_m), b * h)
+    _flash_kernel[grid](q, k, v, o, lse, 1.0 / math.sqrt(d), n, n * d, d,
+                        BLOCK_M=block_m, BLOCK_N=block_n, D=d)  # fmt: skip
+    return o, lse.reshape(b, h, n)
