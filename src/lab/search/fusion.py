@@ -11,4 +11,9 @@ from collections.abc import Sequence
 
 
 def rrf(rankings: Sequence[Sequence[str]], k: int = 60, top: int | None = None) -> list[str]:
-    raise NotImplementedError("rrf: not written yet")
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, item in enumerate(ranking, 1):
+            scores[item] = scores.get(item, 0.0) + 1.0 / (k + rank)
+    fused = sorted(scores, key=lambda item: -scores[item])  # stable: ties keep first appearance
+    return fused[:top] if top else fused
