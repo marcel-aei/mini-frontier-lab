@@ -7,9 +7,9 @@ Every number in the lessons comes from a recording in `data/fixtures/`. This pag
 | Kind | Chapters | Repeat with | What to expect |
 |---|---|---|---|
 | Reading the recordings | all | `uv sync --locked`, then `make test` and `make lessons` | identical: no network, no key, no GPU |
-| CPU training runs | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs) | each chapter's `scripts/train_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
+| CPU training runs and simulations | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs), 13 and 14 (simulations) | each chapter's `scripts/train_chapterNN.py`, for chapters 13 and 14 `scripts/simulate_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
 | API cassettes | 01 to 06, 10 (the teachers) | the workflow *Record fixtures* (`docs/api-keys.md`) | different answers: the models are named by alias (`claude-haiku-5-5`, `gpt-6-luna`, `gemini-3.5-flash-lite`, as the responses report them), not by a dated snapshot, and sampling is not seeded |
-| GPU runs | 09, 10, 11 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
+| GPU runs | 09, 10, 11, 12, 13, 14 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
 
 A repeated run counts as a reproduction when its numbers lie inside the intervals the lessons report. Paired differences between two runs (for example GRPO against the distilled model) are the numbers to compare, not single rates.
 
@@ -47,8 +47,49 @@ In all, about 158 USD of machine time (calculation). Two evaluations were split 
 
 **Models.** The models of runs 1 and 2 are published on Hugging Face, with their `train.json`: [`MarcelDeSutter/mini-frontier-lab-qwen-distilled`](https://huggingface.co/MarcelDeSutter/mini-frontier-lab-qwen-distilled) and [`MarcelDeSutter/mini-frontier-lab-qwen-grpo`](https://huggingface.co/MarcelDeSutter/mini-frontier-lab-qwen-grpo), the LoRA adapters merged into the weights; `lab.posttrain.gpu.REVISIONS` pins the commits. An evaluation can be repeated without training: plan `pt-eval` with `args` `--max-tokens 4096 --model MarcelDeSutter/mini-frontier-lab-qwen-grpo` instead of `--init-run`. A fork publishes its own copies with the workflow's action *publish* and the run ids of its own `pt-sft` and `pt-grpo`. The models after DPO (`pt-align`) are not kept; those runs take about half an hour to repeat.
 
+## The GPU runs of chapter 12
+
+Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and one of `hw-multi` on eight, all at Nebius. Each repeated the parts that failed or changed in the one before; `lab.hardware.examples.PARTS` says which run holds which measurement, and only the valid parts are kept. Each folder holds `launch.json`. A repetition needs one run of each plan with empty `args`, at the current commit: `hw-bench` with `max_usd` 5, `hw-multi` with `max_usd` 18 (with `provisioning` `preemptible` when Nebius has no regular machine of eight GPUs free, as for the recorded run). Timings will differ from machine to machine; the lessons' claims are about bounds and ratios, which a repetition should reproduce.
+
+| Run | Plan | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `hw-bench-20261220-162521` | hw-bench | | 516 | 0.65 | environment, roofline, kernels | 12.3, 12.6, 12.8 |
+| `hw-bench-20261220-165424` | hw-bench | `--parts train-profile,decode,replay,sft,qwen-memory` | 746 | 0.93 | decode, replay, sft | 12.4, 12.5, 12.17 |
+| `hw-bench-20261220-174018` | hw-bench | `--parts qwen-memory,train-profile` | 540 | 0.68 | train-profile | 12.5 |
+| `hw-bench-20261220-185536` | hw-bench | `--parts qwen-memory` | 580 | 0.73 | qwen-memory | 12.10 |
+| `hw-multi-20261221-103700` | hw-multi | | 333 | at most 3.33 (preemptible, below the on-demand price) | environment-multi, collectives, ddp, zero | 12.11, 12.12, 12.13 |
+
+The costs are 4.50 USD per hour times the seconds the script reported, without the machine's start and setup, which took about as long again.
+
+## The GPU runs of chapter 13
+
+Chapter 13's measurements are four runs of the plan `sv-bench` on one preemptible H100 at Nebius. The runs measure three versions of the engine, and lesson 13.13 compares them: the first two with cuDNN and one padded rectangle per decode step, the third without cuDNN, the fourth with the width buckets of `lab.serve.engine.decode_groups`. `lab.serve.examples.gpu` reads each part from the newest run that holds it without an error; lesson 13.13 reads the older runs by name. Each folder holds `launch.json`. A repetition at the current commit needs two runs, as recorded: `args` `--parts environment,qwen-steps` with `max_usd` 4, and `--parts engine-shapes,engine-steps,engine-load` with `max_usd` 6 (one run with empty `args` would take about 1.6 hours by the recorded seconds, a calculation, and was never made in one piece); the simulations of the lessons are then recorded again on a CPU with `uv run python scripts/simulate_chapter13.py` (about 20 CPU minutes), because they use the step times the run measured.
+
+| Run | Engine | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `sv-bench-20261221-135931` | cuDNN, one rectangle | | 2,204 | at most 2.76 | environment, engine-steps, qwen-steps | 13.4, 13.13; Qwen's steps in 13.8 to 13.15 |
+| `sv-bench-20261221-153358` | cuDNN, one rectangle | `--parts engine-load` | 3,600 | at most 4.50 | engine-load-x1, -x8, -x8-no-prefix, -x8-static | 13.13 |
+| `sv-bench-20261221-165907` | no cuDNN, one rectangle | `--parts engine-shapes,engine-steps,engine-load` | 4,540 | at most 5.68 | engine-shapes, engine-steps, all five loads | 13.13 |
+| `sv-bench-20261221-184109` | no cuDNN, buckets | `--parts engine-shapes,engine-steps,engine-load` | 3,592 | at most 4.49 | engine-shapes, engine-steps, all five loads | 13.3, 13.5, 13.7 to 13.15 |
+
+The costs are 4.50 USD per hour, the on-demand price, times the seconds the parts reported; the preemptible machines cost less. The first run's load part ran out of memory and is not kept.
+
+## The GPU runs of chapter 14
+
+Chapter 14's measurements are four runs of the plan `ie-bench` at Nebius, two on one H100 and two on one L40S. The plan runs the customer's model (chapter 10's run 2) in the production engine, vLLM, in an environment of its own (`scripts/gpu/vllm-requirements.txt`). Every part writes its own file, so the second run on each card only repeats what the first one lacked; `lab.infer.examples.gpu` reads a part from the newest run that holds it, and lessons 14.8 and 14.9 read the first evaluation of bf16 by name, as the second run of the same model; both use the same random seeds, so it shows how far the engine repeats itself and not how much sampling scatters. Each folder holds `launch.json`. A repetition needs one run per card with empty `args`, at the current commit: machine `default` with `max_usd` 20, and `gpu-l40s-a/1gpu-8vcpu-32gb` with `max_usd` 10; the L40S measures only speed and loads. The second evaluation of bf16 needs one more run with `args` `--parts eval-bf16`. The simulations of the lessons are then recorded again on a CPU with `uv run python scripts/simulate_chapter14.py`, because they use the step times the run measured.
+
+| Run | GPU | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `ie-bench-20261222-150048` | H100 | | 1,626 | 2.03 | environment, quantize, speed-* (five), eval-bf16 | 14.2 to 14.7, 14.8 and 14.9 (first evaluation) |
+| `ie-bench-20261222-150127` | L40S, preemptible | | 2,406 | at most 1.04 | environment, quantize, speed-* (four), load-bf16-8, load-bf16-32 | 14.3, 14.7, 14.14, 14.16 |
+| `ie-bench-20261222-191019` | H100 | `--parts` with the evaluations, loads, drafts and chunks (in `launch.json`) | 8,273 | 10.34 | quantize, eval-bf16, -fp8, -int8, -int4-gptq, eight loads, five drafts, three chunks | 14.8 to 14.16 |
+| `ie-bench-20261222-191101` | L40S, preemptible | `--parts load-bf16-64,load-fp8-32,load-int4-32` | 1,767 | at most 0.76 | quantize, load-bf16-64, load-fp8-32 | 14.14, 14.16 |
+
+The costs are the on-demand price per hour (H100 4.50, L40S 1.55 USD) times the seconds the kept parts reported. The machines ran longer: the first H100 run hung in its second evaluation. Two parts have no result: `eval-int4` reached its limit of 2,700 seconds, and `load-int4-32` on the L40S was interrupted. A repetition may produce them; no lesson claims a number for them. An earlier H100 run whose engine parts failed is not kept.
+
 ## What a repetition needs
 
 - A public fork, or the workflow's clone in `run.sh` needs credentials: the machine clones the repository without authentication.
-- The GCP bucket, also when the machine runs at Nebius: every result and every model goes through it (`docs/gcp-and-costs.md`, `docs/gpu-providers.md`).
+- An S3 bucket: every result and every model goes through it (`docs/gpu-providers.md`). The commits the recorded runs checked out predate the bucket at Nebius; run the current commit, whose training code computes the same.
+- For chapter 09's sweep and main run, the token shards: the plan `prep` writes them into the bucket once.
 - For the API cassettes, the keys of `docs/api-keys.md`; for publishing, a Hugging Face token with write access (`HF_TOKEN`).

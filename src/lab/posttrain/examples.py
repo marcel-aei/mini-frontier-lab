@@ -151,7 +151,7 @@ def episode_fabrications(rows) -> list[bool]:
 from lab.agent.examples import PROVIDERS as PROVIDERS  # noqa: E402
 
 GPU_DIR = T.RUNS_DIR / "gpu"
-GPU_USD_PER_HOUR = 4.50  # one H100 on demand (lab.core.cost.GPU_MACHINES, provider nebius)
+GPU_USD_PER_HOUR = 4.50  # one H100 on demand (lab.core.cost.MACHINES)
 # the evaluations of each stage of Qwen3.5-2B, on the same code: the 64 tasks twice at 4,096
 # tokens per turn, in one run or, where a run reached its deadline after the first trial, a second
 # run for the second trial; each evaluation's train.json names the run that trained its model
