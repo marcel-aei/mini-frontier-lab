@@ -72,7 +72,7 @@ Chapter 07 (the transformer and its cache), chapter 09 (the main run, whose mode
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 13.14 | [Three Classes on One GPU](lessons/14-three-classes-on-one-gpu.ipynb) | In which order should the engine serve the classes? | Priorities changed nothing, because nothing queued; batches at night lifted the tickets at x32 from 66 to 91 percent |
-| 13.15 | [What One GPU Carries](lessons/15-what-one-gpu-carries.ipynb) | How much does one GPU carry, and from which load is it cheaper than the API? | One H100 holds the objectives up to x4 and breaks even only at x19: on this traffic, the API stays cheaper |
+| 13.15 | [What One GPU Carries](lessons/15-what-one-gpu-carries.ipynb) | How much does one GPU carry, and from which load is it cheaper than the API? | One H100 held the objectives up to x4 (29 of 29 tickets) and breaks even only at x19, or x7.8 if the API's cache found nothing: on this traffic, the API stays cheaper |
 
 ### Build
 
@@ -112,7 +112,7 @@ An endpoint receives 30 requests per second, each stays 4 seconds on average and
 
 ## The next question
 
-One H100 serves the customer's chat up to 48 times its load, but its tickets only up to four times, and an hour of it costs as much as 19 hours of the API. What limits it is not the memory, not the order of the queue and not the GPU's arithmetic: it is the customer's model writing a token every 27 ms, flat from batch 1 to 256, because its reference implementation launches its kernels one by one. A ticket of 264 reply tokens then takes 7.1 s before any load. Every millisecond taken off a step moves the capacity toward the break-even, and so does every byte taken off the weights. Chapter 14 measures the levers: lower precision, speculative decoding, chunked prefill and a production engine, each against what it costs in the customer's reliability.
+One H100 serves the customer's chat up to 48 times its load, but its tickets only up to four times, and an hour of it costs as much as 19 hours of the API (assuming the API's prompt cache finds what the engine's finds). What limits it is not the memory, not the order of the queue and not the GPU's arithmetic: it is the customer's model writing a token every 27 ms, flat from batch 1 to 256, because its reference implementation launches its kernels one by one. The mean ticket's 264 reply tokens then take 7.1 s before any load. Every millisecond taken off a step moves the capacity toward the break-even, and so does every byte taken off the weights. Chapter 14 measures the levers: lower precision, speculative decoding, chunked prefill and a production engine, each against what it costs in the customer's reliability.
 
 ## Design doc
 

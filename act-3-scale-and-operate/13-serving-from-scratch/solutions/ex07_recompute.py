@@ -5,8 +5,8 @@ The recomputed prefill tokens are the prefill tokens computed less the prompt to
 neither cached nor computed before; divided by the preemptions they give the tokens one
 preemption costs. The fitted step-time model prices them as a prefill on its own, and a decode
 step at the run's largest batch and the customer's mean length as the unit. The numbers are in
-the printout; the point is the ratio: a preemption costs a handful of decode steps of the whole
-batch, so it is cheap while it is rare and expensive when every step has one.
+the printout; the point is the ratio: a preemption costs about a tenth of a decode step of the whole
+batch, so it is cheap while it is rare and adds up only when every step has one.
 
     uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex07_recompute.py
 """

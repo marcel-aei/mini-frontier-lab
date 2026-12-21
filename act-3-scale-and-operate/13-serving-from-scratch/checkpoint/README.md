@@ -11,7 +11,7 @@
 | Memory | the measured cache of the customer's model per sequence lies within 15 percent of the calculation; blocks fit more than three times as many sequences as a reservation | the H100 measurement |
 | Simulator | on the loads x1 and x8, which its model was not fitted on, reply tokens per second within 5 percent of the engine's, the 99th percentile of the first token within 25 percent | the engine's recorded runs on the H100 |
 | Little's law | in the simulated peak hour, every class's mean number in flight is within 5 percent of its arrival rate times its mean latency | the simulated trace |
-| Objectives | at the customer's load on one H100 every class keeps its objective for 99 percent; the chat's 99th percentile to the first token does not fall as the load grows | the simulated peak hours |
+| Objectives | at the customer's load on one H100 every class keeps its objective for 99 percent; the chat's 99th percentile to the first token does not fall by more than 5 percent as the load grows | the simulated peak hours |
 
 ```bash
 make checkpoint CHAPTER=13

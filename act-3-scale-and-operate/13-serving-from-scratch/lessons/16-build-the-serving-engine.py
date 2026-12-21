@@ -129,10 +129,9 @@ def show_capacity() -> None:
                 held.append(s)
         top = max(held, default=0)
         if top:
-            chat = runs[f"{prefix}{top}"]["summary"]["reports"]["chat"]
-            print(
-                f"  {gpu}: objectives hold up to x{top} (chat within objective {share(chat['met'], chat['n'])})"
-            )
+            rep = runs[f"{prefix}{top}"]["summary"]["reports"]
+            chat, ticket = (share(rep[c]["met"], rep[c]["n"]) for c in ("chat", "agent"))
+            print(f"  {gpu}: objectives hold up to x{top} (chat {chat}, tickets {ticket})")
 
 
 if __name__ == "__main__":

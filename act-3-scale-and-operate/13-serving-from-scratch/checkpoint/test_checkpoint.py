@@ -12,14 +12,14 @@ Goal 4: The step-time model fitted on the engine's measured steps predicts them:
         and a time that grows with the context the decoders read.
 Goal 5: The memory calculation holds: the measured cache of the customer's model per sequence
         lies within 15 percent of ``lab.serve.kv.bytes_per_sequence``, and blocks fit more
-        sequences than a reservation for the longest.
+        than three times as many sequences as a reservation for the longest.
 Goal 6: The simulator predicts the engine on the loads x1 and x8, which its step-time model was
         not fitted on: reply tokens per second within 5 percent, the 99th percentile of the
         time to the first token within 25 percent.
 Goal 7: Little's law holds in the simulated peak hour: for every class the mean number in flight
         is within 5 percent of the arrival rate times the mean latency.
 Goal 8: The objectives hold at the customer's load on one H100, and the 99th percentile of the
-        chat's first token does not fall as the load grows.
+        chat's first token does not fall by more than 5 percent as the load grows.
 
 Run: ``make checkpoint CHAPTER=13``
 """
