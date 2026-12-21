@@ -52,8 +52,8 @@ Chapter 07 (the transformer), chapter 09 (pretraining, its main run on 8 H100 an
 |---|---|---|---|
 | 12.6 | [Fusion: One Kernel Instead of Five](lessons/06-fusion-one-kernel-instead-of-five.ipynb) | How much does fusing a normalization into one kernel save? | 9.7 times at 65,536 rows, as the bytes predict; `torch.compile` gets within 4 to 9 percent |
 | 12.7 | [The Online Softmax](lessons/07-the-online-softmax.ipynb) | Can attention be computed in blocks without the full score matrix? | Yes, exactly: the difference is rounding, and memory stays one block at every length |
-| 12.8 | [FlashAttention: What the Tiles Save](lessons/08-flashattention-what-the-tiles-save.ipynb) | How much faster is attention in tiles on an H100? | 27 times at 4,096 tokens, with 7.4 times fewer bytes; PyTorch's kernel is another 1.6 times faster |
-| 12.9 | [fp8 Training against Seed Noise](lessons/09-fp8-training-against-seed-noise.ipynb) | Does training in fp8 cost quality? | With scales, two to five times less than a change of seed; without, 0.63 bits per byte |
+| 12.8 | [FlashAttention: What the Tiles Save](lessons/08-flashattention-what-the-tiles-save.ipynb) | How much faster is attention in tiles on an H100? | 27 times at 4,096 tokens, with 7.4 times fewer bytes; PyTorch's kernel is another 1.5 to 1.7 times faster |
+| 12.9 | [fp8 Training against Seed Noise](lessons/09-fp8-training-against-seed-noise.ipynb) | Does training in fp8 cost quality? | With scales, 1.5 to 5 times less than a change of seed; without, 0.63 bits per byte |
 
 ### Memory and many GPUs
 

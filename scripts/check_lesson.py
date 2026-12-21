@@ -50,6 +50,9 @@ STAGE_DIRECTION = re.compile(
     r"|\bnext (?:video|short|episode)\b|\bspeaker\b|\bvoice-?over\b",
     re.I,
 )
+# Placeholders a generated lesson can keep when its text was never filled in: a marker word, a
+# format field, a one-letter bullet, or a Result section with no text.
+PLACEHOLDER = re.compile(r"\b(?:TBD|TODO|PENDING|FIXME)\b|\{(?:result|k\d)\}|^- \w$", re.M)
 
 
 def words(md: str) -> int:
@@ -110,6 +113,12 @@ def check_notebook(path: Path) -> list[str]:
     )
     if code_lines > MAX_CODE_LINES:
         errors.append(f"{code_lines} lines of code, at most {MAX_CODE_LINES} allowed")
+    placeholder = PLACEHOLDER.search(md)
+    if placeholder:
+        errors.append(f"placeholder left in the text: {placeholder.group(0)!r}")
+    result = re.split(r"^## Result", md, flags=re.M)[-1].split("## Key takeaways")[0]
+    if "## Result" in md and len(re.findall(r"[A-Za-z]+", result)) < 20:
+        errors.append("the Result section has no text")
     n_words = words(md)
     if n_words > MAX_WORDS:
         errors.append(
@@ -149,7 +158,11 @@ def check_tone(path: Path) -> list[str]:
     except (json.JSONDecodeError, ValueError):
         return []  # reported by the format check
     errors = []
-    for rule, pattern in (("duration", DURATION), ("stage direction", STAGE_DIRECTION)):
+    for rule, pattern in (
+        ("duration", DURATION),
+        ("stage direction", STAGE_DIRECTION),
+        ("placeholder", PLACEHOLDER),
+    ):
         for m in pattern.finditer(text):
             errors.append(f"{rule} does not belong in chapter content: {m.group(0)!r}")
     return errors
