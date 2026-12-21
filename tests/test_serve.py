@@ -203,3 +203,14 @@ def test_objectives():
     report = slo.check(trace.done, {"chat": slo.Objective(ttft=1.0, tpot=0.1)})["chat"]
     assert report.n == len(trace.done) and report.met == report.n and report.holds(0.99)
     assert ModelledExecutor  # the simulator's executor is importable for lessons
+
+
+def test_task_counts_the_models_time_not_the_tools():
+    def turn(i, arrival, finished):
+        return engine.Done(f"t{i}", "agent", "t", arrival, arrival, arrival + 0.1, finished,
+                           10, 5, 0, 10, 0, None)  # fmt: skip
+
+    done = [turn(0, 0.0, 4.0), turn(1, 9.0, 13.0)]  # a tool takes 5 s between the turns
+    assert slo.tasks(done) == {"t": 8.0}
+    report = slo.check(done, {"agent": slo.Objective(task=10.0)})["agent"]
+    assert report.n == 1 and report.met == 1

@@ -30,11 +30,14 @@ def _runs() -> list[Path]:
 
 
 @cache
-def gpu(part: str) -> dict:
+def gpu(part: str, run: str = "") -> dict:
     """One measurement of the recorded ``sv-bench`` runs: the newest run that holds the part
-    without an error (a later run may repeat only the parts an earlier one could not finish)."""
-    for run in reversed(_runs()):
-        path = run / f"{part}.json"
+    without an error (a later run may repeat only the parts an earlier one could not finish),
+    or the part of the run whose name ends with ``run``, for the engine's earlier versions."""
+    for run_dir in reversed(_runs()):
+        if not run_dir.name.endswith(run):
+            continue
+        path = run_dir / f"{part}.json"
         if path.exists():
             body = json.loads(path.read_text())
             if "error" not in body:
@@ -52,15 +55,17 @@ def _shape(row: dict) -> StepShape:
 
 
 @cache
-def engine_steps() -> list[tuple[StepShape, float, dict]]:
+def engine_steps(run: str = "") -> list[tuple[StepShape, float, dict]]:
     """(shape, seconds, case) of every measured step of the engine."""
-    return [(_shape(r), r["seconds"], r) for r in gpu("engine-steps")["rows"] if "seconds" in r]
+    return [
+        (_shape(r), r["seconds"], r) for r in gpu("engine-steps", run)["rows"] if "seconds" in r
+    ]
 
 
 @cache
-def engine_steptime() -> StepTime:
+def engine_steptime(run: str = "") -> StepTime:
     """The step-time model of the engine, fitted on all of its measured steps."""
-    rows = engine_steps()
+    rows = engine_steps(run)
     return fit([s for s, _, _ in rows], [t for _, t, _ in rows], name="engine (lab GPT d20)")
 
 
@@ -107,17 +112,17 @@ FIT_LOADS = ("x1", "x8-static", "x32")  # the loads the running engine's model i
 @cache
 def running_steptime(loads: tuple[str, ...] = FIT_LOADS) -> StepTime:
     """The step-time model of the engine fitted on the steps it took while serving ``loads``
-    (lesson 13.13); the other loads stay for testing it."""
-    steps = [s for name in loads for s in replayed(name).steps]
+    (lesson 13.13), with the shapes it recorded; the other loads stay for testing it."""
+    steps = [s for name in loads for s in load(name)[1].steps]
     return fit(
         [s.shape for s in steps], [s.seconds for s in steps], name="engine, steps under load"
     )
 
 
 @cache
-def load(name: str) -> tuple[dict, Trace]:
-    """One load the engine served: its settings and its trace."""
-    body = gpu(f"engine-load-{name}")
+def load(name: str, run: str = "") -> tuple[dict, Trace]:
+    """One load the engine served: its settings and its trace (``run`` as in ``gpu``)."""
+    body = gpu(f"engine-load-{name}", run)
     return {k: v for k, v in body.items() if k != "trace"}, Trace.from_dict(body["trace"])
 
 

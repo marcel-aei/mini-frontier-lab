@@ -31,7 +31,7 @@ from lab.serve.steptime import StepTime, transfer
 
 OUT = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "13" / "sim.json"
 WINDOW = (10.0, 11.0)  # the peak hour (lab.serve.traffic.PROFILE), in hours from midnight
-SCALES = (1, 2, 4, 8, 16, 32, 48, 64, 96)
+SCALES = (1, 2, 4, 8, 16, 32, 48, 64)
 ENGINE_SCALES = (1, 2, 4, 8, 12, 16, 24)  # the lab's engine runs out of cache from x16 on
 SCALES_L4 = (1, 2, 4, 8, 16)
 KEEP = {"qwen-x8"}  # runs whose every request is recorded (lessons 13.9 and 13.10)
@@ -64,7 +64,7 @@ def runs() -> list[dict]:
     out += [{"name": f"qwen-x{s}", "model": "qwen", "scale": s} for s in SCALES]
     out += [{"name": f"qwen-l4-x{s}", "model": "qwen-l4", "scale": s} for s in SCALES_L4]
     out.append({"name": "qwen-x8-no-prefix", "model": "qwen", "scale": 8, "share": False})
-    for s in (8, 16, 32):  # lesson 13.13: who goes first when the classes share the GPU
+    for s in (8, 16, 32):  # lesson 13.14: who goes first when the classes share the GPU
         out.append({"name": f"qwen-x{s}-fifo", "model": "qwen", "scale": s, "fifo": True})
         out.append({"name": f"qwen-x{s}-interactive", "model": "qwen", "scale": s,
                     "classes": ["chat", "agent"]})  # fmt: skip

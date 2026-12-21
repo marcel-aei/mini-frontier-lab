@@ -6,8 +6,9 @@ things:
 
 * a person reading a streamed answer waits for the first token (TTFT) and then for each next one
   (TPOT, the time per output token after the first);
-* an agent working a ticket waits for whole turns, and the ticket for the last of them: its
-  target is the time from the ticket's first request to its last token;
+* an agent working a ticket waits for whole turns, and the ticket for all of them: its target
+  is the model's time for the ticket, the sum of its turns' latencies, without the time the
+  agent's tools take between turns (the same time lesson 13.2 measured on the API);
 * a batch has a deadline, a time by which it must be done, and no latency to speak of.
 
 ``check`` evaluates a run (``lab.serve.engine.Trace``) against the objectives: each class's
@@ -34,7 +35,7 @@ class Objective:
 
     ttft: float | None = None  # seconds to the first token
     tpot: float | None = None  # seconds per output token after the first
-    task: float | None = None  # seconds from a task's first arrival to its last token
+    task: float | None = None  # seconds of a task's requests, arrival to last token, summed
     deadline: bool = False  # the request's own deadline (``Request.deadline``) must hold
     quantile: float = 0.99
 
@@ -47,13 +48,13 @@ class Objective:
         return not (self.deadline and d.deadline is not None and d.latency > d.deadline)
 
 
-def tasks(done: Iterable[Done]) -> dict[str, tuple[float, float]]:
-    """(first arrival, last finish) of every task, from its requests."""
-    spans: dict[str, list[float]] = {}
+def tasks(done: Iterable[Done]) -> dict[str, float]:
+    """The model's seconds for every task: its requests' latencies summed, so the time a tool
+    takes between two turns does not count against the GPU."""
+    seconds: dict[str, float] = defaultdict(float)
     for d in done:
-        a, b = spans.setdefault(d.task, [d.arrival, d.finished])
-        spans[d.task] = [min(a, d.arrival), max(b, d.finished)]
-    return {t: (a, b) for t, (a, b) in spans.items()}
+        seconds[d.task] += d.latency
+    return dict(seconds)
 
 
 @dataclass(frozen=True)
@@ -87,13 +88,12 @@ def check(done: Iterable[Done], objectives: Mapping[str, Objective]) -> dict[str
         series = {"ttft": [d.ttft for d in ds], "tpot": [d.tpot for d in ds if d.output > 1],
                   "latency": [d.latency for d in ds]}  # fmt: skip
         if obj.task is not None:
-            spans = tasks(ds)
+            durations = tasks(ds)
             ok_req = defaultdict(lambda: True)
             for d in ds:
                 ok_req[d.task] &= obj.met(d)
-            durations = {t: b - a for t, (a, b) in spans.items()}
             series["task"] = list(durations.values())
-            n, met = len(spans), sum(ok_req[t] and durations[t] <= obj.task for t in spans)
+            n, met = len(durations), sum(ok_req[t] and s <= obj.task for t, s in durations.items())
         else:
             n, met = len(ds), sum(obj.met(d) for d in ds)
         pct = {k: np.percentile(v, [50, 99]) for k, v in series.items() if v}

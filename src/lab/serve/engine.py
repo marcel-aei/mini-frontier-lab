@@ -82,6 +82,13 @@ def decode_groups(lengths: Sequence[int]) -> list[tuple[list[int], int, int]]:
     return groups
 
 
+def decode_shape(lengths: Sequence[int]) -> StepShape:
+    """The shape of a step that only decodes, with decoders that attend to ``lengths`` tokens."""
+    groups = decode_groups(lengths)
+    padded = sum(b * w for _, b, w in groups)
+    return StepShape(0, 0, 0, len(lengths), sum(lengths), padded, len(groups))
+
+
 def shape_of(works: Sequence[Work]) -> StepShape:
     pre = [w for w in works if w.n > 1]
     dec = [w for w in works if w.n == 1]
