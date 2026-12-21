@@ -1,4 +1,4 @@
-"""Configuration in three sizes: tiny (CPU, CI), small (one L4), full (multi-GPU on GCP)."""
+"""Configuration in three sizes: tiny (CPU, CI), small (one GPU), full (several GPUs)."""
 
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 
 Everything runs on a CPU in under a minute per lesson: the web sample is a recording
 (``data/fixtures/08``), the customer's text comes from the generator, and the training runs of
-lessons 08.7 and 08.8 are recorded.
+lessons 08.10 to 08.12 are recorded.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from lab.core.stats import wilson
 from lab.data import bpe, contamination, dedup, mix, pii, quality
 from lab.data.web import DATA_DIR, customer_texts, split, web_sample
 
-# --- 08.1 and 08.2: the tokenizer ------------------------------------------------------------
+# --- 08.1 to 08.3: the tokenizer -------------------------------------------------------------
 
 VOCABS = (256, 512, 1024, 2048, 4096, 8192, 16384)
 
@@ -119,7 +119,7 @@ def embedding_share(vocab: int, d_model: int, layers: int, untied: bool = True) 
     return emb / (emb + 12 * d_model * d_model * layers)
 
 
-# --- 08.3: quality --------------------------------------------------------------------------
+# --- 08.4 and 08.5: quality ----------------------------------------------------------------
 
 
 @functools.cache
@@ -150,7 +150,7 @@ def classifier_curve(sizes: tuple[int, ...] = (500, 1000, 2000, 4000, 8000)) -> 
     return out
 
 
-# --- 08.4: deduplication --------------------------------------------------------------------
+# --- 08.6 and 08.7: deduplication ----------------------------------------------------------
 
 
 def detection_curve(similarities=None, pages: int = 200) -> list[tuple[float, float, int, int]]:
@@ -221,7 +221,7 @@ def domain_dedup() -> dict:
     return out
 
 
-# --- 08.5: personal data --------------------------------------------------------------------
+# --- 08.8: personal data --------------------------------------------------------------------
 
 
 def redaction(batches: int = 100) -> dict[str, tuple[int, int]]:
@@ -234,7 +234,7 @@ def zero_failure_n(target: float, confidence: float = 0.95) -> int:
     return math.ceil(math.log(1 - confidence) / math.log(target))
 
 
-# --- 08.6: contamination --------------------------------------------------------------------
+# --- 08.9: contamination --------------------------------------------------------------------
 
 
 def planted(n: int = 13, short: bool = True) -> dict[str, dict[str, tuple[int, int]]]:
@@ -255,7 +255,7 @@ def planted(n: int = 13, short: bool = True) -> dict[str, dict[str, tuple[int, i
     return out
 
 
-# --- 08.7 and 08.8: the recorded runs ----------------------------------------------------------------
+# --- 08.10 to 08.12: the recorded runs ----------------------------------------------------------------
 
 
 def mix_records() -> list[mix.MixRecord]:
