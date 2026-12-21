@@ -609,6 +609,8 @@ def ddp_part(device: str, tiny: bool, gs: dict, local: int) -> dict:
                 s = bench.timed(step, device, reps=3 if tiny else 10, warmup=2)
                 rows.append({"world": w, "kind": kind, "seconds": s, "tokens_per_gpu": batch * seq,
                              "tokens_per_second": w * batch * seq / s})  # fmt: skip
+                if ours is not None:
+                    ours.close()  # the hooks would keep the model and its gradients on the GPU
                 del net, opt, ours, step
                 free_memory()
             dist.barrier()
@@ -684,6 +686,7 @@ def _zero_case(kind: str, cfg, batch: int, seq: int, device: str, tiny: bool) ->
 
     s = bench.timed(step, device, reps=3 if tiny else 5, warmup=2)
     peak = torch.cuda.max_memory_allocated() if dev == "cuda" else 0
+    (dp if kind == "data parallel" else sh).close()  # else the model stays on the GPU
     return {"kind": kind, "seconds": s, "peak": peak}
 
 

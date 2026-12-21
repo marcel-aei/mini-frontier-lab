@@ -48,8 +48,9 @@ class DataParallel:
         self.bucket_of = {id(p): i for i, b in enumerate(self.buckets) for p in b}
         self._pending: list = []
         self._ready = [0] * len(self.buckets)
-        for p in params:
-            p.register_post_accumulate_grad_hook(self._on_grad)
+        # the hooks live in autograd, where the garbage collector cannot see that they keep
+        # this object, and through it the model, alive: close() removes them
+        self.hooks = [p.register_post_accumulate_grad_hook(self._on_grad) for p in params]
 
     def _on_grad(self, p: torch.Tensor) -> None:
         i = self.bucket_of[id(p)]
@@ -77,6 +78,11 @@ class DataParallel:
                 offset += n
         self._pending, self._ready = [], [0] * len(self.buckets)
 
+    def close(self) -> None:
+        """Remove the hooks, so that the model can be freed."""
+        for h in self.hooks:
+            h.remove()
+
 
 class Sharded:
     """ZeRO stage 3 on the blocks of ``model``: every unit (each module in ``units``, and the
@@ -98,10 +104,13 @@ class Sharded:
         root = [p for p in model.parameters() if id(p) not in inside]
         self.units = [_Unit(list(u.parameters()), self) for u in units]
         self.root = _Unit(root, self)
+        self.hooks = [h for u in [*self.units, self.root] for h in u.hooks]
         for unit, module in zip(self.units, units):
-            module.register_forward_pre_hook(lambda m, a, unit=unit: unit.gather())
-            module.register_forward_hook(lambda m, a, out, unit=unit: unit.free())
-            module.register_full_backward_pre_hook(lambda m, g, unit=unit: unit.gather())
+            self.hooks += [
+                module.register_forward_pre_hook(lambda m, a, unit=unit: unit.gather()),
+                module.register_forward_hook(lambda m, a, out, unit=unit: unit.free()),
+                module.register_full_backward_pre_hook(lambda m, g, unit=unit: unit.gather()),
+            ]
         self.opt = make_opt([u.shard for u in [*self.units, self.root]])
 
     def begin(self) -> None:
@@ -115,6 +124,11 @@ class Sharded:
         self.opt.step()
         self.opt.zero_grad(set_to_none=True)
         self.root.free()
+
+    def close(self) -> None:
+        """Remove the hooks, so that the model can be freed (see ``DataParallel.close``)."""
+        for h in self.hooks:
+            h.remove()
 
     def shard_bytes(self) -> int:
         return sum(u.shard.numel() * u.shard.element_size() for u in [*self.units, self.root])
@@ -149,8 +163,7 @@ class _Unit:
         n = self.size // owner.world
         self.shard = nn.Parameter(flat[owner.rank * n : (owner.rank + 1) * n].clone())
         self.waiting = len(params)
-        for p in params:
-            p.register_post_accumulate_grad_hook(self._on_grad)
+        self.hooks = [p.register_post_accumulate_grad_hook(self._on_grad) for p in params]
         self.gathered = False
         self.free()
 

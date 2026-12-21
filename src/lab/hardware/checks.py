@@ -5,8 +5,10 @@ processes import them by name."""
 
 from __future__ import annotations
 
+import gc
 import os
 import tempfile
+import weakref
 
 import torch
 import torch.distributed as dist
@@ -93,6 +95,21 @@ def data_parallel(rank, world, overlap, expected):
         losses.append(t.item() / world)
     assert len(ddp.buckets) > 3
     _close(losses, expected, 1e-5)
+    ref = _closed(model, ddp)
+    del model, ddp, opt
+    _assert_freed(ref)
+
+
+def _closed(model, wrapper):
+    """Remove the wrapper's hooks; a weak reference to the model, to see that it can go."""
+    wrapper.close()
+    return weakref.ref(model)
+
+
+def _assert_freed(ref) -> None:
+    """Without the hooks, autograd keeps nothing that reaches the model."""
+    gc.collect()
+    assert ref() is None
 
 
 def sharded(rank, world, ring, expected):
@@ -118,6 +135,9 @@ def sharded(rank, world, ring, expected):
     total = sum(p.numel() for p in GPT(CFG).parameters())
     assert sh.shard_bytes() <= 4 * (total / world + 2 * len(units) + 2)
     _close(losses, expected, 1e-5)
+    ref = _closed(model, sh)
+    del model, sh, units, loss  # the last graph holds the backward hooks
+    _assert_freed(ref)
 
 
 def tensor_parallel(rank, world):
