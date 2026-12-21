@@ -68,7 +68,10 @@ class Request:
     gap: float = 0.0
 
     def __post_init__(self) -> None:
-        raise NotImplementedError
+        if len(self.prompt) == 0 or self.output_len < 1:
+            raise ValueError(f"{self.id}: needs a prompt and at least one output token")
+        if self.reply is not None and len(self.reply) < self.output_len:
+            raise ValueError(f"{self.id}: reply shorter than output_len")
 
 
 @dataclass(eq=False)
@@ -94,11 +97,11 @@ class Sequence:
 
     @property
     def key(self) -> tuple[int, float, int]:
-        raise NotImplementedError
+        return (self.req.priority, self.req.arrival, self.order)
 
     @property
     def done(self) -> bool:
-        raise NotImplementedError
+        return self.emitted >= self.req.output_len
 
 
 @dataclass(frozen=True)
@@ -111,7 +114,7 @@ class Work:
 
     @property
     def emits(self) -> bool:
-        raise NotImplementedError
+        return self.start + self.n == len(self.seq.tokens)
 
 
 @dataclass
@@ -129,41 +132,71 @@ class Scheduler:
     _count: int = 0
 
     def __post_init__(self) -> None:
-        raise NotImplementedError
+        if self.policy not in ("static", "continuous"):
+            raise ValueError(f"unknown policy {self.policy}")
 
     @property
     def block_size(self) -> int:
-        raise NotImplementedError
+        return self.allocator.block_size
 
     @property
     def busy(self) -> bool:
-        raise NotImplementedError
+        return bool(self.waiting or self.running)
 
     def submit(self, req: Request) -> Sequence:
-        raise NotImplementedError
+        seq = Sequence(req, _ids(req.prompt), order=self._count)
+        self._count += 1
+        self._enqueue(seq)
+        return seq
 
     def _enqueue(self, seq: Sequence) -> None:
-        raise NotImplementedError
+        bisect.insort(self.waiting, seq, key=lambda s: s.key)
 
     # --- blocks --------------------------------------------------------------------------------
     def _blocks_for(self, tokens: int) -> int:
-        raise NotImplementedError
+        return math.ceil(tokens / self.block_size)
 
     def _grow(self, seq: Sequence, tokens: int) -> bool:
         """Give ``seq`` blocks for ``tokens`` slots; False if the allocator ran out."""
-        raise NotImplementedError
+        while len(seq.blocks) < self._blocks_for(tokens):
+            block = self.allocator.allocate()
+            if block is None:
+                return False
+            seq.blocks.append(block)
+        return True
 
     def _free(self, seq: Sequence) -> None:
-        raise NotImplementedError
+        self.allocator.release(seq.blocks + seq.state)
+        seq.blocks, seq.state, seq.hashes, seq.computed = [], [], [], 0
 
     def _preempt(self, seq: Sequence) -> None:
-        raise NotImplementedError
+        self.running.remove(seq)
+        seq.phase = "waiting"
+        self._free(seq)
+        seq.preempted += 1
+        self.preemptions += 1
+        self._enqueue(seq)
 
     # --- admission -----------------------------------------------------------------------------
     def _admit(self, seq: Sequence, now: float) -> bool:
         """Take blocks for ``seq``'s prompt (the cached prefix first); False if they do not fit,
         in which case nothing is held."""
-        raise NotImplementedError
+        total = len(seq.tokens)
+        # at least one token must be computed to get the logits of the next one
+        matched = self.allocator.match(chain(seq.tokens[: total - 1], self.block_size))
+        seq.blocks = list(matched)
+        seq.hashes = chain(seq.tokens[: len(matched) * self.block_size], self.block_size)
+        seq.computed = len(matched) * self.block_size
+        need = max(total, self.reserve or 0)
+        short = self._blocks_for(need) - len(seq.blocks) + self.state_blocks
+        if short > self.allocator.available or not self._grow(seq, need):
+            self._free(seq)
+            return False
+        seq.state = [self.allocator.allocate() for _ in range(self.state_blocks)]
+        if seq.admitted_at is None:
+            seq.admitted_at = now
+            seq.cached_tokens = seq.computed
+        return True
 
     # --- one step ------------------------------------------------------------------------------
     def schedule(self, now: float) -> list[Work]:
@@ -176,18 +209,83 @@ class Scheduler:
         free the most blocks at once, but it throws away the most computed tokens, which come
         back as recomputation, and it hits the oldest requests, whose latency is already the
         largest: the tail grows."""
-        raise NotImplementedError
+        works: list[Work] = []
+        budget = self.max_tokens
+        # 1. sequences already running (kept in queue order): the next token or prefill chunk
+        for seq in list(self.running):
+            if seq.phase != "running":  # preempted below for an earlier sequence
+                continue
+            need = len(seq.tokens) - seq.computed
+            n = min(need, budget) if self.chunk else need
+            if n <= 0 or (n > budget and works):
+                continue
+            while not self._grow(seq, seq.computed + n):
+                victim = self.running[-1]  # the last in queue order
+                self._preempt(victim)
+                if victim is seq:
+                    break
+            if seq.phase == "running":
+                works.append(Work(seq, seq.computed, n))
+                budget -= n
+        # 2. new sequences
+        if self.policy == "static" and self.running:
+            return works
+        while self.waiting and len(self.running) < self.max_seqs:
+            seq = self.waiting[0]
+            if not self._admit(seq, now):
+                break
+            need = len(seq.tokens) - seq.computed
+            n = min(need, budget) if self.chunk else need
+            if self.policy == "continuous" and (n <= 0 or (n > budget and works)):
+                self._free(seq)
+                break
+            self.waiting.pop(0)
+            seq.phase = "running"
+            bisect.insort(self.running, seq, key=lambda s: s.key)
+            works.append(Work(seq, seq.computed, n))
+            budget -= n
+        return works
 
     def complete(self, works: list[Work], tokens: list[int], now: float) -> list[Sequence]:
         """Record a step that ended at ``now``: ``tokens[i]`` is the token ``works[i]`` emits
         (ignored for work that does not reach the end of its sequence). Returns the sequences
         that finished."""
-        raise NotImplementedError
+        finished = []
+        for work, token in zip(works, tokens, strict=True):
+            seq = work.seq
+            seq.computed = work.start + work.n
+            seq.computed_tokens += work.n
+            self._register(seq)
+            if not work.emits:
+                continue
+            if seq.req.reply is not None:
+                token = int(seq.req.reply[seq.emitted])
+            seq.tokens.append(token)
+            seq.emitted += 1
+            seq.token_times.append(now)
+            if seq.first_at is None:
+                seq.first_at = now
+            if seq.done:
+                seq.finished_at = now
+                seq.phase = "done"
+                self.running.remove(seq)
+                self.allocator.release(seq.blocks + seq.state)
+                seq.blocks, seq.state = [], []
+                finished.append(seq)
+        return finished
 
     def _register(self, seq: Sequence) -> None:
-        raise NotImplementedError
+        full = seq.computed // self.block_size
+        if full > len(seq.hashes):
+            start = len(seq.hashes)
+            parent = seq.hashes[-1] if seq.hashes else 0
+            new = chain(seq.tokens[start * self.block_size : full * self.block_size],
+                        self.block_size, parent)  # fmt: skip
+            for i, h in enumerate(new):
+                self.allocator.register(seq.blocks[start + i], h)
+            seq.hashes.extend(new)
 
 
 def _ids(tokens) -> list[int]:
     """A request's tokens as a list of Python integers (NumPy arrays convert in one call)."""
-    raise NotImplementedError
+    return tokens.tolist() if hasattr(tokens, "tolist") else list(tokens)
