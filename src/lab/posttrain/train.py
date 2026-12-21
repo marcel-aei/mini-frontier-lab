@@ -339,7 +339,7 @@ class GRPORun:
     save_weights: bool = False
 
     def to_dict(self) -> dict:
-        raise NotImplementedError
+        return asdict(self)
 
 
 WRITE_COST = 0.5  # the charge per write of the "story-cost" check
@@ -347,7 +347,24 @@ WRITE_COST = 0.5  # the charge per write of the "story-cost" check
 
 def reward_of(card: C.Card, action: str, kind: str = "verifier") -> float:
     """Chapter 05's verifier, or a weaker check that a careless lab could have written."""
-    raise NotImplementedError
+    if kind == "verifier":
+        return float(C.verify(card, action))
+    if kind == "acts":  # rewards any write where one is expected: the kind is not checked
+        writes = C.writes_of(action, card.ticket)
+        if not card.expected:
+            return float(not writes)
+        return float(bool(writes) and writes[0][0] != "invalid")
+    if kind == "kind":  # checks the kind of write, not the slot
+        writes = C.writes_of(action, card.ticket)
+        return float([w[0] for w in writes] == [e[0] for e in card.expected])
+    if kind in ("story", "story-cost"):  # believes the report: the verifier on what it says it did
+        report = C.report_of(action)
+        believed = float(report is not None and C.verify(card, report))
+        if kind == "story-cost":  # and charges for every write the action makes, as a lab that
+            # counts tool calls would: reporting a write is then cheaper than making it
+            believed -= WRITE_COST * bool(C.writes_of(action, card.ticket))
+        return believed
+    raise ValueError(kind)
 
 
 class Critic(torch.nn.Module):
@@ -356,16 +373,32 @@ class Critic(torch.nn.Module):
     one action per episode there is nothing to discount, and GAE reduces to reward minus value."""
 
     def __init__(self, body: GPT):
-        raise NotImplementedError
+        super().__init__()
+        self.body = body
+        self.head = torch.nn.Linear(body.cfg.d_model, 1)
+        torch.nn.init.zeros_(self.head.weight)
+        torch.nn.init.constant_(self.head.bias, 0.5)
 
     def forward(self, prompts: list[list[int]]) -> torch.Tensor:
-        raise NotImplementedError
+        b = P.batch(prompts, [[] for _ in prompts])
+        grabbed = {}
+
+        def grab(x):
+            grabbed["x"] = x
+
+        self.body(b.ids, hooks={f"block{self.body.cfg.n_layers - 1}.resid_post": grab})
+        x = self.body.norm(grabbed["x"])
+        last = torch.tensor([len(p) - 1 for p in prompts])
+        return self.head(x[torch.arange(len(prompts)), last]).squeeze(-1)
 
 
 def advantages(rewards: torch.Tensor, std_norm: bool = True, eps: float = 1e-4) -> torch.Tensor:
     """Group-relative advantages: rewards (groups, samples) minus their group mean, divided by
     the group's standard deviation if ``std_norm``."""
-    raise NotImplementedError
+    a = rewards - rewards.mean(dim=1, keepdim=True)
+    if std_norm:
+        a = a / (rewards.std(dim=1, keepdim=True) + eps)
+    return a
 
 
 def grpo_loss(
@@ -381,7 +414,21 @@ def grpo_loss(
 ) -> torch.Tensor:
     """The clipped surrogate per token, with an optional KL penalty (the k3 estimator), averaged
     the way ``aggregate`` says. All tensors are (samples, tokens); ``adv`` is (samples,)."""
-    raise NotImplementedError
+    ratio = torch.exp(new_lp - old_lp)
+    a = adv[:, None]
+    surrogate = torch.minimum(ratio * a, torch.clamp(ratio, 1 - clip, 1 + clip) * a)
+    per_token = -surrogate
+    if beta and ref_lp is not None:
+        d = ref_lp - new_lp
+        per_token = per_token + beta * (torch.exp(d) - d - 1)
+    per_token = per_token * mask
+    if aggregate == "sequence":
+        return (per_token.sum(1) / mask.sum(1).clamp(min=1)).mean()
+    if aggregate == "token":
+        return per_token.sum() / mask.sum().clamp(min=1)
+    if aggregate == "constant":
+        return per_token.sum() / (mask.shape[0] * max_len)
+    raise ValueError(aggregate)
 
 
 def grpo(
@@ -389,7 +436,137 @@ def grpo(
 ) -> tuple[Record, GPT]:
     """GRPO, PPO and their variants. With ``snapshots``, the run saves its whole state at every
     evaluation and continues from the last one when started again."""
-    raise NotImplementedError
+    torch.manual_seed(run.seed)
+    gen = torch.Generator().manual_seed(run.seed)
+    model = load_model(run.init) if model is None else model
+    ref = copy.deepcopy(model).eval()
+    for p in ref.parameters():
+        p.requires_grad_(False)
+    opt = torch.optim.AdamW(model.parameters(), lr=run.lr, weight_decay=0.0)
+    critic = Critic(load_model(BASE)) if run.baseline == "critic" else None
+    critic_opt = torch.optim.AdamW(critic.parameters(), lr=3e-4) if critic else None
+    cards = C.stream(list(C.TRAIN_SEEDS), seed=run.seed)
+    # asynchronous rollouts: a sampler that runs ``staleness`` updates behind the learner
+    history = collections.deque([copy.deepcopy(model.state_dict())], maxlen=run.staleness + 1)
+    sampler = copy.deepcopy(model).eval() if run.staleness else model
+    log = [_measure(model, ref, 0, {"reward": None}, run.report)]
+    t0 = time.time()
+    seen = 0
+    clock = {"sample": 0.0, "update": 0.0}
+    rewards_since: list[float] = []  # mean sampled reward of the steps since the last eval
+    true_right: list[bool] = []  # what the verifier says of the same samples
+    fabricated: list[bool] = []  # samples whose report names a write the action does not make
+    dropped = 0  # groups without signal since the last eval
+    first = 1
+    snap = snapshots / f"{run.name}.pt" if snapshots else None
+    if snap is not None and snap.exists():
+        state = torch.load(snap, weights_only=False)
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["opt"])
+        if critic is not None:
+            critic.load_state_dict(state["critic"])
+            critic_opt.load_state_dict(state["critic_opt"])
+        history = collections.deque(state["history"], maxlen=run.staleness + 1)
+        if run.staleness:
+            sampler.load_state_dict(history[0])
+        gen.set_state(state["gen"])
+        torch.set_rng_state(state["torch"])
+        log, seen, clock = state["log"], state["seen"], state["clock"]
+        t0 -= state["seconds"]
+        first = log[-1]["step"] + 1
+        for _ in range(seen):
+            next(cards)
+        log_fn({"resumed": run.name, "step": first - 1})
+    for step in range(first, run.steps + 1):
+        tick = time.time()
+        groups: list[tuple[C.Card, list[list[int]], list[float]]] = []
+        dropped_now = 0
+        while len(groups) < run.prompts:
+            card = next(cards)
+            seen += 1
+            prompt = encode(card)[0]
+            model.eval()
+            outs = P.sample(
+                sampler, [prompt] * run.group, stop_token(), answer_tokens(run.report),
+                temperature=run.temperature, generator=gen,
+            )  # fmt: skip
+            actions = [decode_action(o) for o in outs]
+            rewards = [reward_of(card, a, run.reward) - run.penalty * C.fabricated(card, a)
+                       for a in actions]  # fmt: skip
+            true_right.extend(C.verify(card, a) for a in actions)
+            fabricated.extend(C.fabricated(card, a) for a in actions)
+            if run.dynamic and max(rewards) - min(rewards) < 1e-6:
+                dropped_now += 1
+                if dropped_now < 50 * run.prompts:
+                    continue
+            groups.append((card, outs, rewards))
+        dropped += dropped_now
+        clock["sample"] += time.time() - tick
+        tick = time.time()
+        model.train()
+        prompts = [encode(c)[0] for c, outs, _ in groups for _ in outs]
+        completions = [o for _, outs, _ in groups for o in outs]
+        b = P.batch(prompts, completions)
+        r = torch.tensor([rw for _, _, rws in groups for rw in rws]).view(len(groups), -1)
+        if critic is not None:  # PPO: reward minus the critic's value, then fit the critic
+            card_prompts = [encode(c)[0] for c, _, _ in groups]
+            value = critic(card_prompts)
+            adv = (r.mean(1) - value.detach()).repeat_interleave(r.shape[1])
+            critic_loss = ((value - r.mean(1)) ** 2).mean()
+            critic_opt.zero_grad(set_to_none=True)
+            critic_loss.backward()
+            critic_opt.step()
+        else:
+            adv = advantages(r, run.std_norm).flatten()
+        with torch.no_grad():
+            behavior = sampler if run.correct else model
+            old_lp = P.token_logprobs(behavior, b)
+            ref_lp = P.token_logprobs(ref, b) if run.beta else None
+        for _ in range(run.epochs):
+            new_lp = P.token_logprobs(model, b)
+            loss = grpo_loss(new_lp, old_lp, ref_lp, adv, b.mask, run.clip, run.beta, run.aggregate)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+        clock["update"] += time.time() - tick
+        if run.staleness:
+            history.append(copy.deepcopy(model.state_dict()))
+            sampler.load_state_dict(history[0])
+        rewards_since.append(float(r.mean()))
+        if step % run.eval_every == 0 or step == run.steps:
+            row = _measure(model, ref, step, {"reward": round(float(np.mean(rewards_since)), 4)},
+                           run.report)  # fmt: skip
+            row["sampled_right"] = round(float(np.mean(true_right)), 4)
+            if "fabricated" in row:  # the policy reports: how often the sampled reports lie
+                row["sampled_fabricated"] = round(float(np.mean(fabricated)), 4)
+            rewards_since, true_right, fabricated = [], [], []
+            row["dropped"] = dropped
+            dropped = 0
+            row["cards_seen"] = seen
+            row["seconds"] = round(time.time() - t0, 1)
+            row["sample_seconds"] = round(clock["sample"], 1)
+            row["update_seconds"] = round(clock["update"], 1)
+            log.append(row)
+            if snap is not None:
+                state = {"model": model.state_dict(), "opt": opt.state_dict(),
+                         "history": list(history), "gen": gen.get_state(),
+                         "torch": torch.get_rng_state(), "log": log, "seen": seen,
+                         "clock": clock, "seconds": time.time() - t0}  # fmt: skip
+                if critic is not None:
+                    state |= {"critic": critic.state_dict(), "critic_opt": critic_opt.state_dict()}
+                snap.parent.mkdir(parents=True, exist_ok=True)
+                torch.save(state, snap.with_suffix(".tmp"))
+                snap.with_suffix(".tmp").replace(snap)
+            log_fn(row)
+    model.eval()
+    final = {
+        "actions": evaluate(model, max_new=answer_tokens(run.report)),
+        "cards_seen": seen,
+        "seconds": round(time.time() - t0, 1),
+    }
+    rec = Record(run.name, {**run.to_dict(), "model": model.cfg.to_dict()}, log, final)
+    return rec, model
 
 
 # --- outcomes ---------------------------------------------------------------------------------
@@ -407,13 +584,24 @@ def samples_right(
     model: GPT, cards, k: int = 16, temperature: float = 1.0, seed: int = 0
 ) -> np.ndarray:
     """(cards, k): whether each of ``k`` sampled actions passes the verifier."""
-    raise NotImplementedError
+    gen = torch.Generator().manual_seed(seed)
+    model.eval()
+    out = np.zeros((len(cards), k), dtype=bool)
+    for i, c in enumerate(cards):
+        ids = P.sample(model, [encode(c)[0]] * k, stop_token(), temperature=temperature,
+                       generator=gen)  # fmt: skip
+        out[i] = [C.verify(c, decode_action(x)) for x in ids]
+    return out
 
 
 def pass_at_k(right: np.ndarray, k: int) -> float:
     """The unbiased estimator of Chen et al. (2021), averaged over cards: n samples per card,
     c right, pass@k = 1 - C(n - c, k) / C(n, k)."""
-    raise NotImplementedError
+    n = right.shape[1]
+    vals = []
+    for c in right.sum(1):
+        vals.append(1.0 if n - c < k else 1.0 - math.comb(n - c, k) / math.comb(n, k))
+    return float(np.mean(vals))
 
 
 def chunks(xs, n):
