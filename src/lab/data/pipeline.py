@@ -42,4 +42,23 @@ class DomainText:
 
 def domain_pipeline(seeds) -> DomainText:
     """The domain text of the companies with these seeds, deduplicated, redacted and checked."""
-    raise NotImplementedError
+    docs = [d for s in seeds for d in make_customer(s).documents]
+    before = collections.Counter(d.kind for d in docs)
+    keep = dedup.keep_one([d.text for d in docs])
+    docs = [docs[i] for i in keep]
+    texts = [pii.redact(d.text) if d.kind == "ticket" else d.text for d in docs]
+    redacted = sum(t != d.text for t, d in zip(texts, docs))
+    items = [it for it in contamination.test_items() if it.suite != "documents"]
+    index = contamination.Index(items, 13)
+    clean = [i for i, t in enumerate(texts) if not index.flagged(t)]
+    kinds = [docs[i].kind for i in clean]
+    after = collections.Counter(kinds)
+    report = {
+        "documents": sum(before.values()),
+        "kept": len(clean),
+        "by_kind": {k: (after[k], before[k]) for k in before},
+        "after_dedup": len(docs),
+        "tickets_changed_by_redaction": redacted,
+        "dropped_for_contamination": len(docs) - len(clean),
+    }
+    return DomainText([texts[i] for i in clean], kinds, report)
