@@ -26,16 +26,30 @@ import numpy as np
 
 
 def _bins(p: np.ndarray, bins: int) -> np.ndarray:
-    raise NotImplementedError
+    edges = np.linspace(0, 1, bins + 1)
+    return np.clip(np.digitize(p, edges[1:-1]), 0, bins - 1)
 
 
 def ece(p: Sequence[float], y: Sequence[bool], bins: int = 10) -> float:
-    raise NotImplementedError
+    p, y = np.asarray(p, float), np.asarray(y, float)
+    idx = _bins(p, bins)
+    total = 0.0
+    for b in range(bins):
+        m = idx == b
+        if m.any():
+            total += m.mean() * abs(p[m].mean() - y[m].mean())
+    return float(total)
 
 
 def reliability(p: Sequence[float], y: Sequence[bool], bins: int = 10):
     """(mean prediction, observed share, n) per non-empty bin: the reliability diagram."""
-    raise NotImplementedError
+    p, y = np.asarray(p, float), np.asarray(y, float)
+    idx = _bins(p, bins)
+    return [
+        (float(p[idx == b].mean()), float(y[idx == b].mean()), int((idx == b).sum()))
+        for b in range(bins)
+        if (idx == b).any()
+    ]
 
 
 def ece_interval(
@@ -47,18 +61,35 @@ def ece_interval(
     seed: int = 0,
 ) -> tuple[float, float, float]:
     """(ECE, low, high): the 95 percent basic bootstrap interval over the groups (tasks)."""
-    raise NotImplementedError
+    p, y, groups = np.asarray(p, float), np.asarray(y, float), np.asarray(groups)
+    names = np.unique(groups)
+    members = [np.flatnonzero(groups == g) for g in names]
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(draws):
+        i = np.concatenate([members[k] for k in rng.integers(0, len(names), len(names))])
+        vals.append(ece(p[i], y[i], bins))
+    e = ece(p, y, bins)
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    return e, min(e, max(0.0, 2 * e - float(hi))), max(e, 2 * e - float(lo))
 
 
 def log_loss(p: Sequence[float], y: Sequence[bool], eps: float = 1e-6) -> float:
-    raise NotImplementedError
+    p = np.clip(np.asarray(p, float), eps, 1 - eps)
+    y = np.asarray(y, float)
+    return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
 def brier(p: Sequence[float], y: Sequence[bool]) -> float:
-    raise NotImplementedError
+    return float(((np.asarray(p, float) - np.asarray(y, float)) ** 2).mean())
 
 
 def auc(p: Sequence[float], y: Sequence[bool]) -> float:
     """The probability that a random success gets a higher score than a random failure (ties
     count half): the Mann-Whitney statistic."""
-    raise NotImplementedError
+    p, y = np.asarray(p, float), np.asarray(y, bool)
+    pos, neg = p[y], p[~y]
+    if not len(pos) or not len(neg):
+        return float("nan")
+    greater = (pos[:, None] > neg[None, :]).sum() + 0.5 * (pos[:, None] == neg[None, :]).sum()
+    return float(greater / (len(pos) * len(neg)))

@@ -24,31 +24,52 @@ class DecisionModel:
     """Logistic regression with an L2 penalty on standardized features, fitted by Newton's method."""
 
     def __init__(self, names: Sequence[str], l2: float = 1.0):
-        raise NotImplementedError
+        self.names = tuple(names)
+        self.l2 = l2
 
     def _matrix(self, rows: Sequence[Mapping[str, float]]) -> np.ndarray:
-        raise NotImplementedError
+        return np.array([[float(r[n]) for n in self.names] for r in rows], dtype=float)
 
     def _design(self, rows) -> np.ndarray:
-        raise NotImplementedError
+        x = (self._matrix(rows) - self.mu) / self.sd
+        return np.hstack([np.ones((len(x), 1)), x])
 
     def fit(self, rows: Sequence[Mapping[str, float]], y: Sequence[bool]) -> DecisionModel:
-        raise NotImplementedError
+        x = self._matrix(rows)
+        self.mu, self.sd = x.mean(0), x.std(0)
+        self.sd[self.sd == 0] = 1.0  # a constant feature stays at zero
+        x = self._design(rows)
+        y = np.asarray(y, float)
+        penalty = self.l2 * np.diag(np.r_[0.0, np.ones(x.shape[1] - 1)])  # not on the bias
+        w = np.zeros(x.shape[1])
+        for _ in range(100):
+            p = 1 / (1 + np.exp(-x @ w))
+            grad = x.T @ (p - y) + penalty @ w
+            hess = (x * (p * (1 - p))[:, None]).T @ x + penalty
+            step = np.linalg.solve(hess + 1e-9 * np.eye(len(w)), grad)  # all-pass folds
+            w -= step
+            if np.abs(step).max() < 1e-10:
+                break
+        self.w = w
+        return self
 
     def logit(self, rows: Sequence[Mapping[str, float]]) -> np.ndarray:
-        raise NotImplementedError
+        return self._design(rows) @ self.w
 
     def predict(self, rows: Sequence[Mapping[str, float]]) -> np.ndarray:
-        raise NotImplementedError
+        return 1 / (1 + np.exp(-self.logit(rows)))
 
     def weights(self) -> dict[str, float]:
         """Log-odds per standard deviation of each feature: the model, read off."""
-        raise NotImplementedError
+        return dict(zip(self.names, self.w[1:].tolist(), strict=True))
 
 
 def folds_by_group(groups: Sequence[str], k: int, seed: int = 0) -> np.ndarray:
     """A fold number per row; all rows of a group share it."""
-    raise NotImplementedError
+    names = sorted(set(groups))
+    order = np.random.default_rng(seed).permutation(len(names))
+    fold_of = {names[j]: i % k for i, j in enumerate(order)}
+    return np.array([fold_of[g] for g in groups])
 
 
 def cross_fit(
@@ -61,7 +82,7 @@ def cross_fit(
     seed: int = 0,
 ) -> np.ndarray:
     """Out-of-fold probabilities: each row is predicted by a model fitted without its group."""
-    raise NotImplementedError
+    return cross_apply(rows, y, groups, rows, groups, names, k, l2, seed)
 
 
 def cross_apply(
@@ -77,4 +98,17 @@ def cross_apply(
 ) -> np.ndarray:
     """Predictions for other episodes of the same tasks (another deployment, say): each test row
     comes from a model fitted on the training rows of *other* tasks only."""
-    raise NotImplementedError
+    y, train_groups = np.asarray(y, bool), list(train_groups)
+    fold_of = dict(zip(sorted(set(train_groups) | set(test_groups)),
+                       folds_by_group(sorted(set(train_groups) | set(test_groups)), k, seed)))  # fmt: skip
+    train_fold = np.array([fold_of[g] for g in train_groups])
+    test_fold = np.array([fold_of[g] for g in test_groups])
+    out = np.empty(len(test_rows))
+    for f in range(k):
+        test = test_fold == f
+        if not test.any():
+            continue
+        keep = train_fold != f
+        model = DecisionModel(names, l2).fit([r for r, m in zip(train_rows, keep) if m], y[keep])
+        out[test] = model.predict([r for r, m in zip(test_rows, test) if m])
+    return out
