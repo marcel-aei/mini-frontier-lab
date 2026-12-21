@@ -48,6 +48,13 @@ try:  # chapter 12's plans (hw-*): measurements of the hardware
 except ImportError:
     pass
 
+try:  # chapter 13's plans (sv-*): measurements of serving
+    from lab.serve.gpu import PLANS as SERVING_PLANS
+
+    PLANS = {**PLANS, **SERVING_PLANS}
+except ImportError:
+    pass
+
 DISK_GB = {
     "prep": 100,
     "smoke": 100,
@@ -62,7 +69,7 @@ DISK_GB |= {
     "pt-eval": 100,
     "pt-align": 100,
 }  # a 2B model and its checkpoints
-DISK_GB |= {"hw-bench": 100, "hw-multi": 100}
+DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100}
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
