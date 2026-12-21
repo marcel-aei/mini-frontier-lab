@@ -94,48 +94,125 @@ TASKS = (
 
 def centered(accuracy: float, chance_percent: float) -> float:
     """Accuracy rescaled so that chance is 0 and perfect is 1."""
-    raise NotImplementedError
+    chance = chance_percent / 100
+    return (accuracy - chance) / (1 - chance)
 
 
 def bundle_dir() -> Path:
     """The eval bundle, downloaded and checked on first use."""
-    raise NotImplementedError
+    root = cache_dir() / "eval_bundle"
+    if not root.exists():
+        zpath = cache_dir() / "eval_bundle.zip"
+        zpath.parent.mkdir(parents=True, exist_ok=True)
+        if not zpath.exists():
+            urllib.request.urlretrieve(BUNDLE_URL, zpath)
+        digest = hashlib.sha256(zpath.read_bytes()).hexdigest()
+        if digest != BUNDLE_SHA256:
+            raise RuntimeError(f"eval bundle SHA-256 {digest}, expected {BUNDLE_SHA256}")
+        with zipfile.ZipFile(zpath) as z:
+            z.extractall(cache_dir())
+    return root
 
 
 def chance(label: str) -> float:
-    raise NotImplementedError
+    with open(bundle_dir() / "eval_meta_data.csv", encoding="utf-8") as f:
+        return {r["Eval Task"]: float(r["Random baseline"]) for r in csv.DictReader(f)}[label]
 
 
 def items(task: Task, limit: int = -1) -> list[dict]:
     """The task's items, shuffled with nanochat's seed and cut to ``limit``."""
-    raise NotImplementedError
+    path = bundle_dir() / "eval_data" / task.uri
+    with open(path, encoding="utf-8") as f:
+        data = [json.loads(line) for line in f]
+    random.Random(1337).shuffle(data)
+    return data[:limit] if limit > 0 else data
 
 
 # --- prompts: the strings nanochat's templates render ------------------------------------------
 
 
 def prompts(task: Task, data: list[dict], idx: int) -> list[str]:
-    raise NotImplementedError
+    item, d = data[idx], task.delimiter
+    shots = []
+    if task.shots:
+        rng = random.Random(1234 + idx)
+        shots = [data[i] for i in rng.sample([i for i in range(len(data)) if i != idx], task.shots)]
+    if task.kind == MC:
+        head = "".join(f"{s['query']}{d}{s['choices'][s['gold']]}\n\n" for s in shots)
+        return [f"{head}{item['query']}{d}{c}" for c in item["choices"]]
+    if task.kind == SCHEMA:
+        head = "".join(
+            f"{s['context_options'][s['gold']]}{d}{s['continuation']}\n\n" for s in shots
+        )
+        return [f"{head}{c}{d}{item['continuation']}" for c in item["context_options"]]
+    head = "".join(f"{s['context'].strip()}{d}{s['continuation']}\n\n" for s in shots)
+    without = f"{head}{item['context'].strip()}{d}"
+    return [without.strip(), without + item["continuation"]]
 
 
 def common_length(seqs: list[list[int]], right: bool = False) -> int:
-    raise NotImplementedError
+    n = min(len(s) for s in seqs)
+    for i in range(n):
+        j = -1 - i if right else i
+        if any(s[j] != seqs[0][j] for s in seqs):
+            return i
+    return n
 
 
 def spans(task: Task, tokens: list[list[int]]) -> tuple[list[list[int]], list[int], list[int]]:
     """Token sequences and the start and end of the part that is scored in each."""
-    raise NotImplementedError
+    ends = [len(t) for t in tokens]
+    if task.kind == MC:  # same question, different answers: score after the common prefix
+        start = common_length(tokens)
+        return tokens, [start] * len(tokens), ends
+    if task.kind == SCHEMA:  # different contexts, same continuation: score the common suffix
+        n = common_length(tokens, right=True)
+        return tokens, [e - n for e in ends], ends
+    without, full = tokens
+    if full[: len(without)] != without:
+        raise ValueError("the prompt without the continuation must be a prefix")
+    return [full], [len(without)], [len(full)]
 
 
 @torch.no_grad()
 def correct(model, encode, task: Task, data: list[dict], idx: int, max_seq: int) -> bool:
-    raise NotImplementedError
+    tokens, starts, ends = spans(task, [encode(p) for p in prompts(task, data, idx)])
+    starts = [max(1, s) for s in starts]  # no beginning-of-sequence token: the first is given
+    crop = [max(0, len(t) - max_seq) for t in tokens]  # keep the end, as nanochat does
+    tokens = [t[c:] for t, c in zip(tokens, crop, strict=True)]
+    starts = [s - c for s, c in zip(starts, crop, strict=True)]
+    ends = [e - c for e, c in zip(ends, crop, strict=True)]
+    width = max(len(t) for t in tokens)
+    x = torch.zeros(len(tokens), width, dtype=torch.long)
+    for i, t in enumerate(tokens):
+        x[i, : len(t)] = torch.tensor(t)
+    device = next(model.parameters()).device
+    logits = model(x.to(device)).logits.float()
+    if task.kind == LM:
+        s, e = starts[0], ends[0]
+        return bool((logits[0, s - 1 : e - 1].argmax(-1).cpu() == x[0, s:e]).all())
+    losses = F.cross_entropy(logits[:, :-1].transpose(1, 2), x[:, 1:].to(device), reduction="none")
+    means = [float(losses[i, s - 1 : e - 1].mean()) for i, (s, e) in enumerate(zip(starts, ends))]
+    return means.index(min(means)) == data[idx]["gold"]
 
 
 def evaluate(model, encode, max_seq: int, limit: int = -1, tasks=TASKS, report=None) -> dict:
     """Accuracy and centered accuracy per task and the CORE score. ``limit``: items per task
     (nanochat uses 500 during training and all of them at the end)."""
-    raise NotImplementedError
+    model.eval()
+    out = {"accuracy": {}, "centered": {}, "n": {}, "hits": {}}
+    for task in tasks:
+        data = items(task, limit)
+        right = [int(correct(model, encode, task, data, i, max_seq)) for i in range(len(data))]
+        out["hits"][task.label] = right
+        acc = sum(right) / len(data)
+        out["accuracy"][task.label] = acc
+        out["centered"][task.label] = centered(acc, chance(task.label))
+        out["n"][task.label] = len(data)
+        if report:
+            report(task.label, acc)
+    out["core"] = sum(out["centered"].values()) / len(out["centered"])
+    return out
 
 
 def interval(
@@ -144,4 +221,17 @@ def interval(
     """CORE (or CORE of ``result`` minus CORE of ``other`` on the same items) with a 95 percent
     bootstrap interval: the items of every task are drawn again with replacement, the same draw
     for both models."""
-    raise NotImplementedError
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    labels = list(result["hits"])
+    samples = np.zeros(draws)
+    for label in labels:
+        a = np.asarray(result["hits"][label], dtype=float)
+        b = np.asarray(other["hits"][label], dtype=float) if other else np.zeros_like(a)
+        c = chance(label) / 100
+        idx = rng.integers(0, len(a), (draws, len(a)))
+        samples += ((a[idx].mean(1) - c) - (b[idx].mean(1) - c if other else 0)) / (1 - c)
+    samples /= len(labels)
+    point = result["core"] - (other["core"] if other else 0.0)
+    return point, float(np.quantile(samples, 0.025)), float(np.quantile(samples, 0.975))
