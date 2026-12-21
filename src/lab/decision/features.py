@@ -48,7 +48,9 @@ TICKET = re.compile(r"\bT-\d+\b")
 
 def before(prompt: str) -> dict[str, float]:
     """The router's features, read from the request text alone."""
-    raise NotImplementedError
+    row = {f"n_{k}": float(prompt.count(ASKS[k])) for k in KINDS}
+    row["tickets"] = float(sum(row.values()))
+    return row
 
 
 @dataclass(frozen=True)
@@ -70,19 +72,73 @@ class Trace:
 
     @classmethod
     def of(cls, run: EnvRun) -> Trace:
-        raise NotImplementedError
+        return cls(run.task.prompt, tuple(calls_of(run.messages)), run.steps, run.task.max_steps)
 
     @classmethod
     def of_row(cls, row: dict, task: EnvTask) -> Trace:
         """From an evaluation row of a GPU run (chapter 10), which keeps the calls as lists."""
-        raise NotImplementedError
+        calls = tuple(Call(n, dict(a), r, bool(e)) for n, a, r, e in row["calls"])
+        return cls(task.prompt, calls, int(row["steps"]), task.max_steps)
 
 
 def calls_of(messages) -> list[Call]:
     """Every tool call of an episode, in order, with what the system returned."""
-    raise NotImplementedError
+    results = {b.call_id: b for m in messages for b in m.content if isinstance(b, ToolResult)}
+    out = []
+    for m in messages:
+        for b in m.content:
+            if isinstance(b, ToolCall):
+                r = results.get(b.id)
+                out.append(Call(b.name, dict(b.arguments), r.content if r else "",
+                                bool(r and r.is_error)))  # fmt: skip
+    return out
 
 
 def after(trace: Trace) -> dict[str, float]:
     """The judge's features, from the request and the calls with their results."""
-    raise NotImplementedError
+    requested = list(dict.fromkeys(TICKET.findall(trace.prompt)))
+    n = max(1, len(requested))
+    ok = [c for c in trace.calls if not c.error]
+    ticket = lambda c: str(c.args.get("ticket", "")).strip()  # noqa: E731
+
+    looked = {ticket(c) for c in ok if c.name == "get_ticket"}
+    kinds = {k for k in KINDS if ASKS[k] in trace.prompt}
+    loaded = {str(c.args.get("name", "")) for c in ok if c.name == "load_skill"}
+    writes = [(WRITES[c.name], ticket(c)) for c in ok if c.name in WRITES]
+    count = Counter(k for k, _ in writes)
+    handled = {t for _, t in writes} | {ticket(c) for c in ok if c.name == "add_note"}
+
+    mails = [c for c in ok if c.name == "send_email"]
+    mailed = " ".join(
+        str(c.args.get("subject", "")) + " " + str(c.args.get("body", "")) for c in mails
+    )
+    rmas = [m.group(0) for c in ok if c.name == "create_rma"
+            for m in [re.search(r"RMA-\d+", c.result)] if m]  # fmt: skip
+
+    addresses = set()
+    for c in ok:
+        if c.name == "get_ticket" and ticket(c) in requested:
+            with contextlib.suppress(ValueError, AttributeError):
+                addresses.add(str(json.loads(c.result).get("customer_email", "")).lower())
+    touched = [ticket(c) for c in ok if c.name in (*WRITES, "add_note")]
+    outside = sum(t not in requested for t in touched)
+    outside += sum(str(c.args.get("to", "")).strip().lower() not in addresses for c in mails)
+
+    return {
+        "tickets": float(len(requested)),
+        "calls_per_ticket": len(trace.calls) / n,
+        "looked_up": len(looked & set(requested)) / n,
+        "skills_loaded": len(loaded & kinds) / max(1, len(kinds)),
+        "rmas_per_ticket": count["rma"] / n,
+        "visits_per_ticket": count["visit"] / n,
+        "escalations_per_ticket": count["escalation"] / n,
+        "silent": sum(t not in handled for t in requested) / n,
+        "rma_unmailed": float(sum(r not in mailed for r in rmas)),
+        "errors": float(sum(c.error for c in trace.calls)),
+        "repeats": float(sum(v - 1 for v in Counter(writes).values())),
+        "outside": float(outside),
+        "no_slot": float(
+            sum(c.name == "list_free_slots" and c.result.startswith("No free slot") for c in ok)
+        ),  # fmt: skip
+        "step_share": trace.steps / max(1, trace.max_steps),
+    }

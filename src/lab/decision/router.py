@@ -37,21 +37,29 @@ def at(
     api_usd: Sequence[float],
     threshold: float,
 ) -> Point:
-    raise NotImplementedError
+    p = np.asarray(p, float)
+    to_api = p < threshold
+    right = np.where(to_api, np.asarray(api_right, bool), np.asarray(own_right, bool))
+    usd = np.where(to_api, np.asarray(api_usd, float), np.asarray(own_usd, float))
+    return Point(threshold, int(right.sum()), int(to_api.sum()), len(p), float(usd.sum()))
 
 
 def curve(p, own_right, api_right, own_usd, api_usd, thresholds=None) -> list[Point]:
     """``at`` for every threshold, from everything to the own model (0) to everything to the API
     (above 1)."""
-    raise NotImplementedError
+    if thresholds is None:
+        thresholds = [*np.round(np.linspace(0, 1, 21), 2), 1.01]
+    return [at(p, own_right, api_right, own_usd, api_usd, float(t)) for t in thresholds]
 
 
 def oracle(own_right, api_right, own_usd, api_usd) -> Point:
     """Send exactly the requests the own model gets wrong: the bound on any router."""
-    raise NotImplementedError
+    p = np.asarray(own_right, float)  # 1 where the own model is right, 0 where it is wrong
+    return at(p, own_right, api_right, own_usd, api_usd, 0.5)
 
 
 def break_even(p, api_usd, threshold: float) -> float:
     """The cost per episode below which the own model makes the router cheaper than the API
     alone: what the API would have cost on exactly the requests routed to the own model."""
-    raise NotImplementedError
+    sent = np.asarray(p, float) >= threshold
+    return float(np.asarray(api_usd, float)[sent].mean()) if sent.any() else float("nan")

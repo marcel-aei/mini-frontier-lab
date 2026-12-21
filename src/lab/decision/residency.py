@@ -37,18 +37,21 @@ class Outcome:
     human_tickets: int  # tickets in the requests a person handles
 
     def __str__(self) -> str:
-        raise NotImplementedError
+        return (f"person {share(self.human, self.n)}, wrong out {share(self.wrong, self.n)}, "
+                f"{self.machine_usd / self.n:.3f} USD and "
+                f"{self.human_tickets / self.n:.2f} tickets for a person per request")  # fmt: skip
 
 
 def saved(own: Outcome, better: Outcome) -> float:
     """Tickets per request that ``better`` takes away from people."""
-    raise NotImplementedError
+    return own.human_tickets / own.n - better.human_tickets / better.n
 
 
 def break_even(own: Outcome, better: Outcome, extra_usd: float) -> float:
     """The cost of a person per ticket above which ``better``, at ``extra_usd`` more per request
     (its training and serving, spread over the requests), is the cheaper deployment."""
-    raise NotImplementedError
+    s = saved(own, better)
+    return extra_usd / s if s > 0 else float("inf")
 
 
 def simulate(
@@ -66,4 +69,17 @@ def simulate(
     own model does not keep goes to the frontier model, or to a person if it is sensitive or the
     judge escalates it. A sensitive request goes to the own model whatever the router says,
     because its only other path is a person. A person is assumed to handle a ticket right."""
-    raise NotImplementedError
+    sensitive = np.asarray(sensitive, bool)
+    to_own = np.asarray(to_own, bool) | sensitive
+    band = np.asarray(band, dtype=object)
+    accepted = to_own & (band == ACCEPT)
+    handed_on = ~to_own | (to_own & (band == REVISE))
+    frontier = handed_on & ~sensitive
+    human = (to_own & (band == ESCALATE)) | (handed_on & sensitive)
+    wrong = (accepted & ~np.asarray(own_right, bool)) | (
+        frontier & ~np.asarray(frontier_right, bool)
+    )
+    usd = (np.asarray(own_usd, float)[to_own].sum()
+           + EU_ENDPOINT_FACTOR * np.asarray(frontier_usd, float)[frontier].sum())  # fmt: skip
+    return Outcome(len(to_own), int(frontier.sum()), int(human.sum()), int(wrong.sum()),
+                   float(usd), int(np.asarray(tickets)[human].sum()))  # fmt: skip

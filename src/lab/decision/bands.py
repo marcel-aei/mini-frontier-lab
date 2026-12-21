@@ -35,7 +35,8 @@ class Bands:
     escalate: float  # p < escalate: escalate
 
     def assign(self, p: Sequence[float]) -> np.ndarray:
-        raise NotImplementedError
+        p = np.asarray(p, float)
+        return np.where(p >= self.accept, ACCEPT, np.where(p < self.escalate, ESCALATE, REVISE))
 
 
 def choose(
@@ -44,7 +45,20 @@ def choose(
     """The lowest accept threshold whose accepted results are wrong at most ``max_error`` of the
     time, and the highest escalate threshold whose escalated results were right at most
     ``max_escalated_pass`` of the time (never above the accept threshold)."""
-    raise NotImplementedError
+    p, y = np.asarray(p, float), np.asarray(y, bool)
+    accept = 1.01  # accept nothing if no threshold meets the target
+    for t in GRID:
+        m = p >= t
+        if m.any() and 1 - y[m].mean() <= max_error:
+            accept = float(t)
+            break
+    escalate = 0.0
+    for t in GRID[::-1]:
+        m = p < t
+        if t <= accept and m.any() and y[m].mean() <= max_escalated_pass:
+            escalate = float(t)
+            break
+    return Bands(accept, escalate)
 
 
 def nested(
@@ -59,7 +73,7 @@ def nested(
 ) -> tuple[np.ndarray, np.ndarray]:
     """(probability, band) per row, both from a model and thresholds fitted without its task.
     The thresholds of each outer fold are chosen on the out-of-fold predictions of the others."""
-    raise NotImplementedError
+    return nested_apply(rows, y, groups, rows, groups, names, k, l2, seed, **targets)
 
 
 def nested_thresholds(
@@ -72,12 +86,25 @@ def nested_thresholds(
 ) -> np.ndarray:
     """The band per row for a judge whose probabilities are given (the LLM judge): only the
     thresholds are fitted, on the other tasks."""
-    raise NotImplementedError
+    p, y = np.asarray(p, float), np.asarray(y, bool)
+    fold = folds_by_group(list(groups), k, seed)
+    band = np.empty(len(p), dtype=object)
+    for f in range(k):
+        test = fold == f
+        if test.any():
+            band[test] = choose(p[~test], y[~test], **targets).assign(p[test])
+    return band
 
 
 def summary(band: Sequence[str], y: Sequence[bool]) -> dict[str, tuple[int, int, str]]:
     """Per band: (results in it, results the verifier passed, the pass share with interval)."""
-    raise NotImplementedError
+    band, y = np.asarray(band), np.asarray(y, bool)
+    out = {}
+    for b in BANDS:
+        m = band == b
+        n, k = int(m.sum()), int(y[m].sum())
+        out[b] = (n, k, share(k, n) if n else "-")
+    return out
 
 
 @dataclass(frozen=True)
@@ -88,13 +115,17 @@ class Pipeline:
     escalated: int
 
     def __str__(self) -> str:
-        raise NotImplementedError
+        return (f"wrong out {share(self.shipped_wrong, self.n)}, revised "
+                f"{share(self.revised, self.n)}, to a person {share(self.escalated, self.n)}")  # fmt: skip
 
 
 def pipeline(band: Sequence[str], y: Sequence[bool], revised_y: Sequence[bool]) -> Pipeline:
     """What goes out: accepted results as they are, revised ones as the second attempt
     (``revised_y``) came out, escalated ones checked by a person and therefore right."""
-    raise NotImplementedError
+    band, y, r = np.asarray(band), np.asarray(y, bool), np.asarray(revised_y, bool)
+    wrong = ((band == ACCEPT) & ~y) | ((band == REVISE) & ~r)
+    return Pipeline(len(y), int(wrong.sum()), int((band == REVISE).sum()),
+                    int((band == ESCALATE).sum()))  # fmt: skip
 
 
 def nested_apply(
@@ -111,4 +142,22 @@ def nested_apply(
 ) -> tuple[np.ndarray, np.ndarray]:
     """``nested`` for other episodes of the same tasks: model and thresholds fitted on the
     training rows of other tasks, applied to the test rows."""
-    raise NotImplementedError
+    y, train_groups = np.asarray(y, bool), np.asarray(train_groups)
+    names_all = sorted(set(train_groups) | set(test_groups))
+    fold_of = dict(zip(names_all, folds_by_group(names_all, k, seed), strict=True))
+    train_fold = np.array([fold_of[g] for g in train_groups])
+    test_fold = np.array([fold_of[g] for g in test_groups])
+    p = np.empty(len(test_rows))
+    band = np.empty(len(test_rows), dtype=object)
+    for f in range(k):
+        test = test_fold == f
+        if not test.any():
+            continue
+        keep = train_fold != f
+        rows = [r for r, m in zip(train_rows, keep, strict=True) if m]
+        inner = cross_fit(rows, y[keep], list(train_groups[keep]), names, k - 1, l2, seed)
+        bands = choose(inner, y[keep], **targets)
+        model = DecisionModel(names, l2).fit(rows, y[keep])
+        p[test] = model.predict([r for r, m in zip(test_rows, test, strict=True) if m])
+        band[test] = bands.assign(p[test])
+    return p, band
