@@ -5,7 +5,7 @@ script installs the GPU build of PyTorch and calls this script. Every result goe
 ``runs/<run id>/`` and comes into the repository through the workflow "Train on GPU"
 (action ``collect``), as ``data/fixtures/09/gpu/*.json``.
 
-    python scripts/pretrain_gpu.py prep  --data /data --remote gs://bucket/data
+    python scripts/pretrain_gpu.py prep  --data /data --remote s3://bucket/data
     python scripts/pretrain_gpu.py smoke --data /data --out /out
     python scripts/pretrain_gpu.py sweep --data /data --out /out --max-seconds 2400
     torchrun --nproc_per_node 8 scripts/pretrain_gpu.py main --depth 20 --ratio 10 ...
@@ -486,7 +486,7 @@ def main() -> None:
     p.add_argument(
         "--remote",
         default=None,
-        help="store prefix (gs://...) for results and checkpoints, lab.core.store",
+        help="store prefix (s3://...) for results and checkpoints, lab.core.store",
     )
     p.add_argument("--max-seconds", type=float, default=3600.0)
     p.add_argument("--tiny", action="store_true")

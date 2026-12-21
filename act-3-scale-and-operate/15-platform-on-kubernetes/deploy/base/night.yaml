@@ -1,0 +1,81 @@
+# The night's batches (src/lab/ops/pod/night.py). Suspended, because a run rents a GPU: whoever
+# resumes it decides about money. The label lets the switch delete the job as well; otherwise it
+# would ask for the engine again. Its rights: the size of the one deployment it needs.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: night
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: night
+rules:
+  - {apiGroups: [apps], resources: [deployments], resourceNames: [engine], verbs: [patch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: night
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: night}
+subjects:
+  - {kind: ServiceAccount, name: night}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: night
+spec:
+  suspend: true
+  schedule: "0 1 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid # two nights at once would take the engine from each other
+  jobTemplate:
+    metadata:
+      labels: {lab/gpu: "yes"}
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: {app: night}
+        spec:
+          serviceAccountName: night
+          restartPolicy: OnFailure # the same pod again, with what is done still on its volume
+          terminationGracePeriodSeconds: 60
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: night
+              image: python
+              command: [python, /programs/night.py]
+              env:
+                - {name: WORK, value: /work/requests.jsonl}
+                - {name: DONE, value: /done/answers.jsonl}
+                - {name: SECONDS, value: "18000"} # until six in the morning
+                - name: NAMESPACE
+                  valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              volumeMounts:
+                - {name: programs, mountPath: /programs}
+                - {name: work, mountPath: /work}
+                - {name: recorded, mountPath: /recorded}
+                - {name: done, mountPath: /done}
+          volumes:
+            - name: programs
+              configMap: {name: programs}
+            - name: work
+              configMap: {name: night-work}
+            - name: recorded
+              configMap: {name: recorded}
+            - name: done
+              emptyDir: {sizeLimit: 1Gi}

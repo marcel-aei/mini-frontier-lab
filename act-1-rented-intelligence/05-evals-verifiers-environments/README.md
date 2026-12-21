@@ -58,7 +58,7 @@ flowchart LR
 |---|---|---|---|
 | 05.7 | [Prompt Injection](lessons/07-prompt-injection.ipynb) | Does the agent follow instructions hidden in what it reads, and does a defense in the prompt help? | Rarely (0, 2 and 4 of 48 runs without a defense), and the defense in the prompt changes nothing measurable |
 | 05.8 | [The Sandbox](lessons/08-the-sandbox.ipynb) | What does a defense in the system stop that the prompt cannot? | Every exfiltration and every write on another ticket, by construction; nothing that lies inside the request's scope |
-| 05.9 | [Reward Hacking](lessons/09-reward-hacking.ipynb) | Which rewards can a policy exploit before anything is trained on them? | Only the strict verifier puts the oracle alone at the top; a judge that reads only the reply rewards the agent that claims success |
+| 05.9 | [Reward Hacking](lessons/09-reward-hacking.ipynb) | Which rewards can a policy exploit before anything is trained on them? | The lenient reward pays the hedger as much as the oracle, the partial one pays for doing nothing; a judge that reads only the reply rewards the agent that claims success |
 | 05.10 | [Best of Six](lessons/10-best-of-six.ipynb) | What does choosing the best of six attempts by a judge buy? | Haiku's and GPT's judges reach 98 and 97 percent against the verifier's 98; Gemini's judge picks no better than chance |
 
 ### Build

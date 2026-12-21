@@ -1,8 +1,9 @@
 # The versions the GPU runs of chapters 10 and 11 installed (the newest on PyPI when they ran,
-# 17 to 19 December). run.sh installs the pt-* plans with these as constraints, so that a run
-# started later gets the same libraries. torch is pinned in run.sh (CUDA wheel index).
+# 17 to 19 December, as uv resolves them with --exclude-newer at each launch). run.sh installs the
+# pt-* and hw-* plans with these as constraints, so that a run started later gets the same
+# libraries. torch is pinned in run.sh (CUDA wheel index).
 transformers==5.27.1
-tokenizers==1.0.0
+tokenizers==0.23.3
 huggingface-hub==2.8.0
 safetensors==0.8.0
 numpy==2.5.5

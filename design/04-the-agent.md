@@ -16,7 +16,7 @@ All rows are calculations.
 
 | Quantity | Assumption | Calculation | Result |
 |---|---|---|---|
-| Required success per ticket | 1,000 tickets a day, at most one wrong write | 1 - 1/1,000 | 99.9 percent per ticket, so pass^k matters, not pass@1 |
+| Required success per ticket | at most one wrong write in 1,000 tickets, about ten working days of tickets | 1 - 1/1,000 | 99.9 percent per ticket, so pass^k matters, not pass@1 |
 | Runs to show it | zero failures, 95 percent confidence | rule of three: 3 / 0.001 | 3,000 runs without a failure |
 | pass^8 at 90 percent per trial | independent trials | 0.9^8 | 0.43; with failures on half of the tasks 0.58 |
 | Tokens per ticket, skills | 4 to 5 requests, measured (lesson 04.1) | mean over 96 runs per provider | 3,400 to 7,000 prompt tokens, 0.04 to 0.18 ct |
@@ -25,7 +25,7 @@ All rows are calculations.
 | Prompt tokens of a queue of L tickets, one loop | expected a L + b L^2 with b > 0 (one request per step); fitted on the recorded queues of lesson 04.10: a 1,800 to 3,100, b -34 to -53 tokens, because the models batch (5 requests per queue of 32) | per ticket a + b L | tokens per ticket fall with the queue: 32 tickets 870 to 1,570 against 3,000 to 6,500 for one (exercise 04.10) |
 | Same queue, deep agent | a 4,100 to 8,000 tokens; Gemini's lead delegates one ticket per request (67 requests per queue of 32) | (a_deep - a_loop) / (b_loop - b_deep) | no crossover: the deep agent reads more tokens per ticket at every length |
 | Error of a pipeline of two agents | triage wrong at rate eps_t, a wrong handoff carried out at rate rho, executor errs alone at eps_e | eps_t rho + eps_e | with eps_t 0.06 (Gemini): an executor that trusts (rho 0.67) passes on 4 errors per 100 tickets, one that checks (rho 0.02) almost none; measured 6, because plausible wrong decisions pass the check |
-| Repeated writes without keys | crash 1 in 2,000 steps, 4 writes per task, 30 percent of a step between write and journal | 1,000 x 4 x 0.3 / 2,000 | 0.6 per day at 1,000 tickets |
+| Repeated writes without keys | crash 1 in 2,000 steps, 4 writes per task, 30 percent of a step between write and journal | 1,000 x 4 x 0.3 / 2,000 | 0.6 per 1,000 tickets |
 
 ## 3. Options
 
@@ -103,7 +103,7 @@ Recorded with the default model of each provider, lessons 04.1 to 04.9 on 2026-1
 
 ## 6. Cost and operations
 
-Per ticket with the designed agent and skills, 4 to 5 requests and 3,400 to 7,000 prompt tokens: 0.094 ct with claude-haiku-5-5, 0.042 ct with gpt-6-luna, 0.18 ct with gemini-3.5-flash-lite (billed costs of the recorded runs). At 1,000 tickets a day that is 0.42 to 1.83 USD a day. The static prompt cost 1.10, 0.089 and 1.20 ct per ticket: 12 times the skills design with Anthropic, which caches only on request, but only twice with OpenAI, which read 99 percent of the static prompt from its automatic cache, and 6.5 times with Gemini (57 percent cached). With caching the cost argument against the static prompt shrinks; the accuracy argument (lesson 04.5) remains. A portal task costs 52 to 80 percent more than the same task with tools.
+Per ticket with the designed agent and skills, 4 to 5 requests and 3,400 to 7,000 prompt tokens: 0.094 ct with claude-haiku-5-5, 0.042 ct with gpt-6-luna, 0.18 ct with gemini-3.5-flash-lite (billed costs of the recorded runs). For 1,000 tickets, about ten working days, that is 0.42 to 1.83 USD. The static prompt cost 1.10, 0.089 and 1.20 ct per ticket: 12 times the skills design with Anthropic, which caches only on request, but only twice with OpenAI, which read 99 percent of the static prompt from its automatic cache, and 6.5 times with Gemini (57 percent cached). With caching the cost argument against the static prompt shrinks; the accuracy argument (lesson 04.5) remains. A portal task costs 52 to 80 percent more than the same task with tools.
 
 Failure modes: the agent acts where the workflow forbids it or the request does not ask (every failure in the recorded runs is such an extra write; mitigation: tools that state the deciding numbers, only the knowledge the request needs in the context, refusal tasks in the eval); a crash between a write and its journal entry (keys); a skill that is not loaded (the eval checks the trace, chapter 05); a screen that contains instructions (chapter 05 tests prompt injection); a step limit reached without an answer (the run is marked failed, never retried blindly). Rollout: the agent proposes, a person confirms, until pass^k on a larger eval meets the requirement.
 

@@ -39,7 +39,7 @@ Memory, not compute, binds the first decision. A month of requests is about a da
 | Qwen3.5-4B on one L4, bf16 | weights 8.7 GiB, 30 requests at once | the smallest accelerator | the same question, with more room to reach it; less headroom for long contexts |
 | Qwen3.5-4B on one 80 GB accelerator | weights 8.7 GiB, 166 requests at once | the largest accelerator, used mostly as cache | pays for memory that the volume does not need |
 | Weights in int4 on an L4 | a quarter of the bytes | the smallest accelerator, more room | the cost in reliability is unmeasured on the candidates; on the lab's model see section 5 |
-| A model of the lab's own from scratch | chapter 09's model at about GPT-2 level | training for about 100 USD | far below the needed reliability; it is the lab's test bench, not the customer's model |
+| A model of the lab's own from scratch | chapter 09's model at about GPT-2 level | training for about 57 USD | far below the needed reliability; it is the lab's test bench, not the customer's model |
 
 ## 4. Decision
 

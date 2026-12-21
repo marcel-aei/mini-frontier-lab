@@ -2,7 +2,7 @@
 GRPO on the customer's environment. The plans the workflow *Train on GPU* can start, and the
 batched episode loop GRPO samples with.
 
-Plans (``PLANS``), each on one L4 (24 GB), priced from ``lab.core.cost.MACHINES``:
+Plans (``PLANS``), each on one H100, priced from ``lab.core.cost.MACHINES``:
 
 * ``pt-smoke``: Qwen3.5-0.8B, a few tasks of every step (eval, SFT, GRPO), to prove the path;
 * ``pt-sft``: Qwen3.5-2B, LoRA rank 16 on the passed teacher episodes (``lab.posttrain.teachers``:
@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from lab.clients.base import Message, Response, Text, Usage
 from lab.clients.tools import execute
+from lab.core.cost import H100_X1
 from lab.evals.env import Env, EnvRun, EnvTask
 from lab.posttrain.hf import Turn, parse_calls
 from lab.pretrain.gpu import Plan
@@ -49,20 +50,16 @@ REVISIONS = {
 
 
 PLANS = {
-    "pt-smoke": Plan("pt-smoke", "g2-standard-8", 1.0,
-                     "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps", elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "pt-sft": Plan("pt-sft", "g2-standard-8", 3.0,
-                   "Qwen3.5-2B: LoRA SFT on the passed teacher episodes, then the 64 tasks",
-                   elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "pt-grpo": Plan("pt-grpo", "g2-standard-8", 8.0,
-                    "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks",
-                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "pt-eval": Plan("pt-eval", "g2-standard-8", 12.0,
-                    "the 64 tasks twice with the model of --init-run, or the base model",
-                    elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "pt-align": Plan("pt-align", "g2-standard-8", 6.0,
-                     "chapter 11: refusal, the refusal direction, DPO, then the 64 tasks",
-                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
+    "pt-smoke": Plan("pt-smoke", H100_X1, 1.0,
+                     "Qwen3.5-0.8B: 4 tasks evaluated, 20 SFT steps, 2 GRPO steps"),
+    "pt-sft": Plan("pt-sft", H100_X1, 3.0,
+                   "Qwen3.5-2B: LoRA SFT on the passed teacher episodes, then the 64 tasks"),
+    "pt-grpo": Plan("pt-grpo", H100_X1, 8.0,
+                    "GRPO from the pt-sft model on tasks of other customers, then the 64 tasks"),
+    "pt-eval": Plan("pt-eval", H100_X1, 12.0,
+                    "the 64 tasks twice with the model of --init-run, or the base model"),
+    "pt-align": Plan("pt-align", H100_X1, 6.0,
+                     "chapter 11: refusal, the refusal direction, DPO, then the 64 tasks"),
 }  # fmt: skip
 
 
