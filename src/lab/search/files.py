@@ -29,8 +29,41 @@ READ_DESCRIPTION = "Return the whole text of one document, by the id that grep_d
 
 def grep(documents: Sequence[Document], pattern: str, limit: int = GREP_LIMIT) -> str:
     """Every line that matches ``pattern``; an invalid expression is searched as plain text."""
-    raise NotImplementedError("grep: Every line that matches ``pattern``; an invalid expression is searched as plain text")
+    try:
+        regex = re.compile(pattern, re.I)
+    except re.error:
+        regex = re.compile(re.escape(pattern), re.I)
+    hits = [
+        f"[{d.id}, line {n}] {line}"
+        for d in documents
+        for n, line in enumerate(d.text.splitlines(), 1)
+        if line and regex.search(line)
+    ]
+    if not hits:
+        return "No matching lines."
+    more = len(hits) - limit
+    return "\n".join(hits[:limit]) + (f"\n... {more} more matching lines" if more > 0 else "")
 
 
 def file_tools(documents: Sequence[Document]) -> list[FunctionTool]:
-    raise NotImplementedError("file_tools: not written yet")
+    by_id = {d.id: d for d in documents}
+
+    @function_tool(
+        "grep_documents",
+        GREP_DESCRIPTION,
+        {"pattern": {"type": "string", "description": "A regular expression, e.g. E-417"}},
+    )
+    def grep_documents(pattern: str) -> str:
+        return grep(documents, pattern)
+
+    @function_tool(
+        "read_document",
+        READ_DESCRIPTION,
+        {"document_id": {"type": "string", "description": "The id, e.g. manual-HP6-AUR"}},
+    )
+    def read_document(document_id: str) -> str:
+        if document_id not in by_id:
+            return f"No document {document_id!r}. Use an id that grep_documents prints."
+        return by_id[document_id].text
+
+    return [grep_documents, read_document]
