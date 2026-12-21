@@ -7,6 +7,7 @@ it in the system prompt. An update ("I moved to Graz") overwrites the old value 
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -24,33 +25,52 @@ MEMORY_SYSTEM = (
 
 class MemoryStore:
     def __init__(self, items: dict[str, str] | None = None) -> None:
-        raise NotImplementedError("built in the build session 02.7")
+        self.items: dict[str, str] = dict(items or {})
 
     def update(self, memories: dict[str, str]) -> None:
-        raise NotImplementedError("built in the build session 02.7")
+        self.items.update(memories)
 
     def render(self) -> str:
-        raise NotImplementedError("built in the build session 02.7")
+        if not self.items:
+            return ""
+        lines = "\n".join(f"- {k}: {v}" for k, v in self.items.items())
+        return f"Memory: facts the user told you in earlier messages.\n{lines}"
 
     def save(self, path: str | Path) -> None:
-        raise NotImplementedError("built in the build session 02.7")
+        Path(path).write_text(json.dumps(self.items, indent=1, ensure_ascii=False) + "\n", "utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> MemoryStore:
-        raise NotImplementedError("built in the build session 02.7")
+        return cls(json.loads(Path(path).read_text("utf-8")))
 
 
 def transcript(messages: Sequence[Message]) -> str:
-    raise NotImplementedError("built in the build session 02.7")
+    return "\n".join(f"{m.role.capitalize()}: {m.text}" for m in messages if m.text)
 
 
 def parse_memories(text: str) -> dict[str, str]:
     """``{"memories": [{"key", "value"}]}`` from a reply; anything malformed is skipped."""
-    raise NotImplementedError("built in the build session 02.7")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return {}
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return {}
+    items = data.get("memories", []) if isinstance(data, dict) else []
+    out = {}
+    for item in items:
+        if isinstance(item, dict) and item.get("key") and item.get("value") is not None:
+            out[str(item["key"])] = str(item["value"])
+    return out
 
 
 def extract_memories(
     client: LLMClient, store: MemoryStore, messages: Sequence[Message]
 ) -> Response:
     """One model call: new facts from ``messages`` go into ``store``."""
-    raise NotImplementedError("built in the build session 02.7")
+    known = json.dumps(store.items, ensure_ascii=False)
+    prompt = f"Current memories: {known}\n\nMessages:\n{transcript(messages)}"
+    resp = client.complete([Message.user(prompt)], system=MEMORY_SYSTEM, max_tokens=1024)
+    store.update(parse_memories(resp.text))
+    return resp
