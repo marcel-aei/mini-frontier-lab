@@ -13,7 +13,7 @@ measures. Nothing here starts a machine; ``scripts/serving_gpu.py`` runs on it.
 The engine runs the lab's GPT because the engine is written for it: ``PagedGPT`` computes the
 GPT's attention against the paged pool. The customer's model mixes full attention with linear
 attention, whose state per sequence a paged pool does not hold; its step times come from its
-reference implementation, and the simulator carries them over (lesson 13.14).
+reference implementation, and the simulator carries them over (lessons 13.14 and 13.15).
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Exercise 13.13: at how many times the customer's load do the day's batches no longer fit into
+"""Exercise 13.14: at how many times the customer's load do the day's batches no longer fit into
 the 13 hours from 18:00 to 07:00?
 
 The day's batches need their prompt and reply tokens read and written once; the GPU serves them

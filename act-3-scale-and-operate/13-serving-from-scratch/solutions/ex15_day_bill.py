@@ -1,11 +1,11 @@
-"""Exercise 13.14: what do a day on the API and a day of one H100 cost at the customer's load, and
+"""Exercise 13.15: what do a day on the API and a day of one H100 cost at the customer's load, and
 at which multiple of the load are they equal?
 
 The API bills the working day's tokens: the peak hour's bill times the day's load over the peak
 hour's (``lab.serve.traffic.PROFILE``: the ten hours sum to 10, the peak hour is 1.6). The GPU
 bills 24 hours whether it serves anything or not. The multiple at which the two days cost the
-same is higher than the peak hour's break-even of lesson 13.14, because the GPU's night and the
-quiet hours are paid for too; unless the batches fill the night (lesson 13.13).
+same is higher than the peak hour's break-even of lesson 13.15, because the GPU's night and the
+quiet hours are paid for too; unless the batches fill the night (lesson 13.14).
 
     uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex14_day_bill.py
 """

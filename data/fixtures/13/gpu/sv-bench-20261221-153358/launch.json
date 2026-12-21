@@ -1,0 +1,23 @@
+{
+ "workflow": "Train on GPU (.github/workflows/train-gcp.yml)",
+ "actions_run": 50835140799,
+ "launched": "2026-12-21T15:32:56Z",
+ "inputs": {
+  "action": "launch",
+  "provider": "nebius",
+  "plan": "sv-bench",
+  "machine": "default",
+  "provisioning": "preemptible",
+  "max_usd": "15",
+  "args": "--parts engine-load"
+ },
+ "commit": "7d4968f86171def134ce6960119f836fba2872ac",
+ "environment": {
+  "note": "as the run's environment part recorded it in sv-bench-20261221-135931",
+  "torch": "2.15.0 (cu132)",
+  "triton": "3.9.0",
+  "transformers": "5.27.1",
+  "python": "3.12 (uv managed)"
+ },
+ "gpu": "Nebius gpu-h100-sxm/1gpu-16vcpu-200gb (1x H100), preemptible"
+}

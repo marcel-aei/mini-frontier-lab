@@ -6,7 +6,7 @@ Every GPU run of the course goes through one interface, `lab.core.compute.Provid
 
 | Part | Where | What it does |
 |---|---|---|
-| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS` and chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` | name, machine, time limit; `at(plan, where)` picks the machine at another provider |
+| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS` chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` and chapter 13's `sv-bench` in `lab.serve.gpu.PLANS` | name, machine, time limit; `at(plan, where)` picks the machine at another provider |
 | Prices | `lab.core.cost.MACHINES` | USD per machine hour, per GCP region or under a provider's own key; the only place for prices |
 | Startup script | `scripts/gpu/run.sh` | checks out the commit, installs PyTorch, fetches the data, runs the plan, uploads the results, deletes the machine |
 | Object store | `lab.core.store` | the project's bucket: through `gcloud` on a GCP machine, through the bucket's S3 endpoint with an HMAC key elsewhere |
