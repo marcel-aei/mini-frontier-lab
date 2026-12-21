@@ -18,8 +18,10 @@ Goal 6: The simulator predicts the engine on the loads x1 and x8, which its step
         time to the first token within 25 percent.
 Goal 7: Little's law holds in the simulated peak hour: for every class the mean number in flight
         is within 5 percent of the arrival rate times the mean latency.
-Goal 8: The objectives hold at the customer's load on one H100, and the 99th percentile of the
-        chat's first token does not fall by more than 5 percent as the load grows.
+Goal 8: At the customer's load on one H100 the chat and the batches keep their objective for 99
+        percent; the tickets cannot at any load, because more than 1 percent of the recorded ones
+        write too many tokens for the bound on an idle GPU. The 99th percentile of the chat's
+        first token does not fall by more than 5 percent as the load grows.
 
 Run: ``make checkpoint CHAPTER=13``
 """
@@ -178,10 +180,13 @@ def test_goal7_littles_law():
         assert abs(measured / law - 1) < 0.05, c
 
 
-def test_goal8_objectives_hold_at_the_customers_load():
+def test_goal8_objectives_at_the_customers_load():
     rep = X.run_summary("qwen-x1")["reports"]
-    for c in ("chat", "agent", "batch"):
+    for c in ("chat", "batch"):
         assert rep[c]["met"] / rep[c]["n"] >= 0.99, c
+    replies = np.array([sum(r for _, r in c.turns) for c in traffic.recorded()["agent"]])
+    floor = replies * X.simulations()["models"]["qwen"]["fixed"]
+    assert (floor <= X.OBJECTIVES["agent"].task).mean() < 0.99
     runs = X.simulations()["runs"]
     scales = sorted(
         r["scale"] for n, r in runs.items() if n.startswith("qwen-x") and n[6:].isdigit()

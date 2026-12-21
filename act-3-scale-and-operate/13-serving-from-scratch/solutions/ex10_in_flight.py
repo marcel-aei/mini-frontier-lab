@@ -4,8 +4,8 @@ in flight, and how much of the H100's memory for Qwen do they take?
 Little's law gives the number in flight from the arrivals per second of ``lab.serve.traffic.day``
 and the mean latency of the simulated run at the customer's load. Each sequence in flight holds
 its blocks and Qwen's fixed state (``lab.serve.kv.bytes_per_sequence``), at its class's mean
-recorded length. At the customer's load a few dozen sequences are in flight, a few percent of
-what fits (lesson 13.6): on an H100 the customer's model is limited by its steps, not its cache.
+recorded length. At the customer's load about two sequences are in flight, 0.2 percent of the
+free memory (lesson 13.6): on an H100 the customer's model is limited by its steps, not its cache.
 
     uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex10_in_flight.py
 """

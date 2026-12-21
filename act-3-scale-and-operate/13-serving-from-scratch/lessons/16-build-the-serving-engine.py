@@ -115,7 +115,7 @@ def show_capacity() -> None:
     lengths = [len(c.tokens) for cs in traffic.recorded().values() for c in cs]
     print(f"  Qwen on an H100: {kv.max_sequences(h100, qwen, G.MAX_SEQ)} sequences reserved, "
           f"{kv.concurrent_paged(h100, qwen, lengths):.0f} in blocks")  # fmt: skip
-    runs = X.simulations()["runs"]
+    runs, tickets = X.simulations()["runs"], traffic.recorded()["agent"]
     for prefix, gpu in (("qwen-x", "H100"), ("qwen-l4-x", "L4 (calculation)")):
         scales = sorted(
             r["scale"]
@@ -125,13 +125,18 @@ def show_capacity() -> None:
         held = []
         for s in scales:
             rep = runs[f"{prefix}{s}"]["summary"]["reports"]
-            if all(rep[c]["met"] / rep[c]["n"] >= 0.99 for c in ("chat", "agent")):
+            if rep["chat"]["met"] / rep["chat"]["n"] >= 0.99:
                 held.append(s)
         top = max(held, default=0)
-        if top:
-            rep = runs[f"{prefix}{top}"]["summary"]["reports"]
-            chat, ticket = (share(rep[c]["met"], rep[c]["n"]) for c in ("chat", "agent"))
-            print(f"  {gpu}: objectives hold up to x{top} (chat {chat}, tickets {ticket})")
+        rep = runs[f"{prefix}{top}"]["summary"]["reports"]["chat"]
+        print(f"  {gpu}: the chat's objective holds up to x{top} ({share(rep['met'], rep['n'])})")
+        fixed = X.simulations()["models"][prefix.removesuffix("-x")]["fixed"]
+        written = sum(
+            sum(r for _, r in c.turns) * fixed <= X.OBJECTIVES["agent"].task for c in tickets
+        )
+        print(
+            f"  {gpu}: tickets written within their bound on an idle GPU: {share(written, len(tickets))}"
+        )
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Peak hour | 10:00 to 11:00, the profile's busiest hour | `lab.serve.traffic.PROFILE` | 1.6 times the day's mean rate by assumption (on the drawn day of lesson 13.1, chance made 11:00 to 12:00 the busiest, at 1.49 times) |
 | Memory per sequence, Qwen3.5-2B | 6 of 24 layers with keys and values (12.3 kB per token), 18 Gated DeltaNet layers (19.76 MB per sequence) | lesson 13.4 | 58.4 MB at the mean length of 3,148 tokens (calculation, matched by the H100's measurement) |
 | Sequences on an H100 | reservation of 16,384 tokens against blocks of 16 for the recorded lengths | lesson 13.6 | 308 against 1,166 for Qwen, 42 against 220 for the d20 (calculation) |
-| A ticket's floor | the mean ticket's 264 reply tokens at Qwen's 27 ms per decode step (flat from batch 1 to 256) | 264 x 0.027 | 7.1 s of the 10 s objective before any load (calculation from measured steps) |
+| A ticket's floor | the recorded tickets' reply tokens (mean 264, longest 485) at Qwen's 27 ms per decode step (flat from batch 1 to 256) | 264 x 0.027; 485 x 0.027 | 7.1 s and 13.1 s against the 10 s objective before any load; 9 of 64 tickets (14 percent, 8 to 25) lie above it (calculation from measured steps) |
 | Break-even against the API | Claude Haiku bills 0.24 USD for the peak hour at the customer's load; an H100 costs 4.50 USD per hour | 4.50 / 0.24 | 19 times the customer's load (calculation, assuming the API's prompt cache finds the 88 percent the engine's finds; without it 7.8 times) |
 | The day's batches at night | 27.6 million tokens at the 78,915 tokens per second of the simulated H100 | lesson 13.14 | 0.1 hours; the night of 13 hours holds them up to 134 times the load (calculation) |
 
@@ -35,7 +35,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-The customer stays on the API. One H100 held both interactive objectives up to four times the customer's load (no ticket missed, 29 of 29 at x4, 88 to 100 percent: one hour is too short to show 99 percent), and becomes cheaper than the API only from 19 times it (7.8 times if the API's cache found nothing); the L4 would break even at 3.8 times, but its tickets miss the objective already at the customer's load (a calculation from the datasheet). What sets the capacity is the time per token of the customer's model, not memory and not the order of the queue: the decision changes when a step gets faster, which chapter 14 measures.
+The customer stays on the API. One H100 becomes cheaper than the API only from 19 times the customer's load (7.8 times if the API's cache found nothing), the L4 from 3.8 times (a calculation from the datasheet). Both keep the chat's objective past their break-even, up to x48 and x8, but neither keeps the tickets' objective at any load: 9 of the 64 recorded tickets on the H100, and 29 on the L4, write too many tokens for 10 s even on an idle GPU. The hours simulated up to x4 show every ticket in time (29 of 29 at x4) only because they drew none of the nine. What limits the tickets is the time per token of the customer's model, not memory and not the order of the queue: that changes when a step gets faster, which chapter 14 measures. If the load grew past the break-even before that, the chat and the batches could move to the own GPU and the tickets stay on the API.
 
 The engine is built anyway, as the reference the lab measures against: continuous batching, blocks of 16 tokens with a prefix cache by chained hashes, preemption of the last sequence in queue order (lowest priority, latest arrival) by recomputation, priorities by class, decoders grouped into width buckets, and cuDNN switched off for attention. The installer batches are scheduled at night whenever a GPU serves the customer, because they are 98 percent of the tokens and only need the next morning.
 
@@ -65,13 +65,13 @@ flowchart LR
 | Prefix cache | simulated peak hour at x8 | found 97, 88 and 21 percent of the agents', batches' and chat's first prompts; computed prefill 32.8 to 4.1 million tokens | lesson 13.8 |
 | An agent's turns | 64 recorded tickets | 4.3 turns, prompts 3.6 times the final length, 26 prompt tokens per reply token; 92 percent of the agents' prompt tokens found in the cache at x8 | lesson 13.9 |
 | Little's law | simulated peak hour at x8 | in flight equals arrivals times latency for each class; 19 on average, 95 percent of them batches | lesson 13.10 |
-| Where the tickets break, Qwen on the H100 | simulated peak hour, x1 to x64 | all tickets within up to x4 (29 of 29 at x4, 88 to 100 percent); 90 percent at x8 (56 of 62, 80 to 95 percent); chat 99.9 percent up to x48 | lesson 13.11 |
+| Where the objectives break, Qwen on the H100 | simulated peak hour, x1 to x64; 64 recorded tickets | chat 99.9 percent up to x48 (6,922 of 6,927), 95 percent at x64; tickets: at most 86 percent on an idle GPU (55 of 64, 75 to 92 percent, a calculation); the load adds 5 misses of 128 at x16 and 62 of 253 at x32 | lesson 13.11 |
 | Simulator against engine, grid model | 5 loads on the H100 | throughput within 1 percent and p99 of the first token 3 to 25 percent short up to x8; at x32 throughput 22 percent too high | lesson 13.12 |
 | What the grid did not see | 4 runs, 3 versions of the engine | cuDNN on a growing width 44.8 against 12.5 ms per step; with one padded rectangle, steps of 9 to 64 decoders took 1.38 times the prediction; with buckets 1.03; fitted under load 0.99 to 1.05 for every kind of step, the load x8 included, which was not in the fit | lesson 13.13 |
 | Policies for three classes | simulated peak hour, x8, x16, x32 | priorities identical to arrival order; batches at night lifted the tickets at x32 from 66 (168 of 253, 60 to 72 percent) to 91 percent (230 of 253, 87 to 94 percent) | lesson 13.14 |
-| Capacity and cost | simulated peak hours | H100: objectives up to x4, break-even at x19.1; L4 (calculation): tickets 50 percent at x1 (5 of 10, 24 to 76 percent), break-even at x3.8 | lesson 13.15 |
+| Capacity and cost | simulated peak hours | H100: chat up to x48, break-even at x19.1; L4 (calculation): chat up to x8, break-even at x3.8; tickets at no load (written in time on an idle GPU: 55 and 35 of 64) | lesson 13.15 |
 
-What would have changed the decision: a ticket objective met up to the break-even load, which needs a faster decode step (at 10 ms instead of 27 a ticket's floor falls from 7.1 to 2.6 s, a calculation; whether the tail then holds to x19 is not measured), or a customer whose peak hour brings twenty times today's load.
+What would have changed the decision: a customer whose peak hour brings twenty times today's load, together with a ticket objective met at that load. The second needs a faster decode step: at 20 ms instead of 27 the longest recorded ticket's floor falls from 13.1 to 9.7 s, at 10 ms to 4.9 s (a calculation; whether the tail then holds to x19 is not measured).
 
 ## 6. Cost and operations
 
@@ -79,13 +79,13 @@ The four GPU runs took 13,936 seconds of H100 time, at most 17.4 USD at the on-d
 
 The first simulator was wrong by a factor of two to three, and the cause was in the measurement, not in the model: the step grid repeated each shape, so it never paid for cuDNN's plan per shape, and its decoders all had the same length, so it never paid for padding. An engine benchmark has to run steps the way production runs them, and the step-time model is fitted on steps under load, with the grid kept for the shapes the load does not reach. A simulator is trusted only up to the loads it was checked at: at saturation the grid's model was 22 percent too optimistic, because the steps there read more context than any step of the grid.
 
-Failure modes: a full cache preempts the last sequence in queue order and recomputes it, which cost at most 1 percent of the prefill even at x24; the objective broke earlier, from step time. A burst raises the tickets' tail long before their median. A prompt whose first tokens vary per request (a date, a name) defeats the prefix cache.
+Failure modes: a full cache preempts the last sequence in queue order and recomputes it, which cost at most 1 percent of the prefill even at x24; the objective broke earlier, from step time. A short test hour hides a tail: up to x4 the simulated hours drew none of the long tickets. A prompt whose first tokens vary per request (a date, a name) defeats the prefix cache.
 
 ## 7. Trade-offs and open questions
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| Stay on the API | serve on one H100 | the H100's capacity (x4) lies below its break-even (x19) |
+| Stay on the API | serve on one H100 | the customer's load is a nineteenth of the H100's break-even, and the tickets miss their objective at any load |
 | Ticket objective as the model's time | wall time including the tools | the API's recordings contain the model's time only; the tools are the customer's systems |
 | Continuous batching | static batching | the chat waited 7.3 s at the median under static batching |
 | Blocks of 16 with a prefix cache | a reservation per sequence | 3.8 times as many sequences fit; 97 percent of an agent's first prompt is found |
@@ -94,4 +94,4 @@ Failure modes: a full cache preempts the last sequence in queue order and recomp
 | Step-time model fitted under load | fitted on the grid only | the grid's model missed saturation by 22 percent |
 | Batches at night | priorities in the peak hour | priorities only order a queue, and at these loads nothing queued |
 
-Open: the engine serves the lab's d20, not the customer's model, whose linear-attention state a paged pool does not hold; Qwen's step times come from Hugging Face's implementation, which is launch-bound (lesson 12.4), so its capacity here is a lower bound for an optimised engine. One hour holds 10 to 29 tickets at the loads up to x4, too few to show 99 percent with confidence. The L4 was not measured. Why the large steps at saturation cost more per context token than the grid's is not explained; the runs do not separate the scattered blocks from the larger number of groups.
+Open: the engine serves the lab's d20, not the customer's model, whose linear-attention state a paged pool does not hold; Qwen's step times come from Hugging Face's implementation, which is launch-bound (lesson 12.4), so its capacity here is a lower bound for an optimised engine. The share of tickets that are too long rests on 64 recorded episodes, and they are the frontier models' replies; the customer's own model may write longer or shorter ones. The L4 was not measured. Why the large steps at saturation cost more per context token than the grid's is not explained; the runs do not separate the scattered blocks from the larger number of groups.

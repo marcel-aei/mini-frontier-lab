@@ -7,7 +7,7 @@ bills 24 hours whether it serves anything or not. The multiple at which the two 
 same is higher than the peak hour's break-even of lesson 13.15, because the GPU's night and the
 quiet hours are paid for too; unless the batches fill the night (lesson 13.14).
 
-    uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex14_day_bill.py
+    uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex15_day_bill.py
 """
 
 from __future__ import annotations
