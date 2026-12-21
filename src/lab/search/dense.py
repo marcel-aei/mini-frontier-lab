@@ -14,11 +14,8 @@ import numpy as np
 
 class DenseIndex:
     def __init__(self, ids: Sequence[str], vectors: np.ndarray):
-        self.ids = list(ids)
-        self.vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+        raise NotImplementedError("__init__: not written yet")
 
     def rank_vectors(self, queries: np.ndarray, k: int = 10) -> list[list[str]]:
         """Top ``k`` chunk ids for each row of ``queries``."""
-        sims = queries @ self.vectors.T
-        order = np.argsort(-sims, axis=1, kind="stable")[:, :k]
-        return [[self.ids[i] for i in row] for row in order]
+        raise NotImplementedError("rank_vectors: Top ``k`` chunk ids for each row of ``queries``")
