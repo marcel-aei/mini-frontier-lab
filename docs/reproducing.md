@@ -49,7 +49,7 @@ In all, about 158 USD of machine time (calculation). Two evaluations were split 
 
 ## The GPU runs of chapter 12
 
-Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and one of `hw-multi` on eight, all at Nebius. Each repeated the parts that failed or changed in the one before; `lab.hardware.examples.PARTS` says which run holds which measurement, and only the valid parts are kept. Each folder holds `launch.json`. A repetition needs one run of each plan with empty `args`, at the current commit: `hw-bench` with `max_usd` 5, `hw-multi` with `max_usd` 18. Timings will differ from machine to machine; the lessons' claims are about bounds and ratios, which a repetition should reproduce.
+Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and one of `hw-multi` on eight, all at Nebius. Each repeated the parts that failed or changed in the one before; `lab.hardware.examples.PARTS` says which run holds which measurement, and only the valid parts are kept. Each folder holds `launch.json`. A repetition needs one run of each plan with empty `args`, at the current commit: `hw-bench` with `max_usd` 5, `hw-multi` with `max_usd` 18 (with `provisioning` `preemptible` when Nebius has no regular machine of eight GPUs free, as for the recorded run). Timings will differ from machine to machine; the lessons' claims are about bounds and ratios, which a repetition should reproduce.
 
 | Run | Plan | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
 |---|---|---|---|---|---|---|
@@ -57,6 +57,7 @@ Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and o
 | `hw-bench-20261220-165424` | hw-bench | `--parts train-profile,decode,replay,sft,qwen-memory` | 746 | 0.93 | decode, replay, sft | 12.4, 12.5, 12.17 |
 | `hw-bench-20261220-174018` | hw-bench | `--parts qwen-memory,train-profile` | 540 | 0.68 | train-profile | 12.5 |
 | `hw-bench-20261220-185536` | hw-bench | `--parts qwen-memory` | 580 | 0.73 | qwen-memory | 12.10 |
+| `hw-multi-20261221-103700` | hw-multi | | 333 | at most 3.33 (preemptible, below the on-demand price) | environment-multi, collectives, ddp, zero | 12.11, 12.12, 12.13 |
 
 The costs are 4.50 USD per hour times the seconds the script reported, without the machine's start and setup, which took about as long again.
 

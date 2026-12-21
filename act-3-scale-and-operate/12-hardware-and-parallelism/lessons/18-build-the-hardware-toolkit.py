@@ -42,7 +42,7 @@ import json
 
 import torch
 
-from lab.hardware import budget, flash, monitor, roofline, specs, spot
+from lab.hardware import budget, collectives, flash, monitor, roofline, specs, spot
 from lab.hardware import examples as X
 from lab.pretrain import examples as PX
 
@@ -89,6 +89,29 @@ def show_precision() -> None:
     print()
 
 
+def show_many_gpus() -> None:
+    print("Step 5: eight GPUs against the ring, data parallelism and ZeRO-3\n")
+    m = X.gpu("collectives")
+    ar = [r for r in m["rows"] if r["op"] == "all_reduce" and r["world"] > 1]
+    cost = collectives.fit_cost(ar)
+    print(
+        f"  fitted ring: {cost.alpha * 1e6:.1f} us per round, {cost.beta / 1e9:.0f} GB/s per link"
+    )
+    for own in m["ring"][-1:]:
+        lib = next(r for r in ar if r["world"] == own["world"] and r["bytes"] == own["bytes"])
+        print(f"  {own['bytes'] / 1e9:.2f} GB on {own['world']} GPUs: own ring "
+              f"{own['seconds'] * 1e3:.1f} ms, library {lib['seconds'] * 1e3:.1f} ms")  # fmt: skip
+    d = X.gpu("ddp")["rows"]
+    one = next(r["seconds"] for r in d if r["world"] == 1)
+    for r in (r for r in d if r["world"] == 8):
+        print(f"  data parallel on 8 GPUs, {r['kind']:15s}: {one / r['seconds']:.0%} of linear")
+    z = X.gpu("zero")
+    for r in z["rows"]:
+        own_peak = (r["peak"] - r["memory_held_before"]) / 2**30
+        print(f"  {r['kind']:13s}: step peak {own_peak:.1f} GiB per GPU")
+    print()
+
+
 def show_operations() -> None:
     print("Step 6: checkpoints and the monitor\n")
     for mtbf in (3600, 4 * 3600, 24 * 3600):
@@ -108,4 +131,5 @@ if __name__ == "__main__":
     show_roofline()
     show_kernels()
     show_precision()
+    show_many_gpus()
     show_operations()

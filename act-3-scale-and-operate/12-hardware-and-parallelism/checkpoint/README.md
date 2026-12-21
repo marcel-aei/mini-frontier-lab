@@ -12,6 +12,7 @@
 | Monitor and checkpoints | the slow-step rule finds all eight saves of chapter 09's main run and no alarm fires on a healthy run; Young and Daly's interval has a lower overhead than half or twice it | chapter 09's logs |
 | Measured roofline | every copy, matrix product and decode step on the H100 is slower than its bound; tiled attention beats naive attention from 2,048 tokens and moves fewer bytes; the fused normalization is more than five times faster than the eager one at the largest size | recorded H100 run, the datasheet |
 | Profiles | a decode step keeps the GPU busy for less than half of its time; TF32 and `torch.compile` more than double the MFU of chapter 09's training step | recorded H100 profiles |
+| Eight GPUs | the fitted ring predicts every all-reduce from 64 MB on 2 and 4 GPUs within 30 percent and is beaten on 8; the library beats the own ring; data parallelism keeps more than 85 percent of linear scaling; ZeRO-3 lowers the peak per GPU, and the planner stays below both peaks | recorded run on eight H100 |
 
 ```bash
 make checkpoint CHAPTER=12

@@ -32,13 +32,15 @@ def fp8_pairs() -> list[tuple[str, str]]:
             if (RUNS_DIR / f"{n}.json").exists()]  # fmt: skip
 
 
-# Which recorded GPU run holds each measurement. Three hw-bench runs, each repeating the parts
+# Which recorded GPU run holds each measurement. Four hw-bench runs, each repeating the parts
 # that failed or were changed in the one before (an out-of-memory error, step times that were
-# not recorded, the training step in three settings); only the valid parts are kept.
+# not recorded, the training step in three settings, memory that one case left to the next);
+# only the valid parts are kept. One hw-multi run on eight H100 (a preemptible machine).
 BENCH = "hw-bench-20261220-162521"
 BENCH2 = "hw-bench-20261220-165424"
 BENCH3 = "hw-bench-20261220-174018"
 BENCH4 = "hw-bench-20261220-185536"
+MULTI = "hw-multi-20261221-103700"
 PARTS = {
     "environment": BENCH,
     "roofline": BENCH,
@@ -48,6 +50,10 @@ PARTS = {
     "decode": BENCH2,
     "replay": BENCH2,
     "sft": BENCH2,
+    "environment-multi": MULTI,
+    "collectives": MULTI,
+    "ddp": MULTI,
+    "zero": MULTI,
 }
 
 

@@ -1,6 +1,6 @@
 # Design Doc 12 · Which Hardware the Customer's Model Needs, and What Its Hours Buy
 
-**Chapter:** [12 Hardware and Parallelism](../act-3-scale-and-operate/12-hardware-and-parallelism/) · **As of:** 2026-12-20 · **Customer:** the model of chapter 10 is retrained every week as the suite grows and is to serve requests; which accelerator does it need, where do its GPU hours go, what can a token cost, and when does the lab need more than one GPU?
+**Chapter:** [12 Hardware and Parallelism](../act-3-scale-and-operate/12-hardware-and-parallelism/) · **As of:** 2026-12-21 · **Customer:** the model of chapter 10 is retrained every week as the suite grows and is to serve requests; which accelerator does it need, where do its GPU hours go, what can a token cost, and when does the lab need more than one GPU?
 
 Written as an engineering design doc for the customer: requirements first, numbers before boxes, and a decision that a measurement can prove wrong. Every measured share carries its n and a 95 percent interval; every number that is a calculation says so. The GPU measurements are recorded runs on one H100 SXM (Nebius, plan `hw-bench`) and eight H100 in one machine (plan `hw-multi`); the fp8 runs are CPU runs of chapter 09's model against its three seeds. Timings are medians of repeated runs on one machine and carry no interval; they say what this machine did, not what every H100 does.
 
@@ -38,7 +38,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-One H100 per run, on demand at Nebius, for training and for the measurements; the customer's model is fine-tuned on one GPU, with LoRA where its quality suffices and fully where it does not, since both fit. Before any hardware is added, the code is brought to the roofline: TF32 and `torch.compile` for training (13 to 32 percent MFU on chapter 09's step), batching for decode, where the step is launch-bound and a batch of 256 costs what a batch of 8 does. fp8 is allowed for training the lab's own models, with a scale per tensor, because its cost stays below a change of seed. Data parallelism with sharded states is the tool when one GPU is too slow, never tensor or pipeline parallelism for a model that fits. Checkpoints are saved at Young and Daly's interval for the provider's measured preemption rate, and every run is watched by rules on its own log.
+One H100 per run, on demand at Nebius, for training and for the measurements; the customer's model is fine-tuned on one GPU, with LoRA where its quality suffices and fully where it does not, since both fit. Before any hardware is added, the code is brought to the roofline: TF32 and `torch.compile` for training (13 to 32 percent MFU on chapter 09's step), batching for decode, where the step is launch-bound and a batch of 256 costs what a batch of 8 does. fp8 is allowed for training the lab's own models, with a scale per tensor, because its cost stays below a change of seed. Data parallelism with sharded states is the tool when one GPU is too slow, never tensor or pipeline parallelism for a model that fits; on eight H100 it kept 93 percent of linear scaling (lesson 12.12). Checkpoints are saved at Young and Daly's interval for the provider's measured preemption rate, and every run is watched by rules on its own log.
 
 ```mermaid
 flowchart LR
@@ -71,7 +71,9 @@ flowchart LR
 | fp8 with scales against full precision | 3 seeds, paired on chapter 09's validation text | +0.0017, +0.0018, +0.0022 bits per byte; seeds differ by 0.0034 to 0.0093 | lesson 12.9 |
 | fp8 without scales | 1 seed | +0.63 bits per byte (0.615 to 0.644), 1.6 percent of block weights rounded to zero | lesson 12.9 |
 | Peak memory, fine-tuning Qwen3.5-2B | 9 cases | LoRA 7.1 to 28.6 GB, plan within 0.5 percent; full fine-tuning 37.6 to 44.9 GB, plan 11 to 16 percent low | lesson 12.10 |
-| Collectives, DDP and ZeRO-3 on 8 H100 | PENDING | PENDING | lessons 12.11 to 12.13 |
+| All-reduce on 8 H100 with NVLink | 2, 4 and 8 GPUs, 1 KB to 2 GB | 343, 361 and 473 GB/s bus bandwidth at 2 GB; 31 to 42 microseconds per call for small messages, nearly independent of the GPUs; the own ring 3.5 times slower at 1 GB | lesson 12.11 |
+| Data-parallel training of chapter 09's model | 1 to 8 GPUs, 10 steps each | 92 to 93 percent scaling efficiency on 8 GPUs (552,000 tokens per second); own code as fast as PyTorch's DDP; overlap changes the step by about 1 ms | lesson 12.12 |
+| ZeRO-3 on 8 H100, d26 with AdamW | 5 steps each | states 14.5 to 1.8 GiB per GPU; step peak 41.0 to 28.7 GiB, both about 10 percent above the plan; 0.242 against 0.249 s per step | lesson 12.13 |
 | Checkpoint saves of chapter 09's main run | 8 saves | 56 s each, 7.4 percent of the run | lesson 12.15 |
 | Monitor on chapter 09's main run | 8,316 steps | 8 slow steps (the saves), 3 loss spikes that recovered; 34 percent MFU on 8 H100 | lesson 12.16 |
 
@@ -94,4 +96,4 @@ Operations: every run saves at Young and Daly's interval for the provider's pree
 | Data parallelism with ZeRO | tensor or pipeline parallelism | the customer's model fits on one GPU |
 | Checkpoint interval from the preemption rate | a fixed ten minutes | ten minutes is right only at a preemption about every hour |
 
-Open: the decode step was measured with Hugging Face's eager code; how close a serving engine with CUDA graphs and continuous batching comes to the bound is chapter 13's measurement. fp8 was measured on a small model on a CPU with emulated rounding; whether its quality holds at the customer's model's size, and what it saves in time there, was not measured. The planner is a lower bound for full fine-tuning; its missing moments (the optimizer step's temporaries, the backward pass's peak) are described, not yet modelled. The preemption rate of Spot capacity was not measured.
+Open: the overlap of the gradient exchange could not be shown on NVLink, where the exchange is 4 percent of the step; between machines it would matter, and the lab has not measured a run across machines. The eight-GPU run used a preemptible machine, because no regular one was free on three attempts. The decode step was measured with Hugging Face's eager code; how close a serving engine with CUDA graphs and continuous batching comes to the bound is chapter 13's measurement. fp8 was measured on a small model on a CPU with emulated rounding; whether its quality holds at the customer's model's size, and what it saves in time there, was not measured. The planner is a lower bound for full fine-tuning; its missing moments (the optimizer step's temporaries, the backward pass's peak) are described, not yet modelled. The preemption rate of Spot capacity was not measured.

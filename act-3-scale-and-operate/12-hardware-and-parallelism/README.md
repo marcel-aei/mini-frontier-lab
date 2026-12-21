@@ -60,9 +60,9 @@ Chapter 07 (the transformer), chapter 09 (pretraining, its main run on 8 H100 an
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 12.10 | [The Memory of a Fine-Tuning Step](lessons/10-the-memory-of-a-fine-tuning-step.ipynb) | Does full fine-tuning of the customer's model fit on one H100, and can a plan say so in advance? | Yes, 38 to 45 GB; the plan matches LoRA to 0.5 percent and is 11 to 16 percent low for full fine-tuning |
-| 12.11 | [Collectives on Eight GPUs](lessons/11-collectives-on-eight-gpus.ipynb) | PENDING | PENDING |
-| 12.12 | [Data Parallelism from Scratch](lessons/12-data-parallelism-from-scratch.ipynb) | PENDING | PENDING |
-| 12.13 | [Sharding the Optimizer State](lessons/13-sharding-the-optimizer-state.ipynb) | PENDING | PENDING |
+| 12.11 | [Collectives on Eight GPUs](lessons/11-collectives-on-eight-gpus.ipynb) | How fast do eight H100 exchange a tensor? | 343 to 473 GB/s bus bandwidth for large messages, a fixed 30 to 40 microseconds per call for small ones; the own ring is 3.5 times slower |
+| 12.12 | [Data Parallelism from Scratch](lessons/12-data-parallelism-from-scratch.ipynb) | How much of eight GPUs does data-parallel training keep? | 92 to 93 percent on chapter 09's model, with the own fifty lines as with PyTorch's DDP |
+| 12.13 | [Sharding the Optimizer State](lessons/13-sharding-the-optimizer-state.ipynb) | How much memory per GPU does ZeRO-3 save? | The states fall from 14.5 to 1.8 GiB, the step's peak only from 41 to 29 GiB, because the activations stay |
 | 12.14 | [When a Model Has to Be Split](lessons/14-when-a-model-has-to-be-split.ipynb) | Does the customer's model need tensor or pipeline parallelism? | No: it fits on one H100; splitting it would cost 6 to 43 percent in traffic or idle time (a calculation) |
 
 ### Operating runs and their cost
@@ -95,9 +95,9 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 12.8 | How fast naive attention would be at the memory roof | [`ex08_naive_at_the_memory_roof.py`](solutions/ex08_naive_at_the_memory_roof.py) |
 | 12.9 | How many gradient entries vanish in e5m2 | [`ex09_gradient_underflow.py`](solutions/ex09_gradient_underflow.py) |
 | 12.10 | Where the peak of a full fine-tuning step is | [`ex10_where_the_peak_is.py`](solutions/ex10_where_the_peak_is.py) |
-| 12.11 | PENDING | PENDING |
-| 12.12 | PENDING | PENDING |
-| 12.13 | PENDING | PENDING |
+| 12.11 | From which message size on an all-reduce pays more for bytes than for latency | [`ex11_bucket_size.py`](solutions/ex11_bucket_size.py) |
+| 12.12 | How much of the cost of data parallelism the gradient exchange explains | [`ex12_exposed_exchange.py`](solutions/ex12_exposed_exchange.py) |
+| 12.13 | How deep the model can grow before a step no longer fits, with and without ZeRO-3 | [`ex13_largest_model.py`](solutions/ex13_largest_model.py) |
 | 12.14 | From what size on ZeRO-3 on 8 H100 is not enough | [`ex14_when_zero_is_not_enough.py`](solutions/ex14_when_zero_is_not_enough.py) |
 | 12.15 | Below which preemption rate the main run is cheaper on demand | [`ex15_spot_or_on_demand.py`](solutions/ex15_spot_or_on_demand.py) |
 | 12.16 | A rule that compares the loss with a reference run | [`ex16_reference_rule.py`](solutions/ex16_reference_rule.py) |

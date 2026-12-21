@@ -21,6 +21,10 @@ Goal 7: Every measurement on the H100 stays behind the roofline: copies below th
 Goal 8: The profiles say where the time goes: a decode step keeps the GPU busy for less than
         half of its time, and TF32 with ``torch.compile`` more than doubles the MFU of chapter
         09's training step.
+Goal 9: Eight GPUs do what the models say: the fitted ring predicts every all-reduce of 64 MB
+        and more on 2 and 4 GPUs within 30 percent and is beaten on 8, where the switch adds;
+        the library beats the own ring, data parallelism keeps more than 85 percent of linear
+        scaling, and ZeRO-3 lowers the peak per GPU, which the planner bounds from below.
 
 Run: ``make checkpoint CHAPTER=12``
 """
@@ -32,6 +36,7 @@ import pytest
 import torch
 
 from lab.hardware import checks, flash, memory, monitor, spot
+from lab.hardware import collectives as C
 from lab.hardware import examples as X
 from lab.hardware import roofline as R
 from lab.hardware import specs as S
@@ -148,3 +153,26 @@ def test_goal8_the_profiles_say_where_the_time_goes():
            for s in t["settings"]}  # fmt: skip
     assert mfu["fp32"] < mfu["tf32"] < mfu["tf32+compile"]
     assert mfu["tf32+compile"] > 2 * mfu["fp32"]
+
+
+def test_goal9_eight_gpus_do_what_the_models_say():
+    m = X.gpu("collectives")
+    ar = [r for r in m["rows"] if r["op"] == "all_reduce" and r["world"] > 1]
+    cost = C.fit_cost(ar)
+    for r in (r for r in ar if r["bytes"] >= 2**26):
+        model = C.ring_seconds(r["bytes"], r["world"], cost.alpha, cost.beta)
+        if r["world"] < 8:
+            assert abs(model - r["seconds"]) < 0.3 * r["seconds"]
+        else:  # the switch adds, so eight GPUs beat any ring over the links
+            assert r["seconds"] < model
+    for own in m["ring"]:
+        lib = next(r for r in ar if r["world"] == own["world"] and r["bytes"] == own["bytes"])
+        assert lib["seconds"] < own["seconds"]
+    d = X.gpu("ddp")["rows"]
+    one = next(r["seconds"] for r in d if r["world"] == 1)
+    assert all(one / r["seconds"] > 0.85 for r in d)
+    z = X.gpu("zero")
+    peak = {r["kind"]: r["peak"] - r["memory_held_before"] for r in z["rows"]}
+    assert peak["zero-3"] < peak["data parallel"]
+    assert peak["data parallel"] > z["plan"]["peak"] * 2**30
+    assert peak["zero-3"] > z["plan_zero3"]["peak"] * 2**30
