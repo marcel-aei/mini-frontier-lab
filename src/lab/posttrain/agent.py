@@ -39,30 +39,62 @@ class Example:
 
 
 def render(tokenizer, messages, system, tools, generation: bool) -> list[int]:
-    raise NotImplementedError
+    ids = tokenizer.apply_chat_template(
+        hf_messages(messages, system), tools=hf_tools(tools) or None,
+        add_generation_prompt=generation, enable_thinking=False, tokenize=True,
+    )  # fmt: skip
+    return list(ids["input_ids"] if hasattr(ids, "keys") else ids)
 
 
 def sft_examples(tokenizer, run: EnvRun, customer) -> list[Example]:
     """One example per assistant turn of a recorded episode. A turn whose rendering does not
     extend the rendered prefix (a template that rewrites history) is skipped."""
-    raise NotImplementedError
+    env = Env(run.task, customer, run.defense)
+    system, tools = env.system(), [t.tool for t in env.tools()]
+    out = []
+    for i, m in enumerate(run.messages):
+        if m.role != "assistant":
+            continue
+        prefix = render(tokenizer, run.messages[:i], system, tools, generation=True)
+        full = render(tokenizer, run.messages[: i + 1], system, tools, generation=False)
+        if full[: len(prefix)] == prefix and len(full) > len(prefix):
+            out.append(Example(prefix, full[len(prefix) :]))
+    return out
 
 
 def frontier_examples(tokenizer, providers: Sequence[str] = ("anthropic", "openai")):
     """The SFT data: the turns of the passed teacher episodes (requests of other customers),
     each with the level of its task."""
-    raise NotImplementedError
+    from lab.posttrain import teachers
+
+    out = []
+    for p in providers:
+        for run in teachers.runs(p):
+            if run.passed:
+                c = customer_of(check_train(run.task).seed)
+                out += [(e, run.task.level) for e in sft_examples(tokenizer, run, c)]
+    return out
 
 
 def train_tasks(n: int, seed: int = 0, levels: Sequence[int] = (1, 2)) -> list[tuple[EnvTask, int]]:
     """``n`` tasks of other customers, cycling through ``levels``: (task, customer seed)."""
-    raise NotImplementedError
+    out = []
+    for i in range(n):
+        s = TRAIN_SEEDS[(seed * 7919 + i) % len(TRAIN_SEEDS)]
+        level = levels[i % len(levels)]
+        try:
+            task = make_task(make_customer(s), level, 1000 + i, prefix="train")
+        except StopIteration:  # a calendar without a free slot
+            continue
+        if trainable(task):
+            out.append((task, s))
+    return out
 
 
 def turn_examples(turns) -> list[Example]:
     """Every turn the model generated in an episode, as (prompt, completion): GRPO gives all of
     them the episode's advantage."""
-    raise NotImplementedError
+    return [Example(list(t.prompt_ids), list(t.reply_ids)) for t in turns if t.reply_ids]
 
 
 QWEN_TARGETS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",

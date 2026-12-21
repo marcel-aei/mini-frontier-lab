@@ -41,16 +41,35 @@ THINK = re.compile(r"<think>.*?</think>\s*", re.S)
 
 def parse_calls(text: str, start: int = 0) -> tuple[str, list[ToolCall]]:
     """The text before the first call and the calls, in the template's XML format."""
-    raise NotImplementedError
+    calls = []
+    for i, m in enumerate(CALL.finditer(text)):
+        args: dict[str, Any] = {}
+        for k, v in PARAM.findall(m.group(2)):
+            v = v.strip()
+            try:
+                args[k] = json.loads(v) if re.fullmatch(r"-?\d+(\.\d+)?|true|false", v) else v
+            except json.JSONDecodeError:
+                args[k] = v
+        calls.append(ToolCall(f"call_{start + i}", m.group(1), args))
+    head = CALL.split(text)[0] if calls else text
+    return THINK.sub("", head).strip(), calls
 
 
 def hf_messages(messages: Sequence[Message], system: str | None) -> list[dict[str, Any]]:
     """Chat Completions messages, with tool arguments as dicts (the template iterates them)."""
-    raise NotImplementedError
+    out = chat_messages(messages, system)
+    for m in out:
+        for c in m.get("tool_calls") or []:
+            c["function"]["arguments"] = json.loads(c["function"]["arguments"])
+    return out
 
 
 def hf_tools(tools: Sequence[Tool]) -> list[dict[str, Any]]:
-    raise NotImplementedError
+    return [
+        {"type": "function", "function": {"name": t.name, "description": t.description,
+                                          "parameters": t.input_schema}}
+        for t in tools
+    ]  # fmt: skip
 
 
 @dataclass
@@ -72,10 +91,33 @@ class HFClient:
     turns: list[Turn] = field(default_factory=list)
 
     def render(self, messages, system, tools) -> list[int]:
-        raise NotImplementedError
+        ids = self.tokenizer.apply_chat_template(
+            hf_messages(messages, system), tools=hf_tools(tools) or None,
+            add_generation_prompt=True, enable_thinking=self.thinking, tokenize=True,
+        )  # fmt: skip
+        return list(ids["input_ids"] if hasattr(ids, "keys") else ids)
 
     def complete(
         self, messages: Sequence[Message], *, system: str | None = None,
         tools: Sequence[Tool] = (), max_tokens: int = 1024,
     ) -> Response:  # fmt: skip
-        raise NotImplementedError
+        import torch
+
+        prompt = self.render(messages, system, tools)
+        t0 = time.perf_counter()
+        x = torch.tensor([prompt], device=self.model.device)
+        kw = {"do_sample": self.temperature > 0}
+        if self.temperature > 0:
+            kw["temperature"] = self.temperature
+        with torch.no_grad():
+            out = self.model.generate(x, max_new_tokens=max_tokens, **kw)
+        reply = out[0, len(prompt) :].tolist()
+        self.turns.append(Turn(prompt, reply))
+        text = self.tokenizer.decode(reply, skip_special_tokens=True)
+        head, calls = parse_calls(text, start=sum(len(t.reply_ids) for t in self.turns))
+        blocks: list[Block] = ([Text(head)] if head else []) + list(calls)
+        stop = "tool_use" if calls else ("end_turn" if len(reply) < max_tokens else "max_tokens")
+        return Response(
+            self.provider, self.name, tuple(blocks), stop, Usage(len(prompt), len(reply)),
+            latency_s=time.perf_counter() - t0,
+        )  # fmt: skip
