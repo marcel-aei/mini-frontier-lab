@@ -10,7 +10,7 @@ import torch
 
 from lab.model.generate import generate
 from lab.model.gpt import GPT, GPTConfig
-from lab.serve import slo, traffic
+from lab.serve import engine, slo, traffic
 from lab.serve.blocks import BlockAllocator, chain
 from lab.serve.engine import ModelExecutor, StepShape, Trace, run
 from lab.serve.paged import PagedGPT
@@ -81,17 +81,30 @@ def test_engine_equals_generate(model, policy, share):
     assert alloc.used == 0
 
 
-def test_decode_groups_change_nothing(model):
+def test_decode_groups_change_nothing(model, monkeypatch):
     reqs = random_requests(seed=5)
     outs = []
-    for gather in (2**30, 1):  # one group for all decoders, or one per sequence
+    for slots in (2**18, 1):  # few padded groups, or one per sequence
+        monkeypatch.setattr(engine, "GROUP_SLOTS", slots)
         sched = Scheduler(BlockAllocator(40, 4), max_seqs=8)
-        outs.append(
-            run(reqs, sched, ModelExecutor(PagedGPT(model, 40, 4, gather), clock=tick())).outputs
-        )
+        outs.append(run(reqs, sched, ModelExecutor(PagedGPT(model, 40, 4), clock=tick())).outputs)
     assert outs[0] == outs[1]
     for r in reqs:
         assert outs[1][r.id] == generate(model, list(r.prompt), r.output_len).tokens
+
+
+def test_decode_groups_pad_to_buckets():
+    groups = engine.decode_groups([100, 300, 3000, 3100, 5000])
+    assert [(len(m), b, w) for m, b, w in groups] == [
+        (1, 1, 256),
+        (1, 1, 512),
+        (2, 2, 4352),
+        (1, 1, 6656),
+    ]
+    big = engine.decode_groups([1000] * 300)
+    assert sum(len(m) for m, _, _ in big) == 300 and all(
+        b * w <= engine.GROUP_SLOTS for _, b, w in big
+    )
 
 
 def test_preemption_recomputes_the_same_tokens(model):

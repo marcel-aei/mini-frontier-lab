@@ -3,7 +3,9 @@
 ``step_grid`` builds sequences of the wanted lengths directly in the pool (each with its own
 blocks, filled with random tokens: the time of a step does not depend on what the tokens are),
 and times one step for each shape: a decode of ``batch`` sequences at ``context`` tokens, a
-prefill of ``tokens`` new tokens after ``start`` cached ones, or both in one step.
+prefill of ``tokens`` new tokens after ``start`` cached ones, or both in one step; with
+``spread``, the decoders' lengths are spread evenly up to ``context``, so that they fall into
+several of the engine's groups (``lab.serve.engine.decode_groups``).
 """
 
 from __future__ import annotations
@@ -33,9 +35,14 @@ def _seq(length: int, first_block: int, block_size: int, vocab: int, gen) -> Seq
 def works_for(case: dict, block_size: int, vocab: int, gen) -> tuple[list[Work], int]:
     """The step of one case, and how many blocks its sequences use."""
     works, block = [], 0
-    for _ in range(case.get("batch", 0)):  # decoding sequences: one new token each
-        s = _seq(case["context"] + 1, block, block_size, vocab, gen)
-        works.append(Work(s, case["context"], 1))
+    b = case.get("batch", 0)
+    if case.get("spread"):  # lengths spread evenly up to the context: several groups
+        contexts = [round(64 + (case["context"] - 64) * k / max(b - 1, 1)) for k in range(b)]
+    else:
+        contexts = [case.get("context", 0)] * b
+    for context in contexts:  # decoding sequences: one new token each
+        s = _seq(context + 1, block, block_size, vocab, gen)
+        works.append(Work(s, context, 1))
         block += len(s.blocks)
     for _ in range(case.get("prefills", 0)):
         s = _seq(case["start"] + case["tokens"], block, block_size, vocab, gen)
@@ -73,7 +80,8 @@ def default_cases(tiny: bool = False) -> list[dict]:
     if tiny:
         return ([{"batch": b, "context": c} for b in (1, 4) for c in (8, 32)]
                 + [{"prefills": 1, "tokens": n, "start": s} for n in (8, 32) for s in (0, 16)]
-                + [{"batch": 4, "context": 16, "prefills": 1, "tokens": 16, "start": 0}])  # fmt: skip
+                + [{"batch": 4, "context": 16, "prefills": 1, "tokens": 16, "start": 0}]
+                + [{"batch": 6, "context": 600, "spread": True}])  # fmt: skip
     batches = (1, 2, 4, 8, 16, 32, 64, 128, 256)
     return (
         [{"batch": b, "context": c} for c in (128, 1024, 4096) for b in batches]
@@ -82,4 +90,6 @@ def default_cases(tiny: bool = False) -> list[dict]:
         + [{"prefills": p, "tokens": 512, "start": 0} for p in (2, 4, 8)]
         + [{"batch": b, "context": 1024, "prefills": 1, "tokens": n, "start": 1024}
            for b in (8, 64, 256) for n in (256, 2048)]
+        + [{"batch": b, "context": c, "spread": True} for c in (2048, 8192) for b in (8, 32, 128)]
+        + [{"batch": b, "context": c} for c in (700, 3000, 6000) for b in (3, 24, 96)]
     )  # fmt: skip

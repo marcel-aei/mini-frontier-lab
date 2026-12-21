@@ -2,7 +2,8 @@
 
 The simulator (``lab.serve.sim``) runs the engine's scheduler with a step-time model in place
 of the GPU. The models are fitted on the steps measured on the H100 (``lab.serve.examples``):
-the lab's engine with chapter 09's model, and the customer's model, Qwen3.5-2B. Each run serves
+the lab's engine with chapter 09's model (fitted on the steps it took while serving, lesson
+13.13), and the customer's model, Qwen3.5-2B. Each run serves
 the peak hour of the customer's working day (10:00 to 11:00) at a multiple of the customer's
 load, on the H100 and, with the customer's model's step times carried over (a calculation,
 ``lab.serve.steptime.transfer``), on an L4; its summary (``lab.serve.sim.summary``) holds each class's report against the objectives
@@ -31,6 +32,7 @@ from lab.serve.steptime import StepTime, transfer
 OUT = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "13" / "sim.json"
 WINDOW = (10.0, 11.0)  # the peak hour (lab.serve.traffic.PROFILE), in hours from midnight
 SCALES = (1, 2, 4, 8, 16, 32, 48, 64, 96)
+ENGINE_SCALES = (1, 2, 4, 8, 12, 16, 24)  # the lab's engine runs out of cache from x16 on
 SCALES_L4 = (1, 2, 4, 8, 16)
 KEEP = {"qwen-x8"}  # runs whose every request is recorded (lessons 13.9 and 13.10)
 
@@ -41,7 +43,7 @@ H100, L4 = specs.ACCELERATORS["H100 80GB"], specs.ACCELERATORS["L4"]
 def models() -> dict[str, StepTime]:
     """The step-time models: fitted on the H100, and the customer's carried over to the L4."""
     qwen = X.qwen_steptime()
-    return {"engine": X.engine_steptime(), "qwen": qwen,
+    return {"engine": X.running_steptime(), "qwen": qwen,
             "qwen-l4": transfer(qwen, roofline.qwen35_2b(), H100, L4)}  # fmt: skip
 
 
@@ -58,8 +60,8 @@ def pools() -> dict[str, dict]:
 def runs() -> list[dict]:
     """Every run: a model, a load and the scheduler's settings."""
     out = []
-    for model in ("engine", "qwen"):
-        out += [{"name": f"{model}-x{s}", "model": model, "scale": s} for s in SCALES]
+    out += [{"name": f"engine-x{s}", "model": "engine", "scale": s} for s in ENGINE_SCALES]
+    out += [{"name": f"qwen-x{s}", "model": "qwen", "scale": s} for s in SCALES]
     out += [{"name": f"qwen-l4-x{s}", "model": "qwen-l4", "scale": s} for s in SCALES_L4]
     out.append({"name": "qwen-x8-no-prefix", "model": "qwen", "scale": 8, "share": False})
     for s in (8, 16, 32):  # lesson 13.13: who goes first when the classes share the GPU

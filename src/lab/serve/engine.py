@@ -37,25 +37,63 @@ class StepShape:
     prefill_pairs: int  # query-key pairs of the prefills' attention
     decode_seqs: int  # sequences that compute one token
     decode_context: int  # cached tokens the decoding sequences read
-    # slots the decoders' attention reads when each is padded to the longest of them (the
-    # engine's gather); 0 where it was not recorded
+    # slots the decoders' attention reads, each group padded to its width and batch bucket
+    # (``decode_groups``); 0 where it was not recorded
     decode_padded: int = 0
+    decode_groups: int = 0  # gathers the decoders' attention takes, one per group
 
     @property
     def tokens(self) -> int:
         return self.prefill_tokens + self.decode_seqs
 
 
+# The shapes the engine computes the decoders' attention in. A step whose shape is new can cost
+# more than one the GPU has seen (lesson 13.13), and padding every decoder to the longest one
+# reads slots nobody needs: so decoders are grouped by length, each group padded to a width from
+# WIDTHS and a batch from BATCHES, and a group gathers at most GROUP_SLOTS slots.
+WIDTHS = tuple(sorted({256 * round(1.5**k) for k in range(12)}))  # 256, 512, 768, 1280 ... 22016
+
+BATCHES = (1, 2, 4, 8, 16, 32, 64, 128, 256)
+GROUP_SLOTS = 2**18
+
+
+def _up(n: int, steps: Sequence[int]) -> int:
+    """The smallest step that holds ``n``; past the last, a multiple of the last."""
+    for s in steps:
+        if n <= s:
+            return s
+    return -(-n // steps[-1]) * steps[-1]
+
+
+def decode_groups(lengths: Sequence[int]) -> list[tuple[list[int], int, int]]:
+    """The decoders with ``lengths`` (tokens to attend to) as groups: (indices, padded batch,
+    padded width). Every decoder goes to the group of its width bucket; a bucket whose padded
+    gather would exceed ``GROUP_SLOTS`` is split."""
+    by_width: dict[int, list[int]] = {}
+    for i in sorted(range(len(lengths)), key=lengths.__getitem__):
+        by_width.setdefault(_up(lengths[i], WIDTHS), []).append(i)
+    groups = []
+    for width, members in sorted(by_width.items()):
+        size = max(1, GROUP_SLOTS // width)
+        size = max([b for b in BATCHES if b <= size], default=1)
+        for k in range(0, len(members), size):
+            part = members[k : k + size]
+            groups.append((part, _up(len(part), BATCHES), width))
+    return groups
+
+
 def shape_of(works: Sequence[Work]) -> StepShape:
     pre = [w for w in works if w.n > 1]
     dec = [w for w in works if w.n == 1]
+    groups = decode_groups([w.start + 1 for w in dec])
     return StepShape(
         prefill_tokens=sum(w.n for w in pre),
         prefill_seqs=len(pre),
         prefill_pairs=sum(w.n * w.start + w.n * (w.n + 1) // 2 for w in pre),
         decode_seqs=len(dec),
         decode_context=sum(w.start + 1 for w in dec),
-        decode_padded=len(dec) * max((w.start + 1 for w in dec), default=0),
+        decode_padded=sum(b * width for _, b, width in groups),
+        decode_groups=len(groups),
     )
 
 

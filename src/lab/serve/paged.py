@@ -12,8 +12,9 @@ all sequences together, whatever their lengths, prompts and next tokens mixed.
    every matrix multiplication (projections, MLP, unembedding) runs once for all of them;
 2. writes each new token's key and value into its slot of the pool;
 3. computes attention per sequence over the slots of its block table: the decoding sequences
-   (one new token each) together, padded to the longest and masked, in groups whose gathered
-   keys and values stay below ``gather_bytes``; each prefill on its own;
+   (one new token each) in the groups of ``lab.serve.engine.decode_groups``, each padded to its
+   width and batch bucket and masked, so that the GPU sees few distinct shapes; each prefill on
+   its own;
 4. returns the logits of each sequence's last new token, the only ones that pick a token.
 
 Its outputs equal ``GPT.forward``'s up to rounding (``tests/test_serve.py``), for every
@@ -28,6 +29,7 @@ import torch
 import torch.nn.functional as F
 
 from lab.model.gpt import GPT, apply_rope
+from lab.serve.engine import decode_groups
 
 
 def _quiet(_name: str, x: torch.Tensor) -> torch.Tensor:
@@ -38,7 +40,7 @@ _quiet.quiet = True
 
 
 class PagedGPT:
-    def __init__(self, model: GPT, num_blocks: int, block_size: int, gather_bytes: float = 2**30):
+    def __init__(self, model: GPT, num_blocks: int, block_size: int):
         cfg = model.cfg
         if cfg.pos != "rope" or cfg.kv_latent:
             raise ValueError(
@@ -50,7 +52,6 @@ class PagedGPT:
         self.k = torch.zeros(shape, dtype=p.dtype, device=p.device)
         self.v = torch.zeros_like(self.k)
         self.device = p.device
-        self.gather_bytes = gather_bytes  # a layer's gathered keys and values per decode group
 
     @property
     def bytes(self) -> int:
@@ -60,11 +61,14 @@ class PagedGPT:
         bs = self.block_size
         return [blocks[p // bs] * bs + p % bs for p in range(start, stop)]
 
-    def _table(self, block_lists: list[Sequence[int]], lengths: list[int]) -> torch.Tensor:
-        """Slots of positions 0 .. length - 1 of each sequence, padded with slot 0: ``(n, width)``,
-        computed on the device from the block ids (one entry per block, not per token)."""
+    def _table(
+        self, block_lists: list[Sequence[int]], lengths: list[int], width: int = 0
+    ) -> torch.Tensor:
+        """Slots of positions 0 .. length - 1 of each sequence, padded with slot 0 to ``width``
+        (default: the longest): ``(n, width)``, computed on the device from the block ids (one
+        entry per block, not per token)."""
         bs = self.block_size
-        width = max(lengths)
+        width = max(width, *lengths)
         nb = -(-width // bs)
         ids = torch.zeros(len(block_lists), nb, dtype=torch.long)
         for r, blocks in enumerate(block_lists):
@@ -97,25 +101,15 @@ class PagedGPT:
 
         dec = [i for i, w in enumerate(works) if w.n == 1]
         pre = [i for i, w in enumerate(works) if w.n > 1]
-        groups = []  # decoding sequences by length, in groups whose padded gather fits
-        if dec:
-            dec.sort(key=lambda i: works[i].start)
-            per_slot = 2 * cfg.kv_heads * cfg.d_head * self.k.element_size()
-            group: list[int] = []
-            for i in dec:
-                width = works[i].start + 1  # the longest so far, since dec is sorted
-                if group and (len(group) + 1) * width * per_slot > self.gather_bytes:
-                    groups.append(group)
-                    group = []
-                group.append(i)
-            groups.append(group)
-        dec_parts = []
-        for g in groups:
-            lengths = [works[i].start + 1 for i in g]
-            table = self._table([works[i].seq.blocks for i in g], lengths)
-            mask = torch.arange(max(lengths))[None, :] < torch.tensor(lengths)[:, None]
-            rows_g = torch.tensor([rows[i][0] for i in g], device=dev)
-            dec_parts.append((table, mask[:, None, None, :].to(dev), rows_g))
+        dec_parts = []  # one padded gather per group of decoders (lab.serve.engine.decode_groups)
+        for members, batch, width in decode_groups([works[i].start + 1 for i in dec]):
+            idx = [dec[j] for j in members]
+            pad = batch - len(idx)
+            lengths = [works[i].start + 1 for i in idx] + [1] * pad  # padding rows read slot 0
+            table = self._table([works[i].seq.blocks for i in idx] + [[0]] * pad, lengths, width)
+            mask = torch.arange(width)[None, :] < torch.tensor(lengths)[:, None]
+            rows_g = torch.tensor([rows[i][0] for i in idx] + [rows[idx[0]][0]] * pad, device=dev)
+            dec_parts.append((table, mask[:, None, None, :].to(dev), rows_g, len(idx)))
         pre_slots = [
             self._table([works[i].seq.blocks], [works[i].start + works[i].n])[0] for i in pre
         ]
@@ -135,12 +129,12 @@ class PagedGPT:
             pool_k[new_t] = k.transpose(0, 1).to(pool_k.dtype)
             pool_v[new_t] = v.to(pool_v.dtype)
             out = torch.empty(n_tok, h_n, d_h, dtype=q.dtype, device=dev)
-            for table, mask, dec_rows in dec_parts:
+            for table, mask, dec_rows, real in dec_parts:
                 qd = q[:, dec_rows].transpose(0, 1)[:, :, None]  # (batch, heads, 1, d_head)
                 kd = pool_k[table].transpose(1, 2)  # (batch, kv heads, width, d_head)
                 vd = pool_v[table].transpose(1, 2)
                 od = F.scaled_dot_product_attention(qd, kd, vd, attn_mask=mask, enable_gqa=True)
-                out[dec_rows] = od[:, :, 0]
+                out[dec_rows[:real]] = od[:real, :, 0]
             for i, slots in zip(pre, pre_slots, strict=True):
                 r0, r1 = rows[i]
                 n, t = r1 - r0, len(slots)
