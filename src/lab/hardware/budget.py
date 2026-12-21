@@ -31,27 +31,43 @@ class Retraining:
 
     @property
     def seconds(self) -> float:
-        raise NotImplementedError
+        return self.sft_seconds + self.grpo_seconds
 
     @property
     def usd(self) -> float:
-        raise NotImplementedError
+        return self.seconds / 3600 * self.usd_per_hour
 
     @property
     def sampling_share(self) -> float:
-        raise NotImplementedError
+        return self.sample_seconds / (self.sample_seconds + self.update_seconds)
 
 
 def retraining() -> Retraining:
-    raise NotImplementedError
+    from lab.posttrain import examples as PE
+
+    sft = PE.training_run(PE.TRAINING["distilled"][0])
+    grpo = PE.training_run(PE.TRAINING["GRPO"][0])
+    sample, update = PE.sampling_share(PE.TRAINING["GRPO"][0])
+    price = machine_price(MACHINE)
+    return Retraining(sft["seconds"], grpo["seconds"], sample, update, price)
 
 
 def weekly(r: Retraining, weeks: int, policy: str = "from-scratch") -> list[float]:
     """USD of the retraining in each of ``weeks`` weeks (a calculation: GRPO's seconds per task
     as recorded, SFT once per retraining)."""
-    raise NotImplementedError
+    per_task = r.grpo_seconds / GRPO_TASKS
+    out = []
+    for week in range(1, weeks + 1):
+        tasks = (
+            GRPO_TASKS + week * NEW_TASKS_PER_WEEK
+            if policy == "from-scratch"
+            else NEW_TASKS_PER_WEEK
+        )
+        seconds = (r.sft_seconds if policy == "from-scratch" else 0.0) + tasks * per_task
+        out.append(seconds / 3600 * r.usd_per_hour)
+    return out
 
 
 def flop_seconds(flops: float, peak_flops: float) -> float:
     """The time the arithmetic alone would take at the matrix units' peak."""
-    raise NotImplementedError
+    return flops / peak_flops

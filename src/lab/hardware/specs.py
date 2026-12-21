@@ -38,7 +38,7 @@ class Accelerator:
 
     def ridge(self, fmt: str = "bf16") -> float:
         """FLOPs per byte at which the matrix units and the memory take the same time."""
-        raise NotImplementedError
+        return self.flops[fmt] / self.bandwidth
 
 
 ACCELERATORS = {
@@ -132,4 +132,7 @@ L40S = Accelerator(
 def price_per_chip(acc: Accelerator) -> float | None:
     """USD per chip hour from ``lab.core.cost.MACHINES`` (on demand), or None where
     the course has no price for it."""
-    raise NotImplementedError
+    if acc.machine is None:
+        return None
+    m = MACHINES[acc.machine]
+    return m.on_demand / max(m.gpus, 1)
