@@ -22,27 +22,34 @@ GB = 1e9
 def bytes_per_sequence(shape, tokens: float, block_size: int = 1) -> float:
     """Cache and state of one sequence of ``tokens`` (``lab.hardware.roofline.DecodeShape``),
     its tokens rounded up to whole blocks."""
-    raise NotImplementedError
+    slots = math.ceil(tokens / block_size) * block_size
+    return slots * shape.kv_bytes_per_token + shape.state_bytes
 
 
 def free_bytes(acc, shape, reserve: float = 0.1) -> float:
     """Memory left for sequences after the weights, keeping ``reserve`` for activations."""
-    raise NotImplementedError
+    return (1 - reserve) * acc.memory_gb * GB - shape.weight_bytes
 
 
 def max_sequences(acc, shape, tokens: float, block_size: int = 1, reserve: float = 0.1) -> int:
     """Sequences of ``tokens`` each that fit at once (a calculation)."""
-    raise NotImplementedError
+    return max(
+        0, int(free_bytes(acc, shape, reserve) // bytes_per_sequence(shape, tokens, block_size))
+    )
 
 
 def concurrent_paged(acc, shape, lengths: Sequence[int], block_size: int = 16,
                      reserve: float = 0.1) -> float:  # fmt: skip
     """Mean number of sequences that fit when each holds blocks for its own length: the free
     memory over the mean bytes per sequence of ``lengths``."""
-    raise NotImplementedError
+    mean = sum(bytes_per_sequence(shape, n, block_size) for n in lengths) / len(lengths)
+    return free_bytes(acc, shape, reserve) / mean
 
 
 def pool(acc, shape, block_size: int = 16, reserve: float = 0.1) -> tuple[int, int]:
     """The free memory as a pool of blocks of ``block_size`` tokens, and how many blocks the
     fixed state of one sequence takes in it (``lab.serve.scheduler.Scheduler.state_blocks``)."""
-    raise NotImplementedError
+    per_block = block_size * shape.kv_bytes_per_token
+    return int(free_bytes(acc, shape, reserve) // per_block), math.ceil(
+        shape.state_bytes / per_block
+    )
