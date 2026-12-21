@@ -31,14 +31,15 @@ def _runs() -> list[Path]:
 
 @cache
 def gpu(part: str) -> dict:
-    """One measurement of the recorded ``sv-bench`` run."""
-    runs = _runs()
-    if not runs:
-        raise FileNotFoundError("no sv-bench run in data/fixtures/13/gpu")
-    body = json.loads((runs[-1] / f"{part}.json").read_text())
-    if "error" in body:
-        raise ValueError(f"{part} failed: {body['error']}")
-    return body
+    """One measurement of the recorded ``sv-bench`` runs: the newest run that holds the part
+    without an error (a later run may repeat only the parts an earlier one could not finish)."""
+    for run in reversed(_runs()):
+        path = run / f"{part}.json"
+        if path.exists():
+            body = json.loads(path.read_text())
+            if "error" not in body:
+                return body
+    raise FileNotFoundError(f"no sv-bench run in data/fixtures/13/gpu holds {part} without an error")
 
 
 def _shape(row: dict) -> StepShape:
@@ -82,7 +83,7 @@ def qwen_steptime() -> StepTime:
 @cache
 def load(name: str) -> tuple[dict, Trace]:
     """One load the engine served: its settings and its trace."""
-    body = gpu("engine-load")["loads"][name]
+    body = gpu(f"engine-load-{name}")
     return {k: v for k, v in body.items() if k != "trace"}, Trace.from_dict(body["trace"])
 
 

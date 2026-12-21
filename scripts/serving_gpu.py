@@ -32,7 +32,7 @@ from lab.serve.paged import PagedGPT  # noqa: E402
 from lab.serve.scheduler import Scheduler  # noqa: E402
 
 
-def pool_blocks(model, device: str, tiny: bool, share: float = 0.85) -> int:
+def pool_blocks(model, device: str, tiny: bool, share: float = 0.7) -> int:
     """Blocks of the paged pool: ``share`` of the memory the weights leave free."""
     cfg = model.cfg
     per_block = 2 * cfg.n_layers * cfg.kv_heads * cfg.d_head * G.BLOCK_SIZE
@@ -56,37 +56,25 @@ def engine_steps_part(device: str, tiny: bool) -> dict:
             "rows": rows}  # fmt: skip
 
 
-def engine_load_part(device: str, tiny: bool, until: float) -> dict:
-    """The engine on windows of the customer's traffic (``lab.serve.gpu.LOADS``), until the
-    wall clock reaches ``until`` (0: no limit)."""
-    model = G.engine_model(device, tiny=tiny)
-    blocks = pool_blocks(model, device, tiny)
-    paged = PagedGPT(model, blocks, G.BLOCK_SIZE)
+def engine_load_part(paged, model, tiny: bool, name: str, scale: float, settings: dict) -> dict:
+    """The engine on one window of the customer's traffic (``lab.serve.gpu.LOADS``). Each load
+    is a part of its own, so that a load that fails or runs out of time keeps the ones before."""
     window = (9.0, 9.0 + 0.5 / 60) if tiny else G.WINDOW
-    loads = G.LOADS[:2] + G.LOADS[3:] if tiny else G.LOADS
-    out = {}
-    for name, scale, settings in loads:
-        if until and time.time() > until:
-            out[name] = {"skipped": "time limit"}
-            continue
-        reqs = G.load_requests(scale * (0.5 if tiny else 1), model.cfg.vocab, window)
-        if tiny:  # a small CPU run: the tasks whose every turn stays short
-            long = {r.task for r in reqs if len(r.prompt) + r.output_len > 3000}
-            reqs = [r for r in reqs if r.task not in long][:40]
-        s = {**G.SETTINGS, **settings}
-        alloc = BlockAllocator(blocks, G.BLOCK_SIZE, share=s.pop("share"))
-        t0 = time.time()
-        trace = run(reqs, Scheduler(alloc, **s), ModelExecutor(paged),
-                    max_steps=5000 if tiny else 400_000)  # fmt: skip
-        out[name] = {"scale": scale, "settings": {**G.SETTINGS, **settings},
-                     "window": window, "requests": len(reqs), "wall_seconds": time.time() - t0,
-                     "trace": trace.to_dict()}  # fmt: skip
-        print(
-            f"   load {name}: {len(trace.done)} requests, {len(trace.steps)} steps, "
-            f"engine seconds {trace.end - window[0] * 3600:.0f}, wall {time.time() - t0:.0f} s",
-            flush=True,
-        )
-    return {"pool_blocks": blocks, "block_size": G.BLOCK_SIZE, "loads": out}
+    reqs = G.load_requests(scale * (0.5 if tiny else 1), model.cfg.vocab, window)
+    if tiny:  # a small CPU run: the tasks whose every turn stays short
+        long = {r.task for r in reqs if len(r.prompt) + r.output_len > 3000}
+        reqs = [r for r in reqs if r.task not in long][:40]
+    s = {**G.SETTINGS, **settings}
+    blocks = paged.k.shape[1] // G.BLOCK_SIZE
+    alloc = BlockAllocator(blocks, G.BLOCK_SIZE, share=s.pop("share"))
+    t0 = time.time()
+    trace = run(reqs, Scheduler(alloc, **s), ModelExecutor(paged),
+                max_steps=5000 if tiny else 400_000)  # fmt: skip
+    print(f"   load {name}: {len(trace.done)} requests, {len(trace.steps)} steps, "
+          f"wall {time.time() - t0:.0f} s", flush=True)  # fmt: skip
+    return {"scale": scale, "settings": {**G.SETTINGS, **settings}, "window": window,
+            "requests": len(reqs), "wall_seconds": time.time() - t0, "pool_blocks": blocks,
+            "block_size": G.BLOCK_SIZE, "trace": trace.to_dict()}  # fmt: skip
 
 
 def qwen_steps_part(device: str, tiny: bool, qwen: bool) -> dict:
@@ -179,7 +167,20 @@ def sv_bench(args, out: Out) -> None:
     out.part("engine-steps", engine_steps_part, device, args.tiny)
     out.part("qwen-steps", qwen_steps_part, device, args.tiny, args.qwen)
     until = args.start + args.max_seconds - 300 if args.max_seconds else 0
-    out.part("engine-load", engine_load_part, device, args.tiny, until)
+    loads = [x for x in G.LOADS if x[0] != "x32"] if args.tiny else G.LOADS
+    if out.only is not None and "engine-load" in out.only:
+        out.only |= {f"engine-load-{name}" for name, _, _ in loads}
+    if out.only is not None and not any(f"engine-load-{n}" in out.only for n, _, _ in loads):
+        return
+    model = G.engine_model(device, tiny=args.tiny)
+    paged = PagedGPT(model, pool_blocks(model, device, args.tiny), G.BLOCK_SIZE)
+    for name, scale, settings in loads:
+        if until and time.time() > until:
+            print(f"   load {name}: skipped, time limit", flush=True)
+            continue
+        out.part(
+            f"engine-load-{name}", engine_load_part, paged, model, args.tiny, name, scale, settings
+        )
 
 
 def main() -> None:

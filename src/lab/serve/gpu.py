@@ -38,9 +38,9 @@ WINDOW = (9.0, 9.0 + 10 / 60)  # ten minutes of the morning peak
 LOADS = (
     ("x1", 1, {}),
     ("x8", 8, {}),
-    ("x32", 32, {}),
     ("x8-no-prefix", 8, {"share": False}),
     ("x8-static", 8, {"policy": "static", "max_seqs": 64}),
+    ("x32", 32, {}),  # last: the longest, and the one a time limit may cut
 )
 SETTINGS = {"policy": "continuous", "max_seqs": 256, "max_tokens": 8192, "share": True}
 LOAD_SEED = 13  # the draw of the traffic the engine serves; the simulator replays the same one

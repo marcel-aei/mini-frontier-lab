@@ -81,6 +81,19 @@ def test_engine_equals_generate(model, policy, share):
     assert alloc.used == 0
 
 
+def test_decode_groups_change_nothing(model):
+    reqs = random_requests(seed=5)
+    outs = []
+    for gather in (2**30, 1):  # one group for all decoders, or one per sequence
+        sched = Scheduler(BlockAllocator(40, 4), max_seqs=8)
+        outs.append(
+            run(reqs, sched, ModelExecutor(PagedGPT(model, 40, 4, gather), clock=tick())).outputs
+        )
+    assert outs[0] == outs[1]
+    for r in reqs:
+        assert outs[1][r.id] == generate(model, list(r.prompt), r.output_len).tokens
+
+
 def test_preemption_recomputes_the_same_tokens(model):
     reqs = [Request(f"r{i}", 0.0, tuple(range(i, i + 20)), 30) for i in range(4)]
     alloc = BlockAllocator(20, 4)  # 80 slots for four sequences of 50 tokens
