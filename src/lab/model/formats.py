@@ -30,16 +30,18 @@ class Format:
 
     @property
     def max(self) -> float:
-        raise NotImplementedError
+        if self.dtype is None:
+            return float(2 ** (self.bits - 1) - 1)
+        return float(torch.finfo(self.dtype).max)
 
     @property
     def smallest_normal(self) -> float:
-        raise NotImplementedError
+        return float(torch.finfo(self.dtype).tiny) if self.dtype is not None else 1.0
 
     @property
     def eps(self) -> float:
         """The gap between 1 and the next number: the relative rounding step."""
-        raise NotImplementedError
+        return float(torch.finfo(self.dtype).eps) if self.dtype is not None else 1.0
 
 
 FORMATS = {
@@ -61,31 +63,63 @@ def round_trip(x: torch.Tensor, name: str, group: int = 0) -> torch.Tensor:
     smallest normal number. Integer formats get one scale per row, or per ``group`` consecutive
     values of a row.
     """
-    raise NotImplementedError
+    fmt = FORMATS[name]
+    if fmt.dtype is not None and fmt.bits >= 16:
+        return x.to(fmt.dtype).float()
+    if fmt.dtype is not None:  # fp8 with a per-tensor scale
+        scale = x.abs().max().clamp_min(1e-12) / fmt.max
+        return (x / scale).to(fmt.dtype).float() * scale
+    rows = (
+        x.reshape(-1, group)
+        if group
+        else x.reshape(x.shape[0], -1)
+        if x.dim() > 1
+        else x.reshape(1, -1)
+    )
+    scale = rows.abs().amax(dim=1, keepdim=True).clamp_min(1e-12) / fmt.max
+    q = (rows / scale).round().clamp(-fmt.max, fmt.max)
+    return (q * scale).reshape(x.shape)
 
 
 def relative_error(x: torch.Tensor, name: str, group: int = 0) -> float:
     """Norm of the rounding error over the norm of ``x``."""
-    raise NotImplementedError
+    return ((round_trip(x, name, group) - x).norm() / x.norm()).item()
 
 
 def model_error(model: GPT, name: str, group: int = 0) -> float:
     """Relative rounding error over all weight matrices of a model, each rounded as
     ``quantized`` rounds it (a scale per row or group of its own matrix)."""
-    raise NotImplementedError
+    err = norm = 0.0
+    for p in model.parameters():
+        if p.dim() >= 2:
+            g = group if p.shape[-1] % max(group, 1) == 0 else 0
+            err += (round_trip(p.detach(), name, g) - p.detach()).pow(2).sum().item()
+            norm += p.detach().pow(2).sum().item()
+    return (err / norm) ** 0.5
 
 
 def quantized(model: GPT, name: str, group: int = 0) -> GPT:
     """A copy of the model whose weight matrices, the embedding included, went through the
     format; the norm weights, which are vectors, stay in fp32 as they do in practice."""
-    raise NotImplementedError
+    out = copy.deepcopy(model)
+    with torch.no_grad():
+        for p in out.parameters():
+            if p.dim() >= 2:
+                p.copy_(round_trip(p, name, group if p.shape[-1] % max(group, 1) == 0 else 0))
+    return out
 
 
 def bytes_per_weight(name: str, group: int = 0) -> float:
     """Storage per weight, with one fp16 scale per group for the integer formats."""
-    raise NotImplementedError
+    fmt = FORMATS[name]
+    if fmt.dtype is not None or not group:
+        return fmt.bits / 8
+    return fmt.bits / 8 + 2 / group
 
 
 def running_sum(values: torch.Tensor, dtype: torch.dtype) -> float:
     """Add the values one by one in ``dtype``, as an accumulator of that width would."""
-    raise NotImplementedError
+    total = torch.zeros((), dtype=dtype)
+    for v in values.to(dtype):
+        total = total + v
+    return total.item()
