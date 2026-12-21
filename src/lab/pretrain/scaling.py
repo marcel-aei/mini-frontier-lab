@@ -33,31 +33,54 @@ from lab.model.gpt import GPT, GPTConfig
 
 
 def _counts(cfg: GPTConfig) -> dict[str, int]:
-    raise NotImplementedError
+    with torch.device("meta"):
+        model = GPT(cfg)
+    out = {"embed": 0, "unembed": 0, "matrices": 0, "experts": 0, "other": 0}
+    for name, p in model.named_parameters():
+        if name.startswith("embed"):
+            out["embed"] += p.numel()
+        elif name.startswith("unembed"):
+            out["unembed"] += p.numel()
+        elif ".mlp.gate" in name or ".mlp.up" in name or ".mlp.down" in name:
+            if cfg.n_experts:
+                out["experts"] += p.numel()
+            else:
+                out["matrices"] += p.numel()
+        elif p.dim() >= 2:
+            out["matrices"] += p.numel()
+        else:
+            out["other"] += p.numel()
+    return out
 
 
 def size(cfg: GPTConfig, active: bool = True) -> int:
     """Matrices that multiply a token, the unembedding included, the embedding not. With
     ``active`` a mixture counts only ``top_k`` of its experts."""
-    raise NotImplementedError
+    c = _counts(cfg)
+    experts = c["experts"] * (cfg.top_k / cfg.n_experts if active and cfg.n_experts else 1)
+    return int(c["matrices"] + c["unembed"] + experts)
 
 
 def total_params(cfg: GPTConfig) -> int:
-    raise NotImplementedError
+    return sum(_counts(cfg).values())
 
 
 def attention_width(cfg: GPTConfig) -> tuple[int, int]:
     """Widths of the score and value products per token: ``q k^T`` and ``pattern v``."""
-    raise NotImplementedError
+    if cfg.kv_latent:
+        return cfg.n_heads * (cfg.d_head + cfg.rotary_dim), cfg.n_heads * cfg.d_head
+    return cfg.n_heads * cfg.d_head, cfg.n_heads * cfg.d_head
 
 
 def flops_per_token(cfg: GPTConfig, seq: int) -> int:
     """Training FLOPs per token: three times the forward pass (lab.model.count's rule)."""
-    raise NotImplementedError
+    qk, pv = attention_width(cfg)
+    forward = 2 * size(cfg) + cfg.n_layers * 2 * seq * (qk + pv)
+    return 3 * forward
 
 
 def run_flops(cfg: GPTConfig, tokens: int, seq: int) -> float:
-    raise NotImplementedError
+    return float(flops_per_token(cfg, seq)) * tokens
 
 
 # --- IsoFLOP ---------------------------------------------------------------------------------
@@ -84,12 +107,19 @@ class Valley:
 
 def isoflop_valley(points: list[Point], budget: float) -> Valley:
     """Fit a parabola in ``log10 N`` to the runs of one budget; its minimum is the best size."""
-    raise NotImplementedError
+    x = np.log10([p.n for p in points])
+    y = np.array([p.loss for p in points])
+    a, b, c = np.polyfit(x, y, 2)
+    if a <= 0:
+        raise ValueError(f"no valley at {budget:.1e}: the loss does not curve upward")
+    x_opt = -b / (2 * a)
+    return Valley(budget, 10**x_opt, float(a * x_opt**2 + b * x_opt + c), (a, b, c))
 
 
 def power_fit(xs: list[float], ys: list[float]) -> tuple[float, float]:
     """``y = k x^e`` fitted as a line in log-log: returns ``(e, k)``."""
-    raise NotImplementedError
+    e, logk = np.polyfit(np.log10(xs), np.log10(ys), 1)
+    return float(e), float(10**logk)
 
 
 # --- parametric fit ----------------------------------------------------------------------------
@@ -106,15 +136,51 @@ class LawFit:
     beta: float
 
     def loss(self, n: float, d: float) -> float:
-        raise NotImplementedError
+        return self.e + self.a / n**self.alpha + self.b / d**self.beta
 
     def optimum(self, c: float, flops_per_param_token: float = 6.0) -> tuple[float, float]:
         """The ``N`` and ``D`` that minimize the loss at compute ``c = k N D``: setting the
         derivative to zero gives ``N = G (c / k)^(beta / (alpha + beta))``."""
-        raise NotImplementedError
+        g = (self.alpha * self.a / (self.beta * self.b)) ** (1 / (self.alpha + self.beta))
+        n = g * (c / flops_per_param_token) ** (self.beta / (self.alpha + self.beta))
+        return n, c / flops_per_param_token / n
 
 
 def fit_law(points: list[Point], delta: float = 1e-3) -> LawFit:
     """Huber loss on ``log L``, minimized by L-BFGS from a grid of starting points (Hoffmann
     et al.'s procedure; Besiroglu et al. showed it needs a careful optimizer)."""
-    raise NotImplementedError
+    n = torch.tensor([p.n for p in points], dtype=torch.float64)
+    d = torch.tensor([p.d for p in points], dtype=torch.float64)
+    y = torch.tensor([p.loss for p in points], dtype=torch.float64).log()
+    best, best_value = None, math.inf
+    grid = itertools.product(
+        [0.0, 0.5, 1.0], [0.0, 5.0, 10.0], [0.2, 0.5], [0.0, 5.0, 10.0], [0.2, 0.5]
+    )
+    for e0, a0, al0, b0, be0 in grid:
+        theta = torch.tensor([e0, a0, al0, b0, be0], dtype=torch.float64, requires_grad=True)
+        opt = torch.optim.LBFGS([theta], max_iter=200, line_search_fn="strong_wolfe")
+
+        def objective(theta=theta, opt=opt):
+            opt.zero_grad()
+            e, a, al, b, be = theta
+            pred = torch.logsumexp(
+                torch.stack([a - al * n.log(), b - be * d.log(), e.expand_as(n)]), dim=0
+            )
+            value = torch.nn.functional.huber_loss(pred, y, delta=delta, reduction="sum")
+            value.backward()
+            return value
+
+        try:
+            opt.step(objective)
+        except RuntimeError:
+            continue
+        with torch.no_grad():
+            e, a, al, b, be = theta
+            pred = torch.logsumexp(
+                torch.stack([a - al * n.log(), b - be * d.log(), e.expand_as(n)]), dim=0
+            )
+            value = float(torch.nn.functional.huber_loss(pred, y, delta=delta, reduction="sum"))
+        if math.isfinite(value) and value < best_value:
+            best, best_value = theta.detach().clone(), value
+    e, a, al, b, be = best.tolist()
+    return LawFit(math.exp(e), math.exp(a), al, math.exp(b), be)
