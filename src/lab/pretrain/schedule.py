@@ -20,21 +20,31 @@ import math
 
 def cosine(step: int, steps: int, warmup: int, final: float = 0.1) -> float:
     """Linear warmup, then a cosine from 1 to ``final`` at the last step (chapter 07's)."""
-    raise NotImplementedError
+    if step < warmup:
+        return (step + 1) / warmup
+    t = (step - warmup) / max(1, steps - warmup)
+    return final + (1 - final) * 0.5 * (1 + math.cos(math.pi * t))
 
 
 def wsd(step: int, steps: int, warmup: int, decay: float = 0.2, final: float = 0.0) -> float:
     """Linear warmup, flat at 1, then linear to ``final`` over the last ``decay`` of the steps."""
-    raise NotImplementedError
+    if step < warmup:
+        return (step + 1) / warmup
+    start = steps - round(decay * steps)
+    if step < start:
+        return 1.0
+    return 1 - (1 - final) * (step - start) / max(1, steps - start)
 
 
 def constant(step: int, steps: int, warmup: int) -> float:
     """Warmup, then flat: the stable phase of WSD without its decay."""
-    raise NotImplementedError
+    return min(1.0, (step + 1) / warmup)
 
 
 SCHEDULES = {"cosine": cosine, "wsd": wsd, "constant": constant}
 
 
 def factor(name: str, step: int, steps: int, warmup: int, decay: float = 0.2) -> float:
-    raise NotImplementedError
+    if name == "wsd":
+        return wsd(step, steps, warmup, decay)
+    return SCHEDULES[name](step, steps, warmup)
