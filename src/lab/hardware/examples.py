@@ -15,17 +15,21 @@ GPU_DIR = RUNS_DIR / "gpu"
 
 @cache
 def cpu_run(name: str) -> dict:
-    raise NotImplementedError
+    return json.loads((RUNS_DIR / f"{name}.json").read_text())
 
 
 def fp8_record(name: str):
     """A recorded fp8 run as a ``lab.pretrain.train.Record``, comparable with chapter 09's."""
-    raise NotImplementedError
+    from lab.pretrain.train import Record
+
+    body = cpu_run(name)
+    return Record(name, body["config"], body["log"], body["final"], body.get("meta", {}))
 
 
 def fp8_pairs() -> list[tuple[str, str]]:
     """(fp8 run, chapter 09's run with the same seed and data) for every recorded fp8 run."""
-    raise NotImplementedError
+    return [(n, "base-s" + n[-1]) for n in ("fp8-s0", "fp8-s1", "fp8-s2", "fp8-unscaled-s0")
+            if (RUNS_DIR / f"{n}.json").exists()]  # fmt: skip
 
 
 # Which recorded GPU run holds each measurement. Four hw-bench runs, each repeating the parts
@@ -56,4 +60,7 @@ PARTS = {
 @cache
 def gpu(part: str) -> dict:
     """One measurement of chapter 12's GPU runs (``scripts/hardware_gpu.py``)."""
-    raise NotImplementedError
+    body = json.loads((GPU_DIR / PARTS[part] / f"{part}.json").read_text())
+    if "error" in body:
+        raise ValueError(f"{part} in {PARTS[part]} failed: {body['error']}")
+    return body
