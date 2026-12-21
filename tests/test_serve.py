@@ -157,13 +157,18 @@ def test_traffic_shares_only_the_common_prefix():
         by_task.setdefault(r.task, []).append(r)
     for turns in by_task.values():  # every turn extends the one before, with its reply
         for a, b in zip(turns, turns[1:], strict=False):
-            assert b.prompt[: len(a.prompt) + a.output_len] == a.prompt + a.reply[: a.output_len]
+            assert list(b.prompt[: len(a.prompt) + a.output_len]) == [
+                *a.prompt,
+                *a.reply[: a.output_len],
+            ]
     agents = [t[0].prompt for t in by_task.values() if t[0].cls == "agent"]
     shared = traffic.shared_prefix(traffic.recorded()["agent"])
     assert shared > 1000
     if len(agents) > 1:
         a, b = agents[0], agents[1]
-        assert a[:shared] == b[:shared] and a[shared : shared + 16] != b[shared : shared + 16]
+        assert list(a[:shared]) == list(b[:shared]) and list(a[shared : shared + 16]) != list(
+            b[shared : shared + 16]
+        )
 
 
 def test_objectives():

@@ -43,4 +43,4 @@ def simulate(
     """One run of the scheduler (``lab.serve.scheduler.Scheduler`` keyword arguments) over
     ``requests`` with modelled step times."""
     alloc = BlockAllocator(num_blocks, block_size, share=share)
-    return run(requests, Scheduler(alloc, **scheduler), ModelledExecutor(model))
+    return run(requests, Scheduler(alloc, **scheduler), ModelledExecutor(model), keep_outputs=False)

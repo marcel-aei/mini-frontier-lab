@@ -154,10 +154,12 @@ class Trace:
 
 
 def run(
-    requests: Iterable[Request], scheduler: Scheduler, execute: Executor, max_steps: int = 0
-) -> Trace:
+    requests: Iterable[Request], scheduler: Scheduler, execute: Executor, max_steps: int = 0,
+    keep_outputs: bool = True,
+) -> Trace:  # fmt: skip
     """Serve ``requests`` in the order they arrive; return what happened to each. A request
-    with ``after`` arrives ``gap`` seconds after the request it follows has finished."""
+    with ``after`` arrives ``gap`` seconds after the request it follows has finished.
+    ``keep_outputs``: keep every request's emitted tokens in ``Trace.outputs``."""
     pending: list[tuple[float, int, Request]] = []
     followers: dict[str, list[Request]] = {}
     for n, r in enumerate(requests):
@@ -186,7 +188,8 @@ def run(
         clock += seconds
         for seq in scheduler.complete(works, tokens, clock):
             trace.done.append(_done(seq))
-            trace.outputs[seq.req.id] = seq.tokens[len(seq.req.prompt) :]
+            if keep_outputs:
+                trace.outputs[seq.req.id] = seq.tokens[len(seq.req.prompt) :]
             for f in followers.pop(seq.req.id, []):
                 heapq.heappush(pending, (clock + f.gap, n, replace(f, arrival=clock + f.gap)))
                 n += 1

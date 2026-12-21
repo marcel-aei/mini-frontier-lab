@@ -101,8 +101,8 @@ def requests_of(conv: Conversation, name: str, arrival: float, salt: int, shared
     out, prev = [], None
     for i, (p, r) in enumerate(conv.turns):
         out.append(Request(
-            f"{name}.{i}", arrival, tuple(tokens[:p].tolist()), r, conv.cls, priority,
-            reply=tuple(tokens[p : p + r].tolist()), deadline=deadline, task=name,
+            f"{name}.{i}", arrival, tokens[:p], r, conv.cls, priority,
+            reply=tokens[p : p + r], deadline=deadline, task=name,
             after=prev, gap=TOOL_SECONDS,
         ))  # fmt: skip
         prev = out[-1].id
@@ -132,7 +132,9 @@ def day(seed: int = 0, scale: float = 1.0, hours: tuple[float, float] = (DAY_STA
     out: list[Request] = []
     span = DAY_END - DAY_START
     for cls in classes:
-        rng = random.Random(f"{seed}:{cls}")  # each class its own draws: changing one keeps the others
+        rng = random.Random(
+            f"{seed}:{cls}"
+        )  # each class its own draws: changing one keeps the others
         per_hour = {**per_day(), **(counts or {})}[cls] * scale / span
         t, n = hours[0] * 3600.0, 0
         peak = max(PROFILE) * per_hour / 3600

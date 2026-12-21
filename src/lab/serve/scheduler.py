@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import bisect
 import math
+from collections.abc import Sequence as Tokens
 from dataclasses import dataclass, field
 
 from lab.serve.blocks import BlockAllocator, chain
@@ -48,22 +49,26 @@ class Request:
     The turns of an agent's task depend on each other: turn two cannot arrive before turn one
     has answered and its tool has run. ``after`` names the request this one follows, and
     ``gap`` the seconds between that request's last token and this one's arrival; ``arrival``
-    is then ignored. ``task`` groups the requests of one task (default: the request itself)."""
+    is then ignored. ``task`` groups the requests of one task (default: the request itself).
+
+    ``prompt`` and ``reply`` are any sequence of token ids: a tuple, or a NumPy view into a
+    conversation that many requests share (the scheduler copies it when it admits the request),
+    so that a day of traffic does not hold every prompt as Python integers."""
 
     id: str
     arrival: float
-    prompt: tuple[int, ...]
+    prompt: Tokens[int]
     output_len: int
     cls: str = "default"
     priority: int = 0
-    reply: tuple[int, ...] | None = None
+    reply: Tokens[int] | None = None
     deadline: float | None = None
     task: str = ""
     after: str | None = None
     gap: float = 0.0
 
     def __post_init__(self) -> None:
-        if not self.prompt or self.output_len < 1:
+        if len(self.prompt) == 0 or self.output_len < 1:
             raise ValueError(f"{self.id}: needs a prompt and at least one output token")
         if self.reply is not None and len(self.reply) < self.output_len:
             raise ValueError(f"{self.id}: reply shorter than output_len")
@@ -139,7 +144,7 @@ class Scheduler:
         return bool(self.waiting or self.running)
 
     def submit(self, req: Request) -> Sequence:
-        seq = Sequence(req, list(req.prompt), order=self._count)
+        seq = Sequence(req, _ids(req.prompt), order=self._count)
         self._count += 1
         self._enqueue(seq)
         return seq
@@ -246,7 +251,7 @@ class Scheduler:
             if not work.emits:
                 continue
             if seq.req.reply is not None:
-                token = seq.req.reply[seq.emitted]
+                token = int(seq.req.reply[seq.emitted])
             seq.tokens.append(token)
             seq.emitted += 1
             seq.token_times.append(now)
@@ -271,3 +276,8 @@ class Scheduler:
             for i, h in enumerate(new):
                 self.allocator.register(seq.blocks[start + i], h)
             seq.hashes.extend(new)
+
+
+def _ids(tokens) -> list[int]:
+    """A request's tokens as a list of Python integers (NumPy arrays convert in one call)."""
+    return tokens.tolist() if hasattr(tokens, "tolist") else list(tokens)

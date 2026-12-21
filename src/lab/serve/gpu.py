@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import numpy as np
+
 from lab.pretrain.gpu import Plan
 
 PLANS = {
@@ -69,6 +71,6 @@ def remap(requests, vocab: int):
     two requests share stays shared."""
     out = []
     for r in requests:
-        reply = None if r.reply is None else tuple(t % vocab for t in r.reply)
-        out.append(replace(r, prompt=tuple(t % vocab for t in r.prompt), reply=reply))
+        reply = None if r.reply is None else np.asarray(r.reply) % vocab
+        out.append(replace(r, prompt=np.asarray(r.prompt) % vocab, reply=reply))
     return out

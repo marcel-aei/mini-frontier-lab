@@ -33,7 +33,9 @@ def free_bytes(acc, shape, reserve: float = 0.1) -> float:
 
 def max_sequences(acc, shape, tokens: float, block_size: int = 1, reserve: float = 0.1) -> int:
     """Sequences of ``tokens`` each that fit at once (a calculation)."""
-    return max(0, int(free_bytes(acc, shape, reserve) // bytes_per_sequence(shape, tokens, block_size)))
+    return max(
+        0, int(free_bytes(acc, shape, reserve) // bytes_per_sequence(shape, tokens, block_size))
+    )
 
 
 def concurrent_paged(acc, shape, lengths: Sequence[int], block_size: int = 16,
@@ -48,4 +50,6 @@ def pool(acc, shape, block_size: int = 16, reserve: float = 0.1) -> tuple[int, i
     """The free memory as a pool of blocks of ``block_size`` tokens, and how many blocks the
     fixed state of one sequence takes in it (``lab.serve.scheduler.Scheduler.state_blocks``)."""
     per_block = block_size * shape.kv_bytes_per_token
-    return int(free_bytes(acc, shape, reserve) // per_block), math.ceil(shape.state_bytes / per_block)
+    return int(free_bytes(acc, shape, reserve) // per_block), math.ceil(
+        shape.state_bytes / per_block
+    )
