@@ -50,7 +50,7 @@ class Span:
     rule: str
 
     def text(self, source: str) -> str:
-        raise NotImplementedError("text")
+        return source[self.start : self.end]
 
 
 @dataclass
@@ -63,25 +63,46 @@ class Vault:
     _known: re.Pattern | None = field(default=None, repr=False)
 
     def token(self, kind: str, value: str) -> str:
-        raise NotImplementedError("token")
+        norm = " ".join(value.split()).lower()
+        if (kind, norm) in self.tokens:
+            return self.tokens[(kind, norm)]
+        digest = hmac.new(self.key, f"{kind}:{norm}".encode(), hashlib.sha256).hexdigest()
+        for length in (6, 8, 10, 12):  # longer only on a collision
+            token = f"[{kind}_{digest[:length]}]"
+            if token not in self.values:
+                break
+        self.values[token] = value
+        self.tokens[(kind, norm)] = token
+        self._known = None
+        return token
 
     def known(self) -> re.Pattern | None:
         """One pattern for every value the vault holds, longest first, case-insensitive."""
-        raise NotImplementedError("known")
+        if self._known is None and self.tokens:
+            values = sorted({v for _, v in self.tokens}, key=len, reverse=True)
+            self._known = re.compile(
+                r"(?<![\w.@-])(" + "|".join(re.escape(v) for v in values) + r")(?![\w@-])",
+                re.IGNORECASE,
+            )
+        return self._known
 
     def kind_of(self, value: str) -> tuple[str, str]:
-        raise NotImplementedError("kind_of")
+        norm = " ".join(value.split()).lower()
+        return next((k, t) for (k, v), t in self.tokens.items() if v == norm)
 
     def restore(self, text: str) -> str:
-        raise NotImplementedError("restore")
+        return TOKEN.sub(lambda m: self.values.get(m[0], m[0]), text)
 
     def unknown(self, text: str) -> list[str]:
         """Tokens in ``text`` that this vault did not issue: made up, or another tenant's."""
-        raise NotImplementedError("unknown")
+        return [m[0] for m in TOKEN.finditer(text) if m[0] not in self.values]
 
     def forget(self) -> None:
         """Crypto-shredding: without the table and the key, no token can be resolved again."""
-        raise NotImplementedError("forget")
+        self.values.clear()
+        self.tokens.clear()
+        self.key = b""
+        self._known = None
 
 
 # --- detection in free text ------------------------------------------------------------------
@@ -102,11 +123,32 @@ class Detector:
     def find(self, text: str, also: tuple[Span, ...] | list[Span] = ()) -> list[Span]:
         """The spans to replace, without overlaps, longer spans first. ``also`` are spans found
         by another detector, a named-entity model for example; ``repeat`` extends to them."""
-        raise NotImplementedError("find")
+        found: list[Span] = list(also)
+        for s in redact_spans(text):
+            if s.kind == "name" and "names" not in self.rules:
+                continue
+            if s.kind != "name" and "patterns" not in self.rules:
+                continue
+            found.append(Span(s.start, s.end, s.kind.upper(), "rules"))
+        for i, pattern in enumerate(self.extra):
+            found += [Span(m.start(1), m.end(1), "NAME", f"extra-{i}")
+                      for m in re.finditer(pattern, text)]  # fmt: skip
+        if "repeat" in self.rules:
+            names = {s.text(text) for s in found if s.kind == "NAME"}
+            words = {w for n in names for w in re.split(r"[ ,]+", n) if len(w) > 2} | names
+            if words:
+                alts = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+                for m in re.finditer(rf"(?<![\w.@-])({alts})(?![\w@-])", text, re.IGNORECASE):
+                    found.append(Span(m.start(), m.end(), "NAME", "repeat"))
+        out: list[Span] = []
+        for s in sorted(found, key=lambda s: (-(s.end - s.start), s.start)):
+            if not _overlaps(s, out):
+                out.append(s)
+        return sorted(out, key=lambda s: s.start)
 
 
 def _overlaps(span: Span, taken: list[Span]) -> bool:
-    raise NotImplementedError("_overlaps")
+    return any(span.start < t.end and t.start < span.end for t in taken)
 
 
 @dataclass
@@ -119,25 +161,70 @@ class Pseudonymizer:
     counts: dict[str, int] = field(default_factory=dict)  # kind -> values replaced
 
     def _count(self, kind: str) -> None:
-        raise NotImplementedError("_count")
+        self.counts[kind] = self.counts.get(kind, 0) + 1
 
     def text(self, text: str) -> str:
-        raise NotImplementedError("text")
+        out = text
+        known = self.vault.known()
+        if known is not None:  # values the vault already holds, wherever they appear
+            out = known.sub(lambda m: self._known_token(m[0]), out)
+        spans = self.detector.find(out)
+        for s in reversed(spans):
+            value = s.text(out)
+            if TOKEN.fullmatch(value):
+                continue
+            kind = s.kind
+            self._count(kind)
+            out = out[: s.start] + self.vault.token(kind, value) + out[s.end :]
+        return out
 
     def _known_token(self, value: str) -> str:
-        raise NotImplementedError("_known_token")
+        kind, token = self.vault.kind_of(value)
+        self._count(kind)
+        return token
 
     def value(self, obj: Any, key: str = "") -> Any:
-        raise NotImplementedError("value")
+        if isinstance(obj, dict):
+            return {k: self.value(v, k) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [self.value(v, key) for v in obj]
+        if isinstance(obj, str):
+            if key in self.fields and obj:
+                self._count(self.fields[key])
+                return self.vault.token(self.fields[key], obj)
+            return self.text(obj)
+        return obj
 
     def json_or_text(self, content: str) -> str:
         """A tool result: JSON is replaced field by field, anything else as text."""
-        raise NotImplementedError("json_or_text")
+        try:
+            data = json.loads(content)
+        except ValueError:
+            return self.text(content)
+        if not isinstance(data, dict | list):
+            return self.text(content)
+        self.value(self._fields_first(data))  # register field values before the free text
+        return json.dumps(self.value(data), ensure_ascii=False)
 
     def _fields_first(self, data: Any) -> Any:
-        raise NotImplementedError("_fields_first")
+        if isinstance(data, dict):
+            for k, v in data.items():
+                if k in self.fields and isinstance(v, str) and v:
+                    self.vault.token(self.fields[k], v)
+                else:
+                    self._fields_first(v)
+        elif isinstance(data, list):
+            for v in data:
+                self._fields_first(v)
+        return {}
 
 
 def restore(obj: Any, vault: Vault) -> Any:
     """Every token in ``obj`` (a string, or JSON-like arguments) replaced by its value."""
-    raise NotImplementedError("restore")
+    if isinstance(obj, dict):
+        return {k: restore(v, vault) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [restore(v, vault) for v in obj]
+    if isinstance(obj, str):
+        return vault.restore(obj)
+    return obj
