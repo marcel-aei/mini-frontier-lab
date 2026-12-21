@@ -43,6 +43,56 @@ def pool_blocks(model, device: str, tiny: bool, share: float = 0.7) -> int:
     return int(share * free // per_block)
 
 
+SDPA = {  # the attention backends PyTorch may choose from (torch.backends.cuda)
+    "default": {"cudnn": True, "flash": True, "mem_efficient": True, "math": True},
+    "no cuDNN": {"cudnn": False, "flash": True, "mem_efficient": True, "math": True},
+}
+
+
+def use_sdpa(name: str) -> None:
+    b = torch.backends.cuda
+    for kernel, on in SDPA[name].items():
+        getattr(b, f"enable_{kernel}_sdp")(on)
+
+
+def engine_shapes_part(device: str, tiny: bool) -> dict:
+    """Does a step cost more when its shape is new? The step grid repeats each shape and reports
+    the median after a warm-up; in the engine almost every step has a new shape, because every
+    decoding sequence is one token longer than in the step before. This times a decode step of 4
+    sequences at about 2,048 tokens, once at the same width every call and once one token wider
+    every call, with each set of attention backends, and keeps the faster set for the rest of
+    the run."""
+    model = G.engine_model(device, tiny=tiny)
+    paged = PagedGPT(model, 2048 if tiny else 4096, G.BLOCK_SIZE)
+    gen = torch.Generator().manual_seed(0)
+    context, calls = (32, 4) if tiny else (2048, 24)
+    rows = []
+    for name in SDPA if device.startswith("cuda") else ["default"]:
+        if device.startswith("cuda"):
+            use_sdpa(name)
+        for mode in ("same width", "growing width"):
+            times = []
+            for i in range(calls + 2):
+                ctx = context + (i if mode == "growing width" else 0)
+                works, _ = bench.works_for(
+                    {"batch": 4, "context": ctx}, G.BLOCK_SIZE, model.cfg.vocab, gen
+                )
+                bench._sync(paged.device)
+                t0 = time.perf_counter()
+                paged.step(works).argmax(-1).tolist()
+                bench._sync(paged.device)
+                if i >= 2:
+                    times.append(time.perf_counter() - t0)
+            rows.append(
+                {"sdpa": name, "mode": mode, "seconds": statistics.median(times), "times": times}
+            )
+    growing = {r["sdpa"]: r["seconds"] for r in rows if r["mode"] == "growing width"}
+    chosen = min(growing, key=growing.get)
+    if device.startswith("cuda"):
+        use_sdpa(chosen)
+    return {"rows": rows, "chosen": chosen, "backends": SDPA[chosen]}
+
+
 def engine_steps_part(device: str, tiny: bool) -> dict:
     model = G.engine_model(device, tiny=tiny)
     blocks = pool_blocks(model, device, tiny)
@@ -164,6 +214,7 @@ def qwen_steps_part(device: str, tiny: bool, qwen: bool) -> dict:
 def sv_bench(args, out: Out) -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     out.part("environment", lambda: environment(device))
+    out.part("engine-shapes", engine_shapes_part, device, args.tiny)  # sets the backends
     out.part("engine-steps", engine_steps_part, device, args.tiny)
     out.part("qwen-steps", qwen_steps_part, device, args.tiny, args.qwen)
     until = args.start + args.max_seconds - 300 if args.max_seconds else 0
