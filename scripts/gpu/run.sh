@@ -31,10 +31,15 @@ curl -LsSf https://astral.sh/uv/0.14.0/install.sh | sh  # the version of the run
 export PATH="$HOME/.local/bin:$PATH"
 uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles against Python.h
 . .gpu/bin/activate
+if [ "${PLAN#ie-}" != "$PLAN" ]; then  # chapter 14: the production engine pins its own torch
+  uv pip install -q -r scripts/gpu/vllm-requirements.txt || { echo "== engine not installed"; exit 1; }
+  uv pip install -q --no-deps -e .
+  export VLLM_NO_USAGE_STATS=1 VLLM_LOGGING_LEVEL=WARNING HF_HUB_DISABLE_XET=1
+else
 uv pip install -q "torch==2.15.0" --index-url https://download.pytorch.org/whl/cu132 || echo "== torch install failed"
 PIN=""  # the post-training and hardware plans install the versions chapter 10's runs used
-QWEN=""  # plans that load the customer's model (chapter 10's pt-*, chapter 12's hw-*)
-if [ "${PLAN#pt-}" != "$PLAN" ] || [ "${PLAN#hw-}" != "$PLAN" ]; then
+QWEN=""  # plans that load the customer's model (chapter 10's pt-*, chapter 12's hw-*, 13's sv-*)
+if [ "${PLAN#pt-}" != "$PLAN" ] || [ "${PLAN#hw-}" != "$PLAN" ] || [ "${PLAN#sv-}" != "$PLAN" ]; then
   PIN="-c scripts/gpu/posttrain-constraints.txt"; QWEN=1
 fi
 uv pip install -q $PIN numpy regex rustbpe tiktoken pyarrow matplotlib httpx python-dotenv transformers boto3
@@ -43,10 +48,11 @@ if [ -n "$QWEN" ]; then  # Qwen3.5's linear attention and flash attention: Trito
   # without them the run is not the recorded one (reference kernels, SDPA out of memory): stop
   uv pip install -q $PIN flash-linear-attention kernels || { echo "== kernels not installed"; exit 1; }
 fi
+fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
-if [ "$PLAN" != "prep" ] && [ -z "$QWEN" ] && [ -n "$BUCKET" ]; then  # pt-*, hw-*: no shards
+if [ "$PLAN" != "prep" ] && [ -z "${QWEN-1}" ] && [ -n "$BUCKET" ]; then  # pt-*, hw-*, sv-*, ie-*: no shards
   python -m lab.core.store down "$BUCKET/data" $DATA
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
@@ -58,6 +64,8 @@ COMMON="--data $DATA --out $OUT --max-seconds $MAXSEC"
 case "$PLAN" in
   pt-*)  python scripts/posttrain_gpu.py "$PLAN" $COMMON $ARGS ;;
   hw-bench) python scripts/hardware_gpu.py "$PLAN" $COMMON $ARGS ;;
+  ie-bench) python scripts/inference_gpu.py "$PLAN" $COMMON $ARGS ;;
+  sv-bench) python scripts/serving_gpu.py "$PLAN" $COMMON $ARGS ;;
   hw-multi) OMP_NUM_THREADS=8 torchrun --standalone --nproc_per_node "$GPUS" scripts/hardware_gpu.py "$PLAN" $COMMON $ARGS ;;
   prep)  python scripts/pretrain_gpu.py prep --data $DATA ${BUCKET:+--remote $BUCKET/data} $ARGS ;;
   main)  OMP_NUM_THREADS=8 torchrun --standalone --nproc_per_node "$GPUS" scripts/pretrain_gpu.py main $COMMON $ARGS ;;

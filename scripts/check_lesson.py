@@ -81,6 +81,9 @@ def check_notebook(path: Path) -> list[str]:
     ):
         if section not in md:
             errors.append(f"missing section: {section}")
+    headings = re.findall(r"^## .+$", md, flags=re.M)
+    for heading in sorted({h for h in headings if headings.count(h) > 1}):
+        errors.append(f"heading appears twice: {heading}")
     if "**Speaker:**" in md:
         errors.append("speaker notes do not belong in the notebook (it is shown on screen)")
     formulas = md.count("$$") // 2

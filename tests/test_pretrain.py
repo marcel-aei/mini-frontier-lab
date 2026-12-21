@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import torch
 
+from lab.core.cost import H100_X1
 from lab.model.gpt import GPT, GPTConfig, rope_tables
 from lab.model.mla import cache_values_per_token
 from lab.model.moe import MoE, balance, imbalance
@@ -279,29 +280,21 @@ def test_core_prompts_follow_nanochat():
 
 
 def test_gpu_plans_are_priced_and_capped():
-    est = gpu.estimate(gpu.PLANS["main"], "europe-west4")
-    assert est["max_usd"] == pytest.approx(67.50 * 2.5)
-    worst = sum(gpu.estimate(p, "europe-west4")["max_usd"] for p in gpu.PLANS.values())
-    assert worst < 230  # the project's budget: every plan at its time limit still fits
-    elsewhere = gpu.estimate(gpu.PLANS["prep"], "europe-west4")["max_usd"] + sum(
-        gpu.estimate(gpu.at(gpu.PLANS[p], "nebius"), "nebius", spot=False)["max_usd"]
-        for p in ("smoke", "sweep", "main")
-    )
-    assert round(elsewhere, 2) == 124.05  # the plans on Nebius, as design 09 states
-    assert gpu.seconds_for(20.0, gpu.PLANS["main"], "europe-west4") == pytest.approx(
-        0.9 * 20 / 67.5 * 3600
-    )
+    main = gpu.PLANS["main"]
+    assert gpu.estimate(main)["max_usd"] == pytest.approx(36.00 * 2.5)
+    worst = sum(gpu.estimate(gpu.PLANS[p])["max_usd"] for p in ("prep", "smoke", "sweep", "main"))
+    assert round(worst, 2) == 124.28  # every plan at its time limit, as design 09 states
+    assert gpu.seconds_for(20.0, main) == pytest.approx(0.9 * 20 / 36 * 3600)
     with pytest.raises(KeyError):
-        gpu.estimate(gpu.PLANS["main"], "asia-east1")
-    two = gpu.on_machine(gpu.PLANS["main"], "a3-highgpu-2g", "europe-west4")
-    assert two.hours == 4 * gpu.PLANS["main"].hours  # a quarter of the GPUs, four times as long
-    assert gpu.estimate(two, "europe-west4")["max_usd"] == pytest.approx(16.8741 * 10, abs=0.01)
+        gpu.estimate(main, "elsewhere")
+    one = gpu.on_machine(main, H100_X1)
+    assert one.hours == 8 * main.hours  # an eighth of the GPUs, eight times as long
+    assert gpu.estimate(one)["max_usd"] == gpu.estimate(main)["max_usd"]
     with pytest.raises(ValueError):
-        gpu.on_machine(gpu.PLANS["main"], "g2-standard-8", "europe-west4")
-    h200 = gpu.on_machine(gpu.at(gpu.PLANS["main"], "nebius"), "gpu-h200-sxm/8gpu-128vcpu-1600gb",
-                          "nebius")  # fmt: skip
-    assert h200.hours == gpu.PLANS["main"].hours  # as many GPUs, at least as fast
-    assert gpu.estimate(h200, "nebius", spot=False)["usd_per_hour"] == 43.20
+        gpu.on_machine(main, "gpu-l40s-a/1gpu-8vcpu-32gb")
+    h200 = gpu.on_machine(main, "gpu-h200-sxm/8gpu-128vcpu-1600gb")
+    assert h200.hours == main.hours  # as many GPUs, at least as fast
+    assert gpu.estimate(h200)["usd_per_hour"] == 43.20
     cfg = gpu.gpu_model(20)
     assert cfg.d_model == 1280 and cfg.n_heads == 10
 
@@ -338,7 +331,7 @@ def test_pretraining_an_open_model_again_is_a_calculation_at_the_lab_price():
     cost = gpu.pretraining_cost(o["params"], o["tokens"])
     assert cost["flops"] == pytest.approx(8.64e23)
     assert cost["machine_hours"] == pytest.approx(8.64e23 / (8 * 989e12 * 0.4) / 3600)
-    assert cost["usd"] == pytest.approx(cost["machine_hours"] * 67.50)
+    assert cost["usd"] == pytest.approx(cost["machine_hours"] * 36.00)
 
 
 def test_the_published_tokenizer_may_name_only_its_own_class():

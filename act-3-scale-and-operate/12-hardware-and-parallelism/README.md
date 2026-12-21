@@ -99,7 +99,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 12.12 | How much of the cost of data parallelism the gradient exchange explains | [`ex12_exposed_exchange.py`](solutions/ex12_exposed_exchange.py) |
 | 12.13 | How deep the model can grow before a step no longer fits, with and without ZeRO-3 | [`ex13_largest_model.py`](solutions/ex13_largest_model.py) |
 | 12.14 | From what size on ZeRO-3 on 8 H100 is not enough | [`ex14_when_zero_is_not_enough.py`](solutions/ex14_when_zero_is_not_enough.py) |
-| 12.15 | Below which preemption rate the main run is cheaper on demand | [`ex15_spot_or_on_demand.py`](solutions/ex15_spot_or_on_demand.py) |
+| 12.15 | How rare preemptions must be for a preemptible machine to pay, at three prices | [`ex15_spot_or_on_demand.py`](solutions/ex15_spot_or_on_demand.py) |
 | 12.16 | A rule that compares the loss with a reference run | [`ex16_reference_rule.py`](solutions/ex16_reference_rule.py) |
 | 12.17 | What a month of batch requests costs on a rented H100 | [`ex17_monthly_load.py`](solutions/ex17_monthly_load.py) |
 
@@ -141,7 +141,7 @@ make checkpoint CHAPTER=12
 | `src/lab/hardware/collectives.py` | ring reduce-scatter, all-gather and all-reduce, and their cost model |
 | `src/lab/hardware/parallel.py`, `tensor.py` | data parallelism with buckets and overlap, ZeRO-3, a tensor-parallel MLP, the pipeline's bubble |
 | `src/lab/hardware/checks.py` | the parallel code against one process, on CPU processes |
-| `src/lab/hardware/spot.py`, `monitor.py` | the checkpoint interval, Spot or on demand, the monitor's rules and the MFU |
+| `src/lab/hardware/spot.py`, `monitor.py` | the checkpoint interval, preemptible or on demand, the monitor's rules and the MFU |
 | `src/lab/hardware/gpu.py`, `examples.py` | the GPU plans and the measurements of the lessons |
 | `scripts/hardware_gpu.py` | the plans `hw-bench` and `hw-multi`, started by the workflow *Train on GPU* (`docs/gpu-providers.md`) |
 | `scripts/train_chapter12.py` | trains the recorded fp8 runs again |

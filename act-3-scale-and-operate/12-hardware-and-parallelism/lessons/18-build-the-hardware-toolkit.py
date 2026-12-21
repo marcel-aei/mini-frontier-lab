@@ -16,7 +16,7 @@ out with ``make stage CHAPTER=12``. Every commit turns another group of tests gr
 5. Many GPUs: the ring's reduce-scatter and all-gather, data parallelism with buckets and
    overlap, a sharded model as in ZeRO-3, a tensor-parallel MLP and the pipeline's bubble, each
    checked against one process.
-6. Operating a run: the checkpoint interval and the choice between Spot and on demand, the
+6. Operating a run: the checkpoint interval and the choice between preemptible and on demand, the
    monitor's alarm rules and the MFU, the GPU plans and the readout. The checkpoint is green.
 
 This script is the acceptance run at the end: every model of the chapter against the recording

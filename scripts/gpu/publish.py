@@ -12,14 +12,14 @@ state is three times their size and serves nobody outside the run), and uploads:
 - ``main.json``: the run's record (config, log, final evals);
 - ``README.md``: a short model card.
 
-    uv run --with safetensors --with huggingface_hub python scripts/gpu/publish.py \\
+    uv run --with safetensors --with huggingface_hub --with boto3 python scripts/gpu/publish.py \\
         main-20261214-090000          # to <your account>/mini-frontier-lab-base
 
 For a pt-sft or pt-grpo run it uploads the merged model as the run saved it (``model/``, the
 format of ``transformers``), the run's ``train.json`` and a model card, to
 ``<your account>/mini-frontier-lab-qwen-distilled`` or ``-grpo``.
 
-Needs HF_TOKEN (write) and GCP_BUCKET, plus whatever lab.core.store needs to read the bucket.
+Needs HF_TOKEN (write) and STORE_BUCKET, plus the variables with which lab.core.store opens it.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ def main() -> None:
     )
     a = p.parse_args()
     api = HfApi(token=os.environ["HF_TOKEN"])
-    bucket = os.environ["GCP_BUCKET"]
+    bucket = os.environ["STORE_BUCKET"]
     if a.run_id.startswith(("pt-sft-", "pt-grpo-")):
         print(f"published https://huggingface.co/{publish_open(api, a.run_id, a.repo, bucket)}")
         return

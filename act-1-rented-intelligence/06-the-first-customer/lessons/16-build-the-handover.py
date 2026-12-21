@@ -17,7 +17,7 @@ with ``make stage CHAPTER=06``. Every commit turns another group of tests green:
    with its quota, request checks, restoration and audit log, the write guard on the signed
    invariants, the recorded spans of the named-entity model, and the detectors measured on the
    installer batches against their ground truth.
-6. The report: the go/no-go report with the gateway's controls, and the Terraform variables,
+6. The report: the go/no-go report with the gateway's controls, and the agent's settings,
    generated from the measurements. The checkpoint is green.
 
 This script is the acceptance run at the end: the plan, the suite of six models, the decision per

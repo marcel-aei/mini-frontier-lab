@@ -64,8 +64,9 @@ def free_memory() -> None:
 
 
 class Out:
-    def __init__(self, out: Path, remote: str, main: bool = True, only: str = ""):
-        self.out, self.remote, self.main = out, remote, main
+    def __init__(self, out: Path, remote: str, main: bool = True, only: str = "",
+                 kind: str = "chapter 12 GPU measurement"):  # fmt: skip
+        self.out, self.remote, self.main, self.kind = out, remote, main, kind
         self.only = set(only.split(",")) if only else None
         out.mkdir(parents=True, exist_ok=True)
 
@@ -78,12 +79,12 @@ class Out:
         try:
             body = {
                 "synthetic": False,
-                "kind": f"chapter 12 GPU measurement: {name}",
+                "kind": f"{self.kind}: {name}",
                 **fn(*args, **kw),
             }
         except Exception as e:  # noqa: BLE001 -- record it and go on
             traceback.print_exc()
-            body = {"synthetic": False, "kind": f"chapter 12 GPU measurement: {name}",
+            body = {"synthetic": False, "kind": f"{self.kind}: {name}",
                     "error": f"{type(e).__name__}: {str(e)[:500]}"}  # fmt: skip
         body["part_seconds"] = round(time.time() - t0, 1)  # the whole part, loading included
         body["memory_held_before"] = held  # bytes another part left on the GPU (should be ~0)
