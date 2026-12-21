@@ -39,11 +39,16 @@ def gpu(part: str) -> dict:
             body = json.loads(path.read_text())
             if "error" not in body:
                 return body
-    raise FileNotFoundError(f"no sv-bench run in data/fixtures/13/gpu holds {part} without an error")
+    raise FileNotFoundError(
+        f"no sv-bench run in data/fixtures/13/gpu holds {part} without an error"
+    )
 
 
 def _shape(row: dict) -> StepShape:
-    return StepShape(**row["shape"])
+    """A grid step's shape; its decoders all have the same length, so the padded gather reads
+    exactly their context (recorded before ``decode_padded`` existed)."""
+    shape = row["shape"]
+    return StepShape(**{"decode_padded": shape["decode_context"], **shape})
 
 
 @cache
@@ -64,7 +69,8 @@ def qwen_shape(row: dict) -> StepShape:
     if row["kind"] == "prefill":
         n, s = row["tokens"], row["start"]
         return StepShape(n, 1, n * s + n * (n + 1) // 2, 0, 0)
-    return StepShape(0, 0, 0, row["batch"], row["batch"] * (row["context"] + 1))
+    context = row["batch"] * (row["context"] + 1)
+    return StepShape(0, 0, 0, row["batch"], context, context)
 
 
 @cache
@@ -78,6 +84,34 @@ def qwen_steptime() -> StepTime:
     decodes (Hugging Face's implementation, one kind of work per step)."""
     rows = qwen_steps()
     return fit([s for s, _, _ in rows], [t for _, t, _ in rows], name="Qwen3.5-2B (H100)")
+
+
+@cache
+def replayed(name: str) -> Trace:
+    """The engine's run of one load, scheduled again with its measured step times
+    (``lab.serve.sim.replay``): the same steps, now with every step's padded gather."""
+    from lab.serve import gpu as G
+    from lab.serve.sim import replay
+
+    body, trace = load(name)
+    settings = dict(body["settings"])
+    share = settings.pop("share")
+    reqs = G.load_requests(body["scale"], gpu("engine-steps")["config"]["vocab"])
+    return replay(reqs, [s.seconds for s in trace.steps], body["pool_blocks"], body["block_size"],
+                  share=share, **settings)  # fmt: skip
+
+
+FIT_LOADS = ("x1", "x8-static", "x32")  # the loads the running engine's model is fitted on
+
+
+@cache
+def running_steptime(loads: tuple[str, ...] = FIT_LOADS) -> StepTime:
+    """The step-time model of the engine fitted on the steps it took while serving ``loads``
+    (lesson 13.13); the other loads stay for testing it."""
+    steps = [s for name in loads for s in replayed(name).steps]
+    return fit(
+        [s.shape for s in steps], [s.seconds for s in steps], name="engine, steps under load"
+    )
 
 
 @cache

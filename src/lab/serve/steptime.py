@@ -6,7 +6,8 @@ the weights, and each cached token a decoding sequence attends to adds its bytes
 values. A prefill adds its attention's query-key pairs. Written as a sum,
 
     seconds = fixed + per_prefill_token * prefill_tokens + per_prefill * prefill_seqs
-              + per_decode * decode_seqs + per_context * decode_context + per_pair * prefill_pairs,
+              + per_decode * decode_seqs + per_context * decode_context + per_pair * prefill_pairs
+              + per_padded * decode_padded,
 
 with every coefficient at least zero. ``fit`` finds the coefficients from measured steps by
 non-negative least squares; ``roofline`` writes them down from a datasheet instead.
@@ -25,12 +26,13 @@ import numpy as np
 
 from lab.serve.engine import StepShape
 
-TERMS = ("fixed", "per_prefill_token", "per_prefill", "per_decode", "per_context", "per_pair")
+TERMS = ("fixed", "per_prefill_token", "per_prefill", "per_decode", "per_context", "per_pair",
+         "per_padded")  # fmt: skip
 
 
 def features(shape: StepShape) -> list[float]:
     return [1.0, shape.prefill_tokens, shape.prefill_seqs, shape.decode_seqs,
-            shape.decode_context, shape.prefill_pairs]  # fmt: skip
+            shape.decode_context, shape.prefill_pairs, shape.decode_padded]  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class StepTime:
     per_decode: float
     per_context: float
     per_pair: float
+    per_padded: float = 0.0  # per slot of the decoders' padded gather (``StepShape.decode_padded``)
     name: str = ""
 
     def seconds(self, shape: StepShape) -> float:
@@ -117,5 +120,6 @@ def transfer(model: StepTime, shape, src, dst, fmt: str = "bf16") -> StepTime:
         per_decode=model.per_decode * bw,
         per_context=model.per_context * bw,
         per_pair=model.per_pair * fl,
+        per_padded=model.per_padded * bw,
         name=f"{model.name} carried over to {dst.name}",
     )

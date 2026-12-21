@@ -37,6 +37,9 @@ class StepShape:
     prefill_pairs: int  # query-key pairs of the prefills' attention
     decode_seqs: int  # sequences that compute one token
     decode_context: int  # cached tokens the decoding sequences read
+    # slots the decoders' attention reads when each is padded to the longest of them (the
+    # engine's gather); 0 where it was not recorded
+    decode_padded: int = 0
 
     @property
     def tokens(self) -> int:
@@ -52,6 +55,7 @@ def shape_of(works: Sequence[Work]) -> StepShape:
         prefill_pairs=sum(w.n * w.start + w.n * (w.n + 1) // 2 for w in pre),
         decode_seqs=len(dec),
         decode_context=sum(w.start + 1 for w in dec),
+        decode_padded=len(dec) * max((w.start + 1 for w in dec), default=0),
     )
 
 
@@ -141,7 +145,7 @@ class Trace:
         shape_keys = StepShape.__dataclass_fields__.keys()
         steps = []
         for r in rows(body["steps"]):
-            shape = StepShape(**{k: r.pop(k) for k in shape_keys})
+            shape = StepShape(**{k: r.pop(k) for k in shape_keys if k in r})
             steps.append(Step(**r, shape=shape))
         done = [Done(**r) for r in rows(body["done"])]
         return cls(

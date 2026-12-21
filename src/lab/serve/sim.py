@@ -46,6 +46,27 @@ def simulate(
     return run(requests, Scheduler(alloc, **scheduler), ModelledExecutor(model), keep_outputs=False)
 
 
+class Replay:
+    """Hands out recorded step times in order: run with it, the scheduler makes exactly the
+    decisions it made when the steps took those times."""
+
+    def __init__(self, seconds: Iterable[float]):
+        self.seconds = iter(seconds)
+
+    def __call__(self, works: list[Work]) -> tuple[float, list[int]]:
+        return next(self.seconds), [0] * len(works)
+
+
+def replay(requests: Iterable[Request], seconds: list[float], num_blocks: int, block_size: int = 16,
+           share: bool = False, **scheduler) -> Trace:  # fmt: skip
+    """The engine's run again, its measured step times in place of a model: the same steps in
+    the same order (the scheduler depends only on the clock), now with every step's shape as
+    this code computes it."""
+    alloc = BlockAllocator(num_blocks, block_size, share=share)
+    return run(requests, Scheduler(alloc, **scheduler), Replay(seconds), max_steps=len(seconds),
+               keep_outputs=False)  # fmt: skip
+
+
 def summary(
     trace: Trace, objectives, window: tuple[float, float], bin_seconds: float = 60.0
 ) -> dict:
