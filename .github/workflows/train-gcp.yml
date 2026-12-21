@@ -37,9 +37,9 @@ on:
         options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi]
         default: smoke
       machine:
-        description: "launch: the plan's machine, or the same GPU with fewer of them (longer time limit, same cost)"
+        description: "launch: the plan's machine, the same GPU with fewer of them (longer time limit, same cost), or H200 at Nebius when no H100 is free"
         type: choice
-        options: [default, a3-highgpu-2g]
+        options: [default, a3-highgpu-2g, gpu-h200-sxm/8gpu-128vcpu-1600gb, gpu-h200-sxm/1gpu-16vcpu-200gb]
         default: default
       provisioning:
         description: "launch on GCP: spot (cheaper, can be out of capacity) or standard (on-demand price)"

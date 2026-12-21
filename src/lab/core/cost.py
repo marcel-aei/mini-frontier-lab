@@ -122,8 +122,9 @@ GPU_SOURCES = {
     "a2-ultragpu-1g.html (checked 2026-12-20), "
     "a3-highgpu-2g.html and n2-standard-8.html "
     "(third-party list of GCP prices; check in the console before a run)",
-    "nebius": "https://nebius.com/prices (on demand per GPU hour, 16 vCPU and 200 GB per GPU; "
-    "checked 2026-12-13; preemptible prices move with demand and are not used)",
+    "nebius": "https://nebius.com/prices and https://docs.nebius.com/compute/resources/pricing "
+    "(on demand per GPU hour, 16 vCPU and 200 GB per GPU; H100 checked 2026-12-13, H200 "
+    "2026-12-21; preemptible prices move with demand and are not used)",
     "tpu": "https://cloud.google.com/tpu/pricing (on demand per chip hour; the page publishes "
     "no Spot price, so none is used; checked 2026-12-20)",
 }
@@ -162,6 +163,9 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         # Nebius: machine = platform/preset, one price in every region that has the platform
         MachinePrice("gpu-h100-sxm/8gpu-128vcpu-1600gb", 8, "H100 80GB", 36.00, None, "nebius"),
         MachinePrice("gpu-h100-sxm/1gpu-16vcpu-200gb", 1, "H100 80GB", 4.50, None, "nebius"),
+        # H200: the H100's chip with 141 GB at 4.8 TB/s, for when no H100 machine is free
+        MachinePrice("gpu-h200-sxm/8gpu-128vcpu-1600gb", 8, "H200 141GB", 43.20, None, "nebius"),
+        MachinePrice("gpu-h200-sxm/1gpu-16vcpu-200gb", 1, "H200 141GB", 5.40, None, "nebius"),
         # TPU: one chip, on demand only (chapter 12 compares them by calculation, nothing runs)
         MachinePrice("ct5lp-hightpu-1t", 1, "TPU v5e", 1.56, None, "europe-west4"),
         MachinePrice("ct5lp-hightpu-1t", 1, "TPU v5e", 1.20, None, "us-central1"),

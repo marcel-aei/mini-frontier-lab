@@ -298,6 +298,10 @@ def test_gpu_plans_are_priced_and_capped():
     assert gpu.estimate(two, "europe-west4")["max_usd"] == pytest.approx(16.8741 * 10, abs=0.01)
     with pytest.raises(ValueError):
         gpu.on_machine(gpu.PLANS["main"], "g2-standard-8", "europe-west4")
+    h200 = gpu.on_machine(gpu.at(gpu.PLANS["main"], "nebius"), "gpu-h200-sxm/8gpu-128vcpu-1600gb",
+                          "nebius")  # fmt: skip
+    assert h200.hours == gpu.PLANS["main"].hours  # as many GPUs, at least as fast
+    assert gpu.estimate(h200, "nebius", spot=False)["usd_per_hour"] == 43.20
     cfg = gpu.gpu_model(20)
     assert cfg.d_model == 1280 and cfg.n_heads == 10
 
