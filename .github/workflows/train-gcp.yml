@@ -42,9 +42,9 @@ on:
         options: [default, a3-highgpu-2g, gpu-h200-sxm/8gpu-128vcpu-1600gb, gpu-h200-sxm/1gpu-16vcpu-200gb]
         default: default
       provisioning:
-        description: "launch on GCP: spot (cheaper, can be out of capacity) or standard (on-demand price)"
+        description: "launch on GCP: spot (cheaper, can be out of capacity) or standard (on-demand price); on Nebius: preemptible, else on demand"
         type: choice
-        options: [spot, standard]
+        options: [spot, standard, preemptible]
         default: spot
       max_usd:
         description: "launch: the most this run may cost, in USD (the VM's price times its time limit)"
@@ -140,7 +140,8 @@ jobs:
             uv run --with boto3 python -m lab.core.store check "$GCP_BUCKET/runs"
           fi
           uv run python scripts/gpu/ctl.py launch --provider "$PROVIDER" --plan "$PLAN" --max-usd "$MAX_USD" \
-            --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "standard" ] && echo --standard)
+            --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "standard" ] && echo --standard) \
+            $([ "$PROVISIONING" = "preemptible" ] && echo --preemptible)
 
       - name: Stop every training machine
         if: inputs.action == 'stop' || inputs.action == 'watchdog'

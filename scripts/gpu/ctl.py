@@ -66,9 +66,9 @@ DISK_GB |= {"hw-bench": 100, "hw-multi": 100}
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
-def provider(name: str, spot: bool = True) -> compute.Provider:
+def provider(name: str, spot: bool = True, preemptible: bool = False) -> compute.Provider:
     try:
-        return compute.from_env(name, spot=spot)
+        return compute.from_env(name, spot=spot, preemptible=preemptible)
     except ValueError as e:
         sys.exit(str(e))
 
@@ -82,7 +82,9 @@ def script(p: compute.Provider, settings: dict[str, str]) -> str:
 
 
 def launch(a) -> None:
-    p = provider(a.provider, spot=not a.standard)
+    if a.preemptible and a.provider != "nebius":
+        sys.exit("--preemptible is for Nebius; GCP rents Spot unless --standard")
+    p = provider(a.provider, spot=not a.standard, preemptible=a.preemptible)
     p.disk_gb = DISK_GB.get(a.plan, 100)
     plan = at(PLANS[a.plan], p.where)
     if a.machine:
@@ -174,7 +176,12 @@ def main() -> None:
     s.add_argument(
         "--standard",
         action="store_true",
-        help="GCP: on demand instead of Spot (Nebius: always on demand)",
+        help="GCP: on demand instead of Spot (Nebius: on demand unless --preemptible)",
+    )
+    s.add_argument(
+        "--preemptible",
+        action="store_true",
+        help="Nebius: a preemptible machine at the spot price, when no regular one is free",
     )
     s.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()

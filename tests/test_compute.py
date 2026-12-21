@@ -162,6 +162,16 @@ def test_nebius_creates_a_machine_that_cannot_restart_itself():
     }
     assert body["spec"]["recoveryPolicy"] == "FAIL" and body["spec"]["serviceAccountId"] == "sa-1"
     assert len(calls) == 4  # three looks until it runs
+    assert "preemptible" not in body["spec"]  # on demand unless asked
+
+
+def test_nebius_preemptible_machine_follows_the_spot_price():
+    nebius, calls = fake_nebius(["RUNNING"])
+    nebius.preemptible = True
+    nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/8gpu-128vcpu-1600gb", "", 600, "hw-multi")
+    spec = calls[0][2]["spec"]
+    assert spec["preemptible"] == {"onPreemption": "STOP"} and spec["followsSpotPrice"] == {}
+    assert spec["recoveryPolicy"] == "FAIL"
 
 
 def test_nebius_lists_and_deletes_only_lab_machines():
