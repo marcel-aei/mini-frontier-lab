@@ -1,0 +1,262 @@
+{
+ "synthetic": false,
+ "kind": "chapter 12 GPU measurement: kernels",
+ "norm": [
+  {
+   "rows": 1024,
+   "d": 2048,
+   "kernel": "eager",
+   "seconds": 6.686600000094245e-05,
+   "bytes": 83886080,
+   "bytes_per_s": 1254540125008.4895
+  },
+  {
+   "rows": 1024,
+   "d": 2048,
+   "kernel": "compiled",
+   "seconds": 3.214750000068989e-05,
+   "bytes": 8396800,
+   "bytes_per_s": 261196049453.91724
+  },
+  {
+   "rows": 1024,
+   "d": 2048,
+   "kernel": "triton",
+   "seconds": 3.252900000205727e-05,
+   "bytes": 8396800,
+   "bytes_per_s": 258132743074.4551
+  },
+  {
+   "rows": 4096,
+   "d": 2048,
+   "kernel": "eager",
+   "seconds": 0.000150003000001675,
+   "bytes": 335544320,
+   "bytes_per_s": 2236917394960.4556
+  },
+  {
+   "rows": 4096,
+   "d": 2048,
+   "kernel": "compiled",
+   "seconds": 3.5445000001743665e-05,
+   "bytes": 33562624,
+   "bytes_per_s": 946893045516.9681
+  },
+  {
+   "rows": 4096,
+   "d": 2048,
+   "kernel": "triton",
+   "seconds": 3.2535000002553716e-05,
+   "bytes": 33562624,
+   "bytes_per_s": 1031585185104.2147
+  },
+  {
+   "rows": 16384,
+   "d": 2048,
+   "kernel": "eager",
+   "seconds": 0.0005283249999976647,
+   "bytes": 1342177280,
+   "bytes_per_s": 2540438707246.3594
+  },
+  {
+   "rows": 16384,
+   "d": 2048,
+   "kernel": "compiled",
+   "seconds": 7.562800000115999e-05,
+   "bytes": 134225920,
+   "bytes_per_s": 1774817792324.8167
+  },
+  {
+   "rows": 16384,
+   "d": 2048,
+   "kernel": "triton",
+   "seconds": 6.937349999702747e-05,
+   "bytes": 134225920,
+   "bytes_per_s": 1934829870278.2957
+  },
+  {
+   "rows": 65536,
+   "d": 2048,
+   "kernel": "eager",
+   "seconds": 0.001977475500002157,
+   "bytes": 5368709120,
+   "bytes_per_s": 2714930789278.625
+  },
+  {
+   "rows": 65536,
+   "d": 2048,
+   "kernel": "compiled",
+   "seconds": 0.00021166850000042814,
+   "bytes": 536879104,
+   "bytes_per_s": 2536414742859.3013
+  },
+  {
+   "rows": 65536,
+   "d": 2048,
+   "kernel": "triton",
+   "seconds": 0.00020337750000010146,
+   "bytes": 536879104,
+   "bytes_per_s": 2639815633488.13
+  },
+  {
+   "rows": 16384,
+   "d": 8192,
+   "kernel": "eager",
+   "seconds": 0.0019610120000024267,
+   "bytes": 5368709120,
+   "bytes_per_s": 2737723746715.143
+  },
+  {
+   "rows": 16384,
+   "d": 8192,
+   "kernel": "compiled",
+   "seconds": 0.0002517805000010753,
+   "bytes": 536903680,
+   "bytes_per_s": 2132427570831.3667
+  },
+  {
+   "rows": 16384,
+   "d": 8192,
+   "kernel": "triton",
+   "seconds": 0.0002054484999973738,
+   "bytes": 536903680,
+   "bytes_per_s": 2613324896540.316
+  }
+ ],
+ "attention": [
+  {
+   "seq": 512,
+   "kernel": "naive",
+   "seconds": 0.000420693000002359,
+   "max_error": 0.0,
+   "flops": 4294967296.0,
+   "io_bytes": 301989888
+  },
+  {
+   "seq": 512,
+   "kernel": "tiled",
+   "seconds": 5.882499999643187e-05,
+   "max_error": 0.015625,
+   "flops": 4294967296.0,
+   "io_bytes": 58851328.0
+  },
+  {
+   "seq": 512,
+   "kernel": "sdpa",
+   "seconds": 3.901499999869884e-05,
+   "max_error": 0.015625,
+   "flops": 4294967296.0,
+   "io_bytes": 58851328.0
+  },
+  {
+   "seq": 1024,
+   "kernel": "naive",
+   "seconds": 0.0014328670000054444,
+   "max_error": 0.0,
+   "flops": 17179869184.0,
+   "io_bytes": 1140850688
+  },
+  {
+   "seq": 1024,
+   "kernel": "tiled",
+   "seconds": 9.960500000261163e-05,
+   "max_error": 0.015625,
+   "flops": 17179869184.0,
+   "io_bytes": 184811520.0
+  },
+  {
+   "seq": 1024,
+   "kernel": "sdpa",
+   "seconds": 6.835099999591421e-05,
+   "max_error": 0.015625,
+   "flops": 17179869184.0,
+   "io_bytes": 184811520.0
+  },
+  {
+   "seq": 2048,
+   "kernel": "naive",
+   "seconds": 0.005311357000003625,
+   "max_error": 0.0,
+   "flops": 68719476736.0,
+   "io_bytes": 4429185024
+  },
+  {
+   "seq": 2048,
+   "kernel": "tiled",
+   "seconds": 0.00025759300000061103,
+   "max_error": 0.015625,
+   "flops": 68719476736.0,
+   "io_bytes": 638058496.0
+  },
+  {
+   "seq": 2048,
+   "kernel": "sdpa",
+   "seconds": 0.00016298199999909002,
+   "max_error": 0.015625,
+   "flops": 68719476736.0,
+   "io_bytes": 638058496.0
+  },
+  {
+   "seq": 4096,
+   "kernel": "naive",
+   "seconds": 0.021915264999996964,
+   "max_error": 0.0,
+   "flops": 274877906944.0,
+   "io_bytes": 17448304640
+  },
+  {
+   "seq": 4096,
+   "kernel": "tiled",
+   "seconds": 0.0008166980000012813,
+   "max_error": 0.015625,
+   "flops": 274877906944.0,
+   "io_bytes": 2349858816.0
+  },
+  {
+   "seq": 4096,
+   "kernel": "sdpa",
+   "seconds": 0.0004900149999969017,
+   "max_error": 0.015625,
+   "flops": 274877906944.0,
+   "io_bytes": 2349858816.0
+  },
+  {
+   "seq": 8192,
+   "kernel": "tiled",
+   "seconds": 0.0028885729999998944,
+   "max_error": null,
+   "flops": 1099511627776.0,
+   "io_bytes": 8994684928.0
+  },
+  {
+   "seq": 8192,
+   "kernel": "sdpa",
+   "seconds": 0.0017375189999953022,
+   "max_error": null,
+   "flops": 1099511627776.0,
+   "io_bytes": 8994684928.0
+  },
+  {
+   "seq": 16384,
+   "kernel": "tiled",
+   "seconds": 0.01091312300000169,
+   "max_error": null,
+   "flops": 4398046511104.0,
+   "io_bytes": 35169239040.0
+  },
+  {
+   "seq": 16384,
+   "kernel": "sdpa",
+   "seconds": 0.0066577800000047205,
+   "max_error": null,
+   "flops": 4398046511104.0,
+   "io_bytes": 35169239040.0
+  }
+ ],
+ "attention_shape": {
+  "batch": 4,
+  "heads": 16,
+  "d": 128
+ },
+ "seconds": 11.5
+}

@@ -270,7 +270,10 @@ class Nebius(Provider):
     without it and powers itself off instead: with ``recoveryPolicy FAIL`` Nebius treats that as a
     failure, does not start it again and stops charging for it; the watchdog deletes it later.
     Nebius has no maximum run duration, so the deadline in the script and the watchdog are the
-    safeguards."""
+    safeguards. With ``preemptible`` the machine takes the spot price of the moment (Nebius
+    publishes no fixed one, so the time limit is still computed from the on-demand price, an
+    upper bound) and Nebius may stop it at any time; a stopped machine costs no GPU time, and
+    the watchdog deletes it. That is for short measurements when no regular machine is free."""
 
     name = "nebius"
     where = "nebius"  # one price everywhere: the key of lab.core.cost.MACHINES
@@ -285,9 +288,11 @@ class Nebius(Provider):
         disk_gb: int = 100,
         call: Callable | None = None,
         sleep: Callable = time.sleep,
+        preemptible: bool = False,
     ):
         self.project, self.service_account, self.token = project, service_account, token
         self.subnet, self.disk_gb, self.sleep = subnet, disk_gb, sleep
+        self.preemptible = preemptible
         self.call = call or self._http
 
     def _http(self, method: str, path: str, body: dict | None = None, query: dict | None = None):
@@ -311,6 +316,11 @@ class Nebius(Provider):
         """The request that creates the machine; ``machine`` is ``platform/preset``."""
         platform, preset = machine.split("/")
         nic = {"name": "eth0", "ipAddress": {}, "publicIpAddress": {}}
+        pricing = (
+            {"preemptible": {"onPreemption": "STOP"}, "followsSpotPrice": {}}
+            if self.preemptible
+            else {}
+        )
         if self.subnet:
             nic["subnetId"] = self.subnet
         return {
@@ -335,7 +345,8 @@ class Nebius(Provider):
                 "networkInterfaces": [nic],
                 "cloudInitUserData": cloud_config(script),
                 "serviceAccountId": self.service_account,
-                "recoveryPolicy": "FAIL",
+                "recoveryPolicy": "FAIL",  # also the only policy a preemptible machine takes
+                **pricing,
             },
         }
 
@@ -405,8 +416,9 @@ class Nebius(Provider):
         )
 
 
-def from_env(name: str, spot: bool = True, env=os.environ) -> Provider:
-    """The provider ``name`` with its settings from the environment (the workflow's variables)."""
+def from_env(name: str, spot: bool = True, env=os.environ, preemptible: bool = False) -> Provider:
+    """The provider ``name`` with its settings from the environment (the workflow's variables);
+    ``preemptible`` applies to Nebius only."""
     if name == "gcp":
         return GCP(
             env.get("GCP_PROJECT", ""),
@@ -420,6 +432,7 @@ def from_env(name: str, spot: bool = True, env=os.environ) -> Provider:
             env.get("NEBIUS_MACHINE_SA", ""),
             env.get("NEBIUS_TOKEN", ""),
             subnet=env.get("NEBIUS_SUBNET_ID", ""),
+            preemptible=preemptible,
         )
     raise ValueError(f"unknown provider {name}: {PROVIDERS}")
 

@@ -32,7 +32,7 @@ A concept lesson asks one question and answers it with one measurement. Its text
 
 ## Tone
 
-The notebook is what the viewer sees on screen, so it contains only what should be read: no speaker notes, no durations ("5 min"), no stage directions ("in this video", "next time"), no game vocabulary. `make check` rejects durations and stage directions in lessons, chapter READMEs, checkpoint READMEs and solutions. Write it like a good textbook: complete sentences, concrete numbers, one idea per paragraph. The narration is spoken freely along the text; if you want notes, keep them outside the repository.
+The notebook is what the viewer sees on screen, so it contains only what should be read: no speaker notes, no durations ("5 min"), no stage directions ("in this video", "next time"), no game vocabulary. `make check` rejects durations, stage directions and placeholders (TBD, TODO, PENDING, an empty Result) in lessons, chapter READMEs, checkpoint READMEs and solutions. Write it like a good textbook: complete sentences, concrete numbers, one idea per paragraph. The narration is spoken freely along the text; if you want notes, keep them outside the repository.
 
 ## Exercises
 

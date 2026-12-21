@@ -146,15 +146,20 @@ def estimate(plan: Plan, region: str, spot: bool = True) -> dict:
     }
 
 
+# a GPU that runs everything the first one runs, at least as fast (same chip, more memory)
+AT_LEAST_AS_GOOD = {"H100 80GB": ("H200 141GB",)}
+
+
 def on_machine(plan: Plan, machine: str, region: str) -> Plan:
-    """The plan on another machine of the same GPU: the time limit scales with the GPUs, so
-    that the same work fits (two H100 instead of eight: four times as long, the same cost)."""
+    """The plan on another machine of the same GPU, or of one at least as good: the time limit
+    scales with the GPUs, so that the same work fits (two H100 instead of eight: four times as
+    long, the same cost; eight H200 instead of eight H100: as long, at the H200's price)."""
     if machine == plan.machine:
         return plan
     if (machine, region) not in MACHINES:
         machine_price(machine, region)  # refuses a machine without a price, with the reason
     have, want = MACHINES[(plan.machine, region)], MACHINES[(machine, region)]
-    if have.gpu != want.gpu:
+    if want.gpu != have.gpu and want.gpu not in AT_LEAST_AS_GOOD.get(have.gpu, ()):
         raise ValueError(f"{machine} has {want.gpu}, the plan {plan.name} needs {have.gpu}")
     return replace(plan, machine=machine, hours=plan.hours * have.gpus / want.gpus)
 

@@ -6,7 +6,7 @@ Every GPU run of the course goes through one interface, `lab.core.compute.Provid
 
 | Part | Where | What it does |
 |---|---|---|
-| Plans | `lab.pretrain.gpu.PLANS`, and chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS` | name, machine, time limit; `at(plan, where)` picks the machine at another provider |
+| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS` and chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` | name, machine, time limit; `at(plan, where)` picks the machine at another provider |
 | Prices | `lab.core.cost.MACHINES` | USD per machine hour, per GCP region or under a provider's own key; the only place for prices |
 | Startup script | `scripts/gpu/run.sh` | checks out the commit, installs PyTorch, fetches the data, runs the plan, uploads the results, deletes the machine |
 | Object store | `lab.core.store` | the project's bucket: through `gcloud` on a GCP machine, through the bucket's S3 endpoint with an HMAC key elsewhere |
@@ -54,7 +54,7 @@ Nebius rents H100 on demand (prices in `lab.core.cost.MACHINES` under `nebius`);
 
 6. The bucket's key for machines outside GCP: `bash scripts/gcp/store_key.sh PROJECT_ID` once in Cloud Shell, then the variable `STORE_ENDPOINT` and the secrets `STORE_ACCESS_KEY_ID` and `STORE_SECRET_ACCESS_KEY` it prints. The key reaches the machine in its startup script and opens only the runs bucket.
 
-Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. If Nebius refuses to attach `NEBIUS_MACHINE_SA` to the machine (the account lives in another project), the launcher starts the machine without it; the machine then powers itself off at the end instead of deleting itself, and *stop* deletes it with its disk after *collect*. The machine of a plan at Nebius comes from `Plan.elsewhere`; the input `machine` and `provisioning` apply to GCP only, because Nebius is rented on demand.
+Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. If Nebius refuses to attach `NEBIUS_MACHINE_SA` to the machine (the account lives in another project), the launcher starts the machine without it; the machine then powers itself off at the end instead of deleting itself, and *stop* deletes it with its disk after *collect*. The machine of a plan at Nebius comes from `Plan.elsewhere`; At Nebius, `provisioning` `preemptible` rents a preemptible machine at the spot price of the moment (Nebius may stop it at any time; the time limit is still computed from the on-demand price, an upper bound), any other value rents on demand; `machine` at Nebius takes only the H200 presets. When Nebius has no capacity for a preset (eight H100 were not available on some evenings), the launch still succeeds, but the machine stays *Stopped* with the message *Not enough resources* and never runs: delete it with its disk in the console, and launch again later, or with `machine` set to the H200 preset of the same size (the same chip with 141 GB at 4.8 TB/s, 5.40 instead of 4.50 USD per GPU hour, also in eu-north1). The capacity dashboard of the console (Administration) shows per preset how many regular and preemptible machines can start now; when no regular one is free, a preemptible one often is.
 
 ## Adding a provider
 

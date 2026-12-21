@@ -9,7 +9,7 @@ Every number in the lessons comes from a recording in `data/fixtures/`. This pag
 | Reading the recordings | all | `uv sync --locked`, then `make test` and `make lessons` | identical: no network, no key, no GPU |
 | CPU training runs | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs) | each chapter's `scripts/train_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
 | API cassettes | 01 to 06, 10 (the teachers) | the workflow *Record fixtures* (`docs/api-keys.md`) | different answers: the models are named by alias (`claude-haiku-5-5`, `gpt-6-luna`, `gemini-3.5-flash-lite`, as the responses report them), not by a dated snapshot, and sampling is not seeded |
-| GPU runs | 09, 10, 11 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
+| GPU runs | 09, 10, 11, 12 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
 
 A repeated run counts as a reproduction when its numbers lie inside the intervals the lessons report. Paired differences between two runs (for example GRPO against the distilled model) are the numbers to compare, not single rates.
 
@@ -46,6 +46,20 @@ In all, about 158 USD of machine time (calculation). Two evaluations were split 
 **Environment.** `scripts/gpu/run.sh` installs uv 0.14.0, Python 3.12, PyTorch 2.15.0 for CUDA 13.2, and for the `pt-*` plans every library at the version in `scripts/gpu/posttrain-constraints.txt`; it stops when the kernels for Qwen3.5's linear attention or for flash attention do not install, because the fallbacks run out of memory or change the speed. `lab.posttrain.gpu.REVISIONS` pins the Hub commit of Qwen3.5-2B. Flash attention is loaded from the Hub (`kernels-community/flash-attn3`); if that repository is gone, `scripts/posttrain_gpu.py` falls back to `flash-attn2`, then to SDPA, and says which in the log. The runs above did not record their environment themselves: `launch.json` gives the versions that were newest on PyPI when each was launched. Runs 1 to 3 except the two second trials installed flash-linear-attention 0.6.1 (0.6.2 was released in between), and runs 1 and 2 uv 0.13.17. New runs write the commit, the GPU and the installed versions into `train.json` under `environment`, and the arguments under `args`.
 
 **Models.** The models of runs 1 and 2 are published on Hugging Face, with their `train.json`: [`MarcelDeSutter/mini-frontier-lab-qwen-distilled`](https://huggingface.co/MarcelDeSutter/mini-frontier-lab-qwen-distilled) and [`MarcelDeSutter/mini-frontier-lab-qwen-grpo`](https://huggingface.co/MarcelDeSutter/mini-frontier-lab-qwen-grpo), the LoRA adapters merged into the weights; `lab.posttrain.gpu.REVISIONS` pins the commits. An evaluation can be repeated without training: plan `pt-eval` with `args` `--max-tokens 4096 --model MarcelDeSutter/mini-frontier-lab-qwen-grpo` instead of `--init-run`. A fork publishes its own copies with the workflow's action *publish* and the run ids of its own `pt-sft` and `pt-grpo`. The models after DPO (`pt-align`) are not kept; those runs take about half an hour to repeat.
+
+## The GPU runs of chapter 12
+
+Chapter 12's measurements are four runs of the plan `hw-bench` on one H100 and one of `hw-multi` on eight, all at Nebius. Each repeated the parts that failed or changed in the one before; `lab.hardware.examples.PARTS` says which run holds which measurement, and only the valid parts are kept. Each folder holds `launch.json`. A repetition needs one run of each plan with empty `args`, at the current commit: `hw-bench` with `max_usd` 5, `hw-multi` with `max_usd` 18 (with `provisioning` `preemptible` when Nebius has no regular machine of eight GPUs free, as for the recorded run). Timings will differ from machine to machine; the lessons' claims are about bounds and ratios, which a repetition should reproduce.
+
+| Run | Plan | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `hw-bench-20261220-162521` | hw-bench | | 516 | 0.65 | environment, roofline, kernels | 12.3, 12.6, 12.8 |
+| `hw-bench-20261220-165424` | hw-bench | `--parts train-profile,decode,replay,sft,qwen-memory` | 746 | 0.93 | decode, replay, sft | 12.4, 12.5, 12.17 |
+| `hw-bench-20261220-174018` | hw-bench | `--parts qwen-memory,train-profile` | 540 | 0.68 | train-profile | 12.5 |
+| `hw-bench-20261220-185536` | hw-bench | `--parts qwen-memory` | 580 | 0.73 | qwen-memory | 12.10 |
+| `hw-multi-20261221-103700` | hw-multi | | 333 | at most 3.33 (preemptible, below the on-demand price) | environment-multi, collectives, ddp, zero | 12.11, 12.12, 12.13 |
+
+The costs are 4.50 USD per hour times the seconds the script reported, without the machine's start and setup, which took about as long again.
 
 ## What a repetition needs
 

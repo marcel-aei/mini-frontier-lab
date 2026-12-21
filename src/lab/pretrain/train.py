@@ -134,16 +134,20 @@ def pretrain(
     snapshots: tuple[int, ...] = (),
     resume: dict | None = None,
     init: dict[str, torch.Tensor] | None = None,
+    wrap=None,
 ) -> tuple[GPT, list[dict], dict]:
     """Train ``run`` and return the model, its log, and a summary. ``steps`` stops early with
     the schedule of the full run (for the replay tests). ``snapshots``: steps after which the
     weights, the optimizer state and the position in the data are kept in the summary;
     ``resume`` continues from one of them under this run's schedule (the WSD branches of
-    lesson 09.4). ``init``: weights to start from (mid-training, lesson 09.11)."""
+    lesson 09.4). ``init``: weights to start from (mid-training, lesson 09.11). ``wrap``: a
+    function that changes the model in place before the optimizer sees it (fp8 layers, 12.9)."""
     torch.manual_seed(run.seed)
     model = GPT(run.model).to(device)
     if init is not None:
         model.load_state_dict(init)
+    if wrap is not None:
+        wrap(model)
     opt = make_optimizer(model, run.optimizer, run.lr, run.adam_lr, run.weight_decay)
     data.domain_share = run.domain_share
     gen = torch.Generator().manual_seed(run.seed)

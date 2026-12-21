@@ -1,0 +1,22 @@
+{
+ "workflow": "Train on GPU (.github/workflows/train-gcp.yml)",
+ "actions_run": 50649987800,
+ "launched": "2026-12-20T16:24:43Z",
+ "inputs": {
+  "action": "launch",
+  "provider": "nebius",
+  "plan": "hw-bench",
+  "machine": "default",
+  "max_usd": "15",
+  "args": ""
+ },
+ "commit": "94a5d3a12eb2f54f4a7227b85e43efef3932fa2b",
+ "environment": {
+  "note": "the libraries of scripts/gpu/posttrain-constraints.txt at this commit; torch, CUDA and Triton as the run's environment part recorded them in hw-bench-20261220-162521",
+  "torch": "2.15.0 (cu132)",
+  "triton": "3.9.0",
+  "transformers": "5.27.1",
+  "python": "3.12 (uv managed)"
+ },
+ "gpu": "Nebius gpu-h100-sxm/1gpu-16vcpu-200gb (1x H100)"
+}
