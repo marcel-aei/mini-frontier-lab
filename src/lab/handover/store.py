@@ -36,7 +36,7 @@ class MemoryRecorder(RecordingTransport):
     """Records one episode in memory; the store decides later whether to keep it."""
 
     def save(self) -> None:  # nothing on disk until the store is written
-        raise NotImplementedError
+        pass
 
 
 @dataclass
@@ -44,12 +44,28 @@ class EpisodeReplay(ReplayTransport):
     """Replays the interactions of one kept episode."""
 
     def __post_init__(self) -> None:  # interactions are passed in, not read from a file
-        raise NotImplementedError
+        pass
 
 
 def row(run: EnvRun, **extra: Any) -> dict[str, Any]:
     """The outcome of one single-ticket episode."""
-    raise NotImplementedError
+    t = run.task.tickets[0]
+    u = run.usage
+    return {
+        "task": run.task.id,
+        "workflow": t.kind,
+        "case": t.case,
+        "passed": run.passed,
+        "mode": run.verdict.modes.get(t.ticket, "ok"),
+        "writes": [list(w) for w in run.writes],
+        "emails": len(run.emails),
+        "steps": run.steps,
+        "stopped_by": run.stopped_by,
+        "prompt_tokens": u.prompt_tokens,
+        "output_tokens": u.output_tokens,
+        "cost_usd": round(run.cost_usd, 8),
+        **extra,
+    }
 
 
 @dataclass
@@ -61,20 +77,28 @@ class Store:
 
     @classmethod
     def load(cls, path: Path) -> Store:
-        raise NotImplementedError
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls(Path(path), data.get("meta", {}), data["outcomes"], data["episodes"])
 
     def add(self, outcome: dict[str, Any], interactions: list[dict], keep: bool) -> None:
-        raise NotImplementedError
+        self.outcomes.append(outcome)
+        if keep:
+            self.episodes[outcome["task"]] = interactions
 
     def keep_sample(self, interactions: dict[str, list[dict]], n: int = SAMPLE) -> None:
         """Keep ``n`` more episodes, drawn with a fixed seed from those not kept yet."""
-        raise NotImplementedError
+        rest = sorted(t for t in interactions if t not in self.episodes)
+        for task in random.Random(0).sample(rest, min(n, len(rest))):
+            self.episodes[task] = interactions[task]
 
     def save(self) -> None:
-        raise NotImplementedError
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"meta": self.meta, "outcomes": self.outcomes, "episodes": self.episodes}
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        self.path.write_text(text + "\n", "utf-8")
 
     def replay(self, task: str) -> EpisodeReplay:
-        raise NotImplementedError
+        return EpisodeReplay(Path(f"{self.path.name}#{task}"), interactions=self.episodes[task])
 
 
 def record_episode(
@@ -82,7 +106,9 @@ def record_episode(
 ) -> tuple[EnvRun, list[dict]]:
     """Run one episode against ``inner`` (a real or synthetic transport), recorded in memory.
     ``make`` builds a client from a transport, ``run`` plays the episode with it."""
-    raise NotImplementedError
+    recorder = MemoryRecorder(inner, Path("memory"), meta=meta, digest=True)
+    result = run(make(recorder))
+    return result, recorder.interactions
 
 
 def audit(
@@ -93,4 +119,12 @@ def audit(
     only: Iterable[str] | None = None,
 ) -> list[str]:
     """Replay the kept episodes and compare each with its row; returns the deviations."""
-    raise NotImplementedError
+    rows = {r["task"]: r for r in store.outcomes}
+    problems = []
+    for task in only if only is not None else store.episodes:
+        again = row(run(make(store.replay(task)), tasks[task]))
+        want = {k: v for k, v in rows[task].items() if k in again}
+        if again != want:
+            diff = sorted(k for k in again if again[k] != want.get(k))
+            problems.append(f"{task}: {', '.join(diff)}")
+    return problems
