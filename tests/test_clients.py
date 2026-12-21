@@ -161,6 +161,24 @@ def _raw_prompt_tokens(provider, raw):
     return raw["usageMetadata"]["promptTokenCount"]  # includes cached tokens
 
 
+def test_openai_call_cut_off_inside_its_arguments_does_not_raise():
+    """A response cut off at max_output_tokens can end inside a function call's JSON."""
+    client = make_client("openai", cassette="01/tool-loop-openai.json")
+    raw = {
+        "status": "incomplete",
+        "output": [
+            {
+                "type": "function_call",
+                "call_id": "c1",
+                "name": "add_note",
+                "arguments": '{"ticket": "T-1',
+            }
+        ],
+    }
+    call = client.parse_response(raw).tool_calls[0]
+    assert call.arguments == {"unparsed_arguments": '{"ticket": "T-1'}
+
+
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
 def test_usage_is_normalized_to_uncached_input(provider):
     """input_tokens counts only uncached input, however the provider counts."""

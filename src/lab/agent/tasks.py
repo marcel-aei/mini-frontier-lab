@@ -68,7 +68,11 @@ class Verdict:
 
 def verify(task: Task, backend: Backend) -> Verdict:
     """Compare the consequential writes with the expected ones."""
-    got = backend.consequential()
+    return verify_writes(task, backend.consequential())
+
+
+def verify_writes(task: Task, got: list[tuple[str, str, str]]) -> Verdict:
+    """The verdict on a list of sorted write keys: what ``verify`` compares."""
     want = list(task.expected)
     if got == want:
         return Verdict(True, "ok")

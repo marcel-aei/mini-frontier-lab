@@ -8,7 +8,11 @@ Goal 3: The agent survives a crash: resumed from its journal with idempotency ke
         the right state at every crash point, where a restart does not.
 Goal 4: The coding agent works on the lab's own code in a sandbox whose verifier catches every
         mutant and which refuses paths outside it and changes to the tests.
-Goal 5: Every scenario was recorded, and no cassette holds a key.
+Goal 5: A deep agent works through a long queue: on 32 tickets it solves its share of them,
+        and for every provider at least as many as the simple loop on the same queues.
+Goal 6: A handoff between agents is checked: the checking executor carries out at most a
+        bounded share of wrong handoffs, three providers pooled.
+Goal 7: Every scenario was recorded, and no cassette holds a key.
 
 Run: ``make checkpoint CHAPTER=04``
 """
@@ -17,8 +21,8 @@ import re
 
 import pytest
 
+from lab.agent import deep, make_tasks, metrics, solve, verify
 from lab.agent import examples as ex
-from lab.agent import make_tasks, metrics, solve, verify
 from lab.agent.coding import MUTANTS, Sandbox, run_tests
 from lab.agent.durable import PHASES, crash_experiment
 from lab.core.config import FIXTURES_DIR
@@ -30,6 +34,8 @@ pytestmark = pytest.mark.checkpoint
 MIN_PASS_AT_1 = 0.70  # designed agent, three providers pooled, all trials
 MIN_PASS_HAT_4 = 0.45  # share of tasks solved in all four trials, three providers pooled
 MIN_CODING = 0.60  # coding runs accepted by the verifier, three providers pooled
+MIN_DEEP_32 = 0.70  # tickets the deep agent solves on queues of 32, three providers pooled
+MAX_CARRIED_OUT = 0.50  # wrong handoffs the checking executor carries out, providers pooled
 SEEDS = range(5)
 
 
@@ -102,6 +108,25 @@ def test_the_coding_agent_fixes_the_lab():
     runs = [r for p in ex.PROVIDERS for r in ex.coding_runs(p)]
     accepted = sum(r.verified for r in runs)
     assert accepted / len(runs) >= MIN_CODING, f"{accepted}/{len(runs)}"
+
+
+def test_the_deep_agent_works_through_a_long_queue():
+    long = [r for p in ex.PROVIDERS for r in ex.queue_runs(p, "deep") if r.length == 32]
+    solved, tickets = sum(r.solved for r in long), sum(r.length for r in long)
+    assert solved / tickets >= MIN_DEEP_32, f"{solved}/{tickets}"
+    for provider in ex.PROVIDERS:
+        solved = {
+            design: sum(r.solved for r in ex.queue_runs(provider, design) if r.length == 32)
+            for design in deep.DESIGNS
+        }
+        assert solved["deep"] >= solved["loop"], (provider, solved)
+
+
+def test_the_checking_executor_stops_wrong_handoffs():
+    wrong = [r for p in ex.PROVIDERS for r in ex.role_runs(p, "check") if r.injected]
+    carried = sum(r.propagated for r in wrong)
+    assert carried / len(wrong) <= MAX_CARRIED_OUT, f"{carried}/{len(wrong)}"
+    assert not any(r.handoff_right for r in wrong)
 
 
 def test_every_scenario_was_recorded():
