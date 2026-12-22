@@ -2,10 +2,10 @@
 first token, at each simulated load?
 
 At low load both are about one step, and the ratio is small. As the load grows, the median stays
-near a step for a long time while the 99th percentile catches the bursts, so the ratio grows;
-past saturation the median grows too, because almost every request now waits, and the ratio
-falls again. The largest ratio sits just before saturation: where a median-only dashboard looks
-calm and the tail is already failing.
+near a step for a long time while the 99th percentile catches the bursts, so the ratio grows with
+every load, from 1.3 at x1 to 2.3 at x64, the largest load simulated. Far past saturation the
+median would grow too, because almost every request would wait. A median-only dashboard looks
+calmest where the tail has moved the furthest from it.
 
     uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex11_tail_ratio.py
 """

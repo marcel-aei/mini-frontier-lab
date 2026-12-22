@@ -7,7 +7,7 @@ with the load, and the load at which they reach 13 hours is the limit of the nig
 there, the batches can leave the working day to the interactive classes; beyond it they need a
 second GPU or the peak hours.
 
-    uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex13_night_window.py
+    uv run python act-3-scale-and-operate/13-serving-from-scratch/solutions/ex14_night_window.py
 """
 
 from __future__ import annotations
