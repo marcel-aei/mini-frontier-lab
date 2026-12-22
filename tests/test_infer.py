@@ -201,3 +201,16 @@ def test_step_needed_is_the_longest_step_that_keeps_the_tickets():
     step = step_needed(first=0.041, quantile=1.0)
     assert ticket_seconds(step, 0.041).max() == pytest.approx(10.0)
     assert (ticket_seconds(step * 1.01, 0.041) > 10.0).sum() >= 1
+
+
+def test_recorded_speed_runs_read_as_steps_and_tickets():
+    from lab.infer import examples as X
+
+    for card in ("h100", "l40s"):
+        steps = X.steps("bf16", card)
+        assert set(steps) == {(b, c) for b in G.BATCHES for c in G.CONTEXTS}
+        assert X.steps("bf16-eager", card)[1, 512] > 3 * steps[1, 512]
+        assert len(X.ticket_times("bf16", card)) == 64
+        assert set(X.prefills("bf16", card)) == set(G.PREFILLS)
+    errors = X.layer_errors()["int4 gptq, groups of 128"]
+    assert len(errors["weight"]) == len(errors["output"]) == 150

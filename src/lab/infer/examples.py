@@ -31,6 +31,37 @@ def gpu(part: str, card: str = "h100") -> dict:
     raise FileNotFoundError(f"no ie-bench run on {card} holds {part} without an error")
 
 
+def steps(fmt: str = "bf16", card: str = "h100") -> dict[tuple[int, int], float]:
+    """Seconds between the tokens of a pure decode step, by (batch, context), as the client sees
+    them (median)."""
+    rows = gpu(f"speed-{fmt}", card)["rows"]
+    return {(r["batch"], r["context"]): r["wall"] for r in rows if r["kind"] == "decode"}
+
+
+def prefills(fmt: str = "bf16", card: str = "h100") -> dict[int, float]:
+    """Seconds to the first token of one prompt on an idle engine, by its tokens (median)."""
+    rows = gpu(f"speed-{fmt}", card)["rows"]
+    return {r["tokens"]: r["ttft"] for r in rows if r["kind"] == "prefill"}
+
+
+def ticket_times(fmt: str = "bf16", card: str = "h100") -> np.ndarray:
+    """Seconds of model time of each recorded ticket, measured on the idle engine."""
+    rows, total = gpu(f"speed-{fmt}", card)["tickets"], {}
+    for task, start, end in zip(rows["task"], rows["admitted"], rows["finished"], strict=True):
+        total[task] = total.get(task, 0.0) + end - start
+    return np.array(list(total.values()))
+
+
+@cache
+def layer_errors() -> dict[str, dict[str, np.ndarray]]:
+    """format -> {"weight", "output"}: the relative errors of the rounded layers."""
+    rows, out = gpu("quantize")["layers"], {}
+    for fmt, w, o in zip(rows["format"], rows["weight_error"], rows["output_error"], strict=True):
+        out.setdefault(fmt, ([], []))[0].append(w)
+        out[fmt][1].append(o)
+    return {f: {"weight": np.array(w), "output": np.array(o)} for f, (w, o) in out.items()}
+
+
 @cache
 def ticket_shape() -> tuple[np.ndarray, np.ndarray]:
     """(turns, reply tokens) of the recorded one-ticket episodes."""
