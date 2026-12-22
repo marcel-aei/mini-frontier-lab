@@ -34,7 +34,7 @@ Every launch prints the worst case (price times time limit plus 15 minutes for t
 Nebius rents H100 on demand (prices in `lab.core.cost.MACHINES` under `nebius`); its H100 platform is in the region eu-north1, so the project must be there. One-time steps:
 
 1. Account and payment method in the console (console.nebius.com), and a project in eu-north1. Copy the project id (`project-...`).
-2. Quota: *Administration*, *Limits*: at least 8 H100 GPUs (`gpu-h100-sxm`) in eu-north1 for the sweep and the main run; 1 is enough for `smoke`. Chapter 14 also measures one L40S (`gpu-l40s-a`), which has a limit of its own.
+2. Quota: *Administration*, *Limits*: at least 8 H100 GPUs (`gpu-h100-sxm`) in eu-north1 for the sweep and the main run; 1 is enough for `smoke`. Chapter 14 also measures one L40S, which has a limit of its own; it comes with an Intel (`gpu-l40s-a`) or an AMD host (`gpu-l40s-d`), and either will do.
 3. A service account `lab-runner` (*Administration*, *IAM*, *Create resource*, *Service account*), added to the group `editors`. Copy its id (`serviceaccount-...`). The workflow launches with it, and every machine carries it, so that the machine can delete itself; give the project nothing else to protect.
 4. Its key, with the Nebius CLI on your own computer (`curl -sSL https://artifacts.nebius.cloud/cli/install.sh | bash`, then `nebius profile create` and a browser login):
 

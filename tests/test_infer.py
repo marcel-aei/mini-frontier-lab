@@ -142,9 +142,13 @@ def test_the_gpu_plan_knows_an_engine_for_every_part():
 def test_ie_bench_may_run_on_the_l40s():
     from lab.pretrain.gpu import estimate, on_machine
 
-    plan = on_machine(G.PLANS["ie-bench"], "gpu-l40s-a/1gpu-8vcpu-32gb")
-    assert plan.hours == G.PLANS["ie-bench"].hours
-    assert estimate(plan)["usd_per_hour"] == 1.55
+    for machine, price in (
+        ("gpu-l40s-a/1gpu-8vcpu-32gb", 1.55),
+        ("gpu-l40s-d/1gpu-16vcpu-96gb", 1.82),
+    ):
+        plan = on_machine(G.PLANS["ie-bench"], machine)
+        assert plan.hours == G.PLANS["ie-bench"].hours
+        assert estimate(plan)["usd_per_hour"] == price
 
 
 def _split(n: int = 20, transfer: float = 0.0):
