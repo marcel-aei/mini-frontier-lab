@@ -17,7 +17,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Cost per episode, customer's model | one H100 at 4.50 USD per hour, 5,890 s for 128 episodes (lesson 10.14) | 4.50 x 5,890 / 3,600 / 128 | 0.058 USD (calculation); a second evaluation of the same model took 9,207 s, 0.090 USD |
 | Cost per episode, API | chapter 05's recorded Haiku episodes | mean of recorded cost | 0.003 USD (measured prices of `lab.core.cost`) |
 | Break-even cost of the customer's model on the routed requests | the router at a threshold of 0.8 sends 34 single-ticket requests | API cost of exactly those requests per request | 0.0012 USD per episode, about 48 times below today's (calculation, lesson 11.7) |
-| The API through an EU endpoint | Vertex AI regional endpoints in the EU, 10 percent above global | `lab.core.cost.EU_ENDPOINT_FACTOR` | 1.1 x the API price (calculation; the Anthropic API itself offers global and US only) |
+| The API through an EU endpoint | the regional endpoints of the cloud platforms that serve the model, 10 percent above global | `lab.core.cost.EU_ENDPOINT_FACTOR` | 1.1 x the API price (calculation; the Anthropic API itself offers global and US only) |
 | A better own model under full residency | 2.54 fewer tickets per request for a person (lesson 11.9), 0.10 USD more per request | 0.10 / 2.54 | pays off above 0.04 USD per ticket of a person's time (calculation) |
 
 ## 3. Options

@@ -1,32 +1,31 @@
 # GPU Providers
 
-Every GPU run of the course goes through one interface, `lab.core.compute.Provider`, so the provider can change without the training code or its records changing. Two implementations exist: GCP and Nebius. This page says what is fixed, how to set up Nebius, what a provider has to bring, and how to add one.
+Every GPU run of the course goes through one interface, `lab.core.compute.Provider`, so the provider can change without the training code or its records changing. One implementation exists, for Nebius. This page says what is fixed, how to set up Nebius, what a provider has to bring, and how to add one.
 
 ## What is the same everywhere
 
 | Part | Where | What it does |
 |---|---|---|
-| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS`, chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` and chapter 13's `sv-bench` in `lab.serve.gpu.PLANS` | name, machine, time limit; `at(plan, where)` picks the machine at another provider |
-| Prices | `lab.core.cost.MACHINES` | USD per machine hour, per GCP region or under a provider's own key; the only place for prices |
+| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS`, chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` and chapter 13's `sv-bench` in `lab.serve.gpu.PLANS` | name, machine (a Nebius preset), time limit |
+| Prices | `lab.core.cost.MACHINES` | USD per machine hour, under each provider's key; the only place for prices |
 | Startup script | `scripts/gpu/run.sh` | checks out the commit, installs PyTorch, fetches the data, runs the plan, uploads the results, deletes the machine |
-| Object store | `lab.core.store` | the project's bucket: through `gcloud` on a GCP machine, through the bucket's S3 endpoint with an HMAC key elsewhere |
-| Control | `scripts/gpu/ctl.py` | `launch`, `stop`, `watchdog`; called by the workflow *Train on GPU* |
+| Object store | `lab.core.store` | the project's bucket, through its S3 endpoint with an access key |
+| Control | `scripts/gpu/ctl.py` | `launch`, `stop`, `watchdog`; called by the workflows *Train on GPU* and *GPU watchdog* |
 | Records | `data/fixtures/09/gpu/<run id>/` | the same files from every provider; *collect* opens a pull request with them |
 
-The bucket stays on GCP whatever the provider: the token shards (6.6 billion tokens, written once by `prep`) and every result live there, and a machine elsewhere reads them through the S3 endpoint. Reading the shards from outside GCP costs GCP's internet egress, about 13 GB per run.
+The bucket holds the token shards (6.6 billion tokens, written once by `prep`), the checkpoints and every result. It lies in the same region as the machines, so reading the shards (about 13 GB per run) costs no egress.
 
 ## Safeguards
 
-| Safeguard | GCP | Nebius |
-|---|---|---|
-| The training loop stops at a time limit derived from `max_usd` | yes | yes |
-| The machine deletes itself when the run ends and at its deadline (the deadline is part of its name) | yes, with its service account | yes, with the token of its service account from the metadata service |
-| The provider deletes the machine at its maximum run duration | yes | no such setting |
-| A crashed machine stays down | yes (deleted at termination) | yes (`recoveryPolicy FAIL`) |
-| `watchdog` deletes every machine past its deadline | by hand in the workflow | by hand in the workflow |
-| A budget alert deletes every training machine | yes (kill switch) | no: watch the balance in the console |
+| Safeguard | Where it acts |
+|---|---|
+| The training loop stops at a time limit derived from `max_usd` | in the run |
+| The machine deletes itself when the run ends and at its deadline (the deadline is part of its name), with the token of its service account from the metadata service | on the machine |
+| A crashed machine stays down (`recoveryPolicy FAIL`) | at the provider |
+| The workflow *GPU watchdog* deletes every machine past its deadline, every half hour | on GitHub |
+| *Train on GPU* with `stop` deletes every machine of the lab at once | by hand |
 
-On Nebius the deadline inside the machine and the watchdog carry the weight that GCP's maximum run duration carries. After a Nebius run, start the workflow with *watchdog* (or *stop*) once the deadline has passed and check that it reports no machine.
+Nebius has no maximum run duration and no budget alert that would delete a machine, so the watchdog is the only safeguard that works when a machine hangs. It starts by itself on the default branch once `NEBIUS_PROJECT_ID` is set. GitHub mails the owner when it fails, and pauses schedules of a public repository after 60 days without activity: after a long break, start *GPU watchdog* once by hand before the first GPU run.
 
 Every launch prints the worst case (price times time limit plus 15 minutes for the upload) before the machine starts. Starting the workflow is the approval of that number.
 
@@ -52,17 +51,38 @@ Nebius rents H100 on demand (prices in `lab.core.cost.MACHINES` under `nebius`);
    | `NEBIUS_SUBNET_ID` | variable, optional | a subnet id (`vpcsubnet-...`) if the project's default subnet is not the one to use |
    | `NEBIUS_CREDENTIALS` | secret | the whole content of `lab-runner.json`; delete the file afterwards |
 
-6. The bucket's key for machines outside GCP: `bash scripts/gcp/store_key.sh PROJECT_ID` once in Cloud Shell, then the variable `STORE_ENDPOINT` and the secrets `STORE_ACCESS_KEY_ID` and `STORE_SECRET_ACCESS_KEY` it prints. The key reaches the machine in its startup script and opens only the runs bucket.
+6. The bucket (*Storage*, *Object Storage*, *Create resource*, *Bucket*): a name of your own, in eu-north1, storage class Standard. Give it a lifecycle rule that deletes objects under `checkpoints/` after 30 days; everything else stays.
+7. The bucket's key. A second service account, `lab-store`, in a group of its own, so that the key on the machines opens this bucket and nothing else (*Administration*, *IAM*). Give the group access to the bucket, then create the key (it is shown only once):
 
-Then *Train on GPU* with provider `nebius`, plan `smoke` and a small `max_usd`. If Nebius refuses to attach `NEBIUS_MACHINE_SA` to the machine (the account lives in another project), the launcher starts the machine without it; the machine then powers itself off at the end instead of deleting itself, and *stop* deletes it with its disk after *collect*. The machine of a plan at Nebius comes from `Plan.elsewhere`; At Nebius, `provisioning` `preemptible` rents a preemptible machine at the spot price of the moment (Nebius may stop it at any time; the time limit is still computed from the on-demand price, an upper bound), any other value rents on demand; `machine` at Nebius takes only the H200 presets. When Nebius has no capacity for a preset (eight H100 were not available on some evenings), the launch still succeeds, but the machine stays *Stopped* with the message *Not enough resources* and never runs: delete it with its disk in the console, and launch again later, or with `machine` set to the H200 preset of the same size (the same chip with 141 GB at 4.8 TB/s, 5.40 instead of 4.50 USD per GPU hour, also in eu-north1). The capacity dashboard of the console (Administration) shows per preset how many regular and preemptible machines can start now; when no regular one is free, a preemptible one often is.
+   ```bash
+   nebius storage bucket update --id BUCKET_ID --bucket-policy-rules \
+     '[{"paths": ["*"], "roles": ["storage.editor"], "group_id": "GROUP_ID"}]'
+   nebius iam v2 access-key create --account-service-account-id SERVICE_ACCOUNT_ID --format json
+   ```
+
+   | Name | Kind | Value |
+   |---|---|---|
+   | `STORE_BUCKET` | variable | `s3://` and the bucket's name, without a slash at the end |
+   | `STORE_ENDPOINT` | variable | `https://storage.eu-north1.nebius.cloud` |
+   | `STORE_REGION` | variable, optional | the bucket's region, if it is not eu-north1 |
+   | `STORE_ACCESS_KEY_ID` | secret | `status.aws_access_key_id` of the answer |
+   | `STORE_SECRET_ACCESS_KEY` | secret | `status.secret` of the answer |
+
+Then *Train on GPU* with plan `prep` (once, it fills the bucket) and plan `smoke`, each with a small `max_usd`. The launch writes to and reads from the bucket before it rents the machine, so a wrong key costs nothing.
+
+**When the machine cannot carry the service account.** If Nebius refuses to attach `NEBIUS_MACHINE_SA` to the machine (the account lives in another project), the launcher starts the machine without it; the machine then powers itself off at the end instead of deleting itself, and *stop* deletes it with its disk after *collect*.
+
+**Preemptible machines.** `provisioning` `preemptible` rents at the price of the moment, which moves with demand; Nebius may stop the machine at any time. The time limit is still computed from the on-demand price, normally an upper bound. The plan `prep` runs on a CPU machine, which is rented on demand only.
+
+**No capacity.** When Nebius has no capacity for a preset (eight H100 were not available on some evenings), the launch still succeeds, but the machine stays *Stopped* with the message *Not enough resources* and never runs. Delete it with its disk in the console, and launch again later, or with `machine` set to the H200 preset of the same size (the same chip with 141 GB at 4.8 TB/s, 5.40 instead of 4.50 USD per GPU hour, also in eu-north1). The capacity dashboard of the console (*Administration*) shows per preset how many regular and preemptible machines can start now; when no regular one is free, a preemptible one often is.
 
 ## Adding a provider
 
 1. Implement `Provider` in `lab.core.compute`: `launch` (machine type, startup script, a name with the deadline), `instances`, `terminate`, `self_terminate` (the shell function with which a machine deletes itself), and where the API reports it, `price_now`. Add its name to `PROVIDERS`.
-2. Put its machines into `lab.core.cost.MACHINES` under a key of its own, with source and date, and the plans' machines there into `Plan.elsewhere`.
-3. Add it to the `provider` input of `.github/workflows/train-gcp.yml`, with its key as a repository secret.
-4. Run `bash scripts/gcp/store_key.sh PROJECT_ID` once in Cloud Shell and set what it prints: the variable `STORE_ENDPOINT` and the secrets `STORE_ACCESS_KEY_ID` and `STORE_SECRET_ACCESS_KEY`.
-5. Start with `smoke`: it checks GPT-2's CORE, a checkpoint, a resume and a guard stop for about a dollar.
+2. Put its machines into `lab.core.cost.MACHINES` under a key of its own, with source and date, and name in `Provider.machines` which of its machines stands in for each preset of the plans.
+3. Give `.github/workflows/train-gpu.yml` an input for the provider, passed on as `--provider`, and a step that fetches its token; let the watchdog cover it too.
+4. The bucket can stay where it is: any S3 endpoint works from anywhere, but reading the shards from outside its region may cost egress.
+5. Start with `smoke`: it checks GPT-2's CORE, a checkpoint, a resume and a guard stop for a few dollars.
 
 ## What a provider has to offer
 

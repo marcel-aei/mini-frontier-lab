@@ -162,13 +162,12 @@ def usd_per_million_tokens(
     shape: DecodeShape,
     context: int,
     batch: int | None = None,
-    spot: bool = False,
     fmt: str = "bf16",
 ) -> float | None:
     """The lower bound of generated tokens' cost: the chip's price over the roofline's tokens per
     second, at the largest batch that fits (or ``batch``), fully used, every hour of the day.
     A calculation that every real system stays above."""
-    price = price_per_chip(acc, spot)
+    price = price_per_chip(acc)
     if price is None:
         return None
     b = batch if batch is not None else max_batch(acc, shape, context)
