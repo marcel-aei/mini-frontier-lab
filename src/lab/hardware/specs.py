@@ -54,7 +54,7 @@ ACCELERATORS = {
             "GPU",
             "https://www.nvidia.com/en-us/data-center/l4/ (datasheet: 242 TFLOPS bf16 and 485 fp8 "
             "with sparsity, half without)",
-            machine=("g2-standard-8", "google-cloud"),
+            machine=("l4-x1", "reference"),
         ),
         Accelerator(
             "A100 80GB",
@@ -65,7 +65,7 @@ ACCELERATORS = {
             300 * GB,  # NVLink 3: 600 GB/s both directions
             "GPU",
             "https://www.nvidia.com/en-us/data-center/a100/ (SXM; no fp8 units)",
-            machine=("a2-ultragpu-1g", "google-cloud"),
+            machine=("a100-x1", "reference"),
         ),
         Accelerator(
             "H100 80GB",
@@ -99,7 +99,7 @@ ACCELERATORS = {
             200 * GB,  # ICI 1,600 Gbit/s
             "TPU",
             "https://cloud.google.com/tpu/docs/v5e",
-            machine=("ct5lp-hightpu-1t", "google-cloud"),
+            machine=("tpu-v5e-x1", "reference"),
         ),
         Accelerator(
             "TPU v6e",
@@ -110,7 +110,7 @@ ACCELERATORS = {
             448 * GB,  # ICI 3,584 Gbit/s
             "TPU",
             "https://cloud.google.com/tpu/docs/v6e",
-            machine=("ct6e-standard-1t", "google-cloud"),
+            machine=("tpu-v6e-x1", "reference"),
         ),
     )
 }

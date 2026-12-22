@@ -80,7 +80,7 @@ DEFAULT_MODELS = {
 EU_ENDPOINT_AS_OF = "2026-12-18"
 EU_ENDPOINT_SOURCES = (
     "https://platform.claude.com/docs/en/build-with-claude/data-residency",
-    "https://platform.claude.com/docs/en/api/claude-on-vertex-ai",  # multi-region "eu", +10 %
+    "https://platform.claude.com/docs/en/about-claude/pricing",  # regional endpoints, +10 %
 )
 EU_ENDPOINT_FACTOR = 1.1
 
@@ -121,8 +121,8 @@ GPU_AS_OF = "2026-12-22"
 GPU_SOURCES = {
     "nebius": "https://nebius.com/prices and https://docs.nebius.com/compute/resources/pricing "
     "(on demand; H100, L40S and CPU checked 2026-12-22, H200 2026-12-21)",
-    "google-cloud": "list prices in europe-west4 of the accelerators Nebius does not rent, for the "
-    "datasheet comparison of chapter 12 only: https://gcloud-compute.com/g2-standard-8.html, "
+    "reference": "list prices in the EU of accelerators the course compares but does not rent, for "
+    "the calculations of chapters 12 and 13 only: https://gcloud-compute.com/g2-standard-8.html, "
     "a2-ultragpu-1g.html (third-party list) and https://cloud.google.com/tpu/pricing "
     "(checked 2026-12-20)",
 }
@@ -156,11 +156,11 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         MachinePrice("gpu-l40s-a/1gpu-8vcpu-32gb", 1, "L40S 48GB", 1.55, "nebius"),
         # no GPU, for data preparation: 0.015 per vCPU, 0.0045 per GiB of memory
         MachinePrice("cpu-d3/8vcpu-32gb", 0, "none", 0.264, "nebius"),
-        # not rented by the course: datasheet comparison only
-        MachinePrice("g2-standard-8", 1, "L4", 0.90, "google-cloud"),
-        MachinePrice("a2-ultragpu-1g", 1, "A100 80GB", 5.5809, "google-cloud"),
-        MachinePrice("ct5lp-hightpu-1t", 1, "TPU v5e", 1.56, "google-cloud"),
-        MachinePrice("ct6e-standard-1t", 1, "TPU v6e", 2.97, "google-cloud"),
+        # not rented by the course: reference prices for calculations
+        MachinePrice("l4-x1", 1, "L4", 0.90, "reference"),
+        MachinePrice("a100-x1", 1, "A100 80GB", 5.5809, "reference"),
+        MachinePrice("tpu-v5e-x1", 1, "TPU v5e", 1.56, "reference"),
+        MachinePrice("tpu-v6e-x1", 1, "TPU v6e", 2.97, "reference"),
     )
 }
 

@@ -77,6 +77,6 @@ The costs are 4.50 USD per hour, the on-demand price, times the seconds the part
 ## What a repetition needs
 
 - A public fork, or the workflow's clone in `run.sh` needs credentials: the machine clones the repository without authentication.
-- An S3 bucket: every result and every model goes through it (`docs/gpu-providers.md`). The commits the recorded runs checked out still expect a bucket at Google Cloud; run the current commit, whose training code computes the same.
+- An S3 bucket: every result and every model goes through it (`docs/gpu-providers.md`). The commits the recorded runs checked out predate the bucket at Nebius; run the current commit, whose training code computes the same.
 - For chapter 09's sweep and main run, the token shards: the plan `prep` writes them into the bucket once.
 - For the API cassettes, the keys of `docs/api-keys.md`; for publishing, a Hugging Face token with write access (`HF_TOKEN`).

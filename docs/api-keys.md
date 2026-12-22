@@ -8,7 +8,7 @@ Everything in this repository runs without an API key, against recorded response
 |---|---|---|
 | Anthropic | [platform.claude.com/keys/api-keys](https://platform.claude.com/keys/api-keys), **Create key** | If the dialog offers other ways to connect, choose *Continue with an API key*. Linked account: yourself; scope: your default workspace. The key is shown only once. Buy credits under *Billing* first. |
 | OpenAI | [platform.openai.com](https://platform.openai.com), *API keys*, **Create new secret key** | Create it in a project. The organization needs a prepaid credit balance first, otherwise every call fails with status 429. |
-| Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), **Create API key** | Every key belongs to a Google Cloud project. The free tier works for recording, but prompts on the free tier may be used to improve Google products; with billing set up (*Set up billing* on the same page) they are not. |
+| Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), **Create API key** | Every key belongs to a project, which the page creates for you if you have none. The free tier works for recording, but prompts on the free tier may be used to improve Google products; with billing set up (*Set up billing* on the same page) they are not. |
 
 Give each key a name that says what it is for (for example `mini-frontier-lab`), set a spending limit or budget alert where the provider offers one, and never paste a key into a notebook, an issue or a commit.
 

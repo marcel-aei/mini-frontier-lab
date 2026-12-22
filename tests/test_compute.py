@@ -35,7 +35,7 @@ def test_watchdog_finds_only_lab_machines_past_their_deadline():
 def test_store_urls():
     assert store.split("s3://bucket/a/b") == ("bucket", "a/b")
     with pytest.raises(ValueError):
-        store.split("gs://bucket/a")
+        store.split("https://bucket/a")
 
 
 def test_collect_leaves_checkpoints_and_models_in_the_store(tmp_path, monkeypatch):
