@@ -14,7 +14,8 @@ never the text's distribution.
 
 * ``expected_tokens``: tokens per step from the acceptance rate, and ``speedup`` with the prices
   of the draft and of the longer step;
-* ``NgramDraft`` looks the last tokens up in the text so far; ``ModelDraft`` asks a smaller model;
+* ``NgramDraft`` looks the last tokens up in the text so far; ``CountDraft`` and ``ModelDraft`` ask
+  a smaller model;
 * ``decode`` runs any model of the lab with any draft and counts what was accepted.
 """
 
@@ -102,6 +103,39 @@ class ModelDraft:
         return out
 
 
+class CountDraft:
+    """The smallest draft model there is: how often each token followed the last ``order`` tokens
+    in a training text, backing off to a shorter context where the longer one was never seen."""
+
+    def __init__(self, text: Sequence[int], vocab: int, order: int = 4):
+        self.vocab, self.order = vocab, order
+        self.counts: list[dict[tuple[int, ...], dict[int, int]]] = [{} for _ in range(order + 1)]
+        text = list(text)
+        for n in range(order + 1):
+            table = self.counts[n]
+            for i in range(n, len(text)):
+                row = table.setdefault(tuple(text[i - n : i]), {})
+                row[text[i]] = row.get(text[i], 0) + 1
+
+    def predict(self, tokens: Sequence[int], temperature: float) -> torch.Tensor:
+        for n in range(min(self.order, len(tokens)), -1, -1):
+            row = self.counts[n].get(tuple(tokens[len(tokens) - n :]))
+            if row:
+                p = torch.zeros(self.vocab)
+                p[list(row)] = torch.tensor(list(row.values()), dtype=torch.float)
+                return distribution(p.log(), temperature)
+        raise ValueError("a draft counted on an empty text")
+
+    def __call__(self, tokens, k: int, temperature: float, generator=None):
+        out, text = [], list(tokens[-self.order :])
+        for _ in range(k):
+            q = self.predict(text, temperature)
+            t = int(torch.multinomial(q, 1, generator=generator))
+            out.append((t, q))
+            text.append(t)
+        return out
+
+
 def distribution(logits: torch.Tensor, temperature: float) -> torch.Tensor:
     if temperature <= 0:
         return torch.nn.functional.one_hot(logits.argmax(-1), logits.shape[-1]).float()
@@ -126,6 +160,18 @@ class Counts:
     @property
     def tokens_per_step(self) -> float:
         return len(self.tokens) / max(self.steps, 1)
+
+
+def pooled(runs: Sequence[Counts]) -> Counts:
+    """Several texts' counts as one."""
+    out = Counts(accepted=[0] * max((len(r.accepted) for r in runs), default=0))
+    for r in runs:
+        out.tokens += r.tokens
+        out.steps, out.drafts = out.steps + r.steps, out.drafts + r.drafts
+        out.proposed += r.proposed
+        for i, n in enumerate(r.accepted):
+            out.accepted[i] += n
+    return out
 
 
 def decode(model, draft, prompt: Sequence[int], n: int, k: int, temperature: float = 1.0,
