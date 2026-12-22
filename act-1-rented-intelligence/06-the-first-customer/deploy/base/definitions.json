@@ -1,0 +1,24 @@
+{
+  "vhosts": [{"name": "/"}],
+  "queues": [
+    {
+      "name": "support-tickets",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": 4,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "support-tickets-for-people"
+      }
+    },
+    {
+      "name": "support-tickets-for-people",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {"x-queue-type": "quorum"}
+    }
+  ]
+}

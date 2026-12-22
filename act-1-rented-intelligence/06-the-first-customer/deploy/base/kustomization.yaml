@@ -1,0 +1,40 @@
+# The agent's deployment for the customer on Kubernetes: a ticket queue, the agent, its traces.
+#
+# The ticket system publishes each ticket to the queue. The agent takes one at a time, handles it
+# in the mode of its workflow (WORKFLOW_MODES in agent.env) and stores the trace of the episode in
+# an object store in the EU. A ticket the agent cannot take after five attempts moves to a second
+# queue that the support team reads.
+#
+# Two rules are built into the manifests, not left to the code: the agent has no rights in the
+# cluster and reaches only the queue and HTTPS endpoints outside; and this base runs every workflow in
+# shadow mode, so a live workflow needs an explicit, reviewed change (../handover, generated from
+# the signed go/no-go report).
+#
+# Nothing here belongs to one cloud: the same files run on a local cluster and on a managed one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: support-agent
+
+resources:
+  - namespace.yaml
+  - queue.yaml
+  - agent.yaml
+  - network.yaml
+
+# The name of a generated ConfigMap ends in a hash of its content, so a changed mode restarts
+# the agent and a rollback brings the old modes back.
+configMapGenerator:
+  - name: support-agent
+    envs: [agent.env]
+  - name: traces
+    literals:
+      - TRACE_ENDPOINT=https://storage.eu-north1.nebius.cloud # any S3 store in the EU
+      - TRACE_BUCKET=support-agent-traces
+  - name: ticket-queue
+    files: [definitions.json]
+
+# The agent's container image: set your registry's before applying.
+images:
+  - name: support-agent
+    newName: registry.example/support-agent
+    newTag: unset

@@ -32,7 +32,7 @@ class Accelerator:
     link: float  # bytes/s from one chip to its neighbours (NVLink, TPU ICI, or PCIe), one direction
     kind: str  # "GPU" or "TPU"
     source: str
-    # the machine of lab.core.cost that rents one chip, and the region of its price
+    # the machine of lab.core.cost that rents one chip, and who rents it at that price
     machine: tuple[str, str] | None = None
     notes: tuple[str, ...] = field(default=())
 
@@ -54,7 +54,7 @@ ACCELERATORS = {
             "GPU",
             "https://www.nvidia.com/en-us/data-center/l4/ (datasheet: 242 TFLOPS bf16 and 485 fp8 "
             "with sparsity, half without)",
-            machine=("g2-standard-8", "europe-west4"),
+            machine=("g2-standard-8", "google-cloud"),
         ),
         Accelerator(
             "A100 80GB",
@@ -65,7 +65,7 @@ ACCELERATORS = {
             300 * GB,  # NVLink 3: 600 GB/s both directions
             "GPU",
             "https://www.nvidia.com/en-us/data-center/a100/ (SXM; no fp8 units)",
-            machine=("a2-ultragpu-1g", "europe-west4"),
+            machine=("a2-ultragpu-1g", "google-cloud"),
         ),
         Accelerator(
             "H100 80GB",
@@ -99,7 +99,7 @@ ACCELERATORS = {
             200 * GB,  # ICI 1,600 Gbit/s
             "TPU",
             "https://cloud.google.com/tpu/docs/v5e",
-            machine=("ct5lp-hightpu-1t", "europe-west4"),
+            machine=("ct5lp-hightpu-1t", "google-cloud"),
         ),
         Accelerator(
             "TPU v6e",
@@ -110,17 +110,16 @@ ACCELERATORS = {
             448 * GB,  # ICI 3,584 Gbit/s
             "TPU",
             "https://cloud.google.com/tpu/docs/v6e",
-            machine=("ct6e-standard-1t", "europe-west4"),
+            machine=("ct6e-standard-1t", "google-cloud"),
         ),
     )
 }
 
 
-def price_per_chip(acc: Accelerator, spot: bool = False) -> float | None:
-    """USD per chip hour from ``lab.core.cost.MACHINES`` (on demand unless ``spot``), or None
-    where the course has no price for it."""
+def price_per_chip(acc: Accelerator) -> float | None:
+    """USD per chip hour from ``lab.core.cost.MACHINES`` (on demand), or None where
+    the course has no price for it."""
     if acc.machine is None:
         return None
     m = MACHINES[acc.machine]
-    price = m.spot if spot else m.on_demand
-    return None if price is None else price / max(m.gpus, 1)
+    return m.on_demand / max(m.gpus, 1)

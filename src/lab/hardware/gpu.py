@@ -12,16 +12,15 @@ they measure. Nothing here starts a machine; ``scripts/hardware_gpu.py`` runs on
 
 from __future__ import annotations
 
+from lab.core.cost import H100_X1, H100_X8
 from lab.model.gpt import GPTConfig
 from lab.pretrain.gpu import Plan, gpu_model
 
 PLANS = {
-    "hw-bench": Plan("hw-bench", "g2-standard-8", 2.0,
-                     "roofline, kernels, decode, profiles and memory on one GPU",
-                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
-    "hw-multi": Plan("hw-multi", "a3-highgpu-8g", 1.0,
-                     "collectives, DDP scaling and ZeRO-3 memory on eight GPUs",
-                     elsewhere=(("nebius", "gpu-h100-sxm/8gpu-128vcpu-1600gb"),)),
+    "hw-bench": Plan("hw-bench", H100_X1, 2.0,
+                     "roofline, kernels, decode, profiles and memory on one GPU"),
+    "hw-multi": Plan("hw-multi", H100_X8, 1.0,
+                     "collectives, DDP scaling and ZeRO-3 memory on eight GPUs"),
 }  # fmt: skip
 
 # The customer's model of chapter 10 and its GRPO stage as published (lab.posttrain.gpu.REVISIONS)

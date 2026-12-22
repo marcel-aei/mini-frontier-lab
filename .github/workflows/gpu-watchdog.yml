@@ -1,0 +1,40 @@
+name: GPU watchdog
+
+# Deletes every training machine that is past its deadline, every half hour. A machine deletes
+# itself at its deadline (scripts/gpu/run.sh); this job is for the one that hung or was stopped, because
+# Nebius has no maximum run duration that would end it. It never starts anything and leaves machines
+# alone whose deadline has not passed. When a run of it fails, GitHub mails the owner: look at
+# the machines in the Nebius console then.
+#
+# GitHub may start a scheduled run late, and pauses schedules in a public repository after 60 days without
+# activity: after such a break, start it once by hand here before the first GPU run.
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    if: vars.NEBIUS_PROJECT_ID != '' # a fork without GPUs has nothing to watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: ./.github/actions/nebius-token
+        with:
+          credentials: ${{ secrets.NEBIUS_CREDENTIALS }}
+          project: ${{ vars.NEBIUS_PROJECT_ID }}
+      - name: Delete the machines past their deadline
+        env:
+          NEBIUS_PROJECT_ID: ${{ vars.NEBIUS_PROJECT_ID }}
+          PYTHONPATH: src
+        run: uv run --no-project --python 3.12 --with numpy python scripts/gpu/ctl.py watchdog

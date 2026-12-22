@@ -22,12 +22,12 @@ from dataclasses import replace
 
 import numpy as np
 
+from lab.core.cost import H100_X1
 from lab.pretrain.gpu import Plan
 
 PLANS = {
-    "sv-bench": Plan("sv-bench", "g2-standard-8", 1.0,
-                     "the engine's steps and loads, and the customer's model's steps, on one GPU",
-                     elsewhere=(("nebius", "gpu-h100-sxm/1gpu-16vcpu-200gb"),)),
+    "sv-bench": Plan("sv-bench", H100_X1, 1.0,
+                     "the engine's steps and loads, and the customer's model's steps, on one GPU"),
 }  # fmt: skip
 
 CUSTOMER_MODEL = "Qwen/Qwen3.5-2B"

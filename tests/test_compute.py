@@ -1,6 +1,7 @@
 """The provider interface for GPU runs and the object store (no network, no cloud)."""
 
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,67 +16,46 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_instance_name_carries_the_deadline():
     name = compute.instance_name("smoke-12", 1_800_000_000)
     assert name == "lab-smoke-12-u1800000000"
-    assert compute.Instance("gcp", "1", name, "RUNNING").deadline == 1_800_000_000
-    assert compute.Instance("gcp", "1", "other-vm", "RUNNING").deadline is None
+    assert compute.Instance("nebius", "1", name, "RUNNING").deadline == 1_800_000_000
+    assert compute.Instance("nebius", "1", "other-vm", "RUNNING").deadline is None
     with pytest.raises(ValueError):
         compute.instance_name("Smoke_12", 1_800_000_000)
 
 
 def test_watchdog_finds_only_lab_machines_past_their_deadline():
     machines = [
-        compute.Instance("gcp", "1", "lab-a-u1000000000", "RUNNING"),
-        compute.Instance("gcp", "2", "lab-b-u3000000000", "RUNNING"),
-        compute.Instance("gcp", "3", "lab-c", "RUNNING"),
-        compute.Instance("gcp", "4", "web-u1000000000", "RUNNING"),
+        compute.Instance("nebius", "1", "lab-a-u1000000000", "RUNNING"),
+        compute.Instance("nebius", "2", "lab-b-u3000000000", "RUNNING"),
+        compute.Instance("nebius", "3", "lab-c", "RUNNING"),
+        compute.Instance("nebius", "4", "web-u1000000000", "RUNNING"),
     ]
     assert [i.id for i in compute.deadline_passed(machines, now=2_000_000_000)] == ["1"]
 
 
-def fake_run(errors):
-    calls = []
-
-    def run(cmd, **kw):
-        calls.append(cmd)
-        err = errors.pop(0) if errors else ""
-        return SimpleNamespace(returncode=1 if err else 0, stderr=err, stdout="[]")
-
-    return run, calls
-
-
-def test_gcp_tries_the_next_zone_when_one_is_out_of_capacity():
-    run, calls = fake_run(["ZONE_RESOURCE_POOL_EXHAUSTED"])
-    gcp = compute.GCP("p", "europe-west4", "sa@p", spot=False, run=run)
-    zone = gcp.launch("lab-x-u1800000000", "g2-standard-8", "#!/bin/bash\n", 3600, "smoke")
-    assert zone == "europe-west4-b"
-    assert "--provisioning-model=STANDARD" in calls[0]
-    assert "--max-run-duration=3600s" in calls[0]
-    assert "--accelerator=count=1,type=nvidia-l4" in calls[0]
-    assert "--labels=lab=training,plan=smoke" in calls[0]
-
-
-def test_gcp_gives_up_on_errors_another_zone_would_not_fix():
-    run, _ = fake_run(["Quota 'GPUS_ALL_REGIONS' exceeded"])
-    gcp = compute.GCP("p", "europe-west4", "sa@p", run=run)
-    with pytest.raises(RuntimeError, match="not started"):
-        gcp.launch("lab-x-u1800000000", "g2-standard-8", "", 3600, "smoke")
-    run, _ = fake_run(["STOCKOUT"] * 3)
-    gcp = compute.GCP("p", "europe-west4", "sa@p", run=run)
-    with pytest.raises(compute.CapacityError):
-        gcp.launch("lab-x-u1800000000", "g2-standard-8", "", 3600, "smoke")
-
-
-def test_store_picks_s3_only_with_all_three_variables():
-    env = {v: "x" for v in store.S3_VARS}
-    assert store.backend(env) == "s3"
-    assert store.backend({**env, "STORE_ENDPOINT": ""}) == "gcloud"
-    assert store.split("gs://bucket/a/b") == ("bucket", "a/b")
+def test_store_urls():
+    assert store.split("s3://bucket/a/b") == ("bucket", "a/b")
     with pytest.raises(ValueError):
-        store.split("s3://bucket/a")
+        store.split("gs://bucket/a")
 
 
-def test_store_upload_names_files_like_gcloud(tmp_path, monkeypatch):
-    for v in store.S3_VARS:
-        monkeypatch.setenv(v, "x")
+def test_collect_leaves_checkpoints_and_models_in_the_store(tmp_path, monkeypatch):
+    keys = ["main.json", "vm.log", "model.pt", "model/config.json"]
+
+    def paginate(Bucket, Prefix, Delimiter):
+        assert (Bucket, Prefix, Delimiter) == ("b", "runs/main-1/", "/")
+        yield {"Contents": [{"Key": Prefix + k} for k in keys if "/" not in k]}
+        yield {}
+
+    client = SimpleNamespace(
+        get_paginator=lambda name: SimpleNamespace(paginate=paginate),
+        download_file=lambda bucket, key, target: Path(target).write_text(key),
+    )
+    monkeypatch.setattr(store, "_s3", lambda: client)
+    assert store.collect("s3://b/runs/main-1", tmp_path / "out") == ["main.json", "vm.log"]
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["main.json", "vm.log"]
+
+
+def test_store_upload_names_files_by_their_directory(tmp_path, monkeypatch):
     sent = []
     monkeypatch.setattr(
         store, "_s3", lambda: SimpleNamespace(upload_file=lambda f, b, k: sent.append((b, k)))
@@ -83,9 +63,9 @@ def test_store_upload_names_files_like_gcloud(tmp_path, monkeypatch):
     (tmp_path / "run" / "ckpt").mkdir(parents=True)
     (tmp_path / "run" / "a.json").write_text("{}")
     (tmp_path / "run" / "ckpt" / "w.pt").write_text("")
-    store.upload(tmp_path / "run" / "a.json", "gs://b/runs/7/")
-    store.upload(tmp_path / "run", "gs://b/runs/7/")
-    store.upload(tmp_path / "run" / "a.json", "gs://b/runs/7/vm.json")
+    store.upload(tmp_path / "run" / "a.json", "s3://b/runs/7/")
+    store.upload(tmp_path / "run", "s3://b/runs/7/")
+    store.upload(tmp_path / "run" / "a.json", "s3://b/runs/7/vm.json")
     assert sent == [
         ("b", "runs/7/a.json"),
         ("b", "runs/7/run/a.json"),
@@ -95,26 +75,13 @@ def test_store_upload_names_files_like_gcloud(tmp_path, monkeypatch):
     store.upload(tmp_path / "run", None)  # no store: nothing happens
 
 
-def test_a_machine_without_spot_price_is_refused_for_spot(monkeypatch):
+def test_a_machine_without_a_price_is_refused(monkeypatch):
     monkeypatch.setitem(
-        MACHINES, ("gpu-x", "elsewhere"), MachinePrice("gpu-x", 1, "H100", 2.0, None, "elsewhere")
+        MACHINES, ("gpu-x", "elsewhere"), MachinePrice("gpu-x", 1, "H100", 2.0, "elsewhere")
     )
-    assert machine_price("gpu-x", "elsewhere", spot=False) == 2.0
-    with pytest.raises(ValueError):
-        machine_price("gpu-x", "elsewhere", spot=True)
-
-
-def test_a_plan_moves_to_another_provider_only_with_a_machine_there():
-    from dataclasses import replace
-
-    from lab.pretrain.gpu import PLANS, at
-
-    main = PLANS["main"]
-    assert at(main, "europe-west4") is main
-    with pytest.raises(ValueError):
-        at(main, "elsewhere")
-    moved = at(replace(main, elsewhere=(("elsewhere", "gpu-x"),)), "elsewhere")
-    assert moved.machine == "gpu-x" and moved.hours == main.hours
+    assert machine_price("gpu-x", "elsewhere") == 2.0
+    with pytest.raises(KeyError):
+        machine_price("gpu-x")
 
 
 def test_the_composed_startup_script_is_valid_bash(tmp_path):
@@ -123,8 +90,8 @@ def test_the_composed_startup_script_is_valid_bash(tmp_path):
     spec = importlib.util.spec_from_file_location("ctl", ROOT / "scripts" / "gpu" / "ctl.py")
     ctl = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ctl)
-    gcp = compute.GCP("p", "europe-west4", "sa@p")
-    text = ctl.script(gcp, {"PLAN": "smoke", "ARGS": "--steps 10 'a b'"})
+    nebius, _ = fake_nebius([])
+    text = ctl.script(nebius, {"PLAN": "smoke", "ARGS": "--steps 10 'a b'"})
     assert "self_terminate()" in text and "export PLAN=smoke" in text
     (tmp_path / "s.sh").write_text(text)
     assert subprocess.run(["bash", "-n", str(tmp_path / "s.sh")]).returncode == 0
@@ -186,15 +153,28 @@ def test_nebius_lists_and_deletes_only_lab_machines():
 
 
 def test_every_provider_has_prices_for_the_gpu_plans():
-    from lab.pretrain.gpu import PLANS, at, estimate
+    from lab.hardware.gpu import PLANS as HARDWARE
+    from lab.posttrain.gpu import PLANS as POSTTRAIN
+    from lab.pretrain.gpu import PLANS, estimate
+    from lab.serve.gpu import PLANS as SERVING
 
     for name in compute.PROVIDERS:
         p = compute.from_env(name, env={})
-        for plan in ("smoke", "sweep", "main"):
-            est = estimate(at(PLANS[plan], p.where), p.where, spot=p.spot)
-            assert est["max_usd"] > 0
+        for plan in (PLANS | POSTTRAIN | HARDWARE | SERVING).values():
+            machine = p.machines.get(plan.machine, plan.machine)
+            assert estimate(replace(plan, machine=machine), p.where)["max_usd"] > 0
     with pytest.raises(ValueError):
         compute.from_env("elsewhere", env={})
+
+
+def test_a_machine_without_a_gpu_boots_without_a_driver_and_is_never_preemptible():
+    nebius, calls = fake_nebius(["RUNNING"])
+    nebius.launch("lab-x-u1800000000", "cpu-d3/8vcpu-32gb", "", 600, "prep")
+    disk = calls[0][2]["spec"]["bootDisk"]["managedDisk"]["spec"]
+    assert disk["sourceImageFamily"] == {"imageFamily": "ubuntu24.04-driverless"}
+    nebius.preemptible = True
+    with pytest.raises(RuntimeError, match="regular"):
+        nebius.launch("lab-x-u1800000000", "cpu-d3/8vcpu-32gb", "", 600, "prep")
 
 
 def test_nebius_self_termination_is_valid_bash(tmp_path):
@@ -248,5 +228,5 @@ def test_store_check_writes_reads_and_deletes_one_object(monkeypatch):
             del objects[(Bucket, Key)]
 
     monkeypatch.setattr(store, "_s3", FakeS3)
-    store.check("gs://b/runs/")
+    store.check("s3://b/runs/")
     assert objects == {}

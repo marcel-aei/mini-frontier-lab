@@ -28,7 +28,7 @@ flowchart LR
     review -- "not covered" --> customer["customer decides<br/>D5, D6"]
     review -- "agent wrong" --> flywheel[("flywheel<br/>new cases in the suite")]
     customer --> flywheel
-    gate --> report["go/no-go report<br/>+ Terraform variables"]
+    gate --> report["go/no-go report<br/>+ agent settings"]
     flywheel --> suite
 ```
 
@@ -67,7 +67,7 @@ flowchart LR
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 06.15 | [The Report and the Deployment](lessons/15-report-and-deployment.py) (program) | What does the customer sign, and what gets deployed? | The go/no-go report and the Terraform variables, generated from the measurements; the deployment in [`deploy/`](deploy/) |
+| 06.15 | [The Report and the Deployment](lessons/15-report-and-deployment.py) (program) | What does the customer sign, and what gets deployed? | The go/no-go report and the agent's settings, generated from the measurements; the Kubernetes manifests in [`deploy/`](deploy/) |
 | 06.16 | [Build: The Handover](lessons/16-build-the-handover.py) | How are the handover and the gateway built? | `lab.handover` and `lab.gateway` in six commits, accepted against the recorded scenarios |
 
 The generated report for the customer: [go-no-go-report.md](go-no-go-report.md).
@@ -129,7 +129,7 @@ make checkpoint CHAPTER=06
 | `src/lab/handover/gate.py` | the sequential plan, the decision per workflow, the modes and the routing |
 | `src/lab/handover/pilot.py` | the simulated team, the comparison and its verdicts |
 | `src/lab/handover/flywheel.py` | the work list from the pilot's failures |
-| `src/lab/handover/report.py` | the go/no-go report and the Terraform variables |
+| `src/lab/handover/report.py` | the go/no-go report and the agent's settings |
 | `src/lab/handover/examples.py` | the recorded scenarios of the chapter |
 | `src/lab/gateway/pii.py` | the vault of keyed tokens, the detector for free text, replacement by field and by text, restoration |
 | `src/lab/gateway/batches.py` | the installer partners' batches with the ground truth of every piece of personal data, and the rule-based detector they are measured with (`lab.data.pii` re-exports both for chapter 08) |
@@ -139,7 +139,8 @@ make checkpoint CHAPTER=06
 | `src/lab/gateway/quota.py` | the token bucket per tenant and the share of a day's demand the provider serves |
 | `src/lab/gateway/audit.py` | the audit log chained by hashes, and the chargeback |
 | `src/lab/gateway/examples.py` | the scenarios of lessons 06.9 to 06.14 |
-| `deploy/*.tf` | the deployment on GCP: ticket queue, agent service, secret, traces, dead letters |
+| `deploy/base/` | the deployment on Kubernetes, every workflow in shadow: ticket queue, agent, network rules, tickets for people |
+| `deploy/handover/` | the same deployment with the modes of the signed report |
 
 ## Atlas
 
@@ -156,7 +157,8 @@ Everything that does not get its own lesson. The links are starting points, chec
 - [Inan et al.: Llama Guard (2023)](https://arxiv.org/abs/2312.06674): a model that labels requests and answers against a policy, the moderation classifier that lesson 06.9 leaves to the judges' method of lesson 05.5
 - [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/): sensitive information disclosure, excessive agency and unbounded consumption, the risks the gateway answers
 - [Crosby and Wallach: Efficient data structures for tamper-evident logging (2009)](https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf): from the hash chain of lesson 06.10 to logs whose entries can be proved one by one
-- [Terraform Google provider: Cloud Run v2 service](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/cloud_run_v2_service): the resource of `deploy/main.tf`
+- [Kubernetes: Declarative Management with Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/): the base and overlay of `deploy/`
+- [RabbitMQ: Quorum Queues](https://www.rabbitmq.com/docs/quorum-queues): the delivery limit that sends a failing ticket to a person
 
 ## A note on the cassettes and stores
 

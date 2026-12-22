@@ -15,7 +15,7 @@ from lab.evals.policies import play
 from lab.handover.flywheel import items, new_cases
 from lab.handover.gate import Plan, decide, gate_result, modes, route
 from lab.handover.pilot import TEAM_ERROR, compare, tally
-from lab.handover.report import report, tfvars
+from lab.handover.report import agent_env, read_env, report
 from lab.handover.requirement import (
     expected_runs,
     go_probability,
@@ -310,10 +310,14 @@ def test_the_report_and_the_deployment_follow_the_gate():
     assert "| s | small | 0.0010 | 30 |" in nxt and "| f | frontier | 0.1000 | 3,000 |" in nxt
     assert nxt.index("## The next question") < nxt.index("Signed for the customer")
     assert text.count("**No-Go**") == 2 and "Signed for the customer" in text
-    shadow = json.loads(tfvars(results, "openai", "gpt-6-luna", signed=False))
-    assert set(shadow["workflow_modes"].values()) == {"shadow"}
-    live = json.loads(tfvars(results, "openai", "gpt-6-luna", signed=True))
-    assert live["workflow_modes"] == {"rma": "assist", "visit": "live", "escalation": "assist"}
+    shadow = read_env(agent_env(results, "openai", "gpt-6-luna", signed=False))
+    assert set(json.loads(shadow["WORKFLOW_MODES"]).values()) == {"shadow"}
+    live = read_env(agent_env(results, "openai", "gpt-6-luna", signed=True))
+    assert live["MODEL"] == "gpt-6-luna" and json.loads(live["WORKFLOW_MODES"]) == {
+        "rma": "assist",
+        "visit": "live",
+        "escalation": "assist",
+    }
 
 
 def test_level_one_and_ticket_errors_read_the_recorded_suite():

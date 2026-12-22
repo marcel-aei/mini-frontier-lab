@@ -21,9 +21,16 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def share(k: int, n: int) -> str:
-    """``k/n`` as a percentage with its 95 percent interval, e.g. ``86% (69/80, 77-92%)``."""
+    """``k/n`` as a percentage with its 95 percent interval, e.g. ``86% (69/80, 77-92%)``.
+
+    An interval too narrow for whole percent keeps the decimals that tell its ends apart, so that
+    3,000 of 3,000 reads ``99.9-100.0%`` and not ``100-100%``, which would claim certainty."""
     lo, hi = wilson(k, n)
-    return f"{k / n:.0%} ({k}/{n}, {lo * 100:.0f}-{hi * 100:.0f}%)"
+    for digits in range(4):
+        low, high = f"{lo * 100:.{digits}f}", f"{hi * 100:.{digits}f}"
+        if low != high:
+            break
+    return f"{k / n:.0%} ({k}/{n}, {low}-{high}%)"
 
 
 def error_bars(k: int, n: int) -> tuple[float, float]:

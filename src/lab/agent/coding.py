@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lab.clients.tools import FunctionTool, function_tool
+from lab.core.config import FIXTURES_DIR
 from lab.core.config import REPO_ROOT as ROOT
 
 SOURCES = (
@@ -44,6 +45,9 @@ SEARCH_HEADER = (
     '"""The lexical tests of tests/test_search.py."""\n\n'
     "from lab.search import BM25, rrf\nfrom lab.search.text import tokenize\n"
 )
+# The cassettes hold every byte the agent read, so a file that changed after the recording is kept
+# as the agent saw it. A new recording may start from the current files again (delete the copies).
+AS_RECORDED = FIXTURES_DIR / "04" / "coding"
 TIMEOUT_S = 60
 OUTPUT_LIMIT = 2000
 
@@ -114,19 +118,26 @@ def _search_tests() -> str:
     return SEARCH_HEADER + "\n\n" + "\n\n\n".join(funcs) + "\n"
 
 
+def _source(path: Path) -> Path:
+    """The file the sandbox copies: as recorded where a copy exists, else the current one."""
+    recorded = AS_RECORDED / f"{path.name}.txt"
+    return recorded if recorded.exists() else path
+
+
 def make_sandbox(mutant: Mutant | None, where: Path) -> Path:
     """Copy the modules and their tests to ``where`` and apply ``mutant``."""
     src = ROOT / "src"
     for rel in SOURCES:
         (where / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src / rel, where / rel)
+        shutil.copyfile(_source(src / rel), where / rel)
     for package in ("lab", "lab/core"):
         (where / package / "__init__.py").write_text("", "utf-8")
     (where / "lab/search/__init__.py").write_text(
         "from lab.search.bm25 import BM25\nfrom lab.search.fusion import rrf\n", "utf-8"
     )
     (where / "tests").mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / "tests" / "test_stats.py", where / "tests" / "test_stats.py")
+    stats_tests = _source(ROOT / "tests" / "test_stats.py")
+    shutil.copyfile(stats_tests, where / "tests" / "test_stats.py")
     (where / "tests" / "test_search.py").write_text(_search_tests(), "utf-8")
     if mutant is not None:
         path = where / mutant.path

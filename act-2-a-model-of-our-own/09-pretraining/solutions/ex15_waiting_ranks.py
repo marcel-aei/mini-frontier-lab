@@ -13,13 +13,14 @@ from __future__ import annotations
 
 from lab.core.cost import machine_price
 from lab.pretrain import examples as ex
+from lab.pretrain.gpu import H100_X1, H100_X8
 
 
 def main() -> None:
     main_run = ex.gpu_run("main")
     seconds = main_run["final"]["core"]["seconds"]
-    eight = machine_price("gpu-h100-sxm/8gpu-128vcpu-1600gb", "nebius", spot=False)
-    one = machine_price("gpu-h100-sxm/1gpu-16vcpu-200gb", "nebius", spot=False)
+    eight = machine_price(H100_X8)
+    one = machine_price(H100_X1)
     waiting = seconds / 3600 * eight
     alone = seconds / 3600 * one
     train = main_run["meta"]["train_seconds"] / 3600 * eight
