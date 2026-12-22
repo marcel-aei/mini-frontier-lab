@@ -6,9 +6,9 @@ Every GPU run of the course goes through one interface, `lab.core.compute.Provid
 
 | Part | Where | What it does |
 |---|---|---|
-| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS`, chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS` and chapter 13's `sv-bench` in `lab.serve.gpu.PLANS` | name, machine (a Nebius preset), time limit |
+| Plans | `lab.pretrain.gpu.PLANS`, chapter 10's `pt-*` plans in `lab.posttrain.gpu.PLANS`, chapter 12's `hw-*` plans in `lab.hardware.gpu.PLANS`, chapter 13's `sv-bench` in `lab.serve.gpu.PLANS` and chapter 14's `ie-bench` in `lab.infer.gpu.PLANS` | name, machine (a Nebius preset), time limit |
 | Prices | `lab.core.cost.MACHINES` | USD per machine hour, under each provider's key; the only place for prices |
-| Startup script | `scripts/gpu/run.sh` | checks out the commit, installs PyTorch, fetches the data, runs the plan, uploads the results, deletes the machine |
+| Startup script | `scripts/gpu/run.sh` | checks out the commit, installs PyTorch (for chapter 14 the production engine with its own, `scripts/gpu/vllm-requirements.txt`), fetches the data, runs the plan, uploads the results, deletes the machine |
 | Object store | `lab.core.store` | the project's bucket, through its S3 endpoint with an access key |
 | Control | `scripts/gpu/ctl.py` | `launch`, `stop`, `watchdog`; called by the workflows *Train on GPU* and *GPU watchdog* |
 | Records | `data/fixtures/09/gpu/<run id>/` | the same files from every provider; *collect* opens a pull request with them |
@@ -34,7 +34,7 @@ Every launch prints the worst case (price times time limit plus 15 minutes for t
 Nebius rents H100 on demand (prices in `lab.core.cost.MACHINES` under `nebius`); its H100 platform is in the region eu-north1, so the project must be there. One-time steps:
 
 1. Account and payment method in the console (console.nebius.com), and a project in eu-north1. Copy the project id (`project-...`).
-2. Quota: *Administration*, *Limits*: at least 8 H100 GPUs (`gpu-h100-sxm`) in eu-north1 for the sweep and the main run; 1 is enough for `smoke`.
+2. Quota: *Administration*, *Limits*: at least 8 H100 GPUs (`gpu-h100-sxm`) in eu-north1 for the sweep and the main run; 1 is enough for `smoke`. Chapter 14 also measures one L40S (`gpu-l40s-a`), which has a limit of its own.
 3. A service account `lab-runner` (*Administration*, *IAM*, *Create resource*, *Service account*), added to the group `editors`. Copy its id (`serviceaccount-...`). The workflow launches with it, and every machine carries it, so that the machine can delete itself; give the project nothing else to protect.
 4. Its key, with the Nebius CLI on your own computer (`curl -sSL https://artifacts.nebius.cloud/cli/install.sh | bash`, then `nebius profile create` and a browser login):
 
