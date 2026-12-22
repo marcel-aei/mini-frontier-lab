@@ -4,7 +4,7 @@
 
 ## The customer's problem
 
-Chapter 11's router sends part of the customer's requests to the own model, and chapter 12 found that a token of that model is cheaper than the API's only with a large batch kept full on a GPU that is busy. The customer's traffic is three kinds of request with different needs: the staff's chat questions, which a person reads as they stream; the agent's tickets, which a person checks once all turns are done; and the installer batches, which are due the next morning. Before the customer rents a GPU to serve them, the lab has to say how many of these requests one GPU serves within the latency the staff are used to, and from which load it costs less than the API.
+Chapter 11's router sends part of the customer's requests to the own model, and chapter 12 found that a token of that model is cheaper than the API's only with a large batch kept full on a GPU that is busy. The customer's traffic is three kinds of request with different needs: the staff's chat questions, which a person reads as they stream; the agent's tickets, which a person checks once all turns are done; and the installer batches, which are due the next morning. Before the customer rents a GPU to serve them, the lab has to say how many of these requests one GPU serves within the latency the staff are used to, and from which load it costs less than the API. For the installer batches the price does not decide: they may not go to an API (chapter 06) and need a GPU the customer controls.
 
 ## The problem
 
@@ -72,7 +72,7 @@ Chapter 07 (the transformer and its cache), chapter 09 (the main run, whose mode
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 13.14 | [Three Classes on One GPU](lessons/14-three-classes-on-one-gpu.ipynb) | In which order should the engine serve the classes? | Priorities changed nothing, because nothing queued; batches at night lifted the tickets at x32 from 66 to 91 percent |
-| 13.15 | [What One GPU Carries](lessons/15-what-one-gpu-carries.ipynb) | How much does one GPU carry, and from which load is it cheaper than the API? | One H100 breaks even at x19, or x7.8 if the API's cache found nothing; it keeps the chat's objective up to x48, but the tickets' at no load: the customer stays on the API |
+| 13.15 | [What One GPU Carries](lessons/15-what-one-gpu-carries.ipynb) | How much does one GPU carry, and from which load is it cheaper than the API? | With every class priced, one H100 breaks even at x19; it keeps the chat's objective up to x48, the tickets' at no load. The chat and the tickets stay on the API; the batches may not go there and need minutes of a GPU a night |
 
 ### Build
 
@@ -112,11 +112,11 @@ An endpoint receives 30 requests per second, each stays 4 seconds on average and
 
 ## The next question
 
-One H100 serves the customer's chat up to 48 times its load, but keeps the tickets' objective at no load, and an hour of it costs as much as 19 hours of the API (assuming the API's prompt cache finds what the engine's finds). What limits it is not the memory, not the order of the queue and not the GPU's arithmetic: it is the customer's model writing a token every 27 ms, flat from batch 1 to 256, because its reference implementation launches its kernels one by one. The mean ticket's 264 reply tokens then take 7.1 s before any load, and 9 of the 64 recorded tickets take more than their 10 s. Every millisecond taken off a step brings more tickets inside. Chapter 14 measures the levers: lower precision, speculative decoding, chunked prefill and a production engine, each against what it costs in the customer's reliability.
+One H100 serves the customer's chat up to 48 times its load, but keeps the tickets' objective at no load, and an hour of it costs as much as 19 peak hours of the API with every class priced (assuming the API's prompt cache finds what the engine's finds). The chat and the tickets stay on the API; the installer batches, which may not go there, take 0.1 hours of the GPU a night. What limits the GPU is not the memory, not the order of the queue and not the GPU's arithmetic: it is the customer's model writing a token every 27 ms, flat from batch 1 to 256, because its reference implementation launches its kernels one by one. The mean ticket's 264 reply tokens then take 7.1 s before any load, and 9 of the 64 recorded tickets take more than their 10 s. Every millisecond taken off a step brings more tickets inside. Chapter 14 measures the levers: lower precision, speculative decoding, chunked prefill and a production engine, each against what it costs in the customer's reliability.
 
 ## Design doc
 
-[design/13-serving-from-scratch.md](../../design/13-serving-from-scratch.md): how many of the customer's requests one GPU serves within the objectives, how the engine and its simulator are built, and why the customer stays on the API for now.
+[design/13-serving-from-scratch.md](../../design/13-serving-from-scratch.md): how many of the customer's requests one GPU serves within the objectives, how the engine and its simulator are built, and why the chat and the tickets stay on the API for now and the installer batches do not.
 
 ## Checkpoint
 
