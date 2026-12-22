@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import faulthandler
 import json
 import os
 import signal
@@ -398,6 +399,8 @@ def main() -> None:
     args = ap.parse_args()
     out = Out(Path(args.out), args.remote, kind=KIND)
     if args.worker:
+        # a part that hangs says where before the time limit ends it
+        faulthandler.dump_traceback_later(G.PART_SECONDS - 60)
         body = out.part(args.worker, work, args.worker, args)
         os._exit(1 if "error" in body else 0)  # not held up by an engine that will not stop
     t0 = time.time()
@@ -416,7 +419,7 @@ def main() -> None:
                    "--data", args.data, "--remote", args.remote] + ["--tiny"] * args.tiny  # fmt: skip
         process = subprocess.Popen(command, start_new_session=True)
         try:
-            code = process.wait(timeout=left)
+            code = process.wait(timeout=min(left, G.PART_SECONDS))
         except subprocess.TimeoutExpired:
             code = "time limit"
         stop_group(process.pid)

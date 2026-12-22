@@ -63,6 +63,7 @@ SCALES = (8, 32, 64, 128, 256)
 WINDOW = (10.0, 10.0 + 5 / 60)  # five minutes of the peak hour
 LOAD_SEED = 14
 TRIALS = 32
+PART_SECONDS = 1500  # a part that takes longer hangs: the longest so far took 550
 EVAL_TEMPERATURE, EVAL_TOP_K = 0.7, 50  # chapter 10's sampling (top_k: its library's default)
 IN_FLIGHT = (1, 8, 64)  # requests at once in the draft parts
 CHUNKS = (512, 2048, 16_384)  # besides the default of Config
