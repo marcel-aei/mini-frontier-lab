@@ -63,9 +63,9 @@ SCALES = (8, 32, 64, 128, 256)
 WINDOW = (10.0, 10.0 + 5 / 60)  # five minutes of the peak hour
 LOAD_SEED = 14
 TRIALS = 32
-PART_SECONDS = 1500  # a part that takes longer hangs: the longest so far took 550
 EVAL_TEMPERATURE, EVAL_TOP_K = 0.7, 50  # chapter 10's sampling (top_k: its library's default)
 IN_FLIGHT = (1, 8, 64)  # requests at once in the draft parts
+EVAL_LEN = 131_072  # an episode that repeats itself fills a long context, and a few of those pass
 CHUNKS = (512, 2048, 16_384)  # besides the default of Config
 CHUNK_SCALE = 64
 DRAFTS: dict[str, dict] = {
@@ -94,6 +94,12 @@ def parts(gpu: str = "") -> list[str]:
     return out
 
 
+def part_seconds(part: str) -> float:
+    """The time after which a part counts as hung (measured: 100 to 550 seconds). An evaluation
+    waits for its longest episode, up to ``EVAL_LEN`` tokens written one after the other."""
+    return 2700 if part.startswith("eval") else 1500
+
+
 def config(part: str, models) -> Config:
     """The engine a part starts; ``models`` is the directory ``quantize`` wrote."""
     kind, _, rest = part.partition("-")
@@ -106,6 +112,8 @@ def config(part: str, models) -> Config:
     cfg = Config(part, f"{models}/{stored}", quantization="fp8_per_tensor" if fmt == "fp8" else "")
     if part.endswith("-eager"):
         cfg = replace(cfg, eager=True)
+    if kind == "eval":
+        cfg = replace(cfg, max_len=EVAL_LEN)
     if kind == "draft":
         cfg = replace(cfg, draft=DRAFTS[rest])
     if kind == "chunk":

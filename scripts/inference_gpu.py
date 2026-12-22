@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
@@ -301,6 +302,8 @@ class ThreadClient:
 
         prompt = render(self.tok, messages, system, tools, generation=True)
         self.turns += 1
+        if len(prompt) >= self.engine.config.max_len:  # the engine would refuse it
+            return Response(self.provider, self.name, (), "context", Usage(len(prompt), 0))
         got = asyncio.run_coroutine_threadsafe(
             self.engine.generate(prompt, max_tokens, temperature=G.EVAL_TEMPERATURE,
                                  top_k=G.EVAL_TOP_K, seed=self.seed * 100 + self.turns),
@@ -330,6 +333,14 @@ async def evaluate(e: Engine, tiny: bool) -> dict:
 
     def episode(job) -> dict:
         trial, i, task = job
+        try:
+            return play(trial, i, task)
+        except Exception as e:  # noqa: BLE001 -- a fault of the harness is not a failed task
+            traceback.print_exc()
+            return {"task": task.id, "level": task.level, "trial": trial,
+                    "error": f"{type(e).__name__}: {str(e)[:300]}"}  # fmt: skip
+
+    def play(trial, i, task) -> dict:
         client = ThreadClient(e, loop, tok, seed=1 + trial * len(tasks) + i)
         run = rollout(client, task, E.customer(), max_tokens=64 if tiny else 4096)
         with lock:
@@ -345,11 +356,17 @@ async def evaluate(e: Engine, tiny: bool) -> dict:
                          if trial < 2 else [], "stopped": run.stopped_by}  # fmt: skip
 
     t0 = time.time()
-    with ThreadPoolExecutor(96) as pool:
+    # not a ``with`` block: leaving one waits for its threads, and they wait for this event loop
+    pool = ThreadPoolExecutor(96)
+    try:
         rows = await asyncio.gather(*(loop.run_in_executor(pool, episode, j) for j in jobs))
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    errors = [r for r in rows if "error" in r]
+    rows = [r for r in rows if "error" not in r]
     return {"temperature": G.EVAL_TEMPERATURE, "top_k": G.EVAL_TOP_K, "tasks": len(tasks),
             "trials": trials, "passed": sum(r["passed"] for r in rows),
-            "wall_seconds": time.time() - t0, "episodes": rows}  # fmt: skip
+            "wall_seconds": time.time() - t0, "episodes": rows, "errors": errors}  # fmt: skip
 
 
 def engine_part(name: str, models: Path, tiny: bool) -> dict:
@@ -400,7 +417,7 @@ def main() -> None:
     out = Out(Path(args.out), args.remote, kind=KIND)
     if args.worker:
         # a part that hangs says where before the time limit ends it
-        faulthandler.dump_traceback_later(G.PART_SECONDS - 60)
+        faulthandler.dump_traceback_later(G.part_seconds(args.worker) - 60)
         body = out.part(args.worker, work, args.worker, args)
         os._exit(1 if "error" in body else 0)  # not held up by an engine that will not stop
     t0 = time.time()
@@ -419,7 +436,7 @@ def main() -> None:
                    "--data", args.data, "--remote", args.remote] + ["--tiny"] * args.tiny  # fmt: skip
         process = subprocess.Popen(command, start_new_session=True)
         try:
-            code = process.wait(timeout=min(left, G.PART_SECONDS))
+            code = process.wait(timeout=min(left, G.part_seconds(name)))
         except subprocess.TimeoutExpired:
             code = "time limit"
         stop_group(process.pid)

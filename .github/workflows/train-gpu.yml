@@ -152,6 +152,7 @@ jobs:
           git switch -c "$branch"
           git add "$dir"
           git commit -m "Results of the GPU run $RUN_ID"
-          git push origin "$branch"
+          git push --force origin "$branch"  # a run collected again, now with more of its parts
+          [ "$(gh pr list --head "$branch" --state open --json number --jq length)" = 0 ] || exit 0
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "GPU run $RUN_ID" \
             --body "Results of the GPU run \`$RUN_ID\` from $STORE_BUCKET/runs/$RUN_ID, collected by [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
