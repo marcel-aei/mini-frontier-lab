@@ -133,7 +133,7 @@ def test_the_gpu_plan_knows_an_engine_for_every_part():
     assert configs["speed-bf16-eager"].eager and configs["speed-bf16-eager"].model == "/m/bf16"
     assert configs["speed-fp8"].quantization and configs["speed-fp8"].model == "/m/bf16"
     assert configs["eval-int4-gptq"].model == "/m/int4-gptq"
-    assert configs["load-int4-64"].model == "/m/int4"
+    assert configs["load-int4-128"].model == "/m/int4"
     assert configs["draft-mtp-2"].draft["num_speculative_tokens"] == 2
     assert configs["chunk-512"].max_batched_tokens == 512
     assert {c.model.removeprefix("/m/") for c in configs.values()} == set(G.FORMATS) - {"fp8"}

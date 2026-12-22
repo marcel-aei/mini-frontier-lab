@@ -19,6 +19,7 @@ the lessons need from it does not depend on which engine it is:
 from __future__ import annotations
 
 import asyncio
+import os
 import statistics
 import time
 import uuid
@@ -106,6 +107,10 @@ class Engine:
     it starts, so that the measuring program does not slow its steps down."""
 
     def __init__(self, config: Config, **overrides):
+        # a fresh process for the model: a forked one inherits this process's use of CUDA, even
+        # a mere torch.cuda.is_available(), and then cannot start it (the engine notices only some
+        # of these cases itself)
+        os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
         from vllm import AsyncEngineArgs
         from vllm.v1.engine.async_llm import AsyncLLM
         from vllm.v1.metrics.loggers import StatLoggerBase
@@ -195,7 +200,15 @@ class Engine:
     # --- probes: one kind of step at a time -----------------------------------------------------
 
     async def warm_up(self) -> None:
-        await asyncio.gather(*(self.generate([7 + i] * 300, 32, ignore_eos=True) for i in range(4)))
+        """Every kind of step once, so that no kernel is compiled during a measurement: prompts
+        of more than one cache block, alone and together, new and from the cache, greedy and
+        sampled."""
+        for count in (1, 4):
+            for temperature in (0.0, 0.7, 0.7):  # the last round finds its prompts in the cache
+                await asyncio.gather(*(
+                    self.generate(random_ids(1500, 9_000_000 + 10 * count + i), 32, ignore_eos=True,
+                                  temperature=temperature, top_k=50 if temperature else 0, seed=i)
+                    for i in range(count)))  # fmt: skip
 
     async def decode_probe(self, batch: int, context: int, tokens: int = 64, seed: int = 0) -> dict:
         """``batch`` sequences of ``context`` prompt tokens decode ``tokens`` tokens together: the
