@@ -35,3 +35,12 @@ A calculation from the plan, with the measured hours where a run has been made; 
 | 11 | DPO, refusal and its direction on chapter 10's model, and one evaluation with every tool call kept (measured: 6.7 hours over four runs) | one H100 at Nebius | about 30 USD (calculation) |
 
 Together about 280 USD of GPU cost for Act II if chapter 09's plans use their whole time limits (calculation); every GPU run of chapters 10 and 11, with its arguments, order and cost, is listed in [reproducing.md](reproducing.md). GPU runs go through an interface that lets the provider change: [gpu-providers.md](gpu-providers.md).
+
+## GPU costs in Act III
+
+| Chapter | What is measured | Hardware | Cost |
+|---|---|---|---|
+| 12 | Rooflines, kernels, step profiles and memory; collectives and sharded training (measured: 0.66 hours over four runs, 0.09 hours on eight GPUs) | one H100, and once 8×H100, at Nebius | about 6 USD (calculation) |
+| 13 | The serving engine under load and the steps of the customer's model (measured: 3.9 hours over four runs) | one preemptible H100 at Nebius | at most 17.40 USD (calculation at the on-demand price) |
+
+The later chapters add their rows with their runs.
