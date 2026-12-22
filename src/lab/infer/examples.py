@@ -3,11 +3,32 @@
 
 from __future__ import annotations
 
+import json
 from functools import cache
 
 import numpy as np
 
+from lab.core.config import FIXTURES_DIR
+
+GPU_DIR = FIXTURES_DIR / "14" / "gpu"
 TICKET_SECONDS = 10.0  # the agent's objective (lab.serve.examples.OBJECTIVES)
+
+
+@cache
+def gpu(part: str, card: str = "h100") -> dict:
+    """One measurement of the recorded ``ie-bench`` runs on ``card`` ("h100" or "l40s"): the
+    newest run on that card that holds the part without an error."""
+    for run in sorted(GPU_DIR.glob("ie-bench-*"), reverse=True):
+        path = run / f"{part}.json"
+        if (
+            not path.exists()
+            or card not in json.loads((run / "launch.json").read_text())["gpu"].lower()
+        ):
+            continue
+        body = json.loads(path.read_text())
+        if "error" not in body:
+            return body
+    raise FileNotFoundError(f"no ie-bench run on {card} holds {part} without an error")
 
 
 @cache

@@ -176,3 +176,24 @@ def test_split_pools_serve_every_request_and_decode_without_interruption():
     late = {d.id: d for d in _split(transfer=0.2)[2].done}
     assert late["r0"].first == done["r0"].first
     assert late["r0"].finished == pytest.approx(done["r0"].finished + 0.2)
+
+
+def test_count_draft_backs_off_and_pools():
+    from lab.infer.speculate import CountDraft, Counts, pooled
+
+    draft = CountDraft([0, 1, 2, 0, 1, 2, 0, 1, 3], vocab=5, order=2)
+    q = draft.predict([0, 1], temperature=1.0)
+    assert torch.allclose(q, torch.tensor([0, 0, 2 / 3, 1 / 3, 0]))
+    # (4, 0) was never seen, so the draft falls back to what follows 0 alone
+    assert draft.predict([4, 0], temperature=1.0)[1] == 1
+    assert [t for t, _ in draft([0, 1], 3, 0.0)] == [2, 0, 1]
+    both = pooled([Counts(tokens=[1] * 6, steps=2), Counts(tokens=[1] * 2, steps=2)])
+    assert both.tokens_per_step == 2
+
+
+def test_step_needed_is_the_longest_step_that_keeps_the_tickets():
+    from lab.infer.examples import step_needed, ticket_seconds
+
+    step = step_needed(first=0.041, quantile=1.0)
+    assert ticket_seconds(step, 0.041).max() == pytest.approx(10.0)
+    assert (ticket_seconds(step * 1.01, 0.041) > 10.0).sum() >= 1
