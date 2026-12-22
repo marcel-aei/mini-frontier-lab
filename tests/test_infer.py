@@ -145,3 +145,34 @@ def test_ie_bench_may_run_on_the_l40s():
     plan = on_machine(G.PLANS["ie-bench"], "gpu-l40s-a/1gpu-8vcpu-32gb")
     assert plan.hours == G.PLANS["ie-bench"].hours
     assert estimate(plan)["usd_per_hour"] == 1.55
+
+
+def _split(n: int = 20, transfer: float = 0.0):
+    from lab.infer.disagg import run_split
+    from lab.serve.blocks import BlockAllocator
+    from lab.serve.scheduler import Request, Scheduler
+    from lab.serve.steptime import StepTime
+
+    model = StepTime(0.010, 1e-5, 0.0, 0.0, 0.0, 0.0)
+    reqs = [Request(f"r{i}", 0.05 * i, tuple(range(100 * i, 100 * i + 500)), 20) for i in range(n)]
+    reqs.append(Request("turn2", 0.0, tuple(range(600)), 5, after="r0", gap=0.5))
+
+    def pool():
+        return Scheduler(BlockAllocator(4000, 16, share=False))
+
+    return (model, reqs, *run_split(reqs, model, pool(), pool(), lambda tokens: transfer))
+
+
+def test_split_pools_serve_every_request_and_decode_without_interruption():
+    model, reqs, trace, first, second = _split()
+    done = {d.id: d for d in trace.done}
+    assert set(done) == {r.id for r in reqs}
+    assert all(d.output == len_ for d, len_ in ((done[r.id], r.output_len) for r in reqs))
+    # no prefill ever shares a step with a decoder: every token takes one step of 10 ms; the
+    # first may also wait for the step that runs when the cache arrives
+    assert max(d.tpot for d in trace.done) < 0.010 * (20 + 1) / 19
+    assert done["turn2"].arrival == pytest.approx(done["r0"].finished + 0.5)
+    assert sum(s.shape.prefill_tokens for s in second.steps) == 0
+    late = {d.id: d for d in _split(transfer=0.2)[2].done}
+    assert late["r0"].first == done["r0"].first
+    assert late["r0"].finished == pytest.approx(done["r0"].finished + 0.2)
