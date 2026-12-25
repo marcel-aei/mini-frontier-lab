@@ -246,9 +246,17 @@ class Nebius(Provider):
             print("Nebius refused to attach the service account; starting without it")
             del body["spec"]["serviceAccountId"]
             self.call("POST", "/compute/v1/instances", body)
+        stopped = 0
         for _ in range(30):  # creation is asynchronous: wait until it runs or fails
             self.sleep(10)
-            state = next((i.status for i in self.instances() if i.name == name), "")
+            made = next((i for i in self.instances() if i.name == name), None)
+            state = made.status if made else ""
+            # without a free GPU the machine is created and then stops ("Not enough resources" in
+            # the console, no error here); three looks in a row, to not take a moment for it
+            stopped = stopped + 1 if state == "STOPPED" else 0
+            if stopped == 3:
+                self.terminate(made)
+                raise CapacityError(f"Nebius: {name} stopped before it ran, no free {machine}")
             if state == "RUNNING":
                 return "nebius"
             if state == "ERROR":

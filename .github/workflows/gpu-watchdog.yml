@@ -1,6 +1,6 @@
 name: GPU watchdog
 
-# Deletes every training machine that is past its deadline, every half hour. A machine deletes
+# Deletes every training machine and cluster that is past its deadline, every half hour. A machine deletes
 # itself at its deadline (scripts/gpu/run.sh); this job is for the one that hung or was stopped, because
 # Nebius has no maximum run duration that would end it. It never starts anything and leaves machines
 # alone whose deadline has not passed. When a run of it fails, GitHub mails the owner: look at

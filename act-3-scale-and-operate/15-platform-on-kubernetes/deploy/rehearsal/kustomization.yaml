@@ -1,0 +1,39 @@
+# The same manifests on a local cluster without a GPU: a stand-in answers instead of the engine
+# (src/lab/ops/pod/standin.py). What is rehearsed is everything around the model.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: model
+
+resources:
+  - ../base
+
+configMapGenerator:
+  - name: standin
+    files:
+      - ../../../../src/lab/ops/pod/standin.py
+
+patches:
+  - target: {kind: Deployment, name: engine}
+    patch: |
+      - op: remove
+        path: /spec/template/spec/initContainers
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: python:3.12-slim
+      - op: replace
+        path: /spec/template/spec/containers/0/command
+        value: [python, /standin/standin.py]
+      - op: remove
+        path: /spec/template/spec/containers/0/args
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 50m, memory: 32Mi}, limits: {memory: 128Mi}}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: START_SECONDS, value: "3"}
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value: {name: standin, mountPath: /standin}
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value: {name: standin, configMap: {name: standin}}

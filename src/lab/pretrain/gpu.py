@@ -74,6 +74,7 @@ class Plan:
     hours: float  # the machine deletes itself after this long, whatever happens
     description: str
     shards: int = 0  # FineWeb-Edu shards the plan needs (prep downloads them)
+    also_on: tuple[str, ...] = ()  # other GPUs the plan is written to measure
 
 
 CPU = "cpu-d3/8vcpu-32gb"
@@ -140,7 +141,8 @@ def on_machine(plan: Plan, machine: str, where: str = "nebius") -> Plan:
     if (machine, where) not in MACHINES:
         machine_price(machine, where)  # refuses a machine without a price, with the reason
     have, want = MACHINES[(plan.machine, where)], MACHINES[(machine, where)]
-    if want.gpu != have.gpu and want.gpu not in AT_LEAST_AS_GOOD.get(have.gpu, ()):
+    allowed = (have.gpu, *AT_LEAST_AS_GOOD.get(have.gpu, ()), *plan.also_on)
+    if want.gpu not in allowed:
         raise ValueError(f"{machine} has {want.gpu}, the plan {plan.name} needs {have.gpu}")
     return replace(plan, machine=machine, hours=plan.hours * have.gpus / want.gpus)
 

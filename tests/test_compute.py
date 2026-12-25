@@ -39,7 +39,7 @@ def test_store_urls():
 
 
 def test_collect_leaves_checkpoints_and_models_in_the_store(tmp_path, monkeypatch):
-    keys = ["main.json", "vm.log", "model.pt", "model/config.json"]
+    keys = ["main.json", "main.json.xz", "vm.log", "model.pt", "model/config.json"]
 
     def paginate(Bucket, Prefix, Delimiter):
         assert (Bucket, Prefix, Delimiter) == ("b", "runs/main-1/", "/")
@@ -51,8 +51,16 @@ def test_collect_leaves_checkpoints_and_models_in_the_store(tmp_path, monkeypatc
         download_file=lambda bucket, key, target: Path(target).write_text(key),
     )
     monkeypatch.setattr(store, "_s3", lambda: client)
-    assert store.collect("s3://b/runs/main-1", tmp_path / "out") == ["main.json", "vm.log"]
-    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["main.json", "vm.log"]
+    assert store.collect("s3://b/runs/main-1", tmp_path / "out") == [
+        "main.json",
+        "main.json.xz",
+        "vm.log",
+    ]
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
+        "main.json",
+        "main.json.xz",
+        "vm.log",
+    ]
 
 
 def test_store_upload_names_files_by_their_directory(tmp_path, monkeypatch):
@@ -150,6 +158,17 @@ def test_nebius_lists_and_deletes_only_lab_machines():
     nebius, _ = fake_nebius(["ERROR"])
     with pytest.raises(RuntimeError):
         nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/1gpu-16vcpu-200gb", "", 600, "smoke")
+
+
+def test_nebius_without_a_free_gpu_is_deleted_and_reported():
+    nebius, calls = fake_nebius(["CREATING", "STOPPED", "STOPPED", "STOPPED"])
+    with pytest.raises(compute.CapacityError):
+        nebius.launch("lab-x-u1800000000", "gpu-l40s-a/1gpu-8vcpu-32gb", "", 600, "ie-bench")
+    assert calls[-1][:2] == ("DELETE", "/compute/v1/instances/ci-1")
+    nebius, _ = fake_nebius(["CREATING", "STOPPED", "STARTING", "RUNNING"])
+    assert (
+        nebius.launch("lab-x-u1800000000", "gpu-l40s-a/1gpu-8vcpu-32gb", "", 600, "x") == "nebius"
+    )
 
 
 def test_every_provider_has_prices_for_the_gpu_plans():

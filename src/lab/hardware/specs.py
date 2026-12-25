@@ -115,6 +115,19 @@ ACCELERATORS = {
     )
 }
 
+# Chapter 14 measures it beside the H100; lesson 12.2's comparison is about the cards above.
+L40S = Accelerator(
+    "L40S 48GB",
+    {"bf16": 362 * TERA, "fp8": 733 * TERA},
+    48,
+    864 * GB,
+    0,  # not on the datasheet
+    32 * GB,  # PCIe Gen4 x16, no NVLink
+    "GPU",
+    "https://www.nvidia.com/en-us/data-center/l40s/ (dense; GDDR6)",
+    machine=("gpu-l40s-a/1gpu-8vcpu-32gb", "nebius"),
+)
+
 
 def price_per_chip(acc: Accelerator) -> float | None:
     """USD per chip hour from ``lab.core.cost.MACHINES`` (on demand), or None where
