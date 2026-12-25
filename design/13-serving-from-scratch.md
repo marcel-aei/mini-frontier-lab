@@ -19,14 +19,15 @@ Written as an engineering design doc for the customer: requirements first, numbe
 | Memory per sequence, Qwen3.5-2B | 6 of 24 layers with keys and values (12.3 kB per token), 18 Gated DeltaNet layers (19.76 MB per sequence) | lesson 13.4 | 58.4 MB at the mean length of 3,148 tokens (calculation, matched by the H100's measurement) |
 | Sequences on an H100 | reservation of 16,384 tokens against blocks of 16 for the recorded lengths | lesson 13.6 | 308 against 1,166 for Qwen, 42 against 220 for the d20 (calculation) |
 | A ticket's floor | the recorded tickets' reply tokens (mean 264, longest 485) at Qwen's 27 ms per decode step (flat from batch 1 to 256) | 264 x 0.027; 485 x 0.027 | 7.1 s and 13.1 s against the 10 s objective before any load; 9 of 64 tickets (14 percent, 8 to 25) lie above it (calculation from measured steps) |
-| Break-even against the API | Claude Haiku bills 0.24 USD for the peak hour at the customer's load; an H100 costs 4.50 USD per hour | 4.50 / 0.24 | 19 times the customer's load (calculation, assuming the API's prompt cache finds the 88 percent the engine's finds; without it 7.8 times) |
+| Break-even against the API | Claude Haiku bills 0.24 USD for the peak hour at the customer's load with all three classes priced; an H100 costs 4.50 USD per hour | 4.50 / 0.24 | 19 times the customer's load (calculation, assuming the API's prompt cache finds the 88 percent the engine's finds; without it 7.8 times). With the chat and the tickets alone, 0.017 USD without a cache: 271 times, the L4 54 times |
 | The day's batches at night | 27.6 million tokens at the 78,915 tokens per second of the simulated H100 | lesson 13.14 | 0.1 hours; the night of 13 hours holds them up to 134 times the load (calculation) |
 
 ## 3. Options
 
 | Option | How it works | Expected cost | Risk |
 |---|---|---|---|
-| Stay on the API | every request to Claude Haiku as today | 0.24 USD per peak hour at the customer's load, 1.48 USD per working day | none new; the price is the provider's |
+| Stay on the API | the chat and the tickets to Claude Haiku as today | under 0.02 USD per peak hour at the customer's load; with the batches it would be 0.24, and 1.48 USD per working day | not open to the installer batches: the data protection agreement allows them only on systems the customer controls (chapter 06) |
+| Batches on a GPU at night | one H100 for the installer batches alone, rented by the hour | 0.1 hours of work, 4.50 USD per night if billed for one hour (calculation) | chapter 10's model solves few of them; until it does, a person takes them |
 | One H100, own engine | continuous batching, paged and prefix cache on the customer's model | 4.50 USD per hour, every hour | idle hours are paid; the ticket objective |
 | One L4, own engine | the same on the cheapest priced GPU | 0.90 USD per hour | a slower decode; not measured |
 | Static batching | form a batch, serve it to its longest request | simplest engine | waiting for the longest request |
@@ -35,7 +36,7 @@ Written as an engineering design doc for the customer: requirements first, numbe
 
 ## 4. Decision
 
-The customer stays on the API. One H100 becomes cheaper than the API only from 19 times the customer's load (7.8 times if the API's cache found nothing), the L4 from 3.8 times (a calculation from the datasheet). Both keep the chat's objective past their break-even, up to x48 and x8, but neither keeps the tickets' objective at any load: 9 of the 64 recorded tickets on the H100, and 29 on the L4, write too many tokens for 10 s even on an idle GPU. The hours simulated up to x4 show every ticket in time (29 of 29 at x4) only because they drew none of the nine. What limits the tickets is the time per token of the customer's model, not memory and not the order of the queue: that changes when a step gets faster, which chapter 14 measures. If the load grew past the break-even before that, the chat and the batches could move to the own GPU and the tickets stay on the API.
+The chat and the tickets stay on the API; the installer batches run at night on a GPU the customer controls, as soon as its model is reliable enough for them. The batches are not a question of price: the data protection agreement does not allow them at an API, and they are 98 percent of the tokens. For the rest it is one. With every class priced, as for a customer without that condition, one H100 becomes cheaper than the API only from 19 times the customer's load (7.8 times if the API's cache found nothing), the L4 from 3.8 times (a calculation from the datasheet); with the chat and the tickets alone, from 271 and 54 times, beyond every load simulated. Both keep the chat's objective up to x48 and x8, but neither keeps the tickets' objective at any load: 9 of the 64 recorded tickets on the H100, and 29 on the L4, write too many tokens for 10 s even on an idle GPU. The hours simulated up to x4 show every ticket in time (29 of 29 at x4) only because they drew none of the nine. What limits the tickets is the time per token of the customer's model, not memory and not the order of the queue: that changes when a step gets faster, which chapter 14 measures. Once the batches have their GPU, the chat could use its idle hours at no further cost if it is rented for the day anyway; the tickets stay on the API.
 
 The engine is built anyway, as the reference the lab measures against: continuous batching, blocks of 16 tokens with a prefix cache by chained hashes, preemption of the last sequence in queue order (lowest priority, latest arrival) by recomputation, priorities by class, decoders grouped into width buckets, and cuDNN switched off for attention. The installer batches are scheduled at night whenever a GPU serves the customer, because they are 98 percent of the tokens and only need the next morning.
 
@@ -71,7 +72,7 @@ flowchart LR
 | Policies for three classes | simulated peak hour, x8, x16, x32 | priorities identical to arrival order; batches at night lifted the tickets at x32 from 66 (168 of 253, 60 to 72 percent) to 91 percent (230 of 253, 87 to 94 percent) | lesson 13.14 |
 | Capacity and cost | simulated peak hours | H100: chat up to x48, break-even at x19.1; L4 (calculation): chat up to x8, break-even at x3.8; tickets at no load (written in time on an idle GPU: 55 and 35 of 64) | lesson 13.15 |
 
-What would have changed the decision: a customer whose peak hour brings twenty times today's load, together with a ticket objective met at that load. The second needs a faster decode step: at 20 ms instead of 27 the longest recorded ticket's floor falls from 13.1 to 9.7 s, at 10 ms to 4.9 s (a calculation; whether the tail then holds to x19 is not measured).
+What would have changed the decision for the chat and the tickets: a GPU that is already paid for the whole day, together with a ticket objective met on it. The second needs a faster decode step: at 20 ms instead of 27 the longest recorded ticket's floor falls from 13.1 to 9.7 s, at 10 ms to 4.9 s (a calculation; whether the tail then holds under load is not measured).
 
 ## 6. Cost and operations
 
@@ -85,7 +86,7 @@ Failure modes: a full cache preempts the last sequence in queue order and recomp
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| Stay on the API | serve on one H100 | the customer's load is a nineteenth of the H100's break-even, and the tickets miss their objective at any load |
+| Chat and tickets on the API, batches on an own GPU at night | everything on one H100, or everything on the API | the chat and the tickets alone would need 271 times the load to pay for an H100, and the tickets miss their objective at any load; the batches may not go to an API |
 | Ticket objective as the model's time | wall time including the tools | the API's recordings contain the model's time only; the tools are the customer's systems |
 | Continuous batching | static batching | the chat waited 7.3 s at the median under static batching |
 | Blocks of 16 with a prefix cache | a reservation per sequence | 3.8 times as many sequences fit; 97 percent of an agent's first prompt is found |

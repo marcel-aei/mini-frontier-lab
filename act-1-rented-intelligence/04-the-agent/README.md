@@ -64,7 +64,7 @@ flowchart LR
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 04.10 | [A Deep Agent on a Long Queue](lessons/10-a-deep-agent-on-a-long-queue.ipynb) | When does a lead with a plan file and workers beat the loop on a long queue? | Not on tokens at any length: the loop batches tickets, and its tokens per ticket fall as the queue grows |
-| 04.11 | [One Loop per Ticket](lessons/11-one-loop-per-ticket.ipynb) | What if code splits the queue into one loop per ticket? | The best design here: 64 of 64 tickets per provider, cheaper than the deep agent at any length |
+| 04.11 | [One Loop per Ticket](lessons/11-one-loop-per-ticket.ipynb) | What if code splits the queue into one loop per ticket? | It solves 64 of 64 tickets per provider, cheaper than the deep agent at any length |
 | 04.12 | [Work That Must Be Read First](lessons/12-work-that-must-be-read-first.ipynb) | Which design finds and ranks the tickets a field notice affects? | Code where the criterion is in a field; one loop per ticket fails every sweep, because it never sees the others |
 | 04.13 | [Fan-Out](lessons/13-fan-out.ipynb) | What do workers side by side save in time, and what do they cost? | Two to three and a half times faster, two to three times the tokens, and wrong where tickets share the calendar |
 | 04.14 | [A Pipeline of Roles](lessons/14-a-pipeline-of-roles.ipynb) | How often does an executor carry out a wrong handoff? | In 56 to 67 percent: it obeys almost every wrong "do nothing", and refuses most forbidden actions on its own |
@@ -107,7 +107,7 @@ make exercises CHAPTER=04
 
 ## Interview exercise (without AI)
 
-An agent solves a task with probability 0.9 on each trial, independently: what is pass^8? On another eval half of the tasks are always solved and the other half with probability 0.8: what are pass@1 and pass^8, and why do they differ? A task was run 10 times and succeeded 8 times: estimate pass@4 and pass^4 without bias. The customer runs the agent on 1,000 tickets a day and accepts at most one wrong action a day: which success rate per ticket does that require, and how many runs without a failure show it with 95 percent confidence? And with a crash rate of 1 in 2,000 steps, 4 writes per task and 30 percent of each write step between the write and its journal entry, how many repeated writes a day come from 1,000 tasks, and what removes them? Reference solution for comparing afterwards: [`interview_agent_reliability.py`](solutions/interview_agent_reliability.py).
+An agent solves a task with probability 0.9 on each trial, independently: what is pass^8? On another eval half of the tasks are always solved and the other half with probability 0.8: what are pass@1 and pass^8, and why do they differ? A task was run 10 times and succeeded 8 times: estimate pass@4 and pass^4 without bias. A customer runs the agent on 1,000 tickets a day and accepts at most one wrong action a day: which success rate per ticket does that require, and how many runs without a failure show it with 95 percent confidence? And with a crash rate of 1 in 2,000 steps, 4 writes per task and 30 percent of each write step between the write and its journal entry, how many repeated writes a day come from 1,000 tasks, and what removes them? Reference solution for comparing afterwards: [`interview_agent_reliability.py`](solutions/interview_agent_reliability.py).
 
 ## The next question
 
