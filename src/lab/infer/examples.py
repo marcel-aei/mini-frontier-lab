@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from functools import cache
+from math import comb
 
 import numpy as np
 
@@ -15,10 +16,11 @@ TICKET_SECONDS = 10.0  # the agent's objective (lab.serve.examples.OBJECTIVES)
 
 
 @cache
-def gpu(part: str, card: str = "h100") -> dict:
+def gpu(part: str, card: str = "h100", run: str = "") -> dict:
     """One measurement of the recorded ``ie-bench`` runs on ``card`` ("h100" or "l40s"): the
-    newest run on that card that holds the part without an error."""
-    for run in sorted(GPU_DIR.glob("ie-bench-*"), reverse=True):
+    newest run on that card that holds the part without an error, among the runs whose name ends
+    with ``run``."""
+    for run in sorted(GPU_DIR.glob(f"ie-bench-*{run}"), reverse=True):
         path = run / f"{part}.json"
         if (
             not path.exists()
@@ -84,3 +86,41 @@ def step_needed(first: float, quantile: float = 0.99, bound: float = TICKET_SECO
     turns, tokens = ticket_shape()
     each = np.sort((bound - turns * first) / (tokens - turns))[::-1]
     return float(each[int(np.ceil(quantile * len(each))) - 1])
+
+
+# --- the evaluations per format (lessons 14.8 and 14.9) --------------------------------------------
+
+FIRST_EVAL = "150048"  # the run that evaluated bf16 before the one with every format
+
+
+@cache
+def episodes(fmt: str = "bf16", run: str = "") -> tuple[dict, ...]:
+    """The episodes of one format on chapter 05's 64 tasks, 32 trials each."""
+    return tuple(gpu(f"eval-{fmt}", run=run)["episodes"])
+
+
+def trials(fmt: str = "bf16", run: str = "") -> dict[str, list[bool]]:
+    """task -> its outcomes, the shape ``lab.evals.stats`` compares."""
+    out: dict[str, list[bool]] = {}
+    for e in episodes(fmt, run):
+        out.setdefault(e["task"], []).append(bool(e["passed"]))
+    return out
+
+
+def pass_k(outcomes: dict[str, list[bool]], k: int) -> dict[str, list[float]]:
+    """pass^k per task: the chance that ``k`` of its recorded trials, drawn without replacement,
+    all passed. A list of one number per task, so that ``paired_bootstrap`` can compare it."""
+    return {t: [comb(sum(o), k) / comb(len(o), k)] for t, o in outcomes.items()}
+
+
+@cache
+def judged(fmt: str = "bf16", run: str = "") -> tuple[list, np.ndarray, list[str], list]:
+    """(router's features, verifier's outcomes, task ids, judge's features) per episode, what
+    chapter 11's decision models read."""
+    from lab.decision.features import Trace, after, before
+    from lab.evals import examples as E
+
+    tasks = {t.id: t for t in E.tasks()}
+    rows = episodes(fmt, run)
+    return ([before(tasks[e["task"]].prompt) for e in rows], np.array([e["passed"] for e in rows]),
+            [e["task"] for e in rows], [after(Trace.of_row(e, tasks[e["task"]])) for e in rows])  # fmt: skip
