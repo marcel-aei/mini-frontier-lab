@@ -14,7 +14,7 @@ So every lever gets the same three questions: which part of a step it shortens, 
 
 ## What the lab can do afterwards
 
-Turn a latency objective into a target for the time per step; separate an engine's overhead from the memory's floor; round a model to INT8, INT4 and FP8, calibrated on the customer's texts, and write the checkpoint a production engine reads; compare reliability before and after against the noise of two identical runs; check that a router and a judge stay calibrated; write a speculative decoder that keeps the model's distribution and predict its gain under load; predict a production engine from its single steps; and state the price of a token at a held objective for each card and load.
+Turn a latency objective into a target for the time per step; separate an engine's overhead from the memory's floor; round a model to INT8, INT4 and FP8, calibrated on the customer's texts, and write the checkpoint a production engine reads; compare reliability before and after against the scatter of sampling; check for which requests a router and a judge stay calibrated; write a speculative decoder that keeps the model's distribution and predict its gain under load; predict a production engine from its single steps; and state the price of a token at a held objective for each card and load.
 
 ```mermaid
 flowchart LR
@@ -57,8 +57,8 @@ Chapter 05 (pass^k, paired differences), chapter 10 (the customer's model, Qwen3
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 14.8 | [Does the Rounded Model Still Do the Work](lessons/08-does-the-rounded-model-still-do-the-work.ipynb) | Do the customer's tasks still pass, eight times in a row? | FP8 and INT8 differ from bf16 as little as bf16 from itself; INT4 writes 65 percent more tokens and hits the step limit in 9 instead of 2 percent of the episodes |
-| 14.9 | [Is the Router's Word Still Good](lessons/09-is-the-routers-word-still-good.ipynb) | Do router and judge stay calibrated on the rounded model? | Yes: 96 to 98 percent of what the router lets through is right in every format, and the judge catches INT4's extra failures |
+| 14.8 | [Does the Rounded Model Still Do the Work](lessons/08-does-the-rounded-model-still-do-the-work.ipynb) | Do the customer's tasks still pass, eight times in a row? | With FP8 and INT8 the tasks move no more than sampling alone would move them; INT4 writes 65 percent more tokens and hits the step limit in 9 instead of 2 percent of the episodes |
+| 14.9 | [Is the Router's Word Still Good](lessons/09-is-the-routers-word-still-good.ipynb) | Do router and judge stay calibrated on the rounded model? | For single tickets yes: 96 to 98 percent of what they let through is right in every format. Of the installer batches the judge accepts about 1 percent, in every format |
 
 ### Several tokens per step
 
@@ -72,7 +72,7 @@ Chapter 05 (pass^k, paired differences), chapter 10 (the customer's model, Qwen3
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 14.13 | [Reading Prompts in Chunks](lessons/13-reading-prompts-in-chunks.ipynb) | Does a smaller token budget per step help the staff? | No: 512 tokens halve the worst pauses, quadruple the median one and break the chat's objective at x64 |
+| 14.13 | [Reading Prompts in Chunks](lessons/13-reading-prompts-in-chunks.ipynb) | Does a smaller token budget per step help the staff? | No: 512 tokens halve the 99th percentile of the pauses, quadruple the median and break the chat's objective at x64 |
 | 14.14 | [The Simulator Against a Production Engine](lessons/14-the-simulator-against-a-production-engine.ipynb) | Do single steps predict an engine somebody else wrote? | Up to its limit: throughput within half a percent, time per token within 18; past it 30 to 44 percent too optimistic |
 | 14.15 | [One GPU Reads, One Writes](lessons/15-one-gpu-reads-one-writes.ipynb) | What do separate GPUs for prompts and tokens bring? | The 99th percentile of the time per token falls to a third, and no objective changes: two ordinary GPUs keep them all (calculation) |
 
@@ -80,7 +80,7 @@ Chapter 05 (pass^k, paired differences), chapter 10 (the customer's model, Qwen3
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 14.16 | [What a Token Costs in Time](lessons/16-what-a-token-costs-in-time.ipynb) | Which card, which format, and from which load is it cheaper than the API? | One L40S with bf16 for the batches, 0.165 USD per million reply tokens at x32 against the API's 0.80; chat and tickets alone would need x93, so they stay on the API |
+| 14.16 | [What a Token Costs in Time](lessons/16-what-a-token-costs-in-time.ipynb) | Which card, which format, and from which load is it cheaper than the API? | One L40S with bf16 for the batches, once the model solves them; 0.165 USD per million reply tokens at x32 against the API's 0.80; chat and tickets alone would need x93, so they stay on the API |
 
 ### Build
 
@@ -101,8 +101,8 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 14.5 | What calibration gains when the inputs are unrelated | [`ex05_unrelated_inputs.py`](solutions/ex05_unrelated_inputs.py) |
 | 14.6 | What one fixed scale for all tokens does to INT8 and FP8 | [`ex06_one_scale_for_all.py`](solutions/ex06_one_scale_for_all.py) |
 | 14.7 | How much shorter a step gets if the output layer is rounded too | [`ex07_output_layer.py`](solutions/ex07_output_layer.py) |
-| 14.8 | How many tasks it takes to detect a loss of one point | [`ex08_tasks_for_a_point.py`](solutions/ex08_tasks_for_a_point.py) |
-| 14.9 | Whether the judge keeps its target without the features that show a lost model | [`ex09_judge_without_effort.py`](solutions/ex09_judge_without_effort.py) |
+| 14.8 | How many tasks it takes to detect a loss of one point, and whether more trials help | [`ex08_tasks_for_a_point.py`](solutions/ex08_tasks_for_a_point.py) |
+| 14.9 | Whether the judge needs the features that show a lost model, or only the number of tickets | [`ex09_judge_without_effort.py`](solutions/ex09_judge_without_effort.py) |
 | 14.10 | How the count draft's acceptance changes when the model writes greedily | [`ex10_greedy_drafts.py`](solutions/ex10_greedy_drafts.py) |
 | 14.11 | At how many guesses the trained layer would be fastest | [`ex11_longer_guesses.py`](solutions/ex11_longer_guesses.py) |
 | 14.12 | How much faster a busy run gets if decoding is free | [`ex12_free_decoding.py`](solutions/ex12_free_decoding.py) |
@@ -117,11 +117,11 @@ make exercises CHAPTER=14
 
 ## Interview exercise (without AI)
 
-A layer has 4,096 inputs and 4,096 outputs. In INT4 with one 16-bit scale per group of 128 weights, how many bytes does it take, and what is that per weight? How much smaller than in bf16 is a model in which a quarter of the weights stay in bf16? In NumPy, quantize a matrix to INT4 with symmetric group scales, dequantize it, and compute the relative error; then put one weight ten times larger than the largest into each row: what happens to the error with one scale per row, and with groups of 32? A draft's guesses are accepted with probability 0.7 each, given that all before were: how many tokens does a step write with 3 guesses? A step takes 10 ms, one guess costs 1 ms, and every guessed token makes the step 0.2 ms longer: which number of guesses is the fastest, and by how much? The same endpoint fills its GPU, and at a batch of 256 every token in the step costs time, 10 ms plus 0.05 ms per sequence and token: is speculation still worth it? Reference solution: [`solutions/interview_efficiency.py`](solutions/interview_efficiency.py).
+A layer has 4,096 inputs and 4,096 outputs. In INT4 with one 16-bit scale per group of 128 weights, how many bytes does it take, and what is that per weight? How much smaller than in bf16 is a model in which a quarter of the weights stay in bf16? In NumPy, quantize a matrix to INT4 with symmetric group scales, dequantize it, and compute the relative error; then put one weight ten times larger than the largest into each row: what happens to the relative error of the other weights with one scale per row, and with groups of 32? A draft's guesses are accepted with probability 0.7 each, given that all before were: how many tokens does a step write with 3 guesses? A step takes 10 ms, one guess costs 1 ms, and every guessed token makes the step 0.2 ms longer: which number of guesses is the fastest, and by how much? The same endpoint fills its GPU, and at a batch of 256 every token in the step costs time, 10 ms plus 0.05 ms per sequence and token: is speculation still worth it? Reference solution: [`solutions/interview_efficiency.py`](solutions/interview_efficiency.py).
 
 ## The next question
 
-The tickets' objective is met, and by the engine rather than by the bits: a step fell from 27 to 2 ms with the same weights. One L40S now carries 32 times the customer's load within every objective, and at that load a token costs a fifth of the API's price. The customer is not there. Its installer batches need 0.19 hours of the card a night, its chat and its tickets are cheaper on the API, and a card that runs all day would mostly wait. The price per token therefore no longer depends on the engine. It depends on how full the card is, on when it is started and stopped, on what happens when it fails, and on who pays for the hours it waits. Chapter 15 puts the model and its router on a cluster the customer controls and measures the price at an objective that has to hold every day.
+The tickets' objective is met, and by the engine rather than by the bits: a step fell from 27 to 2 ms with the same weights. One L40S now carries 32 times the customer's load within every objective, and at that load a token costs a fifth of the API's price. The customer is not there. Its model solves only a quarter of the installer batches, so a person still takes them (lesson 14.9); once it solves enough, they need 0.19 hours of the card a night. Its chat and its tickets are cheaper on the API, and a card that runs all day would mostly wait. The price per token therefore no longer depends on the engine. It depends on how full the card is, on when it is started and stopped, on what happens when it fails, and on who pays for the hours it waits. Chapter 15 puts the model and its router on a cluster the customer controls and measures the price at an objective that has to hold every day.
 
 ## Design doc
 
@@ -129,7 +129,7 @@ The tickets' objective is met, and by the engine rather than by the bits: a step
 
 ## Checkpoint
 
-[checkpoint/README.md](checkpoint/README.md): rounding and speculative decoding are correct, the tickets' objective is met on both cards, FP8 and INT8 lose no measurable pass^k, router and judge let no new failures through, the simulator predicts the engine up to its limit, and the price per million tokens holds at the objective.
+[checkpoint/README.md](checkpoint/README.md): rounding and speculative decoding are correct, the tickets' objective is met on both cards, FP8 and INT8 lose no measurable pass^k, the judge lets no new failures through, the simulator predicts the engine up to its limit, and the price per million tokens holds at the objective.
 
 ```bash
 make checkpoint CHAPTER=14

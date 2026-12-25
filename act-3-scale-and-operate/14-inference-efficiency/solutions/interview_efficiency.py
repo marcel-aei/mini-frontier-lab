@@ -5,7 +5,8 @@
    bf16 is a model in which a quarter of the weights stay in bf16?
 2. In NumPy: quantize a matrix to INT4 with symmetric group scales, dequantize it, and compute
    the relative error. Put one weight ten times larger than the largest into each row: what
-   happens to the error with one scale per row, and with groups of 32?
+   happens to the relative error of the other weights with one scale per row, and with groups
+   of 32?
 3. A draft's guesses are accepted with probability 0.7 each, given that all before were. How many
    tokens does a step write with 3 guesses? A step takes 10 ms, one guess costs 1 ms, and every
    guessed token makes the step 0.2 ms longer: which number of guesses is the fastest, and by
@@ -27,6 +28,7 @@ ratio = 16 / (0.25 * 16 + 0.75 * bits)
 
 
 # 2. The scale of a group maps its largest magnitude to 7, the integers are clipped to [-8, 7].
+# (``lab.infer.quant`` maps it to 7.5, the edge of the last step, which is a little finer.)
 def quantize(w: np.ndarray, group: int) -> tuple[np.ndarray, np.ndarray]:
     x = w.reshape(w.shape[0], -1, group)
     scale = np.maximum(np.abs(x).max(-1, keepdims=True), 1e-12) / 7

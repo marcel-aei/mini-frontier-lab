@@ -2,8 +2,12 @@
 
 The prediction that the judge needs them is wrong. Without the share of the steps used, the
 repeated writes and the calls per ticket, it accepts about as many results of either model, and
-96 percent (bf16) and 98 percent (INT4) of them are right, as before. An agent that goes round in
-circles also leaves tickets unhandled or mails unsent, and the remaining features see that.
+96 percent (bf16) and 98 percent (INT4) of them are right, as before.
+
+The reason is not that it sees a lost model by other signs. A judge that knows only the number of
+tickets accepts exactly the 512 single tickets and is right as often. What this judge has learned
+is above all that single tickets go well and batches do not. That keeps its target, and it is a
+warning: a target can be met without the judge having looked at the work.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ def accepted(fmt: str, names: tuple[str, ...]) -> tuple[int, int]:
 if __name__ == "__main__":
     fewer = tuple(n for n in AFTER if n not in EFFORT)
     for fmt in ("bf16", "int4-gptq"):
-        full, less = accepted(fmt, AFTER), accepted(fmt, fewer)
+        full, less, size = (accepted(fmt, names) for names in (AFTER, fewer, ("tickets",)))
         print(f"{fmt:9s} all features: {share(*full)} right; without {', '.join(EFFORT)}: "
-              f"{share(*less)} right")  # fmt: skip
-        assert less[0] / less[1] >= 0.95
+              f"{share(*less)} right; with the number of tickets alone: {share(*size)} right")  # fmt: skip
+        assert less[0] / less[1] >= 0.95 and size[0] / size[1] >= 0.95 and size[1] == 512

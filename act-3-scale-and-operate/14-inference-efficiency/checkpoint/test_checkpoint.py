@@ -10,10 +10,12 @@ Goal 3: The engine meets the customer's ticket objective on both idle GPUs: ever
         reference implementation.
 Goal 4: The rounded models keep the customer's reliability: for FP8 and INT8 the paired difference
         to bf16 in pass^k has zero in its interval for k = 1, 2, 4 and 8, and its interval excludes
-        a loss of five points. INT4 fails its own check: it runs into the step limit more than twice
-        as often.
-Goal 5: No silent failure: the judge fitted on the bf16 model accepts at most 5 percent of wrong
-        results from every rounded model.
+        a loss of five points, and the pass rates per task scatter no more than sampling alone makes
+        them. INT4 fails its own check: its tasks scatter more than that, and it runs into the step
+        limit more than twice as often.
+Goal 5: No silent failure: of what the judge fitted on the bf16 model accepts, at most 5 percent is
+        wrong for every rounded model. Nearly all of it is single tickets: of the installer batches
+        it accepts less than 2 percent.
 Goal 6: The simulator predicts the production engine from its single steps: at every measured load
         within the engine's limit the share of cached prompt tokens within one point, the tokens
         per second within 2 percent, the median time per token within 25 percent; and at every
@@ -94,6 +96,20 @@ def test_goal4_reliability_after_rounding(fmt):
         assert -0.05 < lo < 0 < hi, (fmt, k, lo, hi)
 
 
+def scatter(fmt):
+    """Over the tasks, the standard deviation of the pass rate's difference to bf16, as a multiple
+    of what two independent runs of one model would show by chance."""
+    base, other = X.trials(), X.trials(fmt)
+    moved = [np.mean(other[t]) - np.mean(base[t]) for t in base]
+    noise = [np.var(o[t], ddof=1) / len(o[t]) for t in base for o in (base, other)]
+    return np.std(moved, ddof=1) / np.sqrt(sum(noise) / len(base))
+
+
+def test_goal4_only_int4_moves_the_tasks():
+    assert scatter("fp8") < 1.1 and scatter("int8") < 1.1
+    assert scatter("int4-gptq") > 1.5
+
+
 def test_goal4_int4_loses_its_way():
     lost = {f: sum(e["stopped"] == "max_steps" for e in X.episodes(f))
             for f in ("bf16", "fp8", "int8", "int4-gptq")}  # fmt: skip
@@ -110,6 +126,8 @@ def test_goal5_no_silent_failure():
                                    max_error=0.05, max_escalated_pass=0.2)  # fmt: skip
         ok = band == ACCEPT
         assert ok.sum() > 400 and (~y[ok]).mean() <= 0.05, fmt
+        batch = np.array([e["level"] > 1 for e in X.episodes(fmt)])  # two to four tickets
+        assert (ok & batch).sum() < 0.02 * batch.sum(), fmt
 
 
 @pytest.mark.parametrize("card", list(LOADS))
