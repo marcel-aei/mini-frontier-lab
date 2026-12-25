@@ -26,26 +26,43 @@ class Hour:
 
 
 def peak_hour() -> Hour:
-    raise NotImplementedError
+    from lab.serve import examples as serving
+    from lab.serve import traffic
+
+    api = cost.price_for(cost.DEFAULT_MODELS["anthropic"])
+    base = serving.run_summary("qwen-x1")
+    prompt, cached, reply = base["prompt_tokens"], base["cached_tokens"], base["decode_tokens"]
+    every = (prompt - cached) * api.input + cached * api.cache_read + reply * api.output
+    by_class = traffic.tokens(traffic.day(hours=(10, 11)))
+    some = sum(by_class[c]["prompt"] * api.input + by_class[c]["reply"] * api.output
+               for c in ("chat", "agent"))  # fmt: skip
+    return Hour(reply, every / 1e6, some / 1e6)
 
 
 def usd_per_hour(card: str) -> float:
-    raise NotImplementedError
+    return cost.machine_price(CARDS[card])
 
 
 def usd_per_million(card: str, scale: float, hour: Hour) -> float:
     """USD per million reply tokens, prompts included, of a card that serves ``scale`` times the
     customer's load and is paid for the whole hour."""
-    raise NotImplementedError
+    return usd_per_hour(card) / (scale * hour.reply_tokens / 1e6)
 
 
 def break_even(card: str, usd: float) -> float:
     """The multiple of the load from which the card costs less than an API that bills ``usd`` for
     the hour at the customer's own load."""
-    raise NotImplementedError
+    return usd_per_hour(card) / usd
 
 
 def night_seconds(card: str) -> float:
     """Seconds the card needs for one day's installer batches, at the rate at which it served
     them in its most crowded measured load."""
-    raise NotImplementedError
+    from lab.infer import examples as X
+    from lab.serve import traffic
+
+    part = {"h100": "load-bf16-256", "l40s": "load-bf16-64"}[card]
+    batches = [d for d in X.served(part, card) if d.cls == "batch"]
+    rate = sum(d.output for d in batches) / X.gpu(part, card)["wall_seconds"]
+    day = traffic.tokens(traffic.day())["batch"]["reply"]
+    return day / rate
