@@ -214,3 +214,80 @@ def test_recorded_speed_runs_read_as_steps_and_tickets():
         assert set(X.prefills("bf16", card)) == set(G.PREFILLS)
     errors = X.layer_errors()["int4 gptq, groups of 128"]
     assert len(errors["weight"]) == len(errors["output"]) == 150
+
+
+def test_the_engines_step_time_has_two_floors_for_prompts():
+    from lab.infer.steptime import GRAPH_TOKENS, fit
+    from lab.serve.engine import StepShape
+
+    decode = {(b, c): 0.002 + 3e-5 * b for b in (1, 16, 256) for c in (512, 4096)}
+    model = fit(decode, {64: 0.013, 256: 0.013, 1024: 0.027, 8192: 0.029})
+
+    def seconds(tokens, decoding=0):
+        return model.seconds(StepShape(tokens, int(tokens > 0), 0, decoding, 512 * decoding))
+
+    assert seconds(0, 16) == pytest.approx(0.002 + 3e-5 * 16, rel=0.01)
+    assert seconds(3) == seconds(GRAPH_TOKENS) == pytest.approx(0.013)
+    assert seconds(GRAPH_TOKENS + 1) > 2 * seconds(GRAPH_TOKENS)
+    # sequences that decode in the same step add their part and not a second floor
+    assert seconds(100, 16) - seconds(100) == pytest.approx(3e-5 * 16, rel=0.01)
+
+
+def test_the_simulator_finds_a_history_but_not_the_engines_own_reply():
+    from lab.infer.steptime import simulate
+    from lab.serve.scheduler import Request
+    from lab.serve.steptime import StepTime
+
+    first, reply = tuple(range(16)), tuple(range(50, 58))
+    reqs = [Request("a", 0.0, first, 8, reply=reply, priority=1),
+            Request("b", 0.0, first + reply + (7, 8), 2, after="a", gap=1.0)]  # fmt: skip
+    engine = {"max_seqs": 4, "max_batched_tokens": 64, "prefix_cache": True, "num_blocks": 50,
+              "block_size": 4}  # fmt: skip
+    trace = simulate(reqs, StepTime(0.01, 0.0, 0.0, 0.0, 0.0, 0.0), engine)
+    assert {d.id: d.cached for d in trace.done} == {"a": 0, "b": 16}
+
+
+def test_halves_keep_a_conversation_on_one_gpu():
+    from lab.infer.disagg import halves
+    from lab.serve.scheduler import Request
+
+    reqs = [Request(f"{t}-{i}", float(i), (1, 2), 1, task=t) for i in range(2) for t in "abcd"]
+    left, right = halves(reqs)
+    assert {r.task for r in left} == {"a", "c"} and {r.task for r in right} == {"b", "d"}
+
+
+def test_a_gpus_price_per_token_falls_with_the_load_and_meets_the_apis():
+    from lab.infer.costs import Hour, break_even, usd_per_hour, usd_per_million
+
+    hour = Hour(200_000, 0.1, 0.01)
+    x = break_even("l40s", hour.api_usd)
+    assert usd_per_million("l40s", x, hour) == pytest.approx(hour.api_usd / 0.2)
+    assert usd_per_million("h100", 2, hour) == pytest.approx(usd_per_million("h100", 1, hour) / 2)
+    assert break_even("h100", 0.1) / x == pytest.approx(usd_per_hour("h100") / usd_per_hour("l40s"))
+
+
+def test_pass_k_is_the_chance_that_k_drawn_trials_all_passed():
+    from lab.infer.examples import pass_k
+
+    got = pass_k(
+        {"always": [True] * 4, "half": [True, True, False, False], "never": [False] * 4}, 2
+    )
+    assert got == {"always": [1.0], "half": [pytest.approx(1 / 6)], "never": [0.0]}
+
+
+def test_recorded_evaluations_drafts_and_loads_read_back():
+    from lab.infer import examples as X
+
+    for fmt in ("bf16", "fp8", "int8", "int4-gptq"):
+        outcomes = X.trials(fmt)
+        assert len(outcomes) == 64 and {len(o) for o in outcomes.values()} == {G.TRIALS}
+        assert sum(map(sum, outcomes.values())) == X.gpu(f"eval-{fmt}")["passed"]
+    assert sum(map(sum, X.trials("bf16", X.FIRST_EVAL).values())) != sum(
+        map(sum, X.trials().values())
+    )
+    row = X.drafts("mtp-2")[8]
+    assert 1 < row.per_step <= 3 and 0 < row.decode_share < 1 and len(row.accepted) == 2
+    assert X.drafts("none")[1].per_step == 1
+    pair = X.compare("l40s", 8)
+    assert pair["tokens/s"][0] == pytest.approx(pair["tokens/s"][1], rel=0.05)
+    assert sum(X.step_columns("load-bf16-8", "l40s")["prefill_tokens"]) > 0

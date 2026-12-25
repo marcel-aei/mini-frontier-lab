@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from functools import cache
 from math import comb
 
@@ -20,11 +21,11 @@ def gpu(part: str, card: str = "h100", run: str = "") -> dict:
     """One measurement of the recorded ``ie-bench`` runs on ``card`` ("h100" or "l40s"): the
     newest run on that card that holds the part without an error, among the runs whose name ends
     with ``run``."""
-    for run in sorted(GPU_DIR.glob(f"ie-bench-*{run}"), reverse=True):
-        path = run / f"{part}.json"
+    for folder in sorted(GPU_DIR.glob(f"ie-bench-*{run}"), reverse=True):
+        path = folder / f"{part}.json"
         if (
             not path.exists()
-            or card not in json.loads((run / "launch.json").read_text())["gpu"].lower()
+            or card not in json.loads((folder / "launch.json").read_text())["gpu"].lower()
         ):
             continue
         body = json.loads(path.read_text())
@@ -124,3 +125,100 @@ def judged(fmt: str = "bf16", run: str = "") -> tuple[list, np.ndarray, list[str
     rows = episodes(fmt, run)
     return ([before(tasks[e["task"]].prompt) for e in rows], np.array([e["passed"] for e in rows]),
             [e["task"] for e in rows], [after(Trace.of_row(e, tasks[e["task"]])) for e in rows])  # fmt: skip
+
+
+# --- speculative decoding (lessons 14.11 and 14.12) ------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DraftRow:
+    """One draft at one number of requests in flight."""
+
+    tokens_per_second: float  # over the whole run, prompts included
+    step: float  # seconds of a step that only decodes, mean
+    decode_share: float  # share of the run's time spent in such steps
+    accepted: tuple[int, ...]  # guesses accepted per position
+    drafts: int  # steps of a sequence that carried a guess
+    steps: int
+    tokens: int
+
+    @property
+    def per_step(self) -> float:
+        """Tokens a sequence gets from one step."""
+        return 1 + sum(self.accepted) / self.drafts if self.drafts else 1.0
+
+
+def drafts(name: str, temperature: float = 0.7) -> dict[int, DraftRow]:
+    """requests in flight -> what draft ``name`` (``lab.infer.gpu.DRAFTS``) did."""
+    return {
+        r["in_flight"]: DraftRow(
+            r["tokens"] / r["seconds"], r["decode_step_seconds"],
+            r["decode_steps"] * r["decode_step_seconds"] / r["seconds"],
+            tuple(r["per_position"]), r["drafts"], r["decode_steps"], r["tokens"])
+        for r in gpu(f"draft-{name}")["rows"] if r["temperature"] == temperature
+    }  # fmt: skip
+
+
+# --- the engine under load, and the simulator (lessons 14.13 to 14.16) ------------------------------
+
+
+@cache
+def served(part: str, card: str = "h100") -> tuple:
+    """Every request of a load or chunk part, as ``lab.serve.slo.check`` reads them."""
+    from lab.serve.engine import Done
+
+    columns = gpu(part, card)["done"]
+    return tuple(Done(**dict(zip(columns, row, strict=True)))
+                 for row in zip(*columns.values(), strict=True))  # fmt: skip
+
+
+@cache
+def reports(part: str, card: str = "h100") -> dict:
+    """class -> its report against the customer's objectives (lesson 13.2) in a measured run."""
+    from lab.serve.examples import OBJECTIVES
+    from lab.serve.slo import check
+
+    return check(served(part, card), OBJECTIVES)
+
+
+@cache
+def steptime(fmt: str = "bf16", card: str = "h100"):
+    """The engine's step-time model, fitted on the measured grid of one format on one card."""
+    from lab.infer.steptime import fit
+
+    return fit(steps(fmt, card), prefills(fmt, card), f"{card} {fmt}")
+
+
+@cache
+def simulations() -> dict:
+    """The recorded simulations (``scripts/simulate_chapter14.py``)."""
+    return json.loads((FIXTURES_DIR / "14" / "sim.json").read_text())["runs"]
+
+
+def step_columns(part: str, card: str = "h100") -> dict[str, np.ndarray]:
+    """The steps the engine took in a load or chunk part, as arrays; the last ones, which it did
+    not report the time of, are left out."""
+    rows = gpu(part, card)["steps"]
+    keep = np.array([s is not None for s in rows["seconds"]])
+    return {k: np.array(v, dtype=object)[keep].astype(float) for k, v in rows.items()}
+
+
+def compare(card: str, scale: int) -> dict[str, tuple[float, float]]:
+    """One measured load and the simulator's run of the same requests: name -> (engine,
+    simulator). Latencies in milliseconds are the installer batches', the largest class."""
+    part, run = f"load-bf16-{scale}", simulations()[f"{card}-bf16-x{scale}"]
+    done, seen, told = served(part, card), reports(part, card), run["summary"]
+    out = {
+        "tokens/s": (sum(d.output for d in done) / gpu(part, card)["wall_seconds"],
+                     told["output_tokens"] / run["wall_seconds"]),
+        "cached %": (100 * sum(d.cached for d in done) / sum(d.prompt for d in done),
+                     100 * told["cached_tokens"] / told["prompt_tokens"]),
+    }  # fmt: skip
+    real, model = seen["batch"], told["reports"]["batch"]
+    for name in ("tpot", "ttft"):
+        for q in ("p50", "p99"):
+            out[f"{name} {q}"] = (1000 * getattr(real, q)[name], 1000 * model[q][name])
+    for c in ("chat", "agent"):
+        r = told["reports"][c]
+        out[f"{c} in time %"] = (100 * seen[c].share, 100 * r["met"] / r["n"])
+    return out

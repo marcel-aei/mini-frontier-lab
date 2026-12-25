@@ -19,6 +19,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from lab.serve.blocks import BlockAllocator
 from lab.serve.engine import Done, Step, Trace, shape_of
 from lab.serve.scheduler import Request, Scheduler
 from lab.serve.steptime import StepTime
@@ -106,3 +107,36 @@ def run_split(requests: Iterable[Request], model: StepTime, prefill: Scheduler, 
     trace.steps = sorted(first.steps + second.steps, key=lambda s: s.at)
     trace.preemptions = prefill.preemptions + decode.preemptions
     return trace, first, second
+
+
+# --- the customer's model on two GPUs (lesson 14.15) ------------------------------------------------
+
+STATE_BYTES, KV_BYTES_PER_TOKEN = 19.76e6, 12.3e3  # one sequence of the customer's model (13.4)
+LINK = 12.5e9  # bytes per second between two machines, 100 Gbit/s
+
+
+def cache_seconds(tokens: int, link: float = LINK) -> float:
+    """Seconds to move the cache of one sequence of the customer's model (a calculation)."""
+    return (STATE_BYTES + KV_BYTES_PER_TOKEN * tokens) / link
+
+
+def split_engine(requests: Iterable[Request], model, engine: dict) -> tuple[Trace, Pool, Pool]:
+    """``run_split`` with a production engine's settings on both GPUs (``Engine.describe``),
+    served in the order of arrival, the replies the engine's own (``lab.infer.steptime``)."""
+
+    def scheduler(share: bool) -> Scheduler:
+        blocks = BlockAllocator(engine["num_blocks"], engine["block_size"], share=share)
+        budget = engine["max_batched_tokens"] if share else 10**9  # an arriving cache is no work
+        return Scheduler(blocks, max_seqs=engine["max_seqs"], max_tokens=budget, chunk=share)
+
+    plain = [replace(r, reply=None, priority=0) for r in requests]
+    return run_split(plain, model, scheduler(True), scheduler(False), cache_seconds)
+
+
+def halves(requests: Iterable[Request]) -> tuple[list[Request], list[Request]]:
+    """The conversations dealt to two GPUs in turn, each with all of its requests, so that a
+    follow-up finds its own history in the cache."""
+    requests, side = list(requests), {}
+    for r in requests:
+        side.setdefault(r.task or r.id, len(side) % 2)
+    return tuple([r for r in requests if side[r.task or r.id] == g] for g in (0, 1))
