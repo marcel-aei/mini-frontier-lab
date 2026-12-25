@@ -81,32 +81,74 @@ DRAFTS: dict[str, dict] = {
 def parts(gpu: str = "") -> list[str]:
     """The parts in the order they run, the ones the lessons need most first. The L40S measures
     speed and load only: a format's answers do not depend on the card."""
-    raise NotImplementedError
+    small = "L40S" in gpu
+    formats = ["bf16", "fp8", "int4"] if small else ["bf16", "fp8", "int8", "int4"]
+    out = ["environment", "quantize"]
+    out += [f"speed-{f}" for f in [*formats, "bf16-eager"]]
+    if not small:
+        out += [f"eval-{f}" for f in FORMATS]
+    scales = SCALES[:3] if small else SCALES
+    out += [f"load-bf16-{s}" for s in scales] + [f"load-{f}-{scales[-2]}" for f in formats[1:]]
+    if not small:
+        out += [f"draft-{d}" for d in DRAFTS] + [f"chunk-{c}" for c in CHUNKS]
+    return out
 
 
 def part_seconds(part: str) -> float:
     """The time after which a part counts as hung (measured: 100 to 550 seconds). An evaluation
     waits for its longest episode, up to ``EVAL_LEN`` tokens written one after the other."""
-    raise NotImplementedError
+    return 2700 if part.startswith("eval") else 1500
 
 
 def config(part: str, models) -> Config:
     """The engine a part starts; ``models`` is the directory ``quantize`` wrote."""
-    raise NotImplementedError
+    kind, _, rest = part.partition("-")
+    fmt = "bf16"
+    if kind in ("speed", "eval"):
+        fmt = rest.removesuffix("-eager")
+    elif kind == "load":
+        fmt = rest.rpartition("-")[0]
+    stored = "bf16" if fmt == "fp8" else fmt
+    cfg = Config(part, f"{models}/{stored}", quantization="fp8_per_tensor" if fmt == "fp8" else "")
+    if part.endswith("-eager"):
+        cfg = replace(cfg, eager=True)
+    if kind == "eval":
+        cfg = replace(cfg, max_len=EVAL_LEN)
+    if kind == "draft":
+        cfg = replace(cfg, draft=DRAFTS[rest])
+    if kind == "chunk":
+        cfg = replace(cfg, max_batched_tokens=int(rest))
+    return cfg
 
 
 def load_requests(scale: float, window: tuple[float, float] = WINDOW):
     """The requests of a load part; the simulator replays the same ones."""
-    raise NotImplementedError
+    from lab.serve import traffic
+
+    return traffic.day(seed=LOAD_SEED, scale=scale, hours=window)
 
 
 def tickets(n: int = 0):
     """The recorded one-ticket episodes, one after the other without the time of the tools: what
     a ticket takes on an idle GPU."""
-    raise NotImplementedError
+    from lab.serve import traffic
+
+    pools = traffic.recorded()
+    shared = traffic.shared_prefix(pools["agent"])
+    out = []
+    for i, conv in enumerate(pools["agent"][: n or None]):
+        reqs = traffic.requests_of(conv, f"agent-{i}", float(i), 1 + 977 * i, shared)
+        out += [replace(r, gap=0.0) for r in reqs]
+    return out
 
 
 def draft_prompts(n: int, seed: int = 0) -> list[list[int]]:
     """Prompts of the customer's recorded requests, agents' turns and staff's questions in the
     proportion of one day's traffic: the model writes its own answers to them."""
-    raise NotImplementedError
+    import random
+
+    from lab.serve import traffic
+
+    reqs = [r for r in traffic.day(seed=LOAD_SEED + 1, scale=8, hours=(10.0, 11.0))]
+    random.Random(seed).shuffle(reqs)
+    return [[int(t) for t in r.prompt] for r in reqs[:n]]
