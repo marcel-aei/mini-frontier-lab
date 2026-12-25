@@ -38,7 +38,13 @@ def plans() -> dict:
     """Every chapter's plans. Imported here because they need PyTorch: ``stop`` and ``watchdog``
     must work within seconds, with nothing installed but NumPy."""
     found: dict = {}
-    for chapter in ("pretrain", "posttrain", "hardware", "serve"):  # chapters 09, 10, 12, 13
+    for chapter in (
+        "pretrain",
+        "posttrain",
+        "hardware",
+        "serve",
+        "infer",
+    ):  # chapters 09, 10, 12 to 14
         # a build-session branch before that chapter has no plans for it
         with contextlib.suppress(ImportError, AttributeError):
             found |= importlib.import_module(f"lab.{chapter}.gpu").PLANS
@@ -59,7 +65,7 @@ DISK_GB |= {
     "pt-eval": 100,
     "pt-align": 100,
 }  # a 2B model and its checkpoints
-DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100}
+DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100, "ie-bench": 150}
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
@@ -178,9 +184,13 @@ def main() -> None:
         s = sub.add_parser(action)
         s.add_argument("--provider", default="nebius", choices=compute.PROVIDERS)
     s = sub.choices["launch"]
-    s.add_argument("--plan", required=True, help="a plan of chapter 09, 10, 12 or 13")
+    s.add_argument("--plan", required=True, help="a plan of chapter 09, 10, 12, 13 or 14")
     s.add_argument("--max-usd", type=float, required=True)
-    s.add_argument("--machine", default="", help="another machine with the plan's GPU")
+    s.add_argument(
+        "--machine",
+        default="",
+        help="another machine with the plan's GPU, or one the plan is also written for",
+    )
     s.add_argument("--args", default="", help="extra arguments for scripts/pretrain_gpu.py")
     s.add_argument(
         "--preemptible",
