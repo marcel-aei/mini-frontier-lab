@@ -86,7 +86,8 @@ def is_ready(node: dict) -> bool:
 def install(kube: Kube, folder: Path, deadline: float) -> None:
     """The namespace with the engine at zero replicas and the switch set to ``deadline``."""
     kube.apply(folder, {'DEADLINE: "0"': f'DEADLINE: "{int(deadline)}"'})
-    kube("-n", "model", "rollout", "status", "deployment/deadman", "--timeout=180s")
+    for name in ("deadman", "gateway"):
+        kube("-n", "model", "rollout", "status", f"deployment/{name}", "--timeout=180s")
 
 
 def queue(kube: Kube) -> dict:

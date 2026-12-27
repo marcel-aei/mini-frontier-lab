@@ -1,5 +1,5 @@
-# The customer's model as a service: the engine, who may reach it, and a switch that ends every GPU
-# workload at a deadline.
+# The customer's model as a service: the engine, the gateway in front of it, the job of the night, who
+# may reach whom, and a switch that ends every GPU workload at a deadline.
 #
 # The engine starts with no replica, because a replica is a rented GPU: whoever scales it decides
 # about money. The programs come from src/lab/ops/pod, so build with
@@ -11,6 +11,8 @@ namespace: model
 resources:
   - namespace.yaml
   - engine.yaml
+  - gateway.yaml
+  - night.yaml
   - deadman.yaml
   - network.yaml
 
@@ -19,6 +21,9 @@ configMapGenerator:
     files:
       - ../../../../src/lab/ops/pod/weights.py
       - ../../../../src/lab/ops/pod/deadman.py
+      - ../../../../src/lab/ops/pod/gateway.py
+      - ../../../../src/lab/ops/pod/night.py
+      - ../../../../src/lab/ops/routes.py
   - name: deadline # unix time; a session sets its own
     literals: [DEADLINE=0]
 

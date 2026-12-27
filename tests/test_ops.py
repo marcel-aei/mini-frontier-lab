@@ -1,7 +1,10 @@
 """Chapter 15's platform: the cluster, its manifests and the programs in it (no network, no cloud)."""
 
 import json
+import socket
 import threading
+import time
+import urllib.error
 import urllib.request
 from dataclasses import replace
 from http.server import ThreadingHTTPServer
@@ -13,7 +16,7 @@ import yaml
 
 from lab.ops import budget, canary, coldstart, routes
 from lab.ops import cluster as C
-from lab.ops.pod import deadman, standin
+from lab.ops.pod import deadman, gateway, night, standin
 from lab.posttrain.gpu import REVISIONS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -290,3 +293,170 @@ def test_a_canary_of_the_calculated_size_finds_the_worse_model():
     assert canary.needed(902 / 2048, 866 / 2048) > 50 * n  # the solved share shows it far later
     with pytest.raises(ValueError):
         canary.needed(0.4, 0.4)
+
+
+# --- the gateway and the night -----------------------------------------------------------------
+
+
+@pytest.fixture
+def start():
+    """Starts a server on a free port and returns its address; all end with the test."""
+    servers = []
+
+    def run(server) -> str:
+        servers.append(server)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    yield run
+    for s in servers:
+        s.shutdown()
+        s.server_close()
+
+
+def engine(start) -> str:
+    return start(ThreadingHTTPServer(("127.0.0.1", 0), standin.Handler))
+
+
+def broken(start, code: int = 500, stream: bool = False) -> str:
+    """An engine that fails: at once with ``code``, or after the first token of a stream."""
+
+    class Broken(standin.Handler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            if not stream:
+                return self.reply(code, {})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.event({"choices": [{"text": " half"}]})
+            self.close_connection = True
+
+    return start(ThreadingHTTPServer(("127.0.0.1", 0), Broken))
+
+
+def door(start, replicas: list[str], api: str | None = None) -> tuple[str, list[dict]]:
+    lines: list[dict] = []
+    pool = gateway.Pool(lambda: replicas)
+    g = gateway.Gateway(pool, api, "key", "api-model", write=lambda x: lines.append(json.loads(x)))
+    return start(gateway.serve(g, 0)), lines
+
+
+def post(url: str, cls: str, prompt: str = "a", **more) -> tuple[int, bytes]:
+    headers = {"X-Class": cls, "Content-Type": "application/json"}
+    headers |= {k.replace("_", "-"): v for k, v in more.pop("headers", {}).items()}
+    body = json.dumps({"prompt": prompt, "max_tokens": 3, **more}).encode()
+    try:
+        with urllib.request.urlopen(
+            urllib.request.Request(f"{url}/v1/completions", body, headers), timeout=10
+        ) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+CLEAN = {"X_Pseudonymised": "yes"}
+
+
+def test_the_same_prefix_stays_until_its_replica_is_too_full():
+    load = {"a": 0, "b": 0, "c": 0}
+    homes = {f"system prompt {i}": gateway.pick(f"system prompt {i}", load) for i in range(300)}
+    assert min(np.unique(list(homes.values()), return_counts=True)[1]) > 60
+    without = {"a": 0, "b": 0}
+    assert all(gateway.pick(p, without) == home for p, home in homes.items() if home != "c")
+    home = homes["system prompt 0"]
+    assert gateway.pick("system prompt 0", load | {home: 50}) != home
+
+
+def test_a_batch_goes_to_the_own_engine_or_waits_and_never_to_the_api(start):
+    api = engine(start)
+    url, lines = door(start, [engine(start)], api)
+    assert post(url, "batch", headers=CLEAN)[0] == 200
+    url, more = door(start, [], api)
+    assert post(url, "batch", headers=CLEAN | {"X_Seconds_Left": "60"})[0] == 503
+    assert post(url, "batch", headers=CLEAN | {"X_Seconds_Left": "0"})[0] == 422
+    assert post(url, "something new", headers=CLEAN)[0] == 422
+    assert [x["to"] for x in lines + more] == ["own", "wait", "person", "person"]
+
+
+def test_the_api_gets_only_requests_without_names(start):
+    api, own = engine(start), engine(start)
+    url, lines = door(start, [own], api)
+    post(url, "chat", headers=CLEAN)
+    post(url, "chat")
+    assert [x["replica"] for x in lines] == [api, own]
+
+
+def test_a_failing_replica_is_left_alone_and_the_request_repeated(start):
+    bad, good = broken(start), engine(start)
+    url, lines = door(start, [bad, good])
+    assert {post(url, "batch", f"prompt {i}")[0] for i in range(20)} == {200}
+    assert sum(x["tries"] == 2 for x in lines) == 1  # then it is known to be down
+    assert {x["replica"] for x in lines} == {good}
+
+
+def test_a_stream_that_broke_off_is_not_repeated(start):
+    bad = broken(start, stream=True)
+    url, lines = door(start, [bad])
+    assert b"half" in post(url, "batch", stream=True)[1]
+    assert lines[0]["status"] == "broken off" and lines[0]["tries"] == 1
+
+
+def test_a_caller_that_hangs_up_does_not_take_a_replica_down(start, monkeypatch):
+    monkeypatch.setenv("STEP_SECONDS", "0.01")
+    url, lines = door(start, [engine(start)])
+    host, port = url.removeprefix("http://").split(":")
+    body = json.dumps({"prompt": "a", "max_tokens": 100, "stream": True})
+    with socket.create_connection((host, int(port))) as s:
+        s.sendall(
+            f"POST /v1/completions HTTP/1.1\r\nHost: x\r\nX-Class: batch\r\n"
+            f"Content-Length: {len(body)}\r\n\r\n{body}".encode()
+        )
+        s.recv(100)
+    for _ in range(100):
+        if lines:
+            break
+        time.sleep(0.05)
+    assert lines[0]["status"] == "caller gone"
+    assert post(url, "batch")[0] == 200
+
+
+def test_a_wrong_request_does_not_take_a_replica_down(start):
+    url, lines = door(start, [broken(start, 400)])
+    assert [post(url, "batch")[0] for _ in range(2)] == [400, 400]
+
+
+def test_the_line_about_a_request_holds_no_text(start):
+    url, lines = door(start, [engine(start)])
+    status, answer = post(url, "batch", "The pump of Ms Example leaks", stream=True)
+    assert status == 200 and answer.count(b"token") >= 3
+    assert "Example" not in json.dumps(lines)
+    assert (
+        lines[0]["usage"]["completion_tokens"] == 3 and 0 < lines[0]["first"] <= lines[0]["seconds"]
+    )
+
+
+def test_the_night_rents_the_engine_and_gives_it_back(start, tmp_path):
+    replicas, orders, real = [], [], engine(start)
+
+    def scale(n: int) -> None:
+        orders.append(n)
+        replicas[:] = [real] * n
+
+    url, _ = door(start, replicas)
+    work = [{"id": f"b{i}", "body": {"prompt": f"batch {i}", "max_tokens": 2}} for i in range(12)]
+    done = tmp_path / "done.jsonl"
+    done.write_text('{"id": "b0", "answer": "x"}\n{"id": "b1", "ans')  # stopped while writing b1
+    s = night.night(work, done, url, scale, time.time() + 30, in_flight=4)
+    assert (s["done_before"], s["done"], s["for_a_person"]) == (1, 12, 0)
+    assert orders == [1, 0] and s["completion_tokens"] == 22
+    assert night.night(work, done, url, scale, time.time() + 30)["done"] == 12
+    assert orders == [1, 0, 0]  # nothing to do: no GPU
+
+
+def test_a_night_without_an_engine_ends_at_its_deadline(start, tmp_path):
+    orders: list[int] = []
+    url, _ = door(start, [])
+    work = [{"id": "b0", "body": {"prompt": "x"}}]
+    s = night.night(work, tmp_path / "d", url, orders.append, time.time() + 1)
+    assert s["for_a_person"] == 1 and orders == [1, 0]
