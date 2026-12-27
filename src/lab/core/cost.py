@@ -152,8 +152,9 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         # H200: the H100's chip with 141 GB at 4.8 TB/s, for when no H100 machine is free
         MachinePrice("gpu-h200-sxm/8gpu-128vcpu-1600gb", 8, "H200 141GB", 43.20, "nebius"),
         MachinePrice("gpu-h200-sxm/1gpu-16vcpu-200gb", 1, "H200 141GB", 5.40, "nebius"),
-        # L40S: 1.35 for the GPU, 0.012 per vCPU, 0.0032 per GiB of memory
+        # L40S: 1.35 for the GPU, 0.0032 per GiB of memory, 0.012 per vCPU (Intel) or 0.010 (AMD)
         MachinePrice("gpu-l40s-a/1gpu-8vcpu-32gb", 1, "L40S 48GB", 1.55, "nebius"),
+        MachinePrice("gpu-l40s-d/1gpu-16vcpu-96gb", 1, "L40S 48GB", 1.82, "nebius"),
         # no GPU, for data preparation: 0.015 per vCPU, 0.0045 per GiB of memory
         MachinePrice("cpu-d3/8vcpu-32gb", 0, "none", 0.264, "nebius"),
         # not rented by the course: reference prices for calculations

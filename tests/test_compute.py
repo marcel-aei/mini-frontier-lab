@@ -152,6 +152,17 @@ def test_nebius_lists_and_deletes_only_lab_machines():
         nebius.launch("lab-x-u1800000000", "gpu-h100-sxm/1gpu-16vcpu-200gb", "", 600, "smoke")
 
 
+def test_nebius_without_a_free_gpu_is_deleted_and_reported():
+    nebius, calls = fake_nebius(["CREATING", "STOPPED", "STOPPED", "STOPPED"])
+    with pytest.raises(compute.CapacityError):
+        nebius.launch("lab-x-u1800000000", "gpu-l40s-a/1gpu-8vcpu-32gb", "", 600, "ie-bench")
+    assert calls[-1][:2] == ("DELETE", "/compute/v1/instances/ci-1")
+    nebius, _ = fake_nebius(["CREATING", "STOPPED", "STARTING", "RUNNING"])
+    assert (
+        nebius.launch("lab-x-u1800000000", "gpu-l40s-a/1gpu-8vcpu-32gb", "", 600, "x") == "nebius"
+    )
+
+
 def test_every_provider_has_prices_for_the_gpu_plans():
     from lab.hardware.gpu import PLANS as HARDWARE
     from lab.posttrain.gpu import PLANS as POSTTRAIN

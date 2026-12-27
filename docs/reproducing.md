@@ -7,9 +7,9 @@ Every number in the lessons comes from a recording in `data/fixtures/`. This pag
 | Kind | Chapters | Repeat with | What to expect |
 |---|---|---|---|
 | Reading the recordings | all | `uv sync --locked`, then `make test` and `make lessons` | identical: no network, no key, no GPU |
-| CPU training runs and simulations | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs), 13 (simulations) | each chapter's `scripts/train_chapterNN.py`, for chapter 13 `scripts/simulate_chapter13.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
+| CPU training runs and simulations | 07, 08, 09 (CPU part), 10 (card runs), 11 (card runs), 13 and 14 (simulations) | each chapter's `scripts/train_chapterNN.py`, for chapters 13 and 14 `scripts/simulate_chapterNN.py` | the same numbers with the same PyTorch build and thread count; the replay tests check the first steps of a recorded run (`tests/test_model.py`, `tests/test_pretrain.py`, and chapter 11's SAE in `tests/test_align.py`; chapter 10's runs log every 100 steps, too slow to replay in the tests); each record's `meta` names the PyTorch build and the thread count |
 | API cassettes | 01 to 06, 10 (the teachers) | the workflow *Record fixtures* (`docs/api-keys.md`) | different answers: the models are named by alias (`claude-haiku-5-5`, `gpt-6-luna`, `gemini-3.5-flash-lite`, as the responses report them), not by a dated snapshot, and sampling is not seeded |
-| GPU runs | 09, 10, 11, 12, 13 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
+| GPU runs | 09, 10, 11, 12, 13, 14 | the workflow *Train on GPU* (`docs/gpu-providers.md`) | close, not identical: bf16 kernels are not deterministic, and the evaluations sample at temperature 0.7 |
 
 A repeated run counts as a reproduction when its numbers lie inside the intervals the lessons report. Paired differences between two runs (for example GRPO against the distilled model) are the numbers to compare, not single rates.
 
@@ -73,6 +73,19 @@ Chapter 13's measurements are four runs of the plan `sv-bench` on one preemptibl
 | `sv-bench-20261221-184109` | no cuDNN, buckets | `--parts engine-shapes,engine-steps,engine-load` | 3,592 | at most 4.49 | engine-shapes, engine-steps, all five loads | 13.3, 13.5, 13.7 to 13.15 |
 
 The costs are 4.50 USD per hour, the on-demand price, times the seconds the parts reported; the preemptible machines cost less. The first run's load part ran out of memory and is not kept.
+
+## The GPU runs of chapter 14
+
+Chapter 14's measurements are four runs of the plan `ie-bench` at Nebius, two on one H100 and two on one L40S. The plan runs the customer's model (chapter 10's run 2) in the production engine, vLLM, in an environment of its own (`scripts/gpu/vllm-requirements.txt`). Every part writes its own file, so the second run on each card only repeats what the first one lacked; `lab.infer.examples.gpu` reads a part from the newest run that holds it, and lessons 14.8 and 14.9 read the first evaluation of bf16 by name, as the second run of the same model; both use the same random seeds, so it shows how far the engine repeats itself and not how much sampling scatters. Each folder holds `launch.json`. A repetition needs one run per card with empty `args`, at the current commit: machine `default` with `max_usd` 20, and `gpu-l40s-a/1gpu-8vcpu-32gb` with `max_usd` 10; the L40S measures only speed and loads. The second evaluation of bf16 needs one more run with `args` `--parts eval-bf16`. The simulations of the lessons are then recorded again on a CPU with `uv run python scripts/simulate_chapter14.py`, because they use the step times the run measured.
+
+| Run | GPU | `args` | Seconds | Cost (calc.) | Parts kept | Used in |
+|---|---|---|---|---|---|---|
+| `ie-bench-20261222-150048` | H100 | | 1,626 | 2.03 | environment, quantize, speed-* (five), eval-bf16 | 14.2 to 14.7, 14.8 and 14.9 (first evaluation) |
+| `ie-bench-20261222-150127` | L40S, preemptible | | 2,406 | at most 1.04 | environment, quantize, speed-* (four), load-bf16-8, load-bf16-32 | 14.3, 14.7, 14.14, 14.16 |
+| `ie-bench-20261222-191019` | H100 | `--parts` with the evaluations, loads, drafts and chunks (in `launch.json`) | 8,273 | 10.34 | quantize, eval-bf16, -fp8, -int8, -int4-gptq, eight loads, five drafts, three chunks | 14.8 to 14.16 |
+| `ie-bench-20261222-191101` | L40S, preemptible | `--parts load-bf16-64,load-fp8-32,load-int4-32` | 1,767 | at most 0.76 | quantize, load-bf16-64, load-fp8-32 | 14.14, 14.16 |
+
+The costs are the on-demand price per hour (H100 4.50, L40S 1.55 USD) times the seconds the kept parts reported. The machines ran longer: the first H100 run hung in its second evaluation. Two parts have no result: `eval-int4` reached its limit of 2,700 seconds, and `load-int4-32` on the L40S was interrupted. A repetition may produce them; no lesson claims a number for them. An earlier H100 run whose engine parts failed is not kept.
 
 ## What a repetition needs
 

@@ -27,12 +27,12 @@ on:
       plan:
         description: "launch: the plan"
         type: choice
-        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi, sv-bench]
+        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi, sv-bench, ie-bench]
         default: smoke
       machine:
-        description: "launch: the plan's machine, or H200 when no H100 is free"
+        description: "launch: the plan's machine, H200 when no H100 is free, or L40S for ie-bench"
         type: choice
-        options: [default, gpu-h200-sxm/8gpu-128vcpu-1600gb, gpu-h200-sxm/1gpu-16vcpu-200gb]
+        options: [default, gpu-h200-sxm/8gpu-128vcpu-1600gb, gpu-h200-sxm/1gpu-16vcpu-200gb, gpu-l40s-a/1gpu-8vcpu-32gb, gpu-l40s-d/1gpu-16vcpu-96gb]
         default: default
       provisioning:
         description: "launch: on-demand, or preemptible (cheaper, Nebius may stop it at any time; not for prep)"
@@ -135,12 +135,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN_ID="${RUN_ID%-u[0-9]*}"  # the machine's name works too
-          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align|hw-bench|hw-multi|sv-bench)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align|hw-bench|hw-multi|sv-bench|ie-bench)-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
           dir=data/fixtures/09/gpu/"$RUN_ID"
           if [[ "$RUN_ID" == pt-* ]]; then dir=data/fixtures/10/gpu/"$RUN_ID"; fi
           if [[ "$RUN_ID" == pt-align-* ]]; then dir=data/fixtures/11/gpu/"$RUN_ID"; fi
           if [[ "$RUN_ID" == hw-* ]]; then dir=data/fixtures/12/gpu/"$RUN_ID"; fi
           if [[ "$RUN_ID" == sv-* ]]; then dir=data/fixtures/13/gpu/"$RUN_ID"; fi
+          if [[ "$RUN_ID" == ie-* ]]; then dir=data/fixtures/14/gpu/"$RUN_ID"; fi
           mkdir -p "$dir"
           PYTHONPATH=src uv run --no-project --python 3.12 --with numpy --with boto3 python -m lab.core.store collect "$STORE_BUCKET/runs/$RUN_ID" "$dir"
           if [ -z "$(ls "$dir")" ]; then echo "::error::nothing in $STORE_BUCKET/runs/$RUN_ID"; exit 1; fi
@@ -151,6 +152,7 @@ jobs:
           git switch -c "$branch"
           git add "$dir"
           git commit -m "Results of the GPU run $RUN_ID"
-          git push origin "$branch"
+          git push --force origin "$branch"  # a run collected again, now with more of its parts
+          [ "$(gh pr list --head "$branch" --state open --json number --jq length)" = 0 ] || exit 0
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "GPU run $RUN_ID" \
             --body "Results of the GPU run \`$RUN_ID\` from $STORE_BUCKET/runs/$RUN_ID, collected by [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
