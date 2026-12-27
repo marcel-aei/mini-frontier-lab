@@ -13,6 +13,7 @@ spec:
       labels: {app: gateway}
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false # else a service "engine" sets ENGINE_PORT=tcp://...
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

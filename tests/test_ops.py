@@ -190,6 +190,15 @@ def test_the_manifests_keep_the_rules():
     assert allowed["from"] == [{"podSelector": {"matchLabels": {"app": "gateway"}}}]
 
 
+def test_no_pod_gets_variables_from_the_names_of_services():
+    """A service ``engine`` puts ENGINE_PORT=tcp://... into every pod, over a program's default."""
+    for doc in docs("base"):
+        spec = doc.get("spec", {})
+        spec = spec.get("jobTemplate", {}).get("spec", spec)
+        if "template" in spec:
+            assert spec["template"]["spec"]["enableServiceLinks"] is False, doc["metadata"]["name"]
+
+
 def test_the_engine_serves_the_recorded_model():
     (engine,) = [
         d for d in docs("base") if d["metadata"]["name"] == "engine" and d["kind"] == "Deployment"

@@ -24,6 +24,7 @@ spec:
                   - {key: lab/region, operator: In, values: [eu-north1]}
       tolerations:
         - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
