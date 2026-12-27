@@ -22,12 +22,25 @@ The bucket holds the token shards (6.6 billion tokens, written once by `prep`), 
 | The training loop stops at a time limit derived from `max_usd` | in the run |
 | The machine deletes itself when the run ends and at its deadline (the deadline is part of its name), with the token of its service account from the metadata service | on the machine |
 | A crashed machine stays down (`recoveryPolicy FAIL`) | at the provider |
-| The workflow *GPU watchdog* deletes every machine past its deadline, every half hour | on GitHub |
-| *Train on GPU* with `stop` deletes every machine of the lab at once | by hand |
+| The workflow *GPU watchdog* deletes every machine and cluster past its deadline; it is scheduled every half hour, but GitHub may start it hours late | on GitHub |
+| *Train on GPU* with `stop` deletes every machine and cluster of the lab at once | by hand |
 
 Nebius has no maximum run duration and no budget alert that would delete a machine, so the watchdog is the only safeguard that works when a machine hangs. It starts by itself on the default branch once `NEBIUS_PROJECT_ID` is set. GitHub mails the owner when it fails, and pauses schedules of a public repository after 60 days without activity: after a long break, start *GPU watchdog* once by hand before the first GPU run.
 
 Every launch prints the worst case (price times time limit plus 15 minutes for the upload) before the machine starts. Starting the workflow is the approval of that number.
+
+## Clusters (chapter 15)
+
+*Train on GPU* with the action `cluster` runs `scripts/gpu/cluster.py`: it creates a managed Kubernetes cluster (`lab.ops.cluster`), measures on it and deletes it, all in one job. `max_usd` is the limit for the whole session with every node running on demand, taking the cluster down included.
+
+| Safeguard | Works when |
+|---|---|
+| The session deletes the cluster at its end, GPU nodes first, and waits until it is gone | always, also after an error |
+| The job's last step deletes every cluster of the lab | the session crashed or was cancelled |
+| A pod in the cluster removes every GPU workload at the deadline, and the autoscaler then the GPU nodes (`src/lab/ops/pod/deadman.py`) | the runner died |
+| *GPU watchdog* deletes the cluster past its deadline | the runner died; this ends the small nodes too |
+
+The workflow *Rehearse the cluster* runs the same manifests without an account and without a GPU. The project needs a limit for managed Kubernetes clusters and for L40S GPUs in eu-north1.
 
 ## Setting up Nebius
 
