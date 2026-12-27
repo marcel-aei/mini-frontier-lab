@@ -7,11 +7,12 @@ from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 
+from lab.ops import budget, canary, coldstart, routes
 from lab.ops import cluster as C
-from lab.ops import coldstart
 from lab.ops.pod import deadman, standin
 from lab.posttrain.gpu import REVISIONS
 
@@ -212,3 +213,69 @@ def test_the_stand_in_streams_as_many_tokens_as_asked(monkeypatch):
         server.shutdown()
     assert sum(len(e["choices"]) for e in events) == 5
     assert events[-1]["usage"] == {"prompt_tokens": 3, "completion_tokens": 5}
+
+
+# --- where a request may go ----------------------------------------------------------------------
+
+
+def test_a_batch_never_reaches_the_api():
+    for up in ([], ["api"], ["own"], ["own", "api"]):
+        for left in (None, 0.0, 10.0, 1e6):
+            assert routes.route("batch", up, left, 60.0).to != routes.API
+    assert routes.route("batch", ["api"], 3600, 60).to == routes.WAIT
+    assert routes.route("batch", ["api"], 30, 60).to == routes.PERSON
+    assert routes.route("invoice", ["own", "api"]).to == routes.PERSON  # a class without a rule
+
+
+def test_chat_and_tickets_fall_back_to_the_own_model():
+    for cls in ("chat", "agent"):
+        assert routes.route(cls, ["own", "api"]).to == routes.API
+        assert routes.route(cls, ["own"]).to == routes.OWN
+        assert routes.route(cls, []).to == routes.PERSON
+
+
+def test_retries_add_a_tenth_and_not_twice_the_load():
+    r = routes.Retries(share=0.1, burst=10)
+    for _ in range(1000):
+        r.first()
+        for _ in range(2):
+            r.allow()
+    assert r.firsts == 1000 and r.repeats == 110
+
+
+# --- the error budget ----------------------------------------------------------------------------
+
+
+def test_burn_rates_and_what_they_leave_of_the_budget():
+    assert budget.burn(1, 100, 0.99) == pytest.approx(1)
+    assert [round(a.burn, 1) for a in budget.ALARMS] == [13.4, 5.6, 0.9]
+    minutes = 28 * 24 * 60
+    assert budget.used([0.1] * 60, [10] * 60, 0.99, 10 * minutes) == pytest.approx(60 / minutes)
+
+
+def test_an_outage_wakes_somebody_and_a_past_one_does_not():
+    fast = budget.ALARMS[0]
+    total = np.full(24 * 60, 10.0)
+    outage = np.zeros_like(total)
+    outage[600:] = 10
+    assert 605 <= budget.rings(outage, total, 0.99, fast) <= 610
+    assert budget.rings(np.full_like(total, 0.1), total, 0.99, fast) is None  # as allowed
+    # a single miss at night, in an hour with one request, is a burn rate of 100
+    lone, quiet = np.zeros(600), np.zeros(600)
+    lone[300] = quiet[300] = 1
+    assert budget.rings(lone, quiet, 0.99, fast) == 300
+    assert budget.rings(lone, quiet, 0.99, fast, at_least=5) is None
+
+
+# --- the canary ----------------------------------------------------------------------------------
+
+
+def test_a_canary_of_the_calculated_size_finds_the_worse_model():
+    old, new = 37 / 2048, 176 / 2048  # bf16 and INT4 at the step limit, chapter 14
+    n = canary.needed(old, new)
+    a, b = (np.arange(2048) < k for k in (37, 176))
+    assert 0.74 < canary.found(a, b, n, bad=True) / 2000 < 0.88
+    assert canary.found(a, a, n, bad=True) / 2000 < 0.08
+    assert canary.needed(902 / 2048, 866 / 2048) > 50 * n  # the solved share shows it far later
+    with pytest.raises(ValueError):
+        canary.needed(0.4, 0.4)
