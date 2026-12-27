@@ -14,10 +14,13 @@ import numpy as np
 import pytest
 import yaml
 
-from lab.ops import budget, canary, coldstart, routes
+from lab.ops import budget, canary, coldstart, load, routes
 from lab.ops import cluster as C
 from lab.ops.pod import deadman, gateway, night, standin
+from lab.ops.pod import load as generator
 from lab.posttrain.gpu import REVISIONS
+from lab.serve import slo
+from lab.serve.scheduler import Request
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPLOY = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes" / "deploy"
@@ -460,3 +463,40 @@ def test_a_night_without_an_engine_ends_at_its_deadline(start, tmp_path):
     work = [{"id": "b0", "body": {"prompt": "x"}}]
     s = night.night(work, tmp_path / "d", url, orders.append, time.time() + 1)
     assert s["for_a_person"] == 1 and orders == [1, 0]
+
+
+def ask(name: str, at: float, cls: str = "chat", **more) -> Request:
+    return Request(name, at, (1, 2, 3), 4, cls, **more)
+
+
+def test_the_generator_sends_on_time_and_turns_wait_for_each_other(start, monkeypatch):
+    monkeypatch.setenv("FIRST_SECONDS", "0.3")
+    url, _ = door(start, [engine(start)])
+    asked = [ask(f"c{i}", 100 + 0.02 * i) for i in range(10)]
+    asked += [
+        ask("t.0", 100, "agent", task="t"),
+        ask("t.1", 0, "agent", task="t", after="t.0", gap=0.1),
+    ]
+    rows: list[dict] = []
+    generator.play([json.loads(x) for x in load.lines(asked, 100).splitlines()], url, rows.append)
+    by = {r["id"]: r for r in rows}
+    assert len(by) == 12 and not load.failures(rows, asked)
+    # all chats were sent before the first was answered
+    assert max(by[f"c{i}"]["sent"] for i in range(10)) < by["c0"]["first"]
+    assert by["t.1"]["sent"] >= by["t.0"]["end"] + 0.1
+    report = slo.check(load.done(rows, asked), {"agent": slo.Objective(task=10)})
+    assert report["agent"].n == 1 and report["chat"].p50["ttft"] >= 0.3
+
+
+def test_a_refused_request_is_counted_and_its_ticket_ends(start):
+    url, _ = door(start, [])
+    asked = [
+        ask("t.0", 0, "agent"),
+        ask("t.1", 0, "agent", after="t.0"),
+        ask("t.2", 0, "agent", after="t.1"),
+    ]
+    rows: list[dict] = []
+    generator.play([json.loads(x) for x in load.lines(asked, 0).splitlines()], url, rows.append)
+    assert load.done(rows, asked) == []
+    assert load.failures(rows, asked) == {"agent": {"422": 1, "skipped": 2}}
+    assert load.failures(rows[:1], asked) == {"agent": {"422": 1, "lost": 2}}

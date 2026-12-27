@@ -27,7 +27,7 @@ from pathlib import Path
 
 from lab.core import compute, store
 from lab.ops import cluster as C
-from lab.ops import coldstart
+from lab.ops import coldstart, load
 
 ROOT = Path(__file__).resolve().parents[2]
 CHAPTER = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes"
@@ -190,6 +190,15 @@ def one_stop(kube: Kube, end: float) -> dict:
         "the GPU node stays", lambda: not kube.get("nodes", "-l", "lab/group=gpu")["items"], end, 5
     )
     return {"pod_seconds": pod, "node_seconds": round(time.time() - begin, 1)}
+
+
+def play(kube: Kube, requests: list, origin: float) -> list[dict]:
+    """The load generator's result for every request of ``requests`` (``lab.serve.traffic``)."""
+    kube("-n", "model", "scale", "deployment/load", "--replicas=1")
+    kube("-n", "model", "rollout", "status", "deployment/load", "--timeout=180s")
+    out = kube("-n", "model", "exec", "-i", "deployment/load", "--", "python", "/programs/load.py",
+               "http://gateway:8080", text=load.lines(requests, origin))  # fmt: skip
+    return [json.loads(x) for x in out.splitlines()]
 
 
 def bringup(kube: Kube, result: dict, save, end: float, starts: int, watch) -> None:
