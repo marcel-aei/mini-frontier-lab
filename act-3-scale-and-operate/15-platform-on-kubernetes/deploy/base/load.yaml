@@ -15,6 +15,13 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      affinity: # a node of its own if there is one: it must not slow down what it measures
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: lab/group, operator: In, values: [load]}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -32,6 +39,9 @@ spec:
             limits: {memory: 2Gi}
           volumeMounts:
             - {name: programs, mountPath: /programs}
+            - {name: recorded, mountPath: /recorded}
       volumes:
         - name: programs
           configMap: {name: programs}
+        - name: recorded # lab.ops.load.pack, made by the session
+          configMap: {name: recorded}

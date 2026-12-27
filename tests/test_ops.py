@@ -16,10 +16,10 @@ import yaml
 
 from lab.ops import budget, canary, coldstart, load, routes
 from lab.ops import cluster as C
-from lab.ops.pod import deadman, gateway, night, standin
+from lab.ops.pod import deadman, gateway, night, recorded, standin
 from lab.ops.pod import load as generator
 from lab.posttrain.gpu import REVISIONS
-from lab.serve import slo
+from lab.serve import slo, traffic
 from lab.serve.scheduler import Request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -448,7 +448,41 @@ def test_the_line_about_a_request_holds_no_text(start):
     )
 
 
-def test_the_night_rents_the_engine_and_gives_it_back(start, tmp_path):
+@pytest.fixture(scope="module")
+def store() -> recorded.Recorded:
+    return recorded.Recorded(load.pack())
+
+
+def test_the_pod_computes_the_prompts_of_the_generator(store):
+    asked = {r.id: r for r in traffic.day(3, 40, (10, 10.01))}
+    rows = [json.loads(x) for x in load.lines(asked.values(), 36_000).splitlines()]
+    assert len(rows) == len(asked) and {r["class"] for r in rows} == set(traffic.CLASSES)
+    for r in rows:
+        body = store.body(r["conversation"], r["salt"], r["turn"])
+        assert np.array_equal(body["prompt"], asked[r["id"]].prompt)
+        assert body["max_tokens"] == asked[r["id"]].output_len
+    other = json.loads(load.lines(asked.values(), 36_000, shift=5).splitlines()[0])
+    first, moved = (np.array(store.body(x["conversation"], x["salt"], x["turn"])["prompt"])
+                    for x in (rows[0], other))  # fmt: skip
+    shared = store.head["shared"][rows[0]["class"]]
+    assert (
+        np.array_equal(first[:shared], moved[:shared]) and (first[shared:] != moved[shared:]).all()
+    )
+
+
+def test_the_list_of_a_night_fits_into_a_config_map():
+    work = load.night_work(traffic.day(0))
+    assert 1200 < work.count("\n") < 1500 and len(work) < 500_000 and len(load.pack()) < 500_000
+
+
+def batches(n: int) -> list[dict]:
+    drawn = load.night_work(traffic.day(0, hours=(10, 11), classes=("batch",)))
+    return [json.loads(x) for x in drawn.splitlines()[:n]]
+
+
+def test_the_night_rents_the_engine_and_gives_it_back(start, tmp_path, store, monkeypatch):
+    monkeypatch.setenv("FIRST_SECONDS", "0")
+    monkeypatch.setenv("STEP_SECONDS", "0")
     replicas, orders, real = [], [], engine(start)
 
     def scale(n: int) -> None:
@@ -456,56 +490,76 @@ def test_the_night_rents_the_engine_and_gives_it_back(start, tmp_path):
         replicas[:] = [real] * n
 
     url, _ = door(start, replicas)
-    work = [{"id": f"b{i}", "body": {"prompt": f"batch {i}", "max_tokens": 2}} for i in range(12)]
-    done = tmp_path / "done.jsonl"
-    done.write_text('{"id": "b0", "answer": "x"}\n{"id": "b1", "ans')  # stopped while writing b1
-    s = night.night(work, done, url, scale, time.time() + 30, in_flight=4)
+    work, done = batches(12), tmp_path / "done.jsonl"
+    a, b = work[0]["id"], work[1]["id"]
+    done.write_text(f'{{"id": "{a}", "answer": "x"}}\n{{"id": "{b}", "ans')  # stopped while writing
+    s = night.night(work, store, done, url, scale, time.time() + 30, in_flight=4)
     assert (s["done_before"], s["done"], s["for_a_person"]) == (1, 12, 0)
-    assert orders == [1, 0] and s["completion_tokens"] == 22
-    assert night.night(work, done, url, scale, time.time() + 30)["done"] == 12
+    replies = sum(n for w in work[1:] for _, n in store.turns(w["conversation"]))
+    assert orders == [1, 0] and s["completion_tokens"] == replies
+    assert night.night(work, store, done, url, scale, time.time() + 30)["done"] == 12
     assert orders == [1, 0, 0]  # nothing to do: no GPU
 
 
-def test_a_night_without_an_engine_ends_at_its_deadline(start, tmp_path):
+def test_a_night_without_an_engine_ends_at_its_deadline(start, tmp_path, store):
     orders: list[int] = []
     url, _ = door(start, [])
-    work = [{"id": "b0", "body": {"prompt": "x"}}]
-    s = night.night(work, tmp_path / "d", url, orders.append, time.time() + 1)
+    s = night.night(batches(1), store, tmp_path / "d", url, orders.append, time.time() + 1)
     assert s["for_a_person"] == 1 and orders == [1, 0]
 
 
-def ask(name: str, at: float, cls: str = "chat", **more) -> Request:
-    return Request(name, at, (1, 2, 3), 4, cls, **more)
+def test_one_after_the_other_ignores_the_prefix():
+    pool = gateway.Pool(lambda: ["a", "b"], by_prefix=False)
+    assert [pool.take("the same", set()) for _ in range(4)] == ["a", "b", "a", "b"]
 
 
-def test_the_generator_sends_on_time_and_turns_wait_for_each_other(start, monkeypatch):
-    monkeypatch.setenv("FIRST_SECONDS", "0.3")
+def rows_of(url: str, asked: list[Request], store) -> list[dict]:
+    rows: list[dict] = []
+    lines = [json.loads(x) for x in load.lines(asked, 36_000).splitlines()]
+    generator.play(lines, store, url, rows.append)
+    return rows
+
+
+def test_the_generator_sends_on_time_and_turns_wait_for_each_other(start, monkeypatch, store):
+    monkeypatch.setenv("FIRST_SECONDS", "0.5")
+    monkeypatch.setenv("STEP_SECONDS", "0")
     url, _ = door(start, [engine(start)])
-    asked = [ask(f"c{i}", 100 + 0.02 * i) for i in range(10)]
-    asked += [
-        ask("t.0", 100, "agent", task="t"),
-        ask("t.1", 0, "agent", task="t", after="t.0", gap=0.1),
-    ]
-    rows: list[dict] = []
-    generator.play([json.loads(x) for x in load.lines(asked, 100).splitlines()], url, rows.append)
+    drawn = traffic.day(1, 200, (10, 10 + 20 / 3600))
+    chats = [r for r in drawn if r.cls == "chat"][:10]
+    ticket = list(load.tasks(r for r in drawn if r.cls == "agent").values())[0]
+    asked = [*(replace(r, arrival=36_000 + 0.02 * i) for i, r in enumerate(chats))]
+    asked += [replace(r, arrival=36_000) for r in ticket]
+    rows = rows_of(url, asked, store)
     by = {r["id"]: r for r in rows}
-    assert len(by) == 12 and not load.failures(rows, asked)
+    assert len(by) == len(asked) > 12 and not load.failures(rows, asked)
     # all chats were sent before the first was answered
-    assert max(by[f"c{i}"]["sent"] for i in range(10)) < by["c0"]["first"]
-    assert by["t.1"]["sent"] >= by["t.0"]["end"] + 0.1
-    report = slo.check(load.done(rows, asked), {"agent": slo.Objective(task=10)})
-    assert report["agent"].n == 1 and report["chat"].p50["ttft"] >= 0.3
+    assert max(by[r.id]["sent"] for r in chats) < by[chats[0].id]["first"]
+    assert by[ticket[1].id]["sent"] >= by[ticket[0].id]["end"] + ticket[1].gap - 1e-3
+    report = slo.check(load.done(rows, asked), {"agent": slo.Objective(task=30)})
+    assert report["agent"].n == 1 and report["chat"].p50["ttft"] >= 0.5
 
 
-def test_a_refused_request_is_counted_and_its_ticket_ends(start):
+def test_a_refused_request_is_counted_and_its_ticket_ends(start, store):
     url, _ = door(start, [])
-    asked = [
-        ask("t.0", 0, "agent"),
-        ask("t.1", 0, "agent", after="t.0"),
-        ask("t.2", 0, "agent", after="t.1"),
-    ]
-    rows: list[dict] = []
-    generator.play([json.loads(x) for x in load.lines(asked, 0).splitlines()], url, rows.append)
-    assert load.done(rows, asked) == []
-    assert load.failures(rows, asked) == {"agent": {"422": 1, "skipped": 2}}
-    assert load.failures(rows[:1], asked) == {"agent": {"422": 1, "lost": 2}}
+    ticket = list(load.tasks(traffic.day(1, 200, (10, 10 + 20 / 3600), ("agent",))).values())[0]
+    rows = rows_of(url, ticket, store)
+    assert load.done(rows, ticket) == []
+    rest = len(ticket) - 1
+    assert load.failures(rows, ticket) == {"agent": {"422": 1, "skipped": rest}}
+    assert load.failures(rows[:1], ticket) == {"agent": {"422": 1, "lost": rest}}
+
+
+def test_a_gateway_told_to_stop_finishes_what_is_open(start, monkeypatch):
+    monkeypatch.setenv("FIRST_SECONDS", "0.6")
+    url, own = "", engine(start)
+    g = gateway.Gateway(gateway.Pool(lambda: [own]), write=lambda line: None)
+    server = gateway.serve(g, 0)
+    url = start(server)
+    got: list[tuple] = []
+    asking = threading.Thread(target=lambda: got.append(post(url, "batch")))
+    asking.start()
+    time.sleep(0.2)
+    gateway.drain(server, g, before=0.0)
+    assert g.active == 0
+    asking.join()
+    assert got[0][0] == 200

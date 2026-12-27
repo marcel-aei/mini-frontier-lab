@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "gpu"))
 import cluster as S  # noqa: E402
 
 from lab.ops import load  # noqa: E402
-from lab.serve import traffic  # noqa: E402
 
 REGION = "eu-north1"
 PROBE = (
@@ -59,21 +58,6 @@ def _finished(kube: S.Kube, name: str) -> str:
     return phase if phase in ("Succeeded", "Failed") else ""
 
 
-def night(kube: S.Kube, requests: int = 40) -> dict:
-    """One run of the night's job, started by hand, with prompts made up here."""
-    items = [{"id": f"b{i}", "body": {"prompt": f"batch {i}", "max_tokens": 20}}
-             for i in range(requests)]  # fmt: skip
-    work = {"apiVersion": "v1", "kind": "ConfigMap",
-            "metadata": {"name": "night-work", "namespace": "model"},
-            "data": {"requests.jsonl": "\n".join(map(json.dumps, items))}}  # fmt: skip
-    kube("apply", "-f", "-", text=json.dumps(work))
-    kube("-n", "model", "create", "job", "night-1", "--from=cronjob/night")
-    S.wait("the night's job does not end",
-           lambda: kube.get("-n", "model", "job", "night-1")["status"].get("succeeded"),
-           time.time() + 180)  # fmt: skip
-    return json.loads(kube("-n", "model", "logs", "job/night-1").strip().splitlines()[-1])
-
-
 def main() -> None:
     kube, folder = S.Kube(), S.CHAPTER / "deploy" / "rehearsal"
     names = [n["metadata"]["name"] for n in S.nodes(kube)]
@@ -96,24 +80,27 @@ def main() -> None:
     assert probe(kube, "gateway"), "the gateway must reach the engine"
     assert not probe(kube, "stranger"), "nobody else may"
 
-    at = 10 * 3600  # half a minute of the peak hour, four times the customer's load
-    asked = traffic.day(seed=15, scale=4, hours=(10, 10 + 30 / 3600))
-    rows = S.play(kube, asked, at)
-    print("load:", len(rows), "of", len(asked), load.failures(rows, asked), "first tokens:",
-          sorted(x["first"] - x["due"] for x in rows if x.get("first"))[:: len(rows) // 4], flush=True)  # fmt: skip
-    assert len(rows) == len(asked) > 20
-    # chat and tickets came without the mark that their names are replaced: none left the cluster
-    assert not load.failures(rows, asked)
+    asked = S.peak(4, 30)
+    for pick in ("prefix", "turn"):
+        kube("-n", "model", "set", "env", "deployment/gateway", f"PICK={pick}")
+        kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
+        got = S.loaded(kube, 4, 30)
+        first = sorted(x["first"] - x["due"] for x in got["requests"] if x.get("first"))
+        print(pick, len(got["requests"]), "of", len(asked), load.failures(got["requests"], asked),
+              "first token, median:", first[len(first) // 2], flush=True)  # fmt: skip
+        assert len(got["requests"]) == len(got["gateway"]) == len(asked) > 20
+        # chat and tickets came without the mark that their names are replaced: none left the cluster
+        assert not load.failures(got["requests"], asked)
     S.one_stop(kube, time.time() + 120)
-    summary = night(kube)
+
+    batches = [r for r in S.peak(32, 60) if r.cls == "batch"]
+    began = time.time()
+    summary = S.night(kube, batches, "night-1", time.time() + 300)["summary"]
     print("night:", summary, flush=True)
-    assert (summary["done"], summary["for_a_person"]) == (40, 0)
-    S.wait("the night kept its engine",
-           lambda: not kube.get("-n", "model", "pods", "-l", "app=engine")["items"],
-           time.time() + 90)  # fmt: skip
-    lines = [json.loads(x) for x in kube("-n", "model", "logs", "deployment/gateway").splitlines()]
+    assert summary["done"] == len(load.tasks(batches)) > 20 and summary["for_a_person"] == 0
+    lines = S.gateway_lines(kube, began)
     served = [x for x in lines if x["status"] == 200]
-    assert len(served) == 40 + len(asked) and {x["to"] for x in served} == {"own"}
+    assert len(served) == len(batches) and {x["to"] for x in served} == {"own"}
     print("the gateway served", len(served), "and let wait", len(lines) - len(served), flush=True)
 
     kube("-n", "model", "scale", "deployment/engine", "--replicas=1")

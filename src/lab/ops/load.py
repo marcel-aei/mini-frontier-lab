@@ -8,21 +8,77 @@ look fast. ``failures`` counts them, and a class's objective is judged over all 
 from __future__ import annotations
 
 import json
+import lzma
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
+import numpy as np
+
+from lab.serve import traffic
 from lab.serve.scheduler import Request
 
 if TYPE_CHECKING:  # the engine needs PyTorch, which the program that sends the load does not have
     from lab.serve.engine import Done
 
 
-def lines(requests: Iterable[Request], origin: float) -> str:
-    """The generator's input: arrivals count from ``origin``, the clock at the start."""
-    rows = [{"id": r.id, "class": r.cls, "at": round(r.arrival - origin, 4), "after": r.after,
-             "gap": r.gap, "prompt": [int(t) for t in r.prompt], "n": r.output_len}
-            for r in requests]  # fmt: skip
+def pack(classes: Iterable[str] = traffic.CLASSES) -> bytes:
+    """The recorded conversations as the file that ``lab.ops.pod.recorded`` reads."""
+    head: dict = {"vocab": traffic.VOCAB, "shared": {}, "conversations": {}}
+    body, at = [], 0
+    for cls in classes:
+        pool = traffic.recorded()[cls]
+        head["shared"][cls] = traffic.shared_prefix(pool)
+        for c in pool:
+            head["conversations"][f"{cls}/{c.id}"] = {"class": cls, "at": at, "turns": c.turns}
+            body.append(c.tokens.astype("<u4").tobytes())
+            at += len(c.tokens)
+    text = json.dumps(head, separators=(",", ":")).encode()
+    return lzma.compress(text + b"\n" + b"".join(body))
+
+
+def drawn(turns: list[Request]) -> tuple[str, int]:
+    """The conversation and the salt that ``traffic.day`` drew for the requests of one task."""
+    shape, cls = tuple((len(r.prompt), r.output_len) for r in turns), turns[0].cls
+    pool = traffic.recorded()[cls]
+    shared, last = traffic.shared_prefix(pool), np.asarray(turns[-1].prompt)
+    for c in pool:
+        if c.turns == shape:
+            salt = int(last[shared] - c.tokens[shared]) % traffic.VOCAB
+            if np.array_equal((c.tokens[shared : len(last)] + salt) % traffic.VOCAB, last[shared:]):
+                return f"{cls}/{c.id}", salt
+    raise ValueError(f"{turns[0].task} is not drawn from the recorded conversations")
+
+
+def tasks(requests: Iterable[Request]) -> dict[str, list[Request]]:
+    out: dict[str, list[Request]] = {}
+    for r in requests:
+        out.setdefault(r.task or r.id, []).append(r)
+    return out
+
+
+def lines(requests: Iterable[Request], origin: float, shift: int = 0) -> str:
+    """The generator's input: arrivals count from ``origin``, the clock at the start. ``shift``
+    changes every salt: the same load again, and nothing of it is in a cache yet."""
+    rows = []
+    for turns in tasks(requests).values():
+        name, salt = drawn(turns)
+        rows += [{"id": r.id, "class": r.cls, "at": round(r.arrival - origin, 4), "after": r.after,
+                  "gap": r.gap, "conversation": name, "salt": (salt + shift) % traffic.VOCAB, "turn": i}
+                 for i, r in enumerate(turns)]  # fmt: skip
+    return _jsonl(rows)
+
+
+def night_work(requests: Iterable[Request], shift: int = 0) -> str:
+    """The batches among ``requests`` as the list of the night's job."""
+    rows = []
+    for name, turns in tasks(r for r in requests if r.cls == "batch").items():
+        conversation, salt = drawn(turns)
+        rows.append({"id": name, "conversation": conversation, "salt": (salt + shift) % traffic.VOCAB})  # fmt: skip
+    return _jsonl(rows)
+
+
+def _jsonl(rows: list[dict]) -> str:
     return "".join(json.dumps(x, separators=(",", ":")) + "\n" for x in rows)
 
 

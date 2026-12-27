@@ -20,6 +20,7 @@ import hashlib
 import http.client
 import json
 import os
+import signal
 import socket
 import threading
 import time
@@ -57,8 +58,9 @@ def pick(prefix: str, load: dict[str, int], slack: float = 1.25) -> str:
 class Pool:
     """The engine's replicas: who is there, who failed just now, who has how many requests open."""
 
-    def __init__(self, find, clock=time.monotonic):
-        self.find, self.clock = find, clock
+    def __init__(self, find, clock=time.monotonic, by_prefix: bool = True):
+        self.find, self.clock, self.by_prefix = find, clock, by_prefix
+        self.turn = 0
         self.open: Counter[str] = Counter()
         self.down: dict[str, float] = {}
         self.lock = threading.Lock()
@@ -72,7 +74,11 @@ class Pool:
             load = {r: self.open[r] for r in self.up() if r not in without}
             if not load:
                 return None
-            replica = pick(prefix, load)
+            if self.by_prefix:
+                replica = pick(prefix, load)
+            else:  # one after the other, as a service of the cluster would (lesson 15.7 compares)
+                replica = sorted(load)[self.turn % len(load)]
+                self.turn += 1
             self.open[replica] += 1
             return replica
 
@@ -106,7 +112,7 @@ class Gateway:
         self.write, self.timeout = write, timeout
         self.api_down = 0.0
         self.retries = routes.Retries()
-        self.lock = threading.Lock()
+        self.lock, self.active = threading.Lock(), 0
 
     def places(self, tried: set[str], pseudonymised: bool) -> set[str]:
         places = {routes.OWN} if set(self.pool.up()) - tried else set()
@@ -151,6 +157,15 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200 if self.path == "/health" else 404, {})
 
     def do_POST(self) -> None:
+        with self.gateway.lock:
+            self.gateway.active += 1
+        try:
+            self.answer_one()
+        finally:
+            with self.gateway.lock:
+                self.gateway.active -= 1
+
+    def answer_one(self) -> None:
         g, begin = self.gateway, time.monotonic()
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         try:
@@ -265,10 +280,24 @@ def serve(gateway: Gateway, port: int) -> Server:
     return Server(("0.0.0.0", port), type("Bound", (Handler,), {"gateway": gateway}))  # noqa: S104
 
 
+def drain(server: Server, gateway: Gateway, before: float = 5.0, most: float = 50.0) -> None:
+    """The end of a gateway that is replaced. For ``before`` seconds it still takes requests, because
+    the other pods learn only by and by that it goes; then it finishes the open ones."""
+    time.sleep(before)
+    server.shutdown()
+    end = time.monotonic() + most
+    while gateway.active and time.monotonic() < end:
+        time.sleep(0.05)
+
+
 if __name__ == "__main__":
     env = os.environ
-    engines = Pool(by_name(env.get("ENGINES", "engines"), int(env.get("ENGINE_PORT", "8000"))))
-    door = Gateway(
-        engines, env.get("API_BASE") or None, env.get("API_KEY", ""), env.get("API_MODEL", "")
-    )
-    serve(door, int(env.get("PORT", "8080"))).serve_forever()
+    find = by_name(env.get("ENGINES", "engines"), 8000)
+    engines = Pool(find, by_prefix=env.get("PICK", "prefix") == "prefix")
+    api = env.get("API_BASE") or None
+    door = Gateway(engines, api, env.get("API_KEY", ""), env.get("API_MODEL", ""))
+    server = serve(door, int(env.get("PORT", "8080")))
+    ending = threading.Thread(target=drain, args=(server, door))
+    signal.signal(signal.SIGTERM, lambda *_: ending.start())
+    server.serve_forever()
+    ending.join()

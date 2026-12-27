@@ -13,6 +13,7 @@ spec:
       labels: {app: gateway}
     spec:
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60 # it finishes the open requests
       enableServiceLinks: false # else a service "engine" sets ENGINE_PORT=tcp://...
       securityContext:
         runAsNonRoot: true

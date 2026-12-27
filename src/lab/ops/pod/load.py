@@ -7,26 +7,33 @@ measures, and hides exactly the delay it should show. Only the turns of one tick
 other. A request that is refused is recorded as refused and not sent again.
 
     kubectl exec -i deployment/load -- python /programs/load.py http://gateway:8080 < requests
+
+A line names a recorded conversation, a salt and a turn; the prompt is computed when it is sent.
 """
 
 import http.client
 import json
+import os
 import sys
 import threading
 import time
 from urllib.parse import urlsplit
 
+try:
+    from lab.ops.pod import recorded
+except ImportError:  # in the pod the files lie side by side
+    import recorded
 
-def send(host: str, port: int, r: dict, timeout: float) -> dict:
+
+def send(host: str, port: int, r: dict, body: dict, timeout: float) -> dict:
     """One streamed request: its status and the clock at its first and last token."""
-    body = {"model": "customer", "prompt": r["prompt"], "max_tokens": r["n"], "ignore_eos": True,
-            "temperature": 0, "stream": True, "stream_options": {"include_usage": True}}  # fmt: skip
+    data = json.dumps({**body, "stream": True, "stream_options": {"include_usage": True}})
     headers = {"Content-Type": "application/json", "X-Class": r["class"], "X-Request-Id": r["id"]}
     out = {"id": r["id"], "sent": time.perf_counter(), "first": None, "status": None, "usage": None}
     door = http.client.HTTPConnection(host, port, timeout=timeout)
     finished = False
     try:
-        door.request("POST", "/v1/completions", json.dumps(body), headers)
+        door.request("POST", "/v1/completions", data, headers)
         answer = door.getresponse()
         out["status"] = answer.status
         for line in answer if answer.status == 200 else ():
@@ -46,7 +53,7 @@ def send(host: str, port: int, r: dict, timeout: float) -> dict:
     return out
 
 
-def play(requests: list[dict], url: str, write, timeout: float = 300.0) -> None:
+def play(requests: list[dict], store, url: str, write, timeout: float = 300.0) -> None:
     """``write`` gets a result per request, times in seconds after the start. If a turn fails, the
     rest of its ticket is not sent, and each of those turns is recorded as ``skipped``."""
     at = urlsplit(url)
@@ -56,8 +63,9 @@ def play(requests: list[dict], url: str, write, timeout: float = 300.0) -> None:
     lock, start = threading.Lock(), time.perf_counter() + 0.2
 
     def one(r: dict, due: float) -> None:
+        body = store.body(r["conversation"], r["salt"], r["turn"])
         time.sleep(max(0.0, start + due - time.perf_counter()))
-        got = send(at.hostname, at.port, r, timeout)
+        got = send(at.hostname, at.port, r, body, timeout)
         for k in ("sent", "first", "end"):
             got[k] = None if got[k] is None else round(got[k] - start, 5)
         with lock:
@@ -84,5 +92,6 @@ def play(requests: list[dict], url: str, write, timeout: float = 300.0) -> None:
 
 
 if __name__ == "__main__":
-    play([json.loads(x) for x in sys.stdin if x.strip()], sys.argv[1],
+    play([json.loads(x) for x in sys.stdin if x.strip()],
+         recorded.load(os.environ.get("RECORDED", "/recorded/conversations.xz")), sys.argv[1],
          lambda row: print(json.dumps(row), flush=True))  # fmt: skip

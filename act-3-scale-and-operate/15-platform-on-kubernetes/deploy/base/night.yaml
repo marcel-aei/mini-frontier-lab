@@ -68,11 +68,14 @@ spec:
               volumeMounts:
                 - {name: programs, mountPath: /programs}
                 - {name: work, mountPath: /work}
+                - {name: recorded, mountPath: /recorded}
                 - {name: done, mountPath: /done}
           volumes:
             - name: programs
               configMap: {name: programs}
             - name: work
               configMap: {name: night-work}
+            - name: recorded
+              configMap: {name: recorded}
             - name: done
               emptyDir: {sizeLimit: 1Gi}

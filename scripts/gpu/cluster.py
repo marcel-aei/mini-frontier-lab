@@ -15,6 +15,7 @@ NEBIUS_TOKEN; STORE_BUCKET and the store's variables for the results.
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import json
 import os
@@ -23,16 +24,17 @@ import subprocess
 import sys
 import time
 import urllib.request
+from dataclasses import replace
 from pathlib import Path
 
 from lab.core import compute, store
 from lab.ops import cluster as C
 from lab.ops import coldstart, load
+from lab.serve import traffic
 
 ROOT = Path(__file__).resolve().parents[2]
 CHAPTER = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes"
 QUEUE = ROOT / "act-1-rented-intelligence" / "06-the-first-customer" / "deploy" / "base"
-PLANS = {"k8s-bringup": C.ClusterSpec()}
 MOST_SECONDS = 5 * 3600  # the workflow's job ends after six hours
 SMALLEST = 2400.0  # seconds: a shorter session could not even finish one cold start
 RESERVE = 900.0  # seconds kept for taking the cluster down
@@ -86,6 +88,10 @@ def is_ready(node: dict) -> bool:
 def install(kube: Kube, folder: Path, deadline: float) -> None:
     """The namespace with the engine at zero replicas and the switch set to ``deadline``."""
     kube.apply(folder, {'DEADLINE: "0"': f'DEADLINE: "{int(deadline)}"'})
+    packed = base64.b64encode(load.pack()).decode()
+    recorded = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "recorded", "namespace": "model"},
+                "binaryData": {"conversations.xz": packed}}  # fmt: skip
+    kube("apply", "-f", "-", text=json.dumps(recorded))
     for name in ("deadman", "gateway"):
         kube("-n", "model", "rollout", "status", f"deployment/{name}", "--timeout=180s")
 
@@ -192,19 +198,132 @@ def one_stop(kube: Kube, end: float) -> dict:
     return {"pod_seconds": pod, "node_seconds": round(time.time() - begin, 1)}
 
 
-def play(kube: Kube, requests: list, origin: float) -> list[dict]:
+def play(kube: Kube, requests: list, origin: float, shift: int = 0) -> list[dict]:
     """The load generator's result for every request of ``requests`` (``lab.serve.traffic``)."""
     kube("-n", "model", "scale", "deployment/load", "--replicas=1")
     kube("-n", "model", "rollout", "status", "deployment/load", "--timeout=180s")
     out = kube("-n", "model", "exec", "-i", "deployment/load", "--", "python", "/programs/load.py",
-               "http://gateway:8080", text=load.lines(requests, origin))  # fmt: skip
+               "http://gateway:8080", text=load.lines(requests, origin, shift))  # fmt: skip
     return [json.loads(x) for x in out.splitlines()]
 
 
-def bringup(kube: Kube, result: dict, save, end: float, starts: int, watch) -> None:
+def night(kube: Kube, requests: list, name: str, end: float, shift: int = 0) -> dict:
+    """One run of the night's job over the batches among ``requests``: its own summary, and when the
+    engine's pod and the GPU node were gone after it."""
+    work = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "night-work", "namespace": "model"},
+            "data": {"requests.jsonl": load.night_work(requests, shift)}}  # fmt: skip
+    kube("apply", "-f", "-", text=json.dumps(work))
+    begin = time.time()
+    kube("-n", "model", "create", "job", name, "--from=cronjob/night")
+
+    def ended() -> dict | None:
+        status = kube.get("-n", "model", "job", name)["status"]
+        if status.get("failed"):
+            raise SystemExit(kube("-n", "model", "logs", f"job/{name}", check=False)[-3000:])
+        return status if status.get("succeeded") else None
+
+    wait("the night's job does not end", ended, end)
+    log = kube("-n", "model", "logs", f"job/{name}").strip().splitlines()[-1]
+    out = {"summary": json.loads(log), "job_seconds": round(time.time() - begin, 1)}
+    return out | {"stop": one_stop(kube, end), "seconds": round(time.time() - begin, 1)}
+
+
+def engines(kube: Kube, count: int, end: float, watch) -> None:
+    """``count`` replicas of the engine, ready and known to the gateway."""
+    kube("-n", "model", "scale", "deployment/engine", f"--replicas={count}")
+
+    def ready() -> bool:
+        watch()
+        return (
+            kube.get("-n", "model", "deployment", "engine")["status"].get("readyReplicas") == count
+        )
+
+    wait(f"{count} engines are not ready", ready, min(end, time.time() + 1800), 5)
+    time.sleep(35)  # the cluster's names are cached for up to 30 seconds
+
+
+def gateway_lines(kube: Kube, since: float) -> list[dict]:
+    """What the gateway wrote about the requests since a unix time."""
+    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))
+    pods = kube.get("-n", "model", "pods", "-l", "app=gateway,pod-template-hash")["items"]
+    (name,) = [
+        p["metadata"]["name"] for p in pods if "deletionTimestamp" not in p["metadata"]
+    ]  # one that is being replaced may still be there
+    text = kube("-n", "model", "logs", name, f"--since-time={at}", "--tail=-1")
+    return [json.loads(x) for x in text.splitlines()]
+
+
+def loaded(kube: Kube, scale: float, seconds: float = 300.0, shift: int = 0,
+           classes=traffic.CLASSES) -> dict:  # fmt: skip
+    """A window of the peak hour at ``scale`` times the customer's load, played in real time. The
+    lessons draw the same requests again from ``scale`` and ``seconds``."""
+    begin = time.time()
+    asked = peak(scale, seconds, classes)
+    rows = play(kube, asked, PEAK * 3600, shift)
+    return {"scale": scale, "window": seconds, "classes": list(classes), "began": begin,
+            "requests": rows, "gateway": gateway_lines(kube, begin)}  # fmt: skip
+
+
+def peak(scale: float, seconds: float, classes=traffic.CLASSES) -> list:
+    return traffic.day(LOAD_SEED, scale, (PEAK, PEAK + seconds / 3600), classes)
+
+
+PEAK, LOAD_SEED = 10.0, 15
+
+
+def nights(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """One working day's batches, ``--times`` nights in a row, each from zero GPUs back to zero."""
+    result["nights"] = []
+    day = traffic.day(LOAD_SEED, classes=("batch",))
+    for i in range(a.times):
+        if end - time.time() < 2400:
+            result["stopped_early"] = "less than 40 minutes left"
+            break
+        begin = time.time()
+        row = night(kube, day, f"night-{i + 1}", end, shift=1000 * i)
+        result["nights"].append(row | {"gateway": gateway_lines(kube, begin)})
+        save()
+
+
+def loads(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """One replica at growing loads: the largest at which every class keeps its objective."""
+    engines(kube, 1, end, watch)
+    loaded(kube, 8, 60, shift=7)  # everything once, so that nothing is compiled while measuring
+    result["loads"] = []
+    for i, scale in enumerate(map(float, a.scales.split(","))):
+        if end - time.time() < 600:
+            result["stopped_early"] = f"before the load x{scale:g}"
+            break
+        result["loads"].append(loaded(kube, scale, shift=1000 * (i + 1)))
+        save()
+
+
+def routes(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """Two replicas and the same loads with both ways of choosing one, in the order A B B A."""
+    engines(kube, 2, end, watch)
+    loaded(kube, 8, 60, shift=7)
+    result["loads"] = []
+    order = [
+        (p, s)
+        for s in map(float, a.scales.split(","))
+        for p in ("prefix", "turn", "turn", "prefix")
+    ]
+    for i, (pick, scale) in enumerate(order):
+        if end - time.time() < 600:
+            result["stopped_early"] = f"before {pick} at x{scale:g}"
+            break
+        kube("-n", "model", "set", "env", "deployment/gateway", f"PICK={pick}")
+        kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
+        time.sleep(5)
+        # the same requests with other tokens, so that no run finds the one before in the cache
+        result["loads"].append({"pick": pick, **loaded(kube, scale, shift=1000 * (i + 1))})
+        save()
+
+
+def bringup(kube: Kube, result: dict, save, end: float, a, watch) -> None:
     """Cold starts from zero GPU nodes, and how long an unused node stays."""
     result["starts"], result["stops"] = [], []
-    for _ in range(starts):
+    for _ in range(a.starts):
         if end - time.time() < 1200:
             result["stopped_early"] = "less than 20 minutes left"
             break
@@ -216,6 +335,21 @@ def bringup(kube: Kube, result: dict, save, end: float, starts: int, watch) -> N
         save()
 
 
+def with_load(gpus: int) -> C.ClusterSpec:
+    """The cluster of the measurements under load: the generator gets a node of its own."""
+    small, gpu = C.ClusterSpec().groups
+    generator = C.Group("load", "cpu-d3/8vcpu-32gb", 1, 1)
+    return C.ClusterSpec(groups=(small, generator, replace(gpu, most=gpus)))
+
+
+PLANS = {
+    "k8s-bringup": (C.ClusterSpec(), bringup),
+    "k8s-night": (C.ClusterSpec(), nights),
+    "k8s-load": (with_load(1), loads),
+    "k8s-route": (with_load(2), routes),
+}
+
+
 # --- the session -------------------------------------------------------------------------------
 
 
@@ -225,7 +359,7 @@ def provider() -> C.Nebius:
 
 
 def session(a) -> None:
-    spec = PLANS[a.plan]
+    spec, measure = PLANS[a.plan]
     if wrong := C.check(spec):
         sys.exit("; ".join(wrong))
     room = min(spec.seconds_for(a.max_usd, RESERVE), MOST_SECONDS)
@@ -290,7 +424,7 @@ def session(a) -> None:
         save()
         for g in (g for g in spec.groups if g.gpu):
             api.add_group(g, cluster_id, spec.region)
-        bringup(kube, result, save, end, a.starts, watch)
+        measure(kube, result, save, end, a, watch)
     except BaseException as e:
         result["error"] = f"{type(e).__name__}: {e}"
         raise
@@ -323,6 +457,10 @@ def main() -> None:
     s.add_argument("--plan", required=True, choices=sorted(PLANS))
     s.add_argument("--max-usd", type=float, required=True)
     s.add_argument("--starts", type=int, default=2)
+    s.add_argument("--times", type=int, default=3, help="k8s-night: how many nights")
+    s.add_argument(
+        "--scales", default="16,32", help="k8s-load, k8s-route: times the customer's load"
+    )
     s.add_argument("--out", default="out")
     s.add_argument("--dry-run", action="store_true")
     sub.add_parser("down")
