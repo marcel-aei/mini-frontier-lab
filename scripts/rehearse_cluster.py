@@ -10,9 +10,11 @@ region; the night's job rents the engine, works through its list via the gateway
 back; and at the deadline the switch takes the engine away.
 """
 
+import argparse
 import json
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gpu"))
@@ -58,6 +60,27 @@ def _finished(kube: S.Kube, name: str) -> str:
     return phase if phase in ("Succeeded", "Failed") else ""
 
 
+def rehearse_changes(kube: S.Kube) -> None:
+    """The plans in which something happens under load, shortened."""
+    a = argparse.Namespace(scales="4", window=60.0)
+    end, watch = time.time() + 7200, lambda: None
+    for plan in (S.scaling, S.rollouts, S.drills):
+        result: dict = {}
+        plan(kube, result, lambda: None, end, a, watch)
+        for x in result["loads"]:
+            asked = S.peak(4, 60, start=x["start"])
+            said = {k: x[k] for k in ("least", "drained", "drill", "retry_share") if k in x}
+            where = Counter(line["to"] for line in x["gateway"])
+            print(plan.__name__, said, len(x["requests"]), load.failures(x["requests"], asked), dict(where),
+                  [(e["name"], round(e["ended"] - e["began"], 1), e.get("error", ""))
+                   for e in x.get("events", [])], x.get("looks", [])[-1:], flush=True)  # fmt: skip
+            assert len(x["requests"]) == len(asked)
+            assert not any("error" in e for e in x.get("events", []))
+            assert all(line["to"] != "api" for line in x["gateway"] if line["class"] == "batch")
+    kube("-n", "model", "set", "env", "deployment/gateway", "API_BASE-", "RETRY_SHARE-")
+    kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
+
+
 def main() -> None:
     kube, folder = S.Kube(), S.CHAPTER / "deploy" / "rehearsal"
     names = [n["metadata"]["name"] for n in S.nodes(kube)]
@@ -91,14 +114,14 @@ def main() -> None:
         assert len(got["requests"]) == len(got["gateway"]) == len(asked) > 20
         # chat and tickets came without the mark that their names are replaced: none left the cluster
         assert not load.failures(got["requests"], asked)
+    rehearse_changes(kube)
     S.one_stop(kube, time.time() + 120)
 
     batches = [r for r in S.peak(32, 60) if r.cls == "batch"]
-    began = time.time()
-    summary = S.night(kube, batches, "night-1", time.time() + 300)["summary"]
+    with S.gateway_lines(kube) as lines:
+        summary = S.night(kube, batches, "night-1", time.time() + 300)["summary"]
     print("night:", summary, flush=True)
     assert summary["done"] == len(load.tasks(batches)) > 20 and summary["for_a_person"] == 0
-    lines = S.gateway_lines(kube, began)
     served = [x for x in lines if x["status"] == 200]
     assert len(served) == len(batches) and {x["to"] for x in served} == {"own"}
     print("the gateway served", len(served), "and let wait", len(lines) - len(served), flush=True)

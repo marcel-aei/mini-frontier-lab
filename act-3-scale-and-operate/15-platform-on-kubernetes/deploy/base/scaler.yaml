@@ -1,0 +1,47 @@
+# The autoscaler (src/lab/ops/pod/scaler.py), at zero replicas: the customer's load needs one GPU at
+# night and none by day, and a second program that sets the engine's size would fight with the
+# night's job. A measurement starts it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scaler
+  labels: {lab/gpu: "yes"} # it asks for GPUs, so the switch stops it with the engine
+spec:
+  replicas: 0
+  selector:
+    matchLabels: {app: scaler}
+  template:
+    metadata:
+      labels: {app: scaler}
+    spec:
+      serviceAccountName: night # may set the size of the engine and nothing else
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: scaler
+          image: python
+          command: [python, /programs/scaler.py]
+          env:
+            - {name: GATEWAY, value: "http://gateway:8080"}
+            - {name: TARGET, value: "30"} # open requests per replica (lesson 15.8)
+            - {name: LEAST, value: "1"}
+            - {name: MOST, value: "3"}
+            - {name: EVERY, value: "15"}
+            - {name: HOLD, value: "300"}
+            - name: NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: programs, mountPath: /programs}
+      volumes:
+        - name: programs
+          configMap: {name: programs}

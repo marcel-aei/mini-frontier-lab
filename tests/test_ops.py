@@ -14,9 +14,9 @@ import numpy as np
 import pytest
 import yaml
 
-from lab.ops import budget, canary, coldstart, load, routes
+from lab.ops import budget, canary, coldstart, fleet, load, routes
 from lab.ops import cluster as C
-from lab.ops.pod import deadman, gateway, night, recorded, standin
+from lab.ops.pod import deadman, gateway, night, recorded, scaler, standin
 from lab.ops.pod import load as generator
 from lab.posttrain.gpu import REVISIONS
 from lab.serve import slo, traffic
@@ -563,3 +563,46 @@ def test_a_gateway_told_to_stop_finishes_what_is_open(start, monkeypatch):
     assert g.active == 0
     asking.join()
     assert got[0][0] == 200
+
+
+# --- the autoscaler and the simulated fleet -------------------------------------------------------
+
+
+def test_the_autoscaler_goes_up_at_once_and_down_late():
+    s = scaler.Scaler(target=10, least=1, most=3, hold=60)
+    assert s.want(0, 1, 10.5) == 1  # within a tenth of the target
+    assert s.want(15, 1, 25) == 3
+    assert s.want(30, 3, 5) == 3 and s.want(74, 3, 5) == 3
+    assert s.want(76, 3, 5) == 1  # the wish for three is a minute old
+    assert s.want(90, 1, 500) == 3 and scaler.Scaler(10, least=0).want(0, 1, 0) == 0
+
+
+def test_a_fleet_of_one_is_chapter_14s_simulator():
+    from lab.infer import examples as X
+    from lab.infer import steptime
+
+    model, engine = X.steptime("bf16", "l40s"), X.gpu("speed-bf16", "l40s")["engine"]
+    asked = traffic.day(3, 16, (10, 10 + 60 / 3600))
+    one = fleet.run(asked, model, engine, scaler.Scaler(1e9))
+    real = {d.id: d for d in steptime.simulate(asked, model, engine).done}
+    assert len(one.done) == len(real) > 100
+    assert all(abs(d.finished - real[d.id].finished) < 1e-6 for d in one.done)
+
+
+def test_a_replica_serves_only_after_its_start_and_is_paid_from_the_order():
+    from lab.infer import examples as X
+
+    model, engine = X.steptime("bf16", "l40s"), X.gpu("speed-bf16", "l40s")["engine"]
+    asked = traffic.day(3, 48, (10, 10 + 60 / 3600))
+    r = fleet.run(asked, model, engine, scaler.Scaler(5, most=2), start_seconds=25)
+    second = r.replicas[1]
+    assert second.steps and second.steps[0].at >= second.ordered + 25
+    assert len(r.done) == len(asked)
+    end = max(d.finished for d in r.done)
+    assert r.gpu_seconds(end) == pytest.approx(2 * end - r.replicas[0].ordered - second.ordered)
+
+
+def test_the_gateway_tells_the_autoscaler_how_much_is_open(start):
+    url, _ = door(start, [engine(start)])
+    with urllib.request.urlopen(f"{url}/load", timeout=5) as r:
+        assert json.load(r) == {"open": 0, "replicas": 1}

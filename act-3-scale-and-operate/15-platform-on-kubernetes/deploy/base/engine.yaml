@@ -8,6 +8,8 @@ metadata:
   labels: {lab/gpu: "yes"}
 spec:
   replicas: 0
+  strategy: # no third GPU for the change of a version: one replica goes before the next comes
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
   selector:
     matchLabels: {app: engine}
   template:

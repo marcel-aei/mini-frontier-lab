@@ -22,6 +22,8 @@ import os
 import secrets
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import urllib.request
 from dataclasses import replace
@@ -242,30 +244,44 @@ def engines(kube: Kube, count: int, end: float, watch) -> None:
     time.sleep(35)  # the cluster's names are cached for up to 30 seconds
 
 
-def gateway_lines(kube: Kube, since: float) -> list[dict]:
-    """What the gateway wrote about the requests since a unix time."""
-    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))
+@contextlib.contextmanager
+def gateway_lines(kube: Kube):
+    """The lines the gateway writes about requests while the block runs, in a list that is filled
+    when it ends. They are followed as they come: a node keeps only the last ten megabytes."""
     pods = kube.get("-n", "model", "pods", "-l", "app=gateway,pod-template-hash")["items"]
-    (name,) = [
-        p["metadata"]["name"] for p in pods if "deletionTimestamp" not in p["metadata"]
-    ]  # one that is being replaced may still be there
-    text = kube("-n", "model", "logs", name, f"--since-time={at}", "--tail=-1")
-    return [json.loads(x) for x in text.splitlines()]
+    # one that is being replaced may still be there
+    (name,) = [p["metadata"]["name"] for p in pods if "deletionTimestamp" not in p["metadata"]]
+    lines: list[dict] = []
+    with tempfile.TemporaryFile("w+") as f:
+        follow = subprocess.Popen(
+            [*kube.base, "-n", "model", "logs", "-f", "--tail=0", name], stdout=f
+        )
+        time.sleep(2)
+        try:
+            yield lines
+        finally:
+            time.sleep(3)
+            follow.terminate()
+            follow.wait()
+            f.seek(0)
+            lines += [json.loads(x) for x in f if x.endswith("}\n")]
 
 
 def loaded(kube: Kube, scale: float, seconds: float = 300.0, shift: int = 0,
-           classes=traffic.CLASSES) -> dict:  # fmt: skip
+           classes=traffic.CLASSES, start: float | None = None) -> dict:  # fmt: skip
     """A window of the peak hour at ``scale`` times the customer's load, played in real time. The
     lessons draw the same requests again from ``scale`` and ``seconds``."""
-    begin = time.time()
-    asked = peak(scale, seconds, classes)
-    rows = play(kube, asked, PEAK * 3600, shift)
-    return {"scale": scale, "window": seconds, "classes": list(classes), "began": begin,
-            "requests": rows, "gateway": gateway_lines(kube, begin)}  # fmt: skip
+    start = PEAK if start is None else start  # hour of the day
+    asked = peak(scale, seconds, classes, start)
+    with gateway_lines(kube) as lines:
+        begin = time.time()
+        rows = play(kube, asked, start * 3600, shift)
+    return {"scale": scale, "window": seconds, "start": start, "classes": list(classes), "began": begin,
+            "requests": rows, "gateway": lines}  # fmt: skip
 
 
-def peak(scale: float, seconds: float, classes=traffic.CLASSES) -> list:
-    return traffic.day(LOAD_SEED, scale, (PEAK, PEAK + seconds / 3600), classes)
+def peak(scale: float, seconds: float, classes=traffic.CLASSES, start: float = 10.0) -> list:
+    return traffic.day(LOAD_SEED, scale, (start, start + seconds / 3600), classes)
 
 
 PEAK, LOAD_SEED = 10.0, 15
@@ -279,9 +295,9 @@ def nights(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         if end - time.time() < 2400:
             result["stopped_early"] = "less than 40 minutes left"
             break
-        begin = time.time()
-        row = night(kube, day, f"night-{i + 1}", end, shift=1000 * i)
-        result["nights"].append(row | {"gateway": gateway_lines(kube, begin)})
+        with gateway_lines(kube) as lines:
+            row = night(kube, day, f"night-{i + 1}", end, shift=1000 * i)
+        result["nights"].append(row | {"gateway": lines})
         save()
 
 
@@ -320,6 +336,154 @@ def routes(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         save()
 
 
+def under_load(kube: Kube, scale: float, seconds: float, shift: int, events: list, start=None,
+               classes=traffic.CLASSES) -> dict:  # fmt: skip
+    """A load during which something happens: ``events`` are (second, name, function). The unix
+    time at which each began and ended is part of the result."""
+    marks, began = [], time.time()
+
+    def happen() -> None:
+        for at, name, do in events:
+            time.sleep(max(0.0, began + at - time.time()))
+            mark = {"name": name, "began": time.time()}
+            marks.append(mark)
+            try:
+                do()
+            except Exception as e:  # noqa: BLE001  (the load goes on, the result says it)
+                mark["error"] = str(e)[:500]
+            mark["ended"] = time.time()
+
+    side = threading.Thread(target=happen)
+    side.start()
+    out = loaded(kube, scale, seconds, shift, classes, start)
+    side.join()
+    return {**out, "events": marks}
+
+
+def scaling(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """The morning (08:51 to 09:24, the load more than doubles at nine) with the autoscaler and one,
+    then two replicas at least."""
+    result["loads"] = []
+    scale = float(a.scales.split(",")[-1])
+    for i, least in enumerate((1, 2)):
+        if end - time.time() < a.window + 900:
+            result["stopped_early"] = f"before the run with at least {least}"
+            break
+        engines(kube, least, end, watch)
+        loaded(kube, 8, 60, shift=7 + i)
+        kube("-n", "model", "set", "env", "deployment/scaler", f"LEAST={least}")
+        kube("-n", "model", "scale", "deployment/scaler", "--replicas=1")
+        got = loaded(kube, scale, a.window, shift=1000 * (i + 1), start=8.85)
+        looks = kube("-n", "model", "logs", "deployment/scaler", "--tail=-1").splitlines()
+        kube("-n", "model", "scale", "deployment/scaler", "--replicas=0")
+        pods = kube.get("-n", "model", "pods", "-l", "app=engine")["items"]
+        ready = [{"name": p["metadata"]["name"], "created": p["metadata"]["creationTimestamp"],
+                  "conditions": p["status"].get("conditions", [])} for p in pods]  # fmt: skip
+        result["loads"].append({"least": least, **got, "looks": [json.loads(x) for x in looks],
+                                "engines": ready})  # fmt: skip
+        save()
+
+
+def rollouts(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """Two replicas get a new version and then the old one back while the load goes on: first with
+    the engine as it is, then with a pause before it is told to stop."""
+    engines(kube, 2, end, watch)
+    loaded(kube, 8, 60, shift=7)
+    result["loads"], scale = [], float(a.scales.split(",")[0])
+    pause = [{"op": "add", "path": "/spec/template/spec/containers/0/lifecycle",
+              "value": {"preStop": {"exec": {"command": ["sleep", "40"]}}}},
+             {"op": "replace", "path": "/spec/template/spec/terminationGracePeriodSeconds",
+              "value": 100}]  # fmt: skip
+
+    def status() -> None:
+        kube("-n", "model", "rollout", "status", "deployment/engine", "--timeout=1500s")
+
+    def new() -> None:
+        kube(
+            "-n",
+            "model",
+            "set",
+            "env",
+            "deployment/engine",
+            "-c",
+            "engine",
+            f"VERSION={time.time():.0f}",
+        )
+        status()
+
+    def back() -> None:
+        kube("-n", "model", "rollout", "undo", "deployment/engine")
+        status()
+
+    for i, drained in enumerate((False, True)):
+        if end - time.time() < a.window + 900:
+            result["stopped_early"] = f"before drained={drained}"
+            break
+        if drained:
+            kube(
+                "-n", "model", "patch", "deployment/engine", "--type=json", "-p", json.dumps(pause)
+            )
+            status()
+            time.sleep(35)
+        got = under_load(
+            kube, scale, a.window, 1000 * (i + 1), [(30, "new", new), (0, "back", back)]
+        )
+        result["loads"].append({"drained": drained, **got})
+        save()
+
+
+def drills(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """A replica is killed, then the API is gone for three minutes, each with the gateway's retry
+    budget and without a limit. The API is a stand-in."""
+    kube.apply(CHAPTER / "deploy" / "drill")
+    kube("-n", "model", "set", "env", "deployment/gateway", "API_BASE=http://api:8000")
+    engines(kube, 2, end, watch)
+    loaded(kube, 8, 60, shift=7)
+    result["loads"], scale = [], float(a.scales.split(",")[0])
+
+    def kill() -> None:
+        pods = kube.get("-n", "model", "pods", "-l", "app=engine")["items"]
+        kube(
+            "-n",
+            "model",
+            "delete",
+            "pod",
+            pods[0]["metadata"]["name"],
+            "--force",
+            "--grace-period=0",
+        )
+
+        def ready() -> bool:
+            status = kube.get("-n", "model", "deployment", "engine")["status"]
+            return status.get("readyReplicas") == 2
+
+        wait("the replica does not come back", ready, end)
+
+    def api_off() -> None:
+        kube("-n", "model", "scale", "deployment/api", "--replicas=0")
+        time.sleep(a.window / 4)
+        kube("-n", "model", "scale", "deployment/api", "--replicas=1")
+        kube("-n", "model", "rollout", "status", "deployment/api", "--timeout=120s")
+
+    for i, (name, event, share) in enumerate(
+        [
+            ("replica", kill, 0.1),
+            ("api", api_off, 0.1),
+            ("replica", kill, 1e9),
+            ("api", api_off, 1e9),
+        ]
+    ):
+        if end - time.time() < a.window + 600:
+            result["stopped_early"] = f"before {name}, retries {share}"
+            break
+        kube("-n", "model", "set", "env", "deployment/gateway", f"RETRY_SHARE={share}")
+        kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
+        time.sleep(5)
+        got = under_load(kube, scale, a.window, 1000 * (i + 1), [(a.window / 4, name, event)])
+        result["loads"].append({"drill": name, "retry_share": share, **got})
+        save()
+
+
 def bringup(kube: Kube, result: dict, save, end: float, a, watch) -> None:
     """Cold starts from zero GPU nodes, and how long an unused node stays."""
     result["starts"], result["stops"] = [], []
@@ -347,7 +511,14 @@ PLANS = {
     "k8s-night": (C.ClusterSpec(), nights),
     "k8s-load": (with_load(1), loads),
     "k8s-route": (with_load(2), routes),
+    "k8s-scale": (with_load(3), scaling),
+    "k8s-rollout": (with_load(2), rollouts),
+    "k8s-drill": (with_load(2), drills),
 }
+
+
+# the morning's step at nine and half an hour after it; a rollout there and back; an outage and after
+WINDOWS = {"k8s-scale": 2000.0, "k8s-rollout": 1500.0, "k8s-drill": 720.0}
 
 
 # --- the session -------------------------------------------------------------------------------
@@ -360,6 +531,7 @@ def provider() -> C.Nebius:
 
 def session(a) -> None:
     spec, measure = PLANS[a.plan]
+    a.window = a.window or WINDOWS.get(a.plan, 0.0)
     if wrong := C.check(spec):
         sys.exit("; ".join(wrong))
     room = min(spec.seconds_for(a.max_usd, RESERVE), MOST_SECONDS)
@@ -461,6 +633,8 @@ def main() -> None:
     s.add_argument(
         "--scales", default="16,32", help="k8s-load, k8s-route: times the customer's load"
     )
+    s.add_argument("--window", type=float, default=0,
+                   help="k8s-scale, k8s-rollout, k8s-drill: seconds of each load; 0: the plan's own")  # fmt: skip
     s.add_argument("--out", default="out")
     s.add_argument("--dry-run", action="store_true")
     sub.add_parser("down")

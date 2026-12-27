@@ -154,6 +154,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:
+        if self.path == "/load":  # what the autoscaler asks for
+            pool = self.gateway.pool
+            return self.reply(200, {"open": sum(pool.open.values()), "replicas": len(pool.up())})
         self.reply(200 if self.path == "/health" else 404, {})
 
     def do_POST(self) -> None:
@@ -296,6 +299,7 @@ if __name__ == "__main__":
     engines = Pool(find, by_prefix=env.get("PICK", "prefix") == "prefix")
     api = env.get("API_BASE") or None
     door = Gateway(engines, api, env.get("API_KEY", ""), env.get("API_MODEL", ""))
+    door.retries.share = float(env.get("RETRY_SHARE", "0.1"))
     server = serve(door, int(env.get("PORT", "8080")))
     ending = threading.Thread(target=drain, args=(server, door))
     signal.signal(signal.SIGTERM, lambda *_: ending.start())

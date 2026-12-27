@@ -65,7 +65,7 @@ spec:
     - from:
         - podSelector:
             matchExpressions:
-              - {key: app, operator: In, values: [night, load]}
+              - {key: app, operator: In, values: [night, load, scaler]}
       ports:
         - {protocol: TCP, port: 8080}
   egress:
@@ -87,14 +87,15 @@ spec:
       ports:
         - {protocol: TCP, port: 443}
 ---
-# The night's job reaches the gateway, not the engine, and the cluster's own interface.
+# The night's job and the autoscaler reach the gateway, not the engine, and the cluster's own interface.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: night
 spec:
   podSelector:
-    matchLabels: {app: night}
+    matchExpressions:
+      - {key: app, operator: In, values: [night, scaler]}
   policyTypes: [Egress]
   egress:
     - to:

@@ -14,6 +14,7 @@ resources:
   - gateway.yaml
   - load.yaml
   - night.yaml
+  - scaler.yaml
   - deadman.yaml
   - network.yaml
 
@@ -26,6 +27,7 @@ configMapGenerator:
       - ../../../../src/lab/ops/pod/load.py
       - ../../../../src/lab/ops/pod/night.py
       - ../../../../src/lab/ops/pod/recorded.py
+      - ../../../../src/lab/ops/pod/scaler.py
       - ../../../../src/lab/ops/routes.py
   - name: deadline # unix time; a session sets its own
     literals: [DEADLINE=0]
