@@ -8,6 +8,7 @@ local cluster before a GPU is rented.
 
 import json
 import os
+import signal
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -71,5 +72,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # told to stop it ends at once and drops what is open: the harder case for those around it
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     port = int(os.environ.get("PORT", "8000"))
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104
