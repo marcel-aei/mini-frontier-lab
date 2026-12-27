@@ -127,13 +127,15 @@ def first_token(kube: Kube, end: float) -> float:
         forward.terminate()
 
 
-def one_start(kube: Kube, end: float) -> dict:
-    """One replica from nothing to its first token, with what Kubernetes noted on the way."""
+def one_start(kube: Kube, end: float, watch=lambda: None) -> dict:
+    """One replica from nothing to its first token, with what Kubernetes noted on the way.
+    ``watch`` raises what makes waiting pointless."""
     before = {n["metadata"]["name"] for n in nodes(kube)}
     asked = time.time()
     kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
 
     def ready() -> dict | None:
+        watch()
         pods = kube.get("-n", "model", "pods", "-l", "app=engine")["items"]
         pod = next(p for p in pods if "deletionTimestamp" not in p["metadata"])
         for c in pod["status"].get("containerStatuses", []):
@@ -189,14 +191,14 @@ def one_stop(kube: Kube, end: float) -> dict:
     return {"pod_seconds": pod, "node_seconds": round(time.time() - begin, 1)}
 
 
-def bringup(kube: Kube, result: dict, save, end: float, starts: int) -> None:
+def bringup(kube: Kube, result: dict, save, end: float, starts: int, watch) -> None:
     """Cold starts from zero GPU nodes, and how long an unused node stays."""
     result["starts"], result["stops"] = [], []
     for _ in range(starts):
         if end - time.time() < 1200:
             result["stopped_early"] = "less than 20 minutes left"
             break
-        result["starts"].append(one_start(kube, end))
+        result["starts"].append(one_start(kube, end, watch))
         save()
         if "error" in result["starts"][-1]:
             break
@@ -254,9 +256,16 @@ def session(a) -> None:
         kube("version")  # a refused token ends the session before a node is rented
         for g in (g for g in spec.groups if not g.gpu):
             api.add_group(g, cluster_id, spec.region)
+
+        def watch() -> None:
+            api.refuse_quota(cluster_id)
+
+        def small_nodes_ready() -> bool:
+            watch()
+            return sum(map(is_ready, nodes(kube))) >= need
+
         need = sum(g.least for g in spec.groups if not g.gpu)
-        wait("the small nodes are not ready",
-             lambda: sum(map(is_ready, nodes(kube))) >= need, min(end, time.time() + 1200), 5)  # fmt: skip
+        wait("the small nodes are not ready", small_nodes_ready, min(end, time.time() + 1200), 5)
         result["small_nodes_seconds"] = round(time.time() - result["began"], 1)
         result["regions"] = [n["metadata"]["labels"].get("topology.kubernetes.io/region")
                              for n in nodes(kube)]  # fmt: skip
@@ -271,7 +280,7 @@ def session(a) -> None:
         save()
         for g in (g for g in spec.groups if g.gpu):
             api.add_group(g, cluster_id, spec.region)
-        bringup(kube, result, save, end, a.starts)
+        bringup(kube, result, save, end, a.starts, watch)
     except BaseException as e:
         result["error"] = f"{type(e).__name__}: {e}"
         raise

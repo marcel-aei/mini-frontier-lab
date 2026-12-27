@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -168,6 +169,10 @@ class Gone(RuntimeError):
     """The provider does not know the resource (any more)."""
 
 
+class QuotaExceeded(Exception):
+    """The account may not rent what the cluster needs."""
+
+
 class Nebius:
     """Managed Kubernetes at Nebius through its REST API. ``call(method, path, body, query)``
     is the one of ``lab.core.compute.Nebius``."""
@@ -229,6 +234,19 @@ class Nebius:
 
     def groups(self, cluster_id: str) -> list[dict]:
         return self._items(self.GROUPS, cluster_id)
+
+    def refuse_quota(self, cluster_id: str) -> None:
+        """Raise ``QuotaExceeded`` if a group reports that the account's quota stops its nodes.
+        Waiting does not help then, and the small nodes cost money meanwhile."""
+        for g in self.groups(cluster_id):
+            for event in g.get("status", {}).get("events", []):
+                text = json.dumps(event)
+                if "Quota limit exceeded" in text:
+                    quota = re.search(r"quota ([\w.-]*\w)", text)
+                    raise QuotaExceeded(
+                        f"group {g['metadata']['name']}: the quota "
+                        f"{quota.group(1) if quota else '(see the events)'} is too small"
+                    )
 
     def delete(self, cluster_id: str, seconds: float = 900) -> None:
         """Take the cluster down, GPU nodes first, and return only once the provider no longer

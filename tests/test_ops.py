@@ -106,6 +106,17 @@ def test_deleting_does_not_claim_success():
         api.delete("c", seconds=60)
 
 
+def test_a_missing_quota_is_named_at_once():
+    message = "Quota limit exceeded. Exceeded limit for container t-1, quota compute.instance.non-gpu.vcpu."
+    event = {"lastOccurrence": {"level": "ERROR", "error": {"message": message}}}
+    group = {"metadata": {"id": "g", "name": "system"}, "status": {"events": []}}
+    api = C.Nebius("project", lambda *a: {"items": [group]})
+    api.refuse_quota("c")
+    group["status"]["events"].append(event)
+    with pytest.raises(C.QuotaExceeded, match="system.*compute.instance.non-gpu.vcpu is"):
+        api.refuse_quota("c")
+
+
 def test_the_watchdog_finds_a_forgotten_cluster_and_no_other():
     api, _ = fake_api()
     found = api.clusters()
