@@ -14,6 +14,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from lab.serve import traffic
+
 PERIOD_HOURS = 28 * 24.0
 
 
@@ -51,17 +53,35 @@ def used(missed: Sequence[float], total: Sequence[float], objective: float,
 
 
 def rings(missed: Sequence[float], total: Sequence[float], objective: float, alarm: Alarm,
-          at_least: int = 0) -> int | None:  # fmt: skip
-    """The first minute at which ``alarm`` rings, or None. ``missed`` and ``total`` count the
+          at_least: int = 0, since: int = 0) -> int | None:  # fmt: skip
+    """The first minute from ``since`` on at which ``alarm`` rings, or None. ``missed`` and ``total`` count the
     requests of each minute. With few requests one miss is a large share: ``at_least`` misses must
     lie in the long window."""
     m = np.concatenate([[0.0], np.cumsum(missed, dtype=float)])
     n = np.concatenate([[0.0], np.cumsum(total, dtype=float)])
     long, short = round(alarm.long_hours * 60), round(alarm.short_hours * 60)
-    for t in range(1, len(m)):
+    for t in range(since + 1, len(m)):
         a, b = max(0, t - long), max(0, t - short)
         far = burn(m[t] - m[a], n[t] - n[a], objective)
         near = burn(m[t] - m[b], n[t] - n[b], objective)
         if far >= alarm.burn and near >= alarm.burn and m[t] - m[a] >= max(1, at_least):
             return t - 1
     return None
+
+
+def expected_month(scale: float = 1.0) -> np.ndarray:
+    """The customer's chat questions and tickets expected in each minute of four weeks that begin on
+    a Monday (chapter 13's traffic; nothing at night and at the weekend)."""
+    tasks = scale * sum(traffic.per_day()[c] for c in ("chat", "agent"))
+    hours = traffic.DAY_END - traffic.DAY_START
+    day = np.array([tasks / (hours * 60) * traffic.rate(m / 60) for m in range(1440)])
+    return np.tile(np.concatenate([np.tile(day, 5), np.zeros(2 * 1440)]), 4)
+
+
+def simple_rings(missed: Sequence[float], total: Sequence[float], objective: float,
+                 minutes: int = 5, at_least: int = 1) -> int:  # fmt: skip
+    """How often the obvious alarm begins to ring: the share of misses in the last ``minutes`` is
+    above the allowed one."""
+    m, n = (np.convolve(x, np.ones(minutes))[: len(x)] for x in (missed, total))
+    on = (m > (1 - objective) * n) & (m >= at_least)
+    return int(on[0]) + int((on[1:] & ~on[:-1]).sum())

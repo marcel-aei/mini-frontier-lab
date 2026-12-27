@@ -296,6 +296,16 @@ def test_an_outage_wakes_somebody_and_a_past_one_does_not():
 # --- the canary ----------------------------------------------------------------------------------
 
 
+def test_an_alarm_counts_only_what_follows_the_fault():
+    total, missed = np.full(600, 10.0), np.zeros(600)
+    missed[:20] = missed[400:] = 10
+    fast = budget.ALARMS[0]
+    assert budget.rings(missed, total, 0.99, fast) < 20
+    assert 400 <= budget.rings(missed, total, 0.99, fast, since=300) < 420
+    assert budget.simple_rings(missed, total, 0.99) == 2
+    assert budget.expected_month().sum() == pytest.approx(19_000)
+
+
 def test_a_canary_of_the_calculated_size_finds_the_worse_model():
     old, new = 37 / 2048, 176 / 2048  # bf16 and INT4 at the step limit, chapter 14
     n = canary.needed(old, new)
