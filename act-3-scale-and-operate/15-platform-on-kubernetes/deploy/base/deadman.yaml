@@ -1,0 +1,61 @@
+# Ends every GPU workload of the namespace at the deadline (src/lab/ops/pod/deadman.py). It is the
+# only pod here with rights in the cluster: it scales deployments and deletes jobs, nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deadman
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deadman
+rules:
+  - {apiGroups: [apps], resources: [deployments], verbs: [list, patch]}
+  - {apiGroups: [batch], resources: [jobs], verbs: [list, delete]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deadman
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: deadman}
+subjects:
+  - {kind: ServiceAccount, name: deadman}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deadman
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: deadman}
+  template:
+    metadata:
+      labels: {app: deadman}
+    spec:
+      serviceAccountName: deadman
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: deadman
+          image: python
+          command: [python, /programs/deadman.py]
+          envFrom:
+            - configMapRef: {name: deadline}
+          env:
+            - name: NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: programs, mountPath: /programs}
+      volumes:
+        - name: programs
+          configMap: {name: programs}
