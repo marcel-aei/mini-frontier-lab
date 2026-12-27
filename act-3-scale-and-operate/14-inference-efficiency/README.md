@@ -58,7 +58,7 @@ Chapter 05 (pass^k, paired differences), chapter 10 (the customer's model, Qwen3
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 14.8 | [Does the Rounded Model Still Do the Work](lessons/08-does-the-rounded-model-still-do-the-work.ipynb) | Do the customer's tasks still pass, eight times in a row? | With FP8 and INT8 the tasks move no more than sampling alone would move them; INT4 writes 65 percent more tokens and hits the step limit in 9 instead of 2 percent of the episodes |
-| 14.9 | [Is the Router's Word Still Good](lessons/09-is-the-routers-word-still-good.ipynb) | Do router and judge stay calibrated on the rounded model? | For single tickets yes: 96 to 98 percent of what they let through is right in every format. Of the installer batches the judge accepts about 1 percent, in every format |
+| 14.9 | [Is the Router's Word Still Good](lessons/09-is-the-routers-word-still-good.ipynb) | Do router and judge stay calibrated on the rounded model? | For single tickets yes: 96 to 98 percent of what they let through is right in every format. Of the installer batches the bf16 model solves 64 percent with two tickets, 12 with three and 3 with four, and the judge accepts about 1 percent, in every format |
 
 ### Several tokens per step
 
@@ -73,14 +73,14 @@ Chapter 05 (pass^k, paired differences), chapter 10 (the customer's model, Qwen3
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
 | 14.13 | [Reading Prompts in Chunks](lessons/13-reading-prompts-in-chunks.ipynb) | Does a smaller token budget per step help the staff? | No: 512 tokens halve the 99th percentile of the pauses, quadruple the median and break the chat's objective at x64 |
-| 14.14 | [The Simulator Against a Production Engine](lessons/14-the-simulator-against-a-production-engine.ipynb) | Do single steps predict an engine somebody else wrote? | Up to its limit: throughput within half a percent, time per token within 18; past it 30 to 44 percent too optimistic |
-| 14.15 | [One GPU Reads, One Writes](lessons/15-one-gpu-reads-one-writes.ipynb) | What do separate GPUs for prompts and tokens bring? | The 99th percentile of the time per token falls to a third, and no objective changes: two ordinary GPUs keep them all (calculation) |
+| 14.14 | [The Simulator Against a Production Engine](lessons/14-the-simulator-against-a-production-engine.ipynb) | Do single steps predict an engine somebody else wrote? | Up to its limit: throughput within half a percent, time per token within 18, the first token up to twice too early; past it 30 to 44 percent too optimistic |
+| 14.15 | [One GPU Reads, One Writes](lessons/15-one-gpu-reads-one-writes.ipynb) | What do separate GPUs for prompts and tokens bring? | The 99th percentile of the time per token falls to a third at x128, and no objective changes: two ordinary GPUs keep them all (calculation) |
 
 ### The price
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 14.16 | [What a Token Costs in Time](lessons/16-what-a-token-costs-in-time.ipynb) | Which card, which format, and from which load is it cheaper than the API? | One L40S with bf16 for the batches, once the model solves them; 0.165 USD per million reply tokens at x32 against the API's 0.80; chat and tickets alone would need x93, so they stay on the API |
+| 14.16 | [What a Token Costs in Time](lessons/16-what-a-token-costs-in-time.ipynb) | Which card, which format, and from which load is it cheaper than the API? | One L40S with bf16 for the batches, once the model solves them; its night costs 1.55 USD, 0.85 per million reply tokens. At x32 a token costs 0.165 against the API's 0.80; chat and tickets alone would need x93, so they stay on the API |
 
 ### Build
 
@@ -94,7 +94,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 
 | No. | Exercise | Solution |
 |---|---|---|
-| 14.1 | Whether the tickets gain more from a faster first token or a faster step | [`ex01_first_token.py`](solutions/ex01_first_token.py) |
+| 14.1 | What the tickets gain from a faster first token, and from the same seconds off the steps | [`ex01_first_token.py`](solutions/ex01_first_token.py) |
 | 14.2 | What recorded graphs save at a batch of 256 | [`ex02_graphs_at_batch.py`](solutions/ex02_graphs_at_batch.py) |
 | 14.3 | At which hourly price the L40S decodes long contexts as cheaply as the H100 | [`ex03_break_even_price.py`](solutions/ex03_break_even_price.py) |
 | 14.4 | What finer groups cost in megabytes and bring in divergence | [`ex04_price_of_a_scale.py`](solutions/ex04_price_of_a_scale.py) |
@@ -121,7 +121,7 @@ A layer has 4,096 inputs and 4,096 outputs. In INT4 with one 16-bit scale per gr
 
 ## The next question
 
-The tickets' objective is met, and by the engine rather than by the bits: a step fell from 27 to 2 ms with the same weights. One L40S now carries 32 times the customer's load within every objective, and at that load a token costs a fifth of the API's price. The customer is not there. Its model solves only a quarter of the installer batches, so a person still takes them (lesson 14.9); once it solves enough, they need 0.19 hours of the card a night. Its chat and its tickets are cheaper on the API, and a card that runs all day would mostly wait. The price per token therefore no longer depends on the engine. It depends on how full the card is, on when it is started and stopped, on what happens when it fails, and on who pays for the hours it waits. Chapter 15 puts the model and its router on a cluster the customer controls and measures the price at an objective that has to hold every day.
+The tickets' objective is met, and by the engine rather than by the bits: a step fell from 27 to 2 ms with the same weights. One L40S now carries 32 times the customer's load within every objective, and at that load a token costs a fifth of the API's price. The customer is not there. Its model solves 64 percent of the installer batches with two tickets and few with three or four, so a person still takes them (lesson 14.9); once it solves enough, they need 0.19 hours of the card a night. Its chat and its tickets are cheaper on the API, and a card that runs all day would mostly wait. The price per token therefore no longer depends on the engine. It depends on how full the card is, on when it is started and stopped, on what happens when it fails, and on who pays for the hours it waits. Chapter 15 puts the model and its router on a cluster the customer controls and measures the price at an objective that has to hold every day.
 
 ## Design doc
 
