@@ -616,3 +616,19 @@ def test_the_gateway_tells_the_autoscaler_how_much_is_open(start):
     url, _ = door(start, [engine(start)])
     with urllib.request.urlopen(f"{url}/load", timeout=5) as r:
         assert json.load(r) == {"open": 0, "replicas": 1}
+
+
+def test_a_session_ends_even_if_something_hangs():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "gpu" / "cluster.py"
+    spec = importlib.util.spec_from_file_location("cluster_session", path)
+    session = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(session)
+    kube, began = session.Kube(), time.time()
+    kube.base = ["sleep"]
+    with pytest.raises(RuntimeError, match="no answer"):
+        kube("30", seconds=0.2)
+    with pytest.raises(TimeoutError, match="time is over"), session.no_longer_than(1):
+        kube("30")
+    assert time.time() - began < 5

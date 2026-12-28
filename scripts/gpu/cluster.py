@@ -20,6 +20,7 @@ import contextlib
 import json
 import os
 import secrets
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,8 +49,17 @@ class Kube:
     def __init__(self, config: Path | None = None):
         self.base = ["kubectl"] + ([f"--kubeconfig={config}"] if config else [])
 
-    def __call__(self, *args: str, text: str | None = None, check: bool = True) -> str:
-        done = subprocess.run([*self.base, *args], input=text, capture_output=True, text=True)
+    def __call__(self, *args: str, text: str | None = None, check: bool = True,
+                 seconds: float | None = 300) -> str:  # fmt: skip
+        """A command that hangs would keep the rented nodes: after ``seconds`` it has failed.
+        ``rollout status`` and ``exec`` take as long as they are told to."""
+        if "exec" in args or "status" in args:
+            seconds = None
+        try:
+            done = subprocess.run([*self.base, *args], input=text, capture_output=True, text=True,
+                                  timeout=seconds)  # fmt: skip
+        except subprocess.TimeoutExpired as e:
+            raise RuntimeError(f"kubectl {' '.join(args)}: no answer in {seconds:.0f} s") from e
         if check and done.returncode:
             raise RuntimeError(f"kubectl {' '.join(args)}: {done.stderr.strip()[:800]}")
         return done.stdout
@@ -74,6 +84,27 @@ def wait(what: str, ready, end: float, every: float = 2.0):
                 return got
         time.sleep(every)
     raise TimeoutError(what)
+
+
+def say(text: str) -> None:
+    print(time.strftime("%H:%M:%S", time.gmtime()), text, flush=True)
+
+
+@contextlib.contextmanager
+def no_longer_than(seconds: float):
+    """Raises TimeoutError in the block after ``seconds``, whatever it is waiting for: the last
+    guard of the budget, behind the checks between the steps."""
+
+    def ring(*_) -> None:
+        raise TimeoutError("the session's time is over")
+
+    before = signal.signal(signal.SIGALRM, ring)
+    signal.alarm(max(1, int(seconds)))
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, before)
 
 
 def nodes(kube: Kube) -> list[dict]:
@@ -164,6 +195,7 @@ def one_start(kube: Kube, end: float, watch=lambda: None) -> dict:
         print(kube("-n", "model", "describe", "pods", "-l", "app=engine", check=False)[-4000:])
         return {"error": str(e), "seconds": round(time.time() - asked, 1)}
     first = first_token(kube, min(end, time.time() + 120))
+    say(f"first token after {first - asked:.0f} s")
     name = pod["metadata"]["name"]
     node = kube.get("node", pod["spec"]["nodeName"])
     events = [
@@ -194,6 +226,7 @@ def one_stop(kube: Kube, end: float) -> dict:
     wait("the engine's pod stays",
          lambda: not kube.get("-n", "model", "pods", "-l", "app=engine")["items"], end)  # fmt: skip
     pod = round(time.time() - begin, 1)
+    say(f"the engine's pod is gone after {pod:.0f} s")
     wait(
         "the GPU node stays", lambda: not kube.get("nodes", "-l", "lab/group=gpu")["items"], end, 5
     )
@@ -557,53 +590,62 @@ def session(a) -> None:
                     "usd_per_hour_at_most": spec.usd_per_hour(), "began": time.time()}  # fmt: skip
 
     def save() -> None:
+        parts = {k: len(v) for k, v in result.items() if isinstance(v, list)}
+        say(f"saved: {parts} {result.get('error', '')}")
         file = out / f"{a.plan}.json"
         file.write_text(json.dumps(result, indent=1) + "\n")
         store.upload(file, f"{bucket}/runs/{run_id}/")
 
     api, cluster_id = provider(), None
     try:
-        cluster_id = api.create(spec, name)
-        plane = api.wait_cluster(cluster_id)
-        result["control_plane_seconds"] = round(time.time() - result["began"], 1)
-        config = out.parent / f"{run_id}.kubeconfig"  # outside of what is uploaded
-        C.write_kubeconfig(config, plane, os.environ["NEBIUS_TOKEN"])
-        kube = Kube(config)
-        kube("version")  # a refused token ends the session before a node is rented
-        for g in (g for g in spec.groups if not g.gpu):
-            api.add_group(g, cluster_id, spec.region)
+        with no_longer_than(end - time.time() + 60):
+            cluster_id = api.create(spec, name)
+            say(f"cluster {cluster_id} ordered")
+            plane = api.wait_cluster(cluster_id)
+            result["control_plane_seconds"] = round(time.time() - result["began"], 1)
+            config = out.parent / f"{run_id}.kubeconfig"  # outside of what is uploaded
+            C.write_kubeconfig(config, plane, os.environ["NEBIUS_TOKEN"])
+            kube = Kube(config)
+            kube("version")  # a refused token ends the session before a node is rented
+            for g in (g for g in spec.groups if not g.gpu):
+                api.add_group(g, cluster_id, spec.region)
 
-        def watch() -> None:
-            api.refuse_quota(cluster_id)
+            def watch() -> None:
+                api.refuse_quota(cluster_id)
 
-        def small_nodes_ready() -> bool:
-            watch()
-            return sum(map(is_ready, nodes(kube))) >= need
+            def small_nodes_ready() -> bool:
+                watch()
+                return sum(map(is_ready, nodes(kube))) >= need
 
-        need = sum(g.least for g in spec.groups if not g.gpu)
-        wait("the small nodes are not ready", small_nodes_ready, min(end, time.time() + 1200), 5)
-        result["small_nodes_seconds"] = round(time.time() - result["began"], 1)
-        result["regions"] = [n["metadata"]["labels"].get("topology.kubernetes.io/region")
-                             for n in nodes(kube)]  # fmt: skip
-        save()
-        if set(result["regions"]) != {spec.region}:
-            raise RuntimeError(f"nodes in {result['regions']} instead of {spec.region}")
-        install(kube, CHAPTER / "deploy" / "base", end)
-        try:  # chapter 06's queue is a finding of its own, not a reason to stop
-            result["queue"] = queue(kube)
-        except (RuntimeError, ValueError) as e:
-            result["queue"] = {"error": str(e)}
-        save()
-        for g in (g for g in spec.groups if g.gpu):
-            api.add_group(g, cluster_id, spec.region)
-        measure(kube, result, save, end, a, watch)
+            need = sum(g.least for g in spec.groups if not g.gpu)
+            wait(
+                "the small nodes are not ready", small_nodes_ready, min(end, time.time() + 1200), 5
+            )
+            say("the small nodes are ready")
+            result["small_nodes_seconds"] = round(time.time() - result["began"], 1)
+            result["regions"] = [n["metadata"]["labels"].get("topology.kubernetes.io/region")
+                                 for n in nodes(kube)]  # fmt: skip
+            save()
+            if set(result["regions"]) != {spec.region}:
+                raise RuntimeError(f"nodes in {result['regions']} instead of {spec.region}")
+            install(kube, CHAPTER / "deploy" / "base", end)
+            try:  # chapter 06's queue is a finding of its own, not a reason to stop
+                result["queue"] = queue(kube)
+            except (RuntimeError, ValueError) as e:
+                result["queue"] = {"error": str(e)}
+            save()
+            for g in (g for g in spec.groups if g.gpu):
+                api.add_group(g, cluster_id, spec.region)
+            measure(kube, result, save, end, a, watch)
     except BaseException as e:
         result["error"] = f"{type(e).__name__}: {e}"
         raise
     finally:
         if cluster_id:
             t = time.time()
+            say("deleting the cluster")
             api.delete(cluster_id)
+            say("the cluster is gone")
             result["delete_seconds"] = round(time.time() - t, 1)
         result["ended"] = time.time()
         save()
