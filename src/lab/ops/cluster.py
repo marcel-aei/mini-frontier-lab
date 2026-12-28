@@ -34,7 +34,10 @@ EU_REGIONS = {
     "eu-west2": "France",
 }
 VERSION = "1.36"
-SYSTEM, L40S = "cpu-d3/4vcpu-16gb", "gpu-l40s-a/1gpu-8vcpu-32gb"
+SYSTEM = "cpu-d3/4vcpu-16gb"
+# The same card beside two kinds of host. Which one is free changes by the day.
+L40S_HOSTS = {"amd": "gpu-l40s-d/1gpu-16vcpu-96gb", "intel": "gpu-l40s-a/1gpu-8vcpu-32gb"}
+L40S = L40S_HOSTS["amd"]
 GPU_TAINT = "nvidia.com/gpu"  # only pods that ask for a GPU may stand on a GPU node
 
 
@@ -111,9 +114,8 @@ def cluster_body(spec: ClusterSpec, project: str, name: str, subnet: str = "") -
     }
 
 
-def group_body(g: Group, cluster_id: str, region: str, first: int | None = None) -> dict:
-    """The request that creates one group, which begins with ``first`` nodes (default: its
-    smallest number). GPU nodes carry a taint, so nothing that does not
+def group_body(g: Group, cluster_id: str, region: str) -> dict:
+    """The request that creates one group. GPU nodes carry a taint, so nothing that does not
     need a GPU keeps one running."""
     platform, preset = g.machine.split("/")
     template: dict = {
@@ -132,8 +134,6 @@ def group_body(g: Group, cluster_id: str, region: str, first: int | None = None)
         spec["fixedNodeCount"] = str(g.least)
     else:
         spec["autoscaling"] = {"minNodeCount": str(g.least), "maxNodeCount": str(g.most)}
-        if first is not None:
-            spec["autoscaling"]["initialNodeCount"] = str(first)
     return {"metadata": {"parentId": cluster_id, "name": g.name}, "spec": spec}
 
 
@@ -174,6 +174,10 @@ class Gone(RuntimeError):
 
 class QuotaExceeded(Exception):
     """The account may not rent what the cluster needs."""
+
+
+class NoCapacity(Exception):
+    """The provider has no free machine of the kind the cluster asks for."""
 
 
 class Nebius:
@@ -235,20 +239,6 @@ class Nebius:
     def add_group(self, group: Group, cluster_id: str, region: str) -> str:
         return self.call("POST", self.GROUPS, group_body(group, cluster_id, region))["resourceId"]
 
-    def renew_group(self, group: Group, cluster_id: str, region: str) -> str:
-        """A new group in place of the one with this name; it begins with one node. For an
-        autoscaler that does not see that a node of an empty group would help."""
-        for g in self.groups(cluster_id):
-            if g["metadata"]["name"] == group.name:
-                self.call("DELETE", f"{self.GROUPS}/{g['metadata']['id']}")
-        end = self.clock() + 300
-        while any(g["metadata"]["name"] == group.name for g in self.groups(cluster_id)):
-            if self.clock() > end:
-                raise TimeoutError(f"group {group.name} is not deleted")
-            self.sleep(5)
-        body = group_body(group, cluster_id, region, first=1)
-        return self.call("POST", self.GROUPS, body)["resourceId"]
-
     def groups(self, cluster_id: str) -> list[dict]:
         return self._items(self.GROUPS, cluster_id)
 
@@ -264,6 +254,15 @@ class Nebius:
                         f"group {g['metadata']['name']}: the quota "
                         f"{quota.group(1) if quota else '(see the events)'} is too small"
                     )
+
+    def refusals(self, cluster_id: str) -> int:
+        """How often the provider could not deliver a node because no machine was free."""
+        return sum(
+            int(event.get("occurrenceCount", 1))
+            for g in self.groups(cluster_id)
+            for event in g.get("status", {}).get("events", [])
+            if "NotEnoughResources" in json.dumps(event)
+        )
 
     def delete(self, cluster_id: str, seconds: float = 900) -> None:
         """Take the cluster down, GPU nodes first, and return only once the provider no longer

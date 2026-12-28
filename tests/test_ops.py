@@ -47,7 +47,7 @@ def test_a_cluster_whose_own_pods_would_keep_the_gpu_busy_is_refused():
 
 def test_the_price_of_a_session_counts_every_node():
     spec = C.ClusterSpec()
-    assert spec.usd_per_hour() == pytest.approx(2 * 0.132 + 1.55)
+    assert spec.usd_per_hour() == pytest.approx(2 * 0.132 + 1.82)
     assert spec.idle_usd_per_hour() == pytest.approx(0.264)
     seconds = spec.seconds_for(4.0, reserve=900)
     assert (seconds + 900) / 3600 * spec.usd_per_hour() == pytest.approx(4.0)
@@ -628,31 +628,18 @@ def cluster_session():
     return session
 
 
-def test_an_autoscaler_that_asks_for_no_node_gets_a_group_that_begins_with_one():
-    session, groups, made = cluster_session(), [], []
-
-    def call(method, path, body=None, query=None):
-        if method == "POST":
-            made.append(body)
-            groups.append(
-                {"metadata": {"id": "new", "name": "gpu"}, "status": {"targetNodeCount": "1"}}
-            )
-            return {"resourceId": "new"}
-        if method == "DELETE":
-            groups.clear()
-        return {"items": list(groups)}
-
-    groups.append({"metadata": {"id": "old", "name": "gpu"}, "status": {}})
-    watch = session.Watch(C.Nebius("p", call, sleep=lambda s: None), "c", C.ClusterSpec())
+def test_a_provider_without_a_free_machine_ends_the_wait():
+    session = cluster_session()
+    event = {"occurrenceCount": "3", "lastOccurrence": {
+        "error": {"details": [{"code": "NotEnoughResources"}]}}}  # fmt: skip
+    group = {"metadata": {"id": "g", "name": "gpu"}, "status": {"events": [event]}}
+    watch = session.Watch(C.Nebius("p", lambda *a: {"items": [group]}), "c")
+    watch()  # what was refused before this wait does not count
+    event["occurrenceCount"], watch.looked = "4", 0.0
     watch()
-    assert not made  # the autoscaler still has time
-    watch.since, watch.looked = 0.0, 0.0
-    watch()
-    assert made[0]["spec"]["autoscaling"] == {
-        "minNodeCount": "0", "maxNodeCount": "1", "initialNodeCount": "1"}  # fmt: skip
-    watch.since, watch.looked = 0.0, 0.0
-    watch()
-    assert watch.renewed == len(made) == 1  # a node is on its way: only waiting helps
+    event["occurrenceCount"], watch.looked = "5", 0.0
+    with pytest.raises(C.NoCapacity, match="2 attempts"):
+        watch()
 
 
 def test_the_log_carries_the_providers_words_once(capsys):

@@ -171,20 +171,18 @@ def first_token(kube: Kube, end: float) -> float:
 
 class Watch:
     """Looks at the provider's side while a session waits for GPU nodes: raises what makes waiting
-    pointless, and orders the node itself if the autoscaler does not. Without ``api`` (on the
-    local cluster of the rehearsal) it does nothing."""
+    pointless. Without ``api`` (on the local cluster of the rehearsal) it does nothing."""
 
-    PATIENCE = 600.0  # seconds in which the autoscaler should have asked for a node
+    REFUSALS = 2  # so often in one wait the provider may have no machine free
     EVERY = 20.0  # seconds between two looks
 
-    def __init__(self, api=None, cluster_id: str = "", spec: C.ClusterSpec | None = None):
-        self.api, self.cluster_id, self.spec = api, cluster_id, spec
-        self.renewed, self.told = 0, set()
+    def __init__(self, api=None, cluster_id: str = ""):
+        self.api, self.cluster_id, self.told = api, cluster_id, set()
         self.begin()
 
     def begin(self) -> None:
         """A wait for GPU nodes starts now."""
-        self.since, self.looked = time.time(), 0.0
+        self.before, self.looked = None, 0.0
 
     def gpu_group(self) -> dict | None:
         groups = self.api.groups(self.cluster_id) if self.api else []
@@ -211,18 +209,14 @@ class Watch:
         self.looked = time.time()
         with contextlib.suppress(urllib.error.URLError):  # no answer: look again later
             self.api.refuse_quota(self.cluster_id)
-            group = self.gpu_group()
-            if group:
+            if group := self.gpu_group():
                 self.tell(group)
-            if not group or time.time() - self.since < self.PATIENCE:
-                return
-            if int(group.get("status", {}).get("targetNodeCount", 0)) == 0:
-                say("the autoscaler asks for no GPU node: a new group that begins with one")
-                self.api.renew_group(
-                    next(g for g in self.spec.groups if g.gpu), self.cluster_id, self.spec.region
-                )
-                self.renewed += 1
-                self.begin()
+            refused = self.api.refusals(self.cluster_id)
+            if self.before is None:
+                self.before = refused
+            if refused - self.before >= self.REFUSALS:
+                raise C.NoCapacity(f"no GPU node after {refused - self.before} attempts: "
+                                   "the provider has no free machine of this kind")  # fmt: skip
 
 
 def pod_state(pod: dict | None) -> str:
@@ -278,7 +272,6 @@ def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
     with a snapshot of the cluster if it does not come."""
     watch, told = watch or Watch(), ""
     watch.begin()
-    renewed = watch.renewed
     before = {n["metadata"]["name"] for n in nodes(kube)}
     asked = time.time()
     kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
@@ -309,7 +302,7 @@ def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
     except (TimeoutError, SystemExit) as e:
         say(str(e))
         return {"error": str(e), "seconds": round(time.time() - asked, 1),
-                "groups_renewed": watch.renewed - renewed, "snapshot": snapshot(kube, watch)}  # fmt: skip
+                "snapshot": snapshot(kube, watch)}  # fmt: skip
     first = first_token(kube, min(end, time.time() + 120))
     say(f"first token after {first - asked:.0f} s")
     name = pod["metadata"]["name"]
@@ -325,8 +318,6 @@ def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
     ]
     return {
         "seconds": round(first - asked, 1),
-        "groups_renewed": watch.renewed - renewed,
-        "node_ordered_after": round(watch.since - asked, 1) if watch.renewed > renewed else None,
         "stages": coldstart.stages(pod, node, asked, first),
         "new_node": node["metadata"]["name"] not in before,
         "node": {"labels": node["metadata"]["labels"], "info": node["status"]["nodeInfo"],
@@ -683,6 +674,10 @@ def provider() -> C.Nebius:
 
 def session(a) -> None:
     spec, measure = PLANS[a.plan]
+    machine = C.L40S_HOSTS[a.host]
+    spec = replace(
+        spec, groups=tuple(replace(g, machine=machine) if g.gpu else g for g in spec.groups)
+    )
     a.window = a.window or WINDOWS.get(a.plan, 0.0)
     if wrong := C.check(spec):
         sys.exit("; ".join(wrong))
@@ -705,7 +700,7 @@ def session(a) -> None:
     if not bucket:
         sys.exit("STORE_BUCKET is not set: the results would be lost")
     out.mkdir(parents=True, exist_ok=True)
-    result: dict = {"run": run_id, "plan": a.plan, "commit": os.environ.get("GITHUB_SHA", ""),
+    result: dict = {"run": run_id, "plan": a.plan, "gpu_machine": machine, "commit": os.environ.get("GITHUB_SHA", ""),
                     "usd_per_hour_at_most": spec.usd_per_hour(), "began": time.time()}  # fmt: skip
 
     def save() -> None:
@@ -729,7 +724,7 @@ def session(a) -> None:
             for g in (g for g in spec.groups if not g.gpu):
                 api.add_group(g, cluster_id, spec.region)
 
-            watch = Watch(api, cluster_id, spec)
+            watch = Watch(api, cluster_id)
 
             def small_nodes_ready() -> bool:
                 watch()
@@ -788,6 +783,7 @@ def main() -> None:
     s = sub.add_parser("session")
     s.add_argument("--plan", required=True, choices=sorted(PLANS))
     s.add_argument("--max-usd", type=float, required=True)
+    s.add_argument("--host", choices=sorted(C.L40S_HOSTS), default="amd", help="beside the L40S")
     s.add_argument("--starts", type=int, default=2)
     s.add_argument("--times", type=int, default=3, help="k8s-night: how many nights")
     s.add_argument(
