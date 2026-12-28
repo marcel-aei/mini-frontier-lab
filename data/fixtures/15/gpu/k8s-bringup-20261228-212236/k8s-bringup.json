@@ -1,0 +1,386 @@
+{
+ "run": "k8s-bringup-20261228-212236",
+ "plan": "k8s-bringup",
+ "commit": "1110c910a8eb0864001c2caeaa89f44fd9b76cef",
+ "usd_per_hour_at_most": 1.814,
+ "began": 1798492956.3910732,
+ "control_plane_seconds": 434.0,
+ "small_nodes_seconds": 598.6,
+ "regions": [
+  "eu-north1",
+  "eu-north1"
+ ],
+ "queue": {
+  "seconds": 63.8,
+  "queues": [
+   {
+    "name": "support-tickets-for-people",
+    "type": "quorum"
+   },
+   {
+    "name": "support-tickets",
+    "type": "quorum"
+   }
+  ]
+ },
+ "starts": [
+  {
+   "error": "the engine is not ready",
+   "seconds": 2700.2,
+   "groups_renewed": 3,
+   "snapshot": {
+    "pods": [
+     {
+      "state": "Pending; Unschedulable: 0/2 nodes are available: 2 Insufficient cpu, 2 Insufficient memory, 2 Insufficient nvidia.com/gpu. no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+      "status": {
+       "conditions": [
+        {
+         "lastProbeTime": null,
+         "lastTransitionTime": "2026-12-28T21:34:02Z",
+         "message": "0/2 nodes are available: 2 Insufficient cpu, 2 Insufficient memory, 2 Insufficient nvidia.com/gpu. no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+         "observedGeneration": 1,
+         "reason": "Unschedulable",
+         "status": "False",
+         "type": "PodScheduled"
+        }
+       ],
+       "phase": "Pending",
+       "qosClass": "Burstable"
+      }
+     }
+    ],
+    "events": [
+     {
+      "at": "2026-12-28T21:32:45Z",
+      "reason": "Scheduled",
+      "object": "deadman-7bb75f97c8-fgvz9",
+      "text": "Successfully assigned model/deadman-7bb75f97c8-fgvz9 to computeinstance-e00ye4rag3e2vwwk71"
+     },
+     {
+      "at": "2026-12-28T21:32:47Z",
+      "reason": "Pulling",
+      "object": "deadman-7bb75f97c8-fgvz9",
+      "text": "Pulling image \"python:3.12-slim\""
+     },
+     {
+      "at": "2026-12-28T21:32:50Z",
+      "reason": "Pulled",
+      "object": "deadman-7bb75f97c8-fgvz9",
+      "text": "Successfully pulled image \"python:3.12-slim\" in 3.249s (3.249s including waiting). Image size: 43323465 bytes."
+     },
+     {
+      "at": "2026-12-28T21:32:50Z",
+      "reason": "Created",
+      "object": "deadman-7bb75f97c8-fgvz9",
+      "text": "Container created"
+     },
+     {
+      "at": "2026-12-28T21:32:51Z",
+      "reason": "Started",
+      "object": "deadman-7bb75f97c8-fgvz9",
+      "text": "Container started"
+     },
+     {
+      "at": "2026-12-28T21:32:45Z",
+      "reason": "SuccessfulCreate",
+      "object": "deadman-7bb75f97c8",
+      "text": "Created pod: deadman-7bb75f97c8-fgvz9"
+     },
+     {
+      "at": "2026-12-28T21:32:45Z",
+      "reason": "ScalingReplicaSet",
+      "object": "deadman",
+      "text": "Scaled up replica set deadman-7bb75f97c8 from 0 to 1"
+     },
+     {
+      "at": "2026-12-28T22:14:27Z",
+      "reason": "FailedScheduling",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "0/2 nodes are available: 2 Insufficient cpu, 2 Insufficient memory, 2 Insufficient nvidia.com/gpu. no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+     },
+     {
+      "at": "2026-12-28T21:34:32Z",
+      "reason": "TriggeredScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod triggered scale-up: [{mk8snodegroup-e00zjfxh7efbrgsmqc 0->1 (max: 1)}]"
+     },
+     {
+      "at": "2026-12-28T22:11:13Z",
+      "reason": "NotTriggerScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod didn't trigger scale-up: 1 in backoff after failed scale-up"
+     },
+     {
+      "at": "2026-12-28T22:16:15Z",
+      "reason": "NotTriggerScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod didn't trigger scale-up: 1 max node group size reached"
+     },
+     {
+      "at": "2026-12-28T21:50:47Z",
+      "reason": "TriggeredScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod triggered scale-up: [{mk8snodegroup-e00achs83ykgf0chwc 0->1 (max: 1)}]"
+     },
+     {
+      "at": "2026-12-28T22:04:51Z",
+      "reason": "TriggeredScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod triggered scale-up: [{mk8snodegroup-e00za77y8hrwmh5jm5 0->1 (max: 1)}]"
+     },
+     {
+      "at": "2026-12-28T22:18:45Z",
+      "reason": "TriggeredScaleUp",
+      "object": "engine-797576c5b9-wklhw",
+      "text": "pod triggered scale-up: [{mk8snodegroup-e00pscvkp360b6jz5x 0->1 (max: 1)}]"
+     },
+     {
+      "at": "2026-12-28T21:34:02Z",
+      "reason": "SuccessfulCreate",
+      "object": "engine-797576c5b9",
+      "text": "Created pod: engine-797576c5b9-wklhw"
+     },
+     {
+      "at": "2026-12-28T21:34:02Z",
+      "reason": "ScalingReplicaSet",
+      "object": "engine",
+      "text": "Scaled up replica set engine-797576c5b9 from 0 to 1"
+     },
+     {
+      "at": "2026-12-28T21:32:46Z",
+      "reason": "Scheduled",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Successfully assigned model/gateway-68bd74859-98rrg to computeinstance-e00ye4rag3e2vwwk71"
+     },
+     {
+      "at": "2026-12-28T21:32:47Z",
+      "reason": "Pulling",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Pulling image \"python:3.12-slim\""
+     },
+     {
+      "at": "2026-12-28T21:32:50Z",
+      "reason": "Pulled",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Successfully pulled image \"python:3.12-slim\" in 3.293s (3.293s including waiting). Image size: 43323465 bytes."
+     },
+     {
+      "at": "2026-12-28T21:32:50Z",
+      "reason": "Created",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Container created"
+     },
+     {
+      "at": "2026-12-28T21:32:51Z",
+      "reason": "Started",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Container started"
+     },
+     {
+      "at": "2026-12-28T21:32:51Z",
+      "reason": "Unhealthy",
+      "object": "gateway-68bd74859-98rrg",
+      "text": "Readiness probe failed: Get \"http://10.0.2.119:8080/health\": dial tcp 10.0.2.119:8080: connect: connection refused"
+     },
+     {
+      "at": "2026-12-28T21:32:46Z",
+      "reason": "SuccessfulCreate",
+      "object": "gateway-68bd74859",
+      "text": "Created pod: gateway-68bd74859-98rrg"
+     },
+     {
+      "at": "2026-12-28T21:32:46Z",
+      "reason": "ScalingReplicaSet",
+      "object": "gateway",
+      "text": "Scaled up replica set gateway-68bd74859 from 0 to 1"
+     }
+    ],
+    "nodes": [
+     {
+      "name": "computeinstance-e00gz8cjfqwwpwr9ef",
+      "labels": {
+       "beta.kubernetes.io/arch": "amd64",
+       "beta.kubernetes.io/instance-type": "cpu-d3",
+       "beta.kubernetes.io/os": "linux",
+       "failure-domain.beta.kubernetes.io/region": "eu-north1",
+       "kubernetes.io/arch": "amd64",
+       "kubernetes.io/hostname": "computeinstance-e00gz8cjfqwwpwr9ef",
+       "kubernetes.io/os": "linux",
+       "lab/group": "system",
+       "lab/region": "eu-north1",
+       "nebius.com/node-group-id": "mk8snodegroup-e00d0a1xt4a3c1ve32",
+       "nebius.com/node-version": "v1.36.8-nebius-node.86",
+       "nebius.com/resource-preset": "4vcpu-16gb",
+       "node.kubernetes.io/instance-type": "cpu-d3",
+       "topology.kubernetes.io/region": "eu-north1"
+      },
+      "ready": true,
+      "taints": [],
+      "allocatable": {
+       "cpu": "3900m",
+       "ephemeral-storage": "57827490924",
+       "hugepages-1Gi": "0",
+       "hugepages-2Mi": "0",
+       "memory": "15745388Ki",
+       "pods": "110"
+      }
+     },
+     {
+      "name": "computeinstance-e00ye4rag3e2vwwk71",
+      "labels": {
+       "beta.kubernetes.io/arch": "amd64",
+       "beta.kubernetes.io/instance-type": "cpu-d3",
+       "beta.kubernetes.io/os": "linux",
+       "failure-domain.beta.kubernetes.io/region": "eu-north1",
+       "kubernetes.io/arch": "amd64",
+       "kubernetes.io/hostname": "computeinstance-e00ye4rag3e2vwwk71",
+       "kubernetes.io/os": "linux",
+       "lab/group": "system",
+       "lab/region": "eu-north1",
+       "nebius.com/node-group-id": "mk8snodegroup-e00d0a1xt4a3c1ve32",
+       "nebius.com/node-version": "v1.36.8-nebius-node.86",
+       "nebius.com/resource-preset": "4vcpu-16gb",
+       "node.kubernetes.io/instance-type": "cpu-d3",
+       "topology.kubernetes.io/region": "eu-north1"
+      },
+      "ready": true,
+      "taints": [],
+      "allocatable": {
+       "cpu": "3900m",
+       "ephemeral-storage": "57827490924",
+       "hugepages-1Gi": "0",
+       "hugepages-2Mi": "0",
+       "memory": "15745392Ki",
+       "pods": "110"
+      }
+     }
+    ],
+    "group": {
+     "metadata": {
+      "id": "mk8snodegroup-e00pscvkp360b6jz5x",
+      "parentId": "mk8scluster-e00fmrzsd33bwyr9m7",
+      "name": "gpu",
+      "resourceVersion": "1",
+      "createdAt": "2026-12-28T22:11:49Z",
+      "updatedAt": "2026-12-28T22:11:49Z",
+      "region": "eu-north1"
+     },
+     "spec": {
+      "autoscaling": {
+       "maxNodeCount": "1",
+       "initialNodeCount": "1"
+      },
+      "template": {
+       "metadata": {
+        "labels": {
+         "lab/group": "gpu",
+         "lab/region": "eu-north1"
+        }
+       },
+       "taints": [
+        {
+         "key": "nvidia.com/gpu",
+         "value": "present",
+         "effect": "NO_SCHEDULE"
+        }
+       ],
+       "resources": {
+        "platform": "gpu-l40s-a",
+        "preset": "1gpu-8vcpu-32gb"
+       },
+       "bootDisk": {
+        "sizeGibibytes": "200",
+        "type": "NETWORK_SSD"
+       },
+       "gpuSettings": {
+        "driversPreset": "cuda13.0"
+       },
+       "networkInterfaces": [
+        {
+         "publicIpAddress": {},
+         "subnetId": "vpcsubnet-e00br0tta15amv7sm7"
+        }
+       ]
+      }
+     },
+     "status": {
+      "state": "PROVISIONING",
+      "targetNodeCount": "1",
+      "nodeCount": "1",
+      "events": [
+       {
+        "firstOccurredAt": "2026-12-28T22:17:36Z",
+        "lastOccurrence": {
+         "occurredAt": "2026-12-28T22:17:36Z",
+         "level": "ERROR",
+         "code": "ComputeInstanceOperationFailed",
+         "message": "Operation computeoperation-e00h22w82fc32mz2tv \"Create Instance\" of compute instance is failed for node mk8snodegroup-e00pscvkp360b6jz5x-5592k-lnxct",
+         "error": {
+          "code": 8,
+          "details": [
+           {
+            "@type": "type.googleapis.com/nebius.common.v1.ServiceError",
+            "service": "compute",
+            "code": "NotEnoughResources",
+            "notEnoughResources": {
+             "violations": [
+              {
+               "resourceType": "virtualMachine",
+               "message": "VM schedule timeout, most likely due to insufficient hardware resources, for more information see https://docs.nebius.com/compute/virtual-machines/not-enough-resources",
+               "requested": "1gpu-8vcpu-32gb"
+              }
+             ]
+            },
+            "retryType": "NOTHING"
+           }
+          ]
+         }
+        },
+        "occurrenceCount": "1"
+       },
+       {
+        "firstOccurredAt": "2026-12-28T22:19:03Z",
+        "lastOccurrence": {
+         "occurredAt": "2026-12-28T22:19:03Z",
+         "level": "INFO",
+         "code": "BootstrapDataNotReady",
+         "message": "Preparing compute instance metadata for node mk8snodegroup-e00pscvkp360b6jz5x-5592k-kj2pm"
+        },
+        "occurrenceCount": "1"
+       },
+       {
+        "firstOccurredAt": "2026-12-28T22:19:03Z",
+        "lastOccurrence": {
+         "occurredAt": "2026-12-28T22:19:03Z",
+         "level": "INFO",
+         "code": "WaitingForNodeRef",
+         "message": "WaitingForNodeRef for node mk8snodegroup-e00pscvkp360b6jz5x-5592k-kj2pm"
+        },
+        "occurrenceCount": "1"
+       }
+      ],
+      "strategy": {
+       "maxUnavailable": {
+        "count": "1"
+       },
+       "maxSurge": {
+        "count": "0"
+       },
+       "drainTimeout": "600s"
+      },
+      "reconciling": true
+     }
+    },
+    "autoscaler": {
+     "status": "autoscalerStatus: Running\nclusterWide:\n  health:\n    lastProbeTime: \"2026-12-28T22:18:56Z\"\n    lastTransitionTime: \"2026-12-28T21:28:45Z\"\n    nodeCounts:\n      longUnregistered: 0\n      registered:\n        notStarted: 0\n        ready: 2\n        suspended: 0\n        total: 2\n        unready:\n          resourceUnready: 0\n          total: 0\n      unregistered: 0\n    status: Healthy\n  scaleDown:\n    lastProbeTime: \"2026-12-28T22:18:56Z\"\n    lastTransitionTime: \"2026-12-28T21:28:45Z\"\n    status: NoCandidates\n  scaleUp:\n    lastProbeTime: \"2026-12-28T22:18:56Z\"\n    lastTransitionTime: \"2026-12-28T22:18:45Z\"\n    status: InProgress\nnodeGroups:\n- health:\n    cloudProviderTarget: 1\n    lastProbeTime: null\n    lastTransitionTime: \"2026-12-28T22:11:53Z\"\n    maxSize: 1\n    minSize: 0\n    nodeCounts:\n      longUnregistered: 0\n      registered:\n        notStarted: 0\n        ready: 0\n        suspended: 0\n        total: 0\n        unready:\n          resourceUnready: 0\n          total: 0\n      unregistered: 0\n    status: Healthy\n  name: mk8snodegroup-e00pscvkp360b6jz5x\n  scaleDown:\n    lastProbeTime: \"2026-12-28T22:18:56Z\"\n    lastTransitionTime: \"2026-12-28T22:11:53Z\"\n    status: NoCandidates\n  scaleUp:\n    backoffInfo: {}\n    lastProbeTime: null\n    lastTransitionTime: null\n    status: InProgress\ntime: 2026-12-28 22:18:56.010348684 +0000 UTC\n"
+    },
+    "weights_log": "",
+    "engine_log": ""
+   }
+  }
+ ],
+ "stops": [],
+ "error": "RuntimeError: the engine is not ready",
+ "delete_seconds": 655.3,
+ "ended": 1798497003.2722604
+}
