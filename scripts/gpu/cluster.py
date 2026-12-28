@@ -179,7 +179,7 @@ class Watch:
 
     def __init__(self, api=None, cluster_id: str = "", spec: C.ClusterSpec | None = None):
         self.api, self.cluster_id, self.spec = api, cluster_id, spec
-        self.renewed = 0
+        self.renewed, self.told = 0, set()
         self.begin()
 
     def begin(self) -> None:
@@ -190,6 +190,21 @@ class Watch:
         groups = self.api.groups(self.cluster_id) if self.api else []
         return next((g for g in groups if g["metadata"]["name"] == "gpu"), None)
 
+    def tell(self, group: dict) -> None:
+        """Every new event of the group and every change of its node counts goes to the log: the
+        provider's own words on why a node does not come."""
+        status = group.get("status", {})
+        lines = [f"GPU group: {status.get('state')}, wants {status.get('targetNodeCount', 0)}, "
+                 f"has {status.get('nodeCount', 0)}, ready {status.get('readyNodeCount', 0)}"]  # fmt: skip
+        for event in status.get("events", []):
+            last = event.get("lastOccurrence", event)
+            text = last.get("error", {}).get("message") or last.get("message", "")
+            lines.append(f"GPU group: {last.get('level')} {last.get('code', '')} {text}"[:800])
+        for line in lines:
+            if line not in self.told:
+                say(line)
+        self.told = self.told.difference(x for x in self.told if ", wants " in x) | set(lines)
+
     def __call__(self) -> None:
         if not self.api or time.time() - self.looked < self.EVERY:
             return
@@ -197,6 +212,8 @@ class Watch:
         with contextlib.suppress(urllib.error.URLError):  # no answer: look again later
             self.api.refuse_quota(self.cluster_id)
             group = self.gpu_group()
+            if group:
+                self.tell(group)
             if not group or time.time() - self.since < self.PATIENCE:
                 return
             if int(group.get("status", {}).get("targetNodeCount", 0)) == 0:

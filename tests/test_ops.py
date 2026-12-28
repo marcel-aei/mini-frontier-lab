@@ -655,6 +655,19 @@ def test_an_autoscaler_that_asks_for_no_node_gets_a_group_that_begins_with_one()
     assert watch.renewed == len(made) == 1  # a node is on its way: only waiting helps
 
 
+def test_the_log_carries_the_providers_words_once(capsys):
+    session = cluster_session()
+    event = {
+        "lastOccurrence": {"level": "ERROR", "code": "NoNode", "error": {"message": "none free"}}
+    }
+    group = {"status": {"state": "RUNNING", "targetNodeCount": "1", "events": [event]}}
+    watch = session.Watch()
+    watch.tell(group)
+    watch.tell(group)
+    said = capsys.readouterr().out
+    assert said.count("none free") == 1 and said.count("wants 1, has 0") == 1
+
+
 def test_a_waiting_pod_says_what_it_waits_for():
     session = cluster_session()
     condition = {"type": "PodScheduled", "status": "False", "reason": "Unschedulable",
