@@ -251,7 +251,7 @@ def snapshot(kube: Kube, watch: Watch) -> dict:
     for name, part in parts.items():
         try:
             out[name] = part()
-        except (RuntimeError, KeyError, urllib.error.URLError) as e:
+        except (RuntimeError, KeyError, ValueError, urllib.error.URLError) as e:
             out[name] = f"not read: {e}"[:500]
     return out
 
