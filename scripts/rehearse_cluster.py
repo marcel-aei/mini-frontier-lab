@@ -63,7 +63,7 @@ def _finished(kube: S.Kube, name: str) -> str:
 def rehearse_changes(kube: S.Kube) -> None:
     """The plans in which something happens under load, shortened."""
     a = argparse.Namespace(scales="4", window=60.0)
-    end, watch = time.time() + 7200, lambda: None
+    end, watch = time.time() + 7200, S.Watch()
     for plan in (S.scaling, S.rollouts, S.drills):
         result: dict = {}
         plan(kube, result, lambda: None, end, a, watch)

@@ -26,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 from dataclasses import replace
 from pathlib import Path
@@ -40,6 +41,7 @@ CHAPTER = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes"
 QUEUE = ROOT / "act-1-rented-intelligence" / "06-the-first-customer" / "deploy" / "base"
 MOST_SECONDS = 5 * 3600  # the workflow's job ends after six hours
 SMALLEST = 2400.0  # seconds: a shorter session could not even finish one cold start
+START_AT_MOST = 2700.0  # seconds: an engine that is not ready by then will not be
 RESERVE = 900.0  # seconds kept for taking the cluster down
 
 
@@ -167,33 +169,130 @@ def first_token(kube: Kube, end: float) -> float:
         forward.terminate()
 
 
-def one_start(kube: Kube, end: float, watch=lambda: None) -> dict:
-    """One replica from nothing to its first token, with what Kubernetes noted on the way.
-    ``watch`` raises what makes waiting pointless."""
+class Watch:
+    """Looks at the provider's side while a session waits for GPU nodes: raises what makes waiting
+    pointless, and orders the node itself if the autoscaler does not. Without ``api`` (on the
+    local cluster of the rehearsal) it does nothing."""
+
+    PATIENCE = 600.0  # seconds in which the autoscaler should have asked for a node
+    EVERY = 20.0  # seconds between two looks
+
+    def __init__(self, api=None, cluster_id: str = "", spec: C.ClusterSpec | None = None):
+        self.api, self.cluster_id, self.spec = api, cluster_id, spec
+        self.renewed = 0
+        self.begin()
+
+    def begin(self) -> None:
+        """A wait for GPU nodes starts now."""
+        self.since, self.looked = time.time(), 0.0
+
+    def gpu_group(self) -> dict | None:
+        groups = self.api.groups(self.cluster_id) if self.api else []
+        return next((g for g in groups if g["metadata"]["name"] == "gpu"), None)
+
+    def __call__(self) -> None:
+        if not self.api or time.time() - self.looked < self.EVERY:
+            return
+        self.looked = time.time()
+        with contextlib.suppress(urllib.error.URLError):  # no answer: look again later
+            self.api.refuse_quota(self.cluster_id)
+            group = self.gpu_group()
+            if not group or time.time() - self.since < self.PATIENCE:
+                return
+            if int(group.get("status", {}).get("targetNodeCount", 0)) == 0:
+                say("the autoscaler asks for no GPU node: a new group that begins with one")
+                self.api.renew_group(
+                    next(g for g in self.spec.groups if g.gpu), self.cluster_id, self.spec.region
+                )
+                self.renewed += 1
+                self.begin()
+
+
+def pod_state(pod: dict | None) -> str:
+    """What a pod is waiting for, in one line."""
+    if not pod:
+        return "no pod"
+    status, waits = pod.get("status", {}), []
+    for c in status.get("conditions", []):
+        if c["type"] == "PodScheduled" and c["status"] != "True":
+            waits.append(f"{c.get('reason')}: {c.get('message', '')[:300]}")
+    for c in status.get("initContainerStatuses", []) + status.get("containerStatuses", []):
+        name, state = next(iter(c.get("state", {}).items()), ("unknown", {}))
+        waits.append(f"{c['name']} {name} {state.get('reason', '')} x{c.get('restartCount', 0)}")
+    return f"{status.get('phase')}; " + "; ".join(waits)
+
+
+def snapshot(kube: Kube, watch: Watch) -> dict:
+    """Everything that explains an engine that does not start. A part that cannot be read is
+    recorded as such: the others may still tell."""
+
+    def pods() -> list:
+        found = kube.get("-n", "model", "pods", "-l", "app=engine")["items"]
+        return [{"state": pod_state(p), "status": p["status"]} for p in found]
+
+    def events() -> list:
+        found = kube.get("-n", "model", "events")["items"]
+        return [{"at": e.get("lastTimestamp") or e.get("eventTime"), "reason": e["reason"],
+                 "object": e["involvedObject"].get("name"), "text": e["message"][:500]}
+                for e in found][-60:]  # fmt: skip
+
+    def seen() -> list:
+        return [{"name": n["metadata"]["name"], "labels": n["metadata"]["labels"], "ready": is_ready(n),
+                 "taints": n["spec"].get("taints", []), "allocatable": n["status"]["allocatable"]}
+                for n in nodes(kube)]  # fmt: skip
+
+    def logs(container: str) -> str:
+        return kube("-n", "model", "logs", "deployment/engine", "-c", container)[-5000:]
+
+    parts = {"pods": pods, "events": events, "nodes": seen, "group": watch.gpu_group,
+             "autoscaler": lambda: kube.get("-n", "kube-system", "configmap", "cluster-autoscaler-status")["data"],
+             "weights_log": lambda: logs("weights"), "engine_log": lambda: logs("engine")}  # fmt: skip
+    out = {}
+    for name, part in parts.items():
+        try:
+            out[name] = part()
+        except (RuntimeError, KeyError, urllib.error.URLError) as e:
+            out[name] = f"not read: {e}"[:500]
+    return out
+
+
+def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
+    """One replica from nothing to its first token, with what Kubernetes noted on the way, or
+    with a snapshot of the cluster if it does not come."""
+    watch, told = watch or Watch(), ""
+    watch.begin()
+    renewed = watch.renewed
     before = {n["metadata"]["name"] for n in nodes(kube)}
     asked = time.time()
     kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
 
     def ready() -> dict | None:
+        nonlocal told
         watch()
         pods = kube.get("-n", "model", "pods", "-l", "app=engine")["items"]
-        pod = next(p for p in pods if "deletionTimestamp" not in p["metadata"])
-        for c in pod["status"].get("containerStatuses", []):
+        pod = next((p for p in pods if "deletionTimestamp" not in p["metadata"]), None)
+        if (state := pod_state(pod)) != told:
+            say(f"engine: {state}")
+            told = state
+        if not pod:
+            return None
+        status = pod["status"]
+        for c in status.get("initContainerStatuses", []) + status.get("containerStatuses", []):
             if c.get("restartCount", 0) >= 2:
-                log = kube(
-                    "-n", "model", "logs", pod["metadata"]["name"], "--previous", check=False
-                )
-                raise SystemExit(f"the engine keeps crashing:\n{log[-3000:]}")
+                log = kube("-n", "model", "logs", pod["metadata"]["name"], "-c", c["name"],
+                           "--previous", check=False)  # fmt: skip
+                raise SystemExit(f"{c['name']} keeps crashing:\n{log[-3000:]}")
         ok = any(
             c["type"] == "Ready" and c["status"] == "True" for c in pod["status"]["conditions"]
         )
         return pod if ok else None
 
     try:
-        pod = wait("the engine is not ready", ready, end)
+        pod = wait("the engine is not ready", ready, min(end, asked + START_AT_MOST))
     except (TimeoutError, SystemExit) as e:
-        print(kube("-n", "model", "describe", "pods", "-l", "app=engine", check=False)[-4000:])
-        return {"error": str(e), "seconds": round(time.time() - asked, 1)}
+        say(str(e))
+        return {"error": str(e), "seconds": round(time.time() - asked, 1),
+                "groups_renewed": watch.renewed - renewed, "snapshot": snapshot(kube, watch)}  # fmt: skip
     first = first_token(kube, min(end, time.time() + 120))
     say(f"first token after {first - asked:.0f} s")
     name = pod["metadata"]["name"]
@@ -209,6 +308,8 @@ def one_start(kube: Kube, end: float, watch=lambda: None) -> dict:
     ]
     return {
         "seconds": round(first - asked, 1),
+        "groups_renewed": watch.renewed - renewed,
+        "node_ordered_after": round(watch.since - asked, 1) if watch.renewed > renewed else None,
         "stages": coldstart.stages(pod, node, asked, first),
         "new_node": node["metadata"]["name"] not in before,
         "node": {"labels": node["metadata"]["labels"], "info": node["status"]["nodeInfo"],
@@ -265,6 +366,7 @@ def night(kube: Kube, requests: list, name: str, end: float, shift: int = 0) -> 
 
 def engines(kube: Kube, count: int, end: float, watch) -> None:
     """``count`` replicas of the engine, ready and known to the gateway."""
+    watch.begin()
     kube("-n", "model", "scale", "deployment/engine", f"--replicas={count}")
 
     def ready() -> bool:
@@ -527,7 +629,7 @@ def bringup(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         result["starts"].append(one_start(kube, end, watch))
         save()
         if "error" in result["starts"][-1]:
-            break
+            raise RuntimeError(result["starts"][-1]["error"])
         result["stops"].append(one_stop(kube, end))
         save()
 
@@ -610,8 +712,7 @@ def session(a) -> None:
             for g in (g for g in spec.groups if not g.gpu):
                 api.add_group(g, cluster_id, spec.region)
 
-            def watch() -> None:
-                api.refuse_quota(cluster_id)
+            watch = Watch(api, cluster_id, spec)
 
             def small_nodes_ready() -> bool:
                 watch()
@@ -628,7 +729,7 @@ def session(a) -> None:
             save()
             if set(result["regions"]) != {spec.region}:
                 raise RuntimeError(f"nodes in {result['regions']} instead of {spec.region}")
-            install(kube, CHAPTER / "deploy" / "base", end)
+            install(kube, CHAPTER / "deploy" / "base", end + 300)  # after the session's own end
             try:  # chapter 06's queue is a finding of its own, not a reason to stop
                 result["queue"] = queue(kube)
             except (RuntimeError, ValueError) as e:

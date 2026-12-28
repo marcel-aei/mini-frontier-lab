@@ -111,8 +111,9 @@ def cluster_body(spec: ClusterSpec, project: str, name: str, subnet: str = "") -
     }
 
 
-def group_body(g: Group, cluster_id: str, region: str) -> dict:
-    """The request that creates one group. GPU nodes carry a taint, so nothing that does not
+def group_body(g: Group, cluster_id: str, region: str, first: int | None = None) -> dict:
+    """The request that creates one group, which begins with ``first`` nodes (default: its
+    smallest number). GPU nodes carry a taint, so nothing that does not
     need a GPU keeps one running."""
     platform, preset = g.machine.split("/")
     template: dict = {
@@ -131,6 +132,8 @@ def group_body(g: Group, cluster_id: str, region: str) -> dict:
         spec["fixedNodeCount"] = str(g.least)
     else:
         spec["autoscaling"] = {"minNodeCount": str(g.least), "maxNodeCount": str(g.most)}
+        if first is not None:
+            spec["autoscaling"]["initialNodeCount"] = str(first)
     return {"metadata": {"parentId": cluster_id, "name": g.name}, "spec": spec}
 
 
@@ -231,6 +234,20 @@ class Nebius:
 
     def add_group(self, group: Group, cluster_id: str, region: str) -> str:
         return self.call("POST", self.GROUPS, group_body(group, cluster_id, region))["resourceId"]
+
+    def renew_group(self, group: Group, cluster_id: str, region: str) -> str:
+        """A new group in place of the one with this name; it begins with one node. For an
+        autoscaler that does not see that a node of an empty group would help."""
+        for g in self.groups(cluster_id):
+            if g["metadata"]["name"] == group.name:
+                self.call("DELETE", f"{self.GROUPS}/{g['metadata']['id']}")
+        end = self.clock() + 300
+        while any(g["metadata"]["name"] == group.name for g in self.groups(cluster_id)):
+            if self.clock() > end:
+                raise TimeoutError(f"group {group.name} is not deleted")
+            self.sleep(5)
+        body = group_body(group, cluster_id, region, first=1)
+        return self.call("POST", self.GROUPS, body)["resourceId"]
 
     def groups(self, cluster_id: str) -> list[dict]:
         return self._items(self.GROUPS, cluster_id)

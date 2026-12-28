@@ -618,13 +618,54 @@ def test_the_gateway_tells_the_autoscaler_how_much_is_open(start):
         assert json.load(r) == {"open": 0, "replicas": 1}
 
 
-def test_a_session_ends_even_if_something_hangs():
+def cluster_session():
     import importlib.util
 
     path = Path(__file__).resolve().parents[1] / "scripts" / "gpu" / "cluster.py"
     spec = importlib.util.spec_from_file_location("cluster_session", path)
     session = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(session)
+    return session
+
+
+def test_an_autoscaler_that_asks_for_no_node_gets_a_group_that_begins_with_one():
+    session, groups, made = cluster_session(), [], []
+
+    def call(method, path, body=None, query=None):
+        if method == "POST":
+            made.append(body)
+            groups.append(
+                {"metadata": {"id": "new", "name": "gpu"}, "status": {"targetNodeCount": "1"}}
+            )
+            return {"resourceId": "new"}
+        if method == "DELETE":
+            groups.clear()
+        return {"items": list(groups)}
+
+    groups.append({"metadata": {"id": "old", "name": "gpu"}, "status": {}})
+    watch = session.Watch(C.Nebius("p", call, sleep=lambda s: None), "c", C.ClusterSpec())
+    watch()
+    assert not made  # the autoscaler still has time
+    watch.since, watch.looked = 0.0, 0.0
+    watch()
+    assert made[0]["spec"]["autoscaling"] == {
+        "minNodeCount": "0", "maxNodeCount": "1", "initialNodeCount": "1"}  # fmt: skip
+    watch.since, watch.looked = 0.0, 0.0
+    watch()
+    assert watch.renewed == len(made) == 1  # a node is on its way: only waiting helps
+
+
+def test_a_waiting_pod_says_what_it_waits_for():
+    session = cluster_session()
+    condition = {"type": "PodScheduled", "status": "False", "reason": "Unschedulable",
+                 "message": "0/2 nodes are available"}  # fmt: skip
+    pod = {"status": {"phase": "Pending", "conditions": [condition]}}
+    assert "Unschedulable: 0/2 nodes" in session.pod_state(pod)
+    assert session.pod_state(None) == "no pod"
+
+
+def test_a_session_ends_even_if_something_hangs():
+    session = cluster_session()
     kube, began = session.Kube(), time.time()
     kube.base = ["sleep"]
     with pytest.raises(RuntimeError, match="no answer"):
