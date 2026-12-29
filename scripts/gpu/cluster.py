@@ -18,6 +18,7 @@ import argparse
 import base64
 import contextlib
 import json
+import lzma
 import os
 import secrets
 import signal
@@ -412,18 +413,34 @@ def gateway_lines(kube: Kube):
     (name,) = [p["metadata"]["name"] for p in pods if "deletionTimestamp" not in p["metadata"]]
     lines: list[dict] = []
     with tempfile.TemporaryFile("w+") as f:
-        follow = subprocess.Popen(
-            [*kube.base, "-n", "model", "logs", "-f", "--tail=0", name], stdout=f
-        )
+        follow, over = [], threading.Event()
+
+        def keep_following() -> None:  # a connection that breaks must not end the record
+            since = "--tail=0"
+            while not over.is_set():
+                began = time.time()
+                follow[:] = [subprocess.Popen(
+                    [*kube.base, "-n", "model", "logs", "-f", since, name], stdout=f)]  # fmt: skip
+                follow[0].wait()
+                if not over.wait(1):
+                    # everything since the broken one began: lines that come twice are dropped below
+                    since = f"--since={time.time() - began + 5:.0f}s"
+                    say("the gateway's log broke off: following it again")
+
+        side = threading.Thread(target=keep_following, daemon=True)
+        side.start()
         time.sleep(2)
         try:
             yield lines
         finally:
             time.sleep(3)
-            follow.terminate()
-            follow.wait()
+            over.set()
+            follow[0].terminate()
+            side.join()
             f.seek(0)
-            lines += [json.loads(x) for x in f if x.endswith("}\n")]
+            for x in dict.fromkeys(f):
+                with contextlib.suppress(ValueError):  # half a line, where the connection broke
+                    lines.append(json.loads(x))
 
 
 def loaded(kube: Kube, scale: float, seconds: float = 300.0, shift: int = 0,
@@ -791,8 +808,8 @@ def session(a) -> None:
     def save() -> None:
         parts = {k: len(v) for k, v in result.items() if isinstance(v, list)}
         say(f"saved: {parts} {result.get('error', '')}")
-        file = out / f"{a.plan}.json"
-        file.write_text(json.dumps(result, indent=1) + "\n")
+        file = out / f"{a.plan}.json.xz"  # read again by lab.ops.examples.gpu
+        file.write_bytes(lzma.compress(json.dumps(result, separators=(",", ":")).encode()))
         store.upload(file, f"{bucket}/runs/{run_id}/")
 
     api, cluster_id = provider(), None

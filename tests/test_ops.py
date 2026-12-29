@@ -801,3 +801,23 @@ def test_a_failed_creation_counts_as_a_refusal():
     event = {"occurrenceCount": "2", "lastOccurrence": {"code": "ComputeInstanceOperationFailed"}}
     group = {"metadata": {"id": "g", "name": "gpu"}, "status": {"events": [event]}}
     assert C.Nebius("p", lambda *a: {"items": [group]}).refusals("c") == 2
+
+
+def test_a_log_that_breaks_off_is_followed_again(tmp_path):
+    session = cluster_session()
+    kubectl = tmp_path / "kubectl"  # breaks off in the middle of its second line, once
+    kubectl.write_text(f"""#!/bin/bash
+if [ -e {tmp_path}/broken ]; then printf '{{"id": 1}}\\n{{"id": 2}}\\n{{"id": 3}}\\n'; exec sleep 60; fi
+touch {tmp_path}/broken; printf '{{"id": 1}}\\n{{"id"'
+""")
+    kubectl.chmod(0o755)
+
+    class Kube:
+        base = [str(kubectl)]
+
+        def get(self, *args):
+            return {"items": [{"metadata": {"name": "gateway-1"}}]}
+
+    with session.gateway_lines(Kube()) as lines:
+        pass
+    assert {x["id"] for x in lines} >= {2, 3}
