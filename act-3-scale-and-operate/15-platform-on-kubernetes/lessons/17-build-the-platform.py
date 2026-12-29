@@ -14,7 +14,7 @@ with ``make stage CHAPTER=15``. Every commit turns another group of tests green:
 5. The load generator, the bill and its split, and the readout of the recordings. The checkpoint
    is green.
 
-This script is the acceptance run at the end: four orders against the guards, one outage through
+This script is the acceptance run at the end: three orders against the guards, one outage through
 the real gateway, the alarms on a failed hour, and the bill of a working day.
 
     uv run python act-3-scale-and-operate/15-platform-on-kubernetes/lessons/17-build-the-platform.py
@@ -78,6 +78,7 @@ def show_alarms() -> None:
         at = budget.rings(missed, month, 0.99, alarm)
         when = "stays silent" if at is None else f"rings after {at - begin + 1} minutes"
         print(f"  {alarm.name:7s} {when}{', and wakes somebody' if alarm.wakes and at else ''}")
+    print("  (the longer windows hold the empty night before: a few minutes are a large share)")
     print(
         f"  requests per version until a loss from 44 to 40 percent shows: {canary.needed(0.44, 0.40):,}"
     )
@@ -91,7 +92,7 @@ def show_bill() -> None:
     for name, rule in (("per token", costs.by_tokens), ("by cause", costs.by_cause)):
         now, then = rule(use), rule(less)
         print(f"  {name:10s}", ", ".join(f"{t} {usd:.2f}" for t, usd in now.items()),
-              f"; the shop on a day without batches: {then['shop']:.2f}")  # fmt: skip
+              f"\n{'':12s} the shop on a day without batches: {then['shop']:.2f}")  # fmt: skip
 
 
 if __name__ == "__main__":
