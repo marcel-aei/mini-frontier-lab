@@ -673,3 +673,15 @@ def test_a_session_ends_even_if_something_hangs():
     with pytest.raises(TimeoutError, match="time is over"), session.no_longer_than(1):
         kube("30")
     assert time.time() - began < 5
+
+
+def test_a_gpu_on_demand_is_paid_from_the_order_until_its_node_is_gone():
+    from lab.ops import costs
+
+    one = costs.on_demand([100.0], start=600, empty=60)
+    assert (one.paid_seconds, one.orders, one.late) == (660, 1, 1)
+    # the second comes while the node starts, the third keeps it, the fourth orders a new one
+    day = costs.on_demand([0.0, 10.0, 650.0, 2000.0], start=600, empty=60)
+    assert (day.paid_seconds, day.orders, day.late) == (710 + 660, 2, 3)
+    assert costs.night(700, 600, 60).paid_seconds == 1360
+    assert costs.always().usd > day.usd
