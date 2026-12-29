@@ -24,7 +24,7 @@ from lab.serve.examples import OBJECTIVES
 
 OUT = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "15" / "sim.json"
 SCALE, SEED, WINDOW, MOST = 64, 15, (8.85, 8.85 + 2000 / 3600), 3
-START_SECONDS = 360.0  # assumed until the cold start is measured (lesson 15.3)
+START_SECONDS = 658.0  # measured: a start from no GPU node (run k8s-bringup, lesson 15.3)
 TARGETS = {"gpu": (0.5, 0.7, 0.8, 0.9, 0.95), "waiting": (1, 3, 10, 30),
            "cache": (0.02, 0.05, 0.2, 0.5), "open": (15, 25, 35, 50, 80)}  # fmt: skip
 
