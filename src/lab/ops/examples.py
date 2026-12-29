@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import lzma
+import re
 from functools import cache
 
 from lab.core.config import FIXTURES_DIR
+from lab.ops import coldstart
 
 
 @cache
@@ -48,3 +50,30 @@ def nights() -> list[dict]:
         out.append({"start": n["seconds"] - work - empty, "work": work, "empty": empty,
                     "batches": s["batches"], "done": s["done"], "tokens": s["completion_tokens"]})  # fmt: skip
     return out
+
+
+START = "k8s-start-20261229-200123"
+
+
+def started(found: str) -> list[dict]:
+    """The three starts that found ``nothing``, the ``image``, or ``image, weights, kernels``."""
+    return [s for s in gpu(START)["starts"] if s["found"] == found]
+
+
+def pull_seconds(start: dict) -> float:
+    """How long the engine's image took to arrive, by the cluster's own event; 0 if it was there."""
+    for e in start["events"]:
+        if m := re.search(r"pulled image \"vllm.* in (?:(\d+)m)?([\d.]+)s \(", e["text"]):
+            return 60 * int(m[1] or 0) + float(m[2])
+    return 0.0
+
+
+def phases(start: dict) -> dict[str, float]:
+    """The engine's own stage of a start, by its log (``coldstart.engine_phases``)."""
+    began = [e["at"] for e in start["events"] if e["reason"] == "Started"][-1]
+    return coldstart.engine_phases(began, start["engine_log"])
+
+
+def mean(rows: list[dict[str, float]]) -> dict[str, float]:
+    """Stage by stage over several starts."""
+    return {k: sum(r[k] for r in rows) / len(rows) for k in rows[0]}
