@@ -635,10 +635,10 @@ def test_a_provider_without_a_free_machine_ends_the_wait():
     group = {"metadata": {"id": "g", "name": "gpu"}, "status": {"events": [event]}}
     watch = session.Watch(C.Nebius("p", lambda *a: {"items": [group]}), "c")
     watch()  # what was refused before this wait does not count
-    event["occurrenceCount"], watch.looked = "4", 0.0
+    event["occurrenceCount"], watch.looked = "6", 0.0
     watch()
-    event["occurrenceCount"], watch.looked = "5", 0.0
-    with pytest.raises(C.NoCapacity, match="2 attempts"):
+    event["occurrenceCount"], watch.looked = "7", 0.0
+    with pytest.raises(C.NoCapacity, match="4 attempts"):
         watch()
 
 

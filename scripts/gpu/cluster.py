@@ -41,7 +41,7 @@ CHAPTER = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes"
 QUEUE = ROOT / "act-1-rented-intelligence" / "06-the-first-customer" / "deploy" / "base"
 MOST_SECONDS = 5 * 3600  # the workflow's job ends after six hours
 SMALLEST = 2400.0  # seconds: a shorter session could not even finish one cold start
-START_AT_MOST = 2700.0  # seconds: an engine that is not ready by then will not be
+START_AT_MOST = 3600.0  # seconds: an engine that is not ready by then will not be
 RESERVE = 900.0  # seconds kept for taking the cluster down
 
 
@@ -173,7 +173,9 @@ class Watch:
     """Looks at the provider's side while a session waits for GPU nodes: raises what makes waiting
     pointless. Without ``api`` (on the local cluster of the rehearsal) it does nothing."""
 
-    REFUSALS = 2  # so often in one wait the provider may have no machine free
+    REFUSALS = (
+        4  # so often in one wait the provider may have no machine free; a try takes 5 to 10 min
+    )
     EVERY = 20.0  # seconds between two looks
 
     def __init__(self, api=None, cluster_id: str = ""):
@@ -351,16 +353,19 @@ def play(kube: Kube, requests: list, origin: float, shift: int = 0) -> list[dict
     return [json.loads(x) for x in out.splitlines()]
 
 
-def night(kube: Kube, requests: list, name: str, end: float, shift: int = 0) -> dict:
+def night(kube: Kube, requests: list, name: str, end: float, watch,
+          shift: int = 0) -> dict:  # fmt: skip
     """One run of the night's job over the batches among ``requests``: its own summary, and when the
     engine's pod and the GPU node were gone after it."""
     work = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "night-work", "namespace": "model"},
             "data": {"requests.jsonl": load.night_work(requests, shift)}}  # fmt: skip
     kube("apply", "-f", "-", text=json.dumps(work))
     begin = time.time()
+    watch.begin()
     kube("-n", "model", "create", "job", name, "--from=cronjob/night")
 
     def ended() -> dict | None:
+        watch()
         status = kube.get("-n", "model", "job", name)["status"]
         if status.get("failed"):
             raise SystemExit(kube("-n", "model", "logs", f"job/{name}", check=False)[-3000:])
@@ -383,7 +388,7 @@ def engines(kube: Kube, count: int, end: float, watch) -> None:
             kube.get("-n", "model", "deployment", "engine")["status"].get("readyReplicas") == count
         )
 
-    wait(f"{count} engines are not ready", ready, min(end, time.time() + 1800), 5)
+    wait(f"{count} engines are not ready", ready, min(end, time.time() + START_AT_MOST), 5)
     time.sleep(35)  # the cluster's names are cached for up to 30 seconds
 
 
@@ -439,7 +444,7 @@ def nights(kube: Kube, result: dict, save, end: float, a, watch) -> None:
             result["stopped_early"] = "less than 40 minutes left"
             break
         with gateway_lines(kube) as lines:
-            row = night(kube, day, f"night-{i + 1}", end, shift=1000 * i)
+            row = night(kube, day, f"night-{i + 1}", end, watch, shift=1000 * i)
         result["nights"].append(row | {"gateway": lines})
         save()
 

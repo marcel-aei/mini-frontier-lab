@@ -119,7 +119,7 @@ def main() -> None:
 
     batches = [r for r in S.peak(32, 60) if r.cls == "batch"]
     with S.gateway_lines(kube) as lines:
-        summary = S.night(kube, batches, "night-1", time.time() + 300)["summary"]
+        summary = S.night(kube, batches, "night-1", time.time() + 300, S.Watch())["summary"]
     print("night:", summary, flush=True)
     assert summary["done"] == len(load.tasks(batches)) > 20 and summary["for_a_person"] == 0
     served = [x for x in lines if x["status"] == 200]
