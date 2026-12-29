@@ -269,14 +269,19 @@ def snapshot(kube: Kube, watch: Watch) -> dict:
     return out
 
 
-def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
-    """One replica from nothing to its first token, with what Kubernetes noted on the way, or
-    with a snapshot of the cluster if it does not come."""
+def one_start(kube: Kube, end: float, watch: Watch | None = None, order=None,
+              restarts: int = 0) -> dict:  # fmt: skip
+    """One replica from ``order`` (default: one more replica) to its first token, with what
+    Kubernetes noted on the way, or with a snapshot of the cluster if it does not come. After an
+    order that restarts the engine in its pod, ``restarts`` is the count that proves it."""
     watch, told = watch or Watch(), ""
     watch.begin()
     before = {n["metadata"]["name"] for n in nodes(kube)}
     asked = time.time()
-    kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
+    if order:
+        order()
+    else:
+        kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
 
     def ready() -> dict | None:
         nonlocal told
@@ -297,7 +302,8 @@ def one_start(kube: Kube, end: float, watch: Watch | None = None) -> dict:
         ok = any(
             c["type"] == "Ready" and c["status"] == "True" for c in pod["status"]["conditions"]
         )
-        return pod if ok else None
+        done = [c.get("restartCount", 0) for c in status.get("containerStatuses", [])]
+        return pod if ok and min(done, default=0) >= restarts else None
 
     try:
         pod = wait("the engine is not ready", ready, min(end, asked + START_AT_MOST))
@@ -647,6 +653,39 @@ def bringup(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         save()
 
 
+def starts(kube: Kube, result: dict, save, end: float, a, watch) -> None:
+    """What shortens a start. Each round: from no GPU node, with an image whose layers come in
+    parallel; then a new pod on the same node, which finds the image there; then the engine
+    restarted in its pod, which finds the weights and its own compiled kernels there as well."""
+
+    def new_pod() -> None:
+        kube("-n", "model", "delete", "pod", "-l", "app=engine", "--wait=false")
+
+    def restart() -> None:
+        kube("-n", "model", "exec", "deployment/engine", "-c", "engine", "--", "sh", "-c", "kill 1")
+
+    result["starts"], result["stops"] = [], []
+    for _ in range(a.starts):
+        if end - time.time() < 2400:
+            result["stopped_early"] = "less than 40 minutes left"
+            break
+        for found, order, restarts in (("nothing", None, 0), ("image", new_pod, 0),
+                                       ("image, weights, kernels", restart, 1)):  # fmt: skip
+            say(f"a start that finds {found}")
+            row = one_start(kube, end, watch, order, restarts)
+            result["starts"].append({"found": found, **row})
+            save()
+            if "error" in row:
+                raise RuntimeError(row["error"])
+        result["stops"].append(one_stop(kube, end))
+        save()
+
+
+def parallel_pull() -> C.ClusterSpec:
+    small, gpu = C.ClusterSpec().groups
+    return C.ClusterSpec(groups=(small, replace(gpu, pull="PARALLEL")))
+
+
 def with_load(gpus: int) -> C.ClusterSpec:
     """The cluster of the measurements under load: the generator gets a node of its own."""
     small, gpu = C.ClusterSpec().groups
@@ -656,6 +695,7 @@ def with_load(gpus: int) -> C.ClusterSpec:
 
 PLANS = {
     "k8s-bringup": (C.ClusterSpec(), bringup),
+    "k8s-start": (parallel_pull(), starts),
     "k8s-night": (C.ClusterSpec(), nights),
     "k8s-load": (with_load(1), loads),
     "k8s-route": (with_load(2), routes),

@@ -719,3 +719,10 @@ def test_the_recorded_cold_starts_add_up():
         assert phases["weights on the GPU"] < 3 < phases["first step"]
     assert first["seconds"] == pytest.approx(costs.START_SECONDS, abs=1)
     assert run["stops"][0]["node_seconds"] == pytest.approx(costs.EMPTY_SECONDS, abs=1)
+
+
+def test_a_group_may_fetch_the_layers_of_an_image_in_parallel():
+    plain, soci = C.Group("gpu", C.L40S, 0, 1), C.Group("gpu", C.L40S, 0, 1, pull="PARALLEL")
+    bodies = [C.group_body(g, "c", "eu-north1")["spec"]["template"] for g in (plain, soci)]
+    assert "containerRuntime" not in bodies[0]
+    assert bodies[1]["containerRuntime"] == {"sociPullMode": "PARALLEL"}

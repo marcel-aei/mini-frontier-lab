@@ -51,6 +51,7 @@ class Group:
     most: int
     disk_gb: int = 64
     preemptible: bool = False
+    pull: str = ""  # "PARALLEL": the layers of an image are fetched and unpacked at the same time
 
     @property
     def gpu(self) -> bool:
@@ -127,6 +128,8 @@ def group_body(g: Group, cluster_id: str, region: str) -> dict:
     if g.gpu:
         template["gpuSettings"] = {"driversPreset": "cuda13.0"}
         template["taints"] = [{"key": GPU_TAINT, "value": "present", "effect": "NO_SCHEDULE"}]
+    if g.pull:
+        template["containerRuntime"] = {"sociPullMode": g.pull}
     if g.preemptible:
         template |= {"preemptible": {}, "followsSpotPrice": {}}
     spec: dict = {"template": template}

@@ -103,6 +103,15 @@ def main() -> None:
     assert probe(kube, "gateway"), "the gateway must reach the engine"
     assert not probe(kube, "stranger"), "nobody else may"
 
+    again: dict = {}
+    S.one_stop(kube, time.time() + 120)
+    a = argparse.Namespace(starts=1)
+    S.starts(kube, again, lambda: None, time.time() + 7200, a, S.Watch())
+    print("starts:", [(s["found"], s["seconds"]) for s in again["starts"]], flush=True)
+    assert len(again["starts"]) == 3
+    kube("-n", "model", "scale", "deployment/engine", "--replicas=1")
+    kube("-n", "model", "rollout", "status", "deployment/engine", "--timeout=180s")
+
     asked = S.peak(4, 30)
     for pick in ("prefix", "turn"):
         kube("-n", "model", "set", "env", "deployment/gateway", f"PICK={pick}")
