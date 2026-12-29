@@ -7,6 +7,7 @@ whole cold start, so that no second is counted twice and none is lost.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import datetime
 
@@ -55,4 +56,24 @@ def stages(pod: Mapping, node: Mapping, asked: float, first_token: float) -> dic
     for stage, end in times(pod, node, asked, first_token).items():
         out[stage] = round(end - last, 2)
         last = end
+    return out
+
+
+# lines of the engine's log at which a phase of its own start ends
+MARKS = {
+    "programs loaded": "Loading model from scratch",
+    "weights on the GPU": "Model loading took",
+    "first step": "Available KV cache memory",
+    "graphs recorded": "init engine",
+}
+
+
+def engine_phases(started: str, log: str) -> dict[str, float]:
+    """Seconds of the engine's own start by its log; ``started`` is the container's start."""
+    out, last = {}, seconds(started)
+    for phase, mark in MARKS.items():
+        line = next(x for x in log.splitlines() if mark in x)
+        stamp = re.search(r"\d\d-\d\d \d\d:\d\d:\d\d", line).group()
+        end = seconds(f"{started[:4]}-{stamp.replace(' ', 'T')}Z")
+        out[phase], last = end - last, end
     return out

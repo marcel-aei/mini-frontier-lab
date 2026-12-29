@@ -22,3 +22,13 @@ def fixed(least: int) -> dict:
 def followed(signal: str) -> list[dict]:
     """The runs that follow ``signal``, by target."""
     return [r for r in fleets()["runs"] if r["signal"] == signal and r["target"] < 1e9]
+
+
+@cache
+def gpu(run: str) -> dict:
+    """What a session on a rented cluster recorded (``scripts/gpu/cluster.py``), by its run id."""
+    plan = run.rsplit("-", 2)[0]
+    return json.loads((FIXTURES_DIR / "15" / "gpu" / run / f"{plan}.json").read_text())
+
+
+BRINGUP = "k8s-bringup-20261228-224557"

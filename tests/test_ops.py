@@ -685,3 +685,37 @@ def test_a_gpu_on_demand_is_paid_from_the_order_until_its_node_is_gone():
     assert (day.paid_seconds, day.orders, day.late) == (710 + 660, 2, 3)
     assert costs.night(700, 600, 60).paid_seconds == 1360
     assert costs.always().usd > day.usd
+
+
+def test_what_the_manifests_let_out():
+    from lab.ops import residency as R
+
+    assert set(R.NAMED_EU["Nebius"]) - set(R.outside(R.NAMED_EU["Nebius"])) == set(C.EU_REGIONS)
+    base = docs("base")
+    (engine,) = [d for d in base if d["kind"] == "Deployment" and d["metadata"]["name"] == "engine"]
+    pod = engine["spec"]["template"]["spec"]
+    assert R.may_start(pod, {"lab/region": "eu-north1"})
+    assert not R.may_start(pod, {"lab/region": "eu-north2"}) and not R.may_start(pod, {})
+    assert R.may_start({}, {})  # a pod without the rule starts anywhere
+    rules = [d for d in base if d["kind"] == "NetworkPolicy"]
+    assert not R.may_connect(rules, "night", "10.0.0.1", 8000)
+    assert not R.may_connect(rules, "load", "203.0.113.10")
+    assert not R.may_connect(rules, "engine", "10.0.0.1")
+    assert not R.may_connect(rules, "engine", "203.0.113.10", 80)
+    assert R.may_connect(rules, "engine", "203.0.113.10")  # the weights: any public HTTPS address
+    assert R.may_connect([], "engine", "203.0.113.10", 80)  # no policy, no limit
+
+
+def test_the_recorded_cold_starts_add_up():
+    from lab.ops import costs, examples
+
+    run = examples.gpu(examples.BRINGUP)
+    first, second = run["starts"]
+    for s in (first, second):
+        assert sum(s["stages"].values()) == pytest.approx(s["seconds"], abs=0.2)
+        begun = [e["at"] for e in s["events"] if e["reason"] == "Started"][-1]
+        phases = coldstart.engine_phases(begun, s["engine_log"])
+        assert 90 < sum(phases.values()) < s["stages"]["engine"]
+        assert phases["weights on the GPU"] < 3 < phases["first step"]
+    assert first["seconds"] == pytest.approx(costs.START_SECONDS, abs=1)
+    assert run["stops"][0]["node_seconds"] == pytest.approx(costs.EMPTY_SECONDS, abs=1)
