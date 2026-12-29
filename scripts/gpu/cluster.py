@@ -710,7 +710,7 @@ def parallel_pull() -> C.ClusterSpec:
 
 def with_load(gpus: int) -> C.ClusterSpec:
     """The cluster of the measurements under load: the generator gets a node of its own."""
-    small, gpu = C.ClusterSpec().groups
+    small, gpu = parallel_pull().groups  # the quicker start of lesson 15.4
     generator = C.Group("load", "cpu-d3/8vcpu-32gb", 1, 1)
     return C.ClusterSpec(groups=(small, generator, replace(gpu, most=gpus)))
 
