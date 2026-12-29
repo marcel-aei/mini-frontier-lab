@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import yaml
 
-from lab.ops import budget, canary, coldstart, fleet, load, routes
+from lab.ops import budget, canary, coldstart, costs, fakes, fleet, load, routes
 from lab.ops import cluster as C
 from lab.ops.pod import deadman, gateway, night, recorded, scaler, standin
 from lab.ops.pod import load as generator
@@ -726,3 +726,24 @@ def test_a_group_may_fetch_the_layers_of_an_image_in_parallel():
     bodies = [C.group_body(g, "c", "eu-north1")["spec"]["template"] for g in (plain, soci)]
     assert "containerRuntime" not in bodies[0]
     assert bodies[1]["containerRuntime"] == {"sociPullMode": "PARALLEL"}
+
+
+def test_a_bill_is_split_without_a_rest_and_by_cause_nobody_pays_more_than_alone():
+    use = costs.teams(traffic.day())
+    total = costs.platform_usd(use.values())
+    shares = costs.by_cause(use)
+    assert sum(shares.values()) == pytest.approx(total)
+    assert sum(costs.by_tokens(use).values()) == pytest.approx(total)
+    for name, usd in shares.items():
+        others = costs.platform_usd([t for n, t in use.items() if n != name])
+        assert total - others <= usd <= costs.platform_usd([use[name]])
+
+
+def test_a_batch_waits_while_no_gpu_runs_and_a_chat_goes_to_the_api():
+    api = fakes.Place("api")
+    entrance = fakes.Door(None, api)
+    assert entrance.ask("a batch", "batch", left=3600) == "wait"
+    assert entrance.ask("a chat", "chat", clean=True) == "api"
+    assert entrance.ask("a chat with a name in it", "chat") == "person"
+    assert api.seen == ["a chat"]
+    entrance.close(), api.close()
