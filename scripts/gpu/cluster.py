@@ -32,6 +32,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from lab.core import compute, store
+from lab.core.cost import machine_price
 from lab.ops import cluster as C
 from lab.ops import coldstart, load
 from lab.serve import traffic
@@ -39,7 +40,8 @@ from lab.serve import traffic
 ROOT = Path(__file__).resolve().parents[2]
 CHAPTER = ROOT / "act-3-scale-and-operate" / "15-platform-on-kubernetes"
 QUEUE = ROOT / "act-1-rented-intelligence" / "06-the-first-customer" / "deploy" / "base"
-MOST_SECONDS = 5 * 3600  # the workflow's job ends after six hours
+MOST_SECONDS = 4.5 * 3600
+JOB_SECONDS = 330 * 60  # the workflow's job ends after 345 minutes
 SMALLEST = 2400.0  # seconds: a shorter session could not even finish one cold start
 START_AT_MOST = 3600.0  # seconds: an engine that is not ready by then will not be
 RESERVE = 900.0  # seconds kept for taking the cluster down
@@ -198,7 +200,10 @@ class Watch:
                  f"has {status.get('nodeCount', 0)}, ready {status.get('readyNodeCount', 0)}"]  # fmt: skip
         for event in status.get("events", []):
             last = event.get("lastOccurrence", event)
-            text = last.get("error", {}).get("message") or last.get("message", "")
+            error = last.get("error", {})
+            text = error.get("message") or last.get("message", "")
+            if error.get("details"):
+                text += f" {json.dumps(error['details'])}"
             lines.append(f"GPU group: {last.get('level')} {last.get('code', '')} {text}"[:800])
         for line in lines:
             if line not in self.told:
@@ -717,18 +722,53 @@ def provider() -> C.Nebius:
     return C.Nebius(p.project, p.call, p.subnet)
 
 
+def with_gpu(spec: C.ClusterSpec, machine: str, preemptible: bool) -> C.ClusterSpec:
+    return replace(spec, groups=tuple(
+        replace(g, machine=machine, preemptible=preemptible) if g.gpu else g for g in spec.groups))  # fmt: skip
+
+
+def free_machine(api, region: str, hosts: list[str], need: int, preemptible: bool, until: float,
+                 every: float = 120.0) -> str:  # fmt: skip
+    """The first of ``hosts`` of which the provider has ``need`` machines free. Looks again until
+    ``until``: nothing is rented yet, so this wait costs nothing. If the provider does not tell,
+    the first one is tried."""
+    kind, told = "preemptible" if preemptible else "on demand", ""
+    while True:
+        try:
+            advice = api.advice(region)
+        except (RuntimeError, KeyError, urllib.error.URLError) as e:
+            say(f"the provider does not say what is free ({str(e)[:300]}): trying {hosts[0]}")
+            return hosts[0]
+        rows = {h: advice.get(h, {}) for h in hosts}
+        if (line := "; ".join(f"{h}: {r}" for h, r in rows.items())) != told:
+            say(f"free now: {line}; needed: {need} {kind}")
+            told = line
+        for h, row in rows.items():
+            if row.get(kind, 0) >= need:
+                return h
+        if time.time() + every > until:
+            raise SystemExit(f"no {need} machines free ({kind}): nothing was rented")
+        time.sleep(every)
+
+
 def session(a) -> None:
     spec, measure = PLANS[a.plan]
-    machine = C.L40S_HOSTS[a.host]
-    spec = replace(
-        spec, groups=tuple(replace(g, machine=machine) if g.gpu else g for g in spec.groups)
-    )
+    # the dearest host sets the time that the money allows, whichever is free later
+    hosts = sorted(C.L40S_HOSTS.values() if a.host == "any" else [C.L40S_HOSTS[a.host]],
+                   key=machine_price, reverse=True)  # fmt: skip
+    spec = with_gpu(spec, hosts[0], a.preemptible)
     a.window = a.window or WINDOWS.get(a.plan, 0.0)
     if wrong := C.check(spec):
         sys.exit("; ".join(wrong))
     room = min(spec.seconds_for(a.max_usd, RESERVE), MOST_SECONDS)
     if room < SMALLEST:
         sys.exit(f"{a.max_usd} USD are too little for {a.plan}: not started")
+    if not a.dry_run:
+        need = sum(g.most for g in spec.groups if g.gpu)
+        wait_at_most = min(a.wait * 60, JOB_SECONDS - room - RESERVE)
+        machine = free_machine(provider(), spec.region, hosts, need, a.preemptible,
+                               time.time() + wait_at_most)  # fmt: skip
+        spec = with_gpu(spec, machine, a.preemptible)
     run_id = f"{a.plan}-{time.strftime('%Y%m%d-%H%M%S')}"
     end = time.time() + room
     name = compute.instance_name(run_id, end + RESERVE)
@@ -745,7 +785,7 @@ def session(a) -> None:
     if not bucket:
         sys.exit("STORE_BUCKET is not set: the results would be lost")
     out.mkdir(parents=True, exist_ok=True)
-    result: dict = {"run": run_id, "plan": a.plan, "gpu_machine": machine, "commit": os.environ.get("GITHUB_SHA", ""),
+    result: dict = {"run": run_id, "plan": a.plan, "gpu_machine": machine, "preemptible": a.preemptible, "commit": os.environ.get("GITHUB_SHA", ""),
                     "usd_per_hour_at_most": spec.usd_per_hour(), "began": time.time()}  # fmt: skip
 
     def save() -> None:
@@ -828,7 +868,23 @@ def main() -> None:
     s = sub.add_parser("session")
     s.add_argument("--plan", required=True, choices=sorted(PLANS))
     s.add_argument("--max-usd", type=float, required=True)
-    s.add_argument("--host", choices=sorted(C.L40S_HOSTS), default="amd", help="beside the L40S")
+    s.add_argument(
+        "--host",
+        choices=["any", *sorted(C.L40S_HOSTS)],
+        default="any",
+        help="the CPU beside the L40S; any: the one that is free",
+    )
+    s.add_argument(
+        "--preemptible",
+        action="store_true",
+        help="cheaper, but the provider may take the GPU away during a measurement",
+    )
+    s.add_argument(
+        "--wait",
+        type=float,
+        default=180,
+        help="minutes to wait for a free GPU before anything is rented",
+    )
     s.add_argument("--starts", type=int, default=2)
     s.add_argument("--times", type=int, default=3, help="k8s-night: how many nights")
     s.add_argument(

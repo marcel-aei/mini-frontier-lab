@@ -357,14 +357,19 @@ def broken(start, code: int = 500, stream: bool = False) -> str:
     return start(ThreadingHTTPServer(("127.0.0.1", 0), Broken))
 
 
+DOORS: dict[str, gateway.Gateway] = {}
+
+
 def door(start, replicas: list[str], api: str | None = None) -> tuple[str, list[dict]]:
     lines: list[dict] = []
     pool = gateway.Pool(lambda: replicas)
     g = gateway.Gateway(pool, api, "key", "api-model", write=lambda x: lines.append(json.loads(x)))
-    return start(gateway.serve(g, 0)), lines
+    url = start(gateway.serve(g, 0))
+    DOORS[url] = g
+    return url, lines
 
 
-def post(url: str, cls: str, prompt: str = "a", **more) -> tuple[int, bytes]:
+def _post(url: str, cls: str, prompt: str = "a", **more) -> tuple[int, bytes]:
     headers = {"X-Class": cls, "Content-Type": "application/json"}
     headers |= {k.replace("_", "-"): v for k, v in more.pop("headers", {}).items()}
     body = json.dumps({"prompt": prompt, "max_tokens": 3, **more}).encode()
@@ -375,6 +380,14 @@ def post(url: str, cls: str, prompt: str = "a", **more) -> tuple[int, bytes]:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
+
+
+def post(url: str, cls: str, prompt: str = "a", **more) -> tuple[int, bytes]:
+    """One request. A gateway writes its line after the answer, so wait until it is idle."""
+    answer = _post(url, cls, prompt, **more)
+    while url in DOORS and DOORS[url].active:
+        time.sleep(0.001)
+    return answer
 
 
 CLEAN = {"X_Pseudonymised": "yes"}
@@ -747,3 +760,44 @@ def test_a_batch_waits_while_no_gpu_runs_and_a_chat_goes_to_the_api():
     assert entrance.ask("a chat with a name in it", "chat") == "person"
     assert api.seen == ["a chat"]
     entrance.close(), api.close()
+
+
+def test_nothing_is_rented_until_a_machine_is_free():
+    session = cluster_session()
+    free = {"amd": 0, "intel": 0}
+
+    def call(method, path, body=None, query=None):
+        if path.startswith("/iam"):
+            return {"metadata": {"parentId": "tenant"}}
+        assert query["parentId"] == "tenant"
+        items = []
+        for host, machine in C.L40S_HOSTS.items():
+            platform, preset = machine.split("/")
+            items.append({"spec": {"region": "eu-north1", "computeInstance": {
+                              "platform": platform, "preset": {"name": preset}}},
+                          "status": {"onDemand": {"available": str(free[host])},
+                                     "preemptible": {"available": "4"}}})  # fmt: skip
+        return {"items": items}
+
+    api, hosts = C.Nebius("project", call), [C.L40S_HOSTS["amd"], C.L40S_HOSTS["intel"]]
+    assert api.advice("eu-north1")[hosts[0]] == {"on demand": 0, "preemptible": 4}
+    with pytest.raises(SystemExit, match="nothing was rented"):
+        session.free_machine(api, "eu-north1", hosts, 1, False, time.time())
+    assert session.free_machine(api, "eu-north1", hosts, 1, True, time.time()) == hosts[0]
+    free["intel"] = 1
+    assert session.free_machine(api, "eu-north1", hosts, 1, False, time.time()) == hosts[1]
+
+
+def test_a_provider_that_does_not_tell_does_not_stop_the_session():
+    def refused(*args):
+        raise RuntimeError("Nebius GET: HTTP 403")
+
+    session = cluster_session()
+    api = C.Nebius("project", refused)
+    assert session.free_machine(api, "eu-north1", ["a", "b"], 1, False, time.time()) == "a"
+
+
+def test_a_failed_creation_counts_as_a_refusal():
+    event = {"occurrenceCount": "2", "lastOccurrence": {"code": "ComputeInstanceOperationFailed"}}
+    group = {"metadata": {"id": "g", "name": "gpu"}, "status": {"events": [event]}}
+    assert C.Nebius("p", lambda *a: {"items": [group]}).refusals("c") == 2

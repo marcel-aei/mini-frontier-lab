@@ -259,13 +259,31 @@ class Nebius:
                     )
 
     def refusals(self, cluster_id: str) -> int:
-        """How often the provider could not deliver a node because no machine was free."""
-        return sum(
-            int(event.get("occurrenceCount", 1))
-            for g in self.groups(cluster_id)
-            for event in g.get("status", {}).get("events", [])
-            if "NotEnoughResources" in json.dumps(event)
+        """How often the provider could not deliver a node. It reports one failed attempt in up to
+        two events, the failed creation and its reason, so the more frequent of the two counts."""
+        events = [e for g in self.groups(cluster_id) for e in g.get("status", {}).get("events", [])]
+        return max(
+            sum(int(e.get("occurrenceCount", 1)) for e in events if mark in json.dumps(e))
+            for mark in ("NotEnoughResources", "ComputeInstanceOperationFailed")
         )
+
+    def advice(self, region: str) -> dict[str, dict[str, int]]:
+        """How many machines of each kind (``platform/preset``) the provider could start now within
+        the account's quota, ``on demand`` and ``preemptible``. It is a look at one moment and no
+        reservation. The question goes to the account's tenant, the parent of the project."""
+        tenant = self.get(f"/iam/v1/projects/{self.project}")["metadata"]["parentId"]
+        out: dict[str, dict[str, int]] = {}
+        for item in self._items("/capacity/v1/resource-advice", tenant):
+            what = item["spec"]
+            if what.get("region") != region or "computeInstance" not in what:
+                continue
+            machine = what["computeInstance"]
+            row = out.setdefault(f"{machine['platform']}/{machine['preset']['name']}",
+                                 {"on demand": 0, "preemptible": 0})  # fmt: skip
+            for name, key in (("on demand", "onDemand"), ("preemptible", "preemptible")):
+                free = int(item.get("status", {}).get(key, {}).get("available", 0))
+                row[name] = max(row[name], free)  # one entry per data center fabric
+        return out
 
     def delete(self, cluster_id: str, seconds: float = 900) -> None:
         """Take the cluster down, GPU nodes first, and return only once the provider no longer
