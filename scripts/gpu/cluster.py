@@ -491,15 +491,11 @@ def loads(kube: Kube, result: dict, save, end: float, a, watch) -> None:
 
 
 def routes(kube: Kube, result: dict, save, end: float, a, watch) -> None:
-    """Two replicas and the same loads with both ways of choosing one, in the order A B B A."""
+    """Two replicas and the same loads with several ways of choosing one, in the order A B B A."""
     engines(kube, 2, end, watch)
     loaded(kube, 8, 60, shift=7)
     result["loads"] = []
-    order = [
-        (p, s)
-        for s in map(float, a.scales.split(","))
-        for p in ("prefix", "turn", "turn", "prefix")
-    ]
+    order = [(p, s) for s in map(float, a.scales.split(",")) for p in a.picks.split(",")]
     for i, (pick, scale) in enumerate(order):
         if end - time.time() < 600:
             result["stopped_early"] = f"before {pick} at x{scale:g}"
@@ -907,6 +903,8 @@ def main() -> None:
     s.add_argument(
         "--scales", default="16,32", help="k8s-load, k8s-route: times the customer's load"
     )
+    s.add_argument("--picks", default="conversation,turn,turn,conversation",
+                   help="k8s-route: ways of choosing a replica (PICK of the gateway), in order")  # fmt: skip
     s.add_argument("--window", type=float, default=0,
                    help="k8s-scale, k8s-rollout, k8s-drill: seconds of each load; 0: the plan's own")  # fmt: skip
     s.add_argument("--out", default="out")

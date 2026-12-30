@@ -113,7 +113,7 @@ def main() -> None:
     kube("-n", "model", "rollout", "status", "deployment/engine", "--timeout=180s")
 
     asked = S.peak(4, 30)
-    for pick in ("prefix", "turn"):
+    for pick in ("turn", "prefix", "conversation"):
         kube("-n", "model", "set", "env", "deployment/gateway", f"PICK={pick}")
         kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
         got = S.loaded(kube, 4, 30)

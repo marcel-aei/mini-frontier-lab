@@ -12,6 +12,8 @@ counts, never a word of the text. What it does when something fails:
 
 A request names its class in ``X-Class``. The API gets it only if ``X-Pseudonymised: yes`` says that
 chapter 06's gateway has replaced the names; without that line the API counts as down.
+All requests of a conversation should reach the same replica, which has its beginning in its cache.
+The caller says which belong together (``X-Conversation``); without it the prompt's beginning decides.
 """
 
 from __future__ import annotations
@@ -58,8 +60,8 @@ def pick(prefix: str, load: dict[str, int], slack: float = 1.25) -> str:
 class Pool:
     """The engine's replicas: who is there, who failed just now, who has how many requests open."""
 
-    def __init__(self, find, clock=time.monotonic, by_prefix: bool = True):
-        self.find, self.clock, self.by_prefix = find, clock, by_prefix
+    def __init__(self, find, clock=time.monotonic, by: str = "conversation"):
+        self.find, self.clock, self.by = find, clock, by  # "conversation", "prefix" or "turn"
         self.turn = 0
         self.open: Counter[str] = Counter()
         self.down: dict[str, float] = {}
@@ -69,13 +71,14 @@ class Pool:
         now = self.clock()
         return [r for r in self.find() if self.down.get(r, 0.0) <= now]
 
-    def take(self, prefix: str, without: set[str]) -> str | None:
+    def take(self, prefix: str, without: set[str], conversation: str = "") -> str | None:
         with self.lock:
             load = {r: self.open[r] for r in self.up() if r not in without}
             if not load:
                 return None
-            if self.by_prefix:
-                replica = pick(prefix, load)
+            if self.by != "turn":
+                key = conversation if self.by == "conversation" else ""
+                replica = pick(key or prefix, load)
             else:  # one after the other, as a service of the cluster would (lesson 15.7 compares)
                 replica = sorted(load)[self.turn % len(load)]
                 self.turn += 1
@@ -178,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             left = float(left) if left else None
         except (ValueError, KeyError, TypeError):
             return self.reply(400, {"error": "not a completion request"})
-        cls = self.headers.get("X-Class", "")
+        cls, talk = self.headers.get("X-Class", ""), self.headers.get("X-Conversation", "")
         line = {
             "at": round(time.time(), 3),
             "id": self.headers.get("X-Request-Id", ""),
@@ -193,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             if decision.to in (routes.WAIT, routes.PERSON):
                 break
             own = decision.to == routes.OWN
-            base = g.pool.take(prefix, tried) if own else g.api
+            base = g.pool.take(prefix, tried, talk) if own else g.api
             if base is None:
                 continue  # the last replica went between the two looks
             line["replica"], failed, self.began = base, True, False
@@ -296,7 +299,7 @@ def drain(server: Server, gateway: Gateway, before: float = 5.0, most: float = 5
 if __name__ == "__main__":
     env = os.environ
     find = by_name(env.get("ENGINES", "engines"), 8000)
-    engines = Pool(find, by_prefix=env.get("PICK", "prefix") == "prefix")
+    engines = Pool(find, by=env.get("PICK", "conversation"))
     api = env.get("API_BASE") or None
     door = Gateway(engines, api, env.get("API_KEY", ""), env.get("API_MODEL", ""))
     door.retries.share = float(env.get("RETRY_SHARE", "0.1"))

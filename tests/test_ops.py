@@ -532,7 +532,7 @@ def test_a_night_without_an_engine_ends_at_its_deadline(start, tmp_path, store):
 
 
 def test_one_after_the_other_ignores_the_prefix():
-    pool = gateway.Pool(lambda: ["a", "b"], by_prefix=False)
+    pool = gateway.Pool(lambda: ["a", "b"], by="turn")
     assert [pool.take("the same", set()) for _ in range(4)] == ["a", "b", "a", "b"]
 
 
@@ -855,3 +855,22 @@ def test_a_card_that_stays_all_day_costs_the_same_at_every_load_and_a_night_grow
     assert costs.usd_per_million(use, 10, all_day=True) == pytest.approx(card / 20)
     bill = costs.small_nodes() + costs.night(6000.0).usd + 5.0
     assert costs.usd_per_million(use, 10) == pytest.approx(bill / 20)
+
+
+def test_the_turns_of_a_conversation_stay_together_although_their_prompts_grow():
+    names = ["a", "b"]
+    turns = [list(range(n)) for n in (1215, 1633, 1765, 2100)]  # as long as the recorded tickets
+    chosen = {}
+    for by in ("conversation", "prefix"):
+        pool = gateway.Pool(lambda: names, by=by)
+        chosen[by] = []
+        for i in range(40):
+            row = []
+            for t in turns:  # one after the other, as an agent sends them
+                row.append(pool.take(gateway.prefix_of([i, *t]), set(), f"ticket {i}"))
+                pool.give_back(row[-1], False)
+            chosen[by].append(len(set(row)))
+    assert set(chosen["conversation"]) == {1}
+    assert 2 in chosen["prefix"]  # a prompt shorter than the prefix is a new key at every turn
+    unnamed = gateway.Pool(lambda: names)
+    assert unnamed.take("x", set()) == gateway.pick("x", {"a": 0, "b": 0})

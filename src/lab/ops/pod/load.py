@@ -29,6 +29,7 @@ def send(host: str, port: int, r: dict, body: dict, timeout: float) -> dict:
     """One streamed request: its status and the clock at its first and last token."""
     data = json.dumps({**body, "stream": True, "stream_options": {"include_usage": True}})
     headers = {"Content-Type": "application/json", "X-Class": r["class"], "X-Request-Id": r["id"],
+               "X-Conversation": r["id"].rsplit(".", 1)[0],
                "X-Pseudonymised": "yes"}  # synthetic names, and the API is a stand-in  # fmt: skip
     out = {"id": r["id"], "sent": time.perf_counter(), "first": None, "status": None, "usage": None}
     door = http.client.HTTPConnection(host, port, timeout=timeout)
