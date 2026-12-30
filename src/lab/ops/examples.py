@@ -8,7 +8,8 @@ import re
 from functools import cache
 
 from lab.core.config import FIXTURES_DIR
-from lab.ops import coldstart
+from lab.ops import coldstart, load
+from lab.serve import traffic
 
 
 @cache
@@ -77,3 +78,19 @@ def phases(start: dict) -> dict[str, float]:
 def mean(rows: list[dict[str, float]]) -> dict[str, float]:
     """Stage by stage over several starts."""
     return {k: sum(r[k] for r in rows) / len(rows) for k in rows[0]}
+
+
+LOAD = "k8s-load-20261229-213642"
+
+
+def window(scale: float) -> dict:
+    """The five minutes of the peak hour that one replica served at ``scale`` times the load."""
+    return next(w for w in gpu(LOAD)["loads"] if w["scale"] == scale)
+
+
+@cache
+def answered(scale: float) -> tuple:
+    """The answered requests of that window, as ``lab.serve.slo.check`` reads them."""
+    w, hour = window(scale), 1 / 3600
+    asked = traffic.day(15, scale, (w["start"], w["start"] + w["window"] * hour))
+    return tuple(load.done(w["requests"], asked))

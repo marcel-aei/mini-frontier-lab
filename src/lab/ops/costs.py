@@ -80,6 +80,10 @@ class Team:
     gpu_seconds: float = 0.0  # work in the night's job
     api: float = 0.0  # USD that the API bills for it
 
+    def times(self, x: float) -> Team:
+        """The same department with ``x`` times as many requests."""
+        return Team(round(x * self.replies), x * self.gpu_seconds, x * self.api)
+
 
 def teams(requests) -> dict[str, Team]:
     """The customer's three departments: installers (batches), shop (chat), help desk (tickets)."""
@@ -99,6 +103,14 @@ def platform_usd(members: Collection[Team]) -> float:
     work = sum(t.gpu_seconds for t in members)
     gpu = night(work).usd if work else 0.0
     return (small_nodes() if members else 0.0) + gpu + sum(t.api for t in members)
+
+
+def usd_per_million(use: Mapping[str, Team], x: float = 1.0, all_day: bool = False) -> float:
+    """USD per million reply tokens over a working day at ``x`` times the load of ``use``: as the
+    platform runs, or with a card that stays ``all_day`` and answers every class."""
+    grown = [t.times(x) for t in use.values()]
+    usd = always().usd + small_nodes() if all_day else platform_usd(grown)
+    return usd / sum(t.replies for t in grown) * 1e6
 
 
 def by_tokens(use: Mapping[str, Team], bill=platform_usd) -> dict[str, float]:

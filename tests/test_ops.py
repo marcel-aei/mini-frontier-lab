@@ -821,3 +821,37 @@ touch {tmp_path}/broken; printf '{{"id": 1}}\\n{{"id"'
     with session.gateway_lines(Kube()) as lines:
         pass
     assert {x["id"] for x in lines} >= {2, 3}
+
+
+def test_a_trace_joins_the_two_logs_by_id_and_never_compares_their_clocks():
+    from lab.ops import trace
+
+    usage = {"prompt_tokens": 100, "completion_tokens": 11,
+             "prompt_tokens_details": {"cached_tokens": 80}}  # fmt: skip
+    caller = [
+        {"id": "agent-1.1", "due": 9.0, "sent": 9.0, "first": 11.0, "end": 12.0, "status": 200, "usage": usage},
+        {"id": "agent-1.0", "due": 1.0, "sent": 1.0, "first": 1.5, "end": 3.5, "status": 200, "usage": usage},
+        {"id": "chat-1.0", "due": 0.0, "sent": 0.0, "first": 1.0, "end": 2.0, "status": 200, "usage": usage},
+        {"id": "agent-2.0", "due": 0.0, "sent": 0.0, "first": None, "end": 2.0, "status": 503, "usage": None},
+    ]  # fmt: skip
+    # the gateway's clock runs an hour ahead: only its durations count
+    gateway = [{"id": i, "class": c, "at": 3600.0 + t, "first": f, "replica": "a"} for i, c, t, f in (
+        ("agent-1.0", "agent", 1.0, 0.4), ("agent-1.1", "agent", 9.0, 1.9), ("chat-1.0", "chat", 0.0, 1.0))]  # fmt: skip
+    (t,) = trace.traces(caller, gateway, "agent")
+    assert t.task == "agent-1" and [s.id for s in t.spans] == ["agent-1.0", "agent-1.1"]
+    assert t.shape == (2, 22) and t.waiting == 2.5 and t.writing == 3.0 and t.seconds == 5.5
+    assert t.spans[0].between == pytest.approx(0.1) and t.spans[0].pace == pytest.approx(0.2)
+    assert t.spans[0].cached == 0.8
+    with pytest.raises(KeyError):
+        trace.traces(caller, gateway[1:], "agent")
+
+
+def test_a_card_that_stays_all_day_costs_the_same_at_every_load_and_a_night_grows_with_its_work():
+    from lab.ops import costs
+
+    use = {"a": costs.Team(1_000_000, gpu_seconds=600.0), "b": costs.Team(1_000_000, api=0.5)}
+    card = costs.always().usd + costs.small_nodes()
+    assert costs.usd_per_million(use, 1, all_day=True) == pytest.approx(card / 2)
+    assert costs.usd_per_million(use, 10, all_day=True) == pytest.approx(card / 20)
+    bill = costs.small_nodes() + costs.night(6000.0).usd + 5.0
+    assert costs.usd_per_million(use, 10) == pytest.approx(bill / 20)
