@@ -46,6 +46,11 @@ JOB_SECONDS = 330 * 60  # the workflow's job ends after 345 minutes
 SMALLEST = 2400.0  # seconds: a shorter session could not even finish one cold start
 START_AT_MOST = 3600.0  # seconds: an engine that is not ready by then will not be
 RESERVE = 900.0  # seconds kept for taking the cluster down
+WORK = "/work"  # where the load generator keeps its files in its pod
+PLAYER = "python /programs/load.py http://gateway:8080"
+BROKEN = ("connection reset", "connection refused", "error reading from error stream", "EOF",
+          "TLS handshake timeout", "i/o timeout", "unable to connect to the server",
+          "http2: client connection lost", "error dialing backend", "etcdserver")  # fmt: skip
 
 
 class Kube:
@@ -57,14 +62,24 @@ class Kube:
     def __call__(self, *args: str, text: str | None = None, check: bool = True,
                  seconds: float | None = 300) -> str:  # fmt: skip
         """A command that hangs would keep the rented nodes: after ``seconds`` it has failed.
-        ``rollout status`` and ``exec`` take as long as they are told to."""
-        if "exec" in args or "status" in args:
+        ``rollout status`` takes as long as it is told to. A connection that breaks is tried again,
+        except where a second time would do something else than the first."""
+        if "status" in args:
             seconds = None
-        try:
-            done = subprocess.run([*self.base, *args], input=text, capture_output=True, text=True,
-                                  timeout=seconds)  # fmt: skip
-        except subprocess.TimeoutExpired as e:
-            raise RuntimeError(f"kubectl {' '.join(args)}: no answer in {seconds:.0f} s") from e
+        once = "create" in args or "delete" in args
+        for pause in (0,) if once else (2, 10, 30, 0):
+            try:
+                done = subprocess.run([*self.base, *args], input=text, capture_output=True, text=True,
+                                      timeout=seconds)  # fmt: skip
+            except subprocess.TimeoutExpired as e:
+                raise RuntimeError(f"kubectl {' '.join(args)}: no answer in {seconds:.0f} s") from e
+            broke = done.returncode and any(b.lower() in done.stderr.lower() for b in BROKEN)
+            if not (broke and check and pause):
+                break
+            say(
+                f"the connection to the cluster broke, again in {pause} s: kubectl {' '.join(args)[:80]}"
+            )
+            time.sleep(pause)
         if check and done.returncode:
             raise RuntimeError(f"kubectl {' '.join(args)}: {done.stderr.strip()[:800]}")
         return done.stdout
@@ -357,12 +372,40 @@ def one_stop(kube: Kube, end: float) -> dict:
 
 
 def play(kube: Kube, requests: list, origin: float, shift: int = 0) -> list[dict]:
-    """The load generator's result for every request of ``requests`` (``lab.serve.traffic``)."""
+    """The load generator's result for every request of ``requests`` (``lab.serve.traffic``).
+
+    The program runs by itself in its pod and writes to a file there; this side only looks whether it
+    has ended. A session of half an hour once lost everything because one connection, held open for
+    the whole load, carried the results (20261231-180027)."""
     kube("-n", "model", "scale", "deployment/load", "--replicas=1")
     kube("-n", "model", "rollout", "status", "deployment/load", "--timeout=180s")
-    out = kube("-n", "model", "exec", "-i", "deployment/load", "--", "python", "/programs/load.py",
-               "http://gateway:8080", text=load.lines(requests, origin, shift))  # fmt: skip
-    return [json.loads(x) for x in out.splitlines()]
+    here = f"{WORK}/{time.time_ns()}"
+
+    def sh(script: str, **more) -> str:
+        return kube("-n", "model", "exec", *(["-i"] if "text" in more else []), "deployment/load",
+                    "--", "sh", "-c", script, **more)  # fmt: skip
+
+    sh(f"mkdir -p {here} && cat > {here}/in", text=load.lines(requests, origin, shift))
+    # begun once, however often this command has to be repeated
+    sh(f"cd {here} && mkdir begun 2>/dev/null || exit 0; "
+       f"({PLAYER} < in > out 2> err; echo $? > code; mv code ended) < /dev/null > /dev/null 2>&1 &")  # fmt: skip
+
+    def ended() -> str:
+        return sh(f"[ -d {here} ] || echo lost; cat {here}/ended 2>/dev/null || true").strip()
+
+    longest = max(r.arrival for r in requests) - origin + 1800
+    code = wait("the load does not end", ended, time.time() + longest, 5)
+    if code != "0":
+        raise RuntimeError(
+            f"the load generator failed ({code}): {sh(f'tail -c 800 {here}/err || true')}"
+        )
+    count = int(sh(f"wc -l < {here}/out"))
+    for _ in range(3):  # a long file may arrive cut off without an error
+        rows = sh(f"cat {here}/out").splitlines()
+        if len(rows) == count:
+            sh(f"rm -r {here}")
+            return [json.loads(x) for x in rows]
+    raise RuntimeError(f"{len(rows)} of {count} results arrived")
 
 
 def night(kube: Kube, requests: list, name: str, end: float, watch,

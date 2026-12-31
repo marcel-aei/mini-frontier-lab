@@ -40,8 +40,11 @@ spec:
           volumeMounts:
             - {name: programs, mountPath: /programs}
             - {name: recorded, mountPath: /recorded}
+            - {name: work, mountPath: /work} # requests and results, until they are fetched
       volumes:
         - name: programs
           configMap: {name: programs}
         - name: recorded # lab.ops.load.pack, made by the session
           configMap: {name: recorded}
+        - name: work
+          emptyDir: {sizeLimit: 1Gi}

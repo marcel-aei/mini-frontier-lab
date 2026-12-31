@@ -824,6 +824,27 @@ touch {tmp_path}/broken; printf '{{"id": 1}}\\n{{"id"'
     assert {x["id"] for x in lines} >= {2, 3}
 
 
+def test_a_load_survives_a_broken_connection_and_runs_once(tmp_path, monkeypatch):
+    session = cluster_session()
+    kubectl = tmp_path / "kubectl"  # does what it is asked, and every second time says it failed
+    kubectl.write_text(f"""#!/bin/bash
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done
+shift; [ $# -gt 0 ] && "$@"
+n=$(cat {tmp_path}/n 2>/dev/null || echo 0); echo $((n + 1)) > {tmp_path}/n
+if [ $((n % 2)) = 0 ]; then echo "read: connection reset by peer" >&2; exit 1; fi
+""")
+    kubectl.chmod(0o755)
+    kube = session.Kube()
+    kube.base = [str(kubectl)]
+    monkeypatch.setattr(session, "WORK", str(tmp_path / "work"))
+    monkeypatch.setattr(session, "PLAYER", f"echo x >> {tmp_path}/runs; sed s/turn/seen/")
+    monkeypatch.setattr(session.time, "sleep", lambda s, real=session.time.sleep: real(s / 100))
+    asked = traffic.day(15, 1, (10, 10.05))
+    rows = session.play(kube, asked, 36000.0)
+    assert len(rows) == len(asked) and all("seen" in r for r in rows)
+    assert (tmp_path / "runs").read_text() == "x\n"
+
+
 def test_a_trace_joins_the_two_logs_by_id_and_never_compares_their_clocks():
     from lab.ops import trace
 

@@ -6,7 +6,7 @@ earlier ones have been answered: a generator that waits for answers slows down w
 measures, and hides exactly the delay it should show. Only the turns of one ticket wait for each
 other. A request that is refused is recorded as refused and not sent again.
 
-    kubectl exec -i deployment/load -- python /programs/load.py http://gateway:8080 < requests
+    python /programs/load.py http://gateway:8080 < requests > results
 
 A line names a recorded conversation, a salt and a turn; the prompt is computed when it is sent.
 """
