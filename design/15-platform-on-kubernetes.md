@@ -67,6 +67,8 @@ flowchart LR
 | Alarms in a healthy month | 20 simulated months | the share of the last five minutes rings 89 times a month, the burn-rate alarms that wake somebody never; a total failure is noticed after two minutes | lesson 15.11 |
 | A canary of 132 tickets per version | 1,000 resampled canaries | finds the INT4 model in 86 percent (855, 83 to 88), stops the unchanged one in 7 (68, 5 to 9) | lesson 15.12 |
 | An update and its way back at x32 | two L40S, 4,916 tasks per window | without a pause 264 unfinished: chat 3 percent (64 of 1,898, 3 to 4), tickets 5 (4 of 87, 2 to 11), batches 7 (196 of 2,931, 6 to 8); with a pause of 40 s none of 19,329 requests lost | lesson 15.13 |
+| The API gone for three minutes, a stand-in for it | two windows at x32 per gateway | chat in time 82 percent (736 of 898, 79 to 84) and 81 (732 of 899) while the gateway waited for a connection without a limit; with 0.5 s, 899 of 899 and 898 of 898 (99.6 to 100) | lesson 15.14 |
+| A replica killed at x32 | four windows, 1,443 batches each | 10 to 12 batches unfinished, about 1 percent; every answered chat in time; the callers knew after 2 to 11 s in the first drill and after 300 in the second | lesson 15.14 |
 | Price at the objective, a whole day (calculation) | measured loads, list prices | 3.91 USD per million reply tokens today, 0.35 at x32; the API 0.80; the platform is cheaper from x6.6 | lesson 15.16 |
 
 What would have changed the decision: a start short enough to follow the load, a provider that takes an empty node back at once, or a chat and ticket load that fills a card. What puts the batches into operation is still a model that solves them: today it solves 26 percent (chapter 14).
@@ -77,7 +79,7 @@ The bill of a working day is 7.46 USD (calculation): 6.34 for two small nodes, 1
 
 The pause before a replica stops was 40 s when it was measured. The recording says that this was partly luck, because a stopped replica may be found for about 30 s more and the longest answer took 19, so the manifest now says 50 (exercise 15.13, calculation). During an update one replica carries everything: at a load that needs both, a third one has to come first.
 
-Failure modes that the measurements found and that are repaired: a gateway that recognized a conversation by its first 2,048 tokens lost half of the turns of short prompts to the other replica, because the beginning changes while it grows; a name service that kept old addresses for half a minute turned everybody away during an update. The night has one weakness that no code repairs: if the provider has no free card until the deadline, the list goes to people in the morning.
+Failure modes that the measurements found and that are repaired: a gateway that recognized a conversation by its first 2,048 tokens lost half of the turns of short prompts to the other replica, because the beginning changes while it grows; a name service that kept old addresses for half a minute turned everybody away during an update; a missing API did not refuse connections but left them hanging for more than two minutes, so the rule for its outage was never applied. A fourth one is repaired and only tested on a small program: the answers of a killed replica may fall silent instead of ending, and the gateway now gives them up after 10 s. The night has one weakness that no code repairs: if the provider has no free card until the deadline, the list goes to people in the morning.
 
 ## 7. Trade-offs and open questions
 

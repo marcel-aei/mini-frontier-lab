@@ -160,7 +160,9 @@ def unfinished(rows: list[dict], cls: str) -> tuple[int, int]:
 
 
 DRILL = "k8s-drill-20261231-162150"
-DRILL_BEFORE = "k8s-drill-20261230-154244"  # the gateway still waited for a connection without a limit
+DRILL_BEFORE = (
+    "k8s-drill-20261230-154244"  # the gateway still waited for a connection without a limit
+)
 
 
 def drilled(what: str, run: str = DRILL) -> list[dict]:

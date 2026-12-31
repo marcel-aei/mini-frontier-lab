@@ -14,7 +14,9 @@ Goal 5: The alarms tell an outage from a bad minute: everything failing wakes so
         three of four attempts.
 Goal 6: A new version costs no request: with a pause before the engine stops, none of the recorded
         requests is lost, without one some are.
-Goal 7: Dollars per million tokens at the objective: the platform keeps every objective at 32 times
+Goal 7: An outage of the API goes unnoticed: with the API gone for three minutes under load, the chat
+        and the tickets keep their objectives. The gateway before the drill did not manage that.
+Goal 8: Dollars per million tokens at the objective: the platform keeps every objective at 32 times
         the load and is cheaper there than the API with every class priced; at the customer's own
         load it is dearer. The bill is split without a rest.
 
@@ -109,7 +111,16 @@ def test_goal6_a_rollout_loses_nothing():
     assert lost[True] == 0 < lost[False]
 
 
-def test_goal7_dollars_per_million_tokens_at_the_objective():
+def test_goal7_an_outage_of_the_api_goes_unnoticed():
+    def kept(w):
+        report = check(examples.served(w), OBJECTIVES)
+        return all(report[c].holds(OBJECTIVES[c].quantile) for c in ("chat", "agent"))
+
+    assert all(kept(w) for w in examples.drilled("api"))
+    assert not any(kept(w) for w in examples.drilled("api", examples.DRILL_BEFORE))
+
+
+def test_goal8_dollars_per_million_tokens_at_the_objective():
     report = check(examples.answered(32), OBJECTIVES)
     assert all(c.holds(OBJECTIVES[name].quantile) for name, c in report.items())
     use, hour = costs.teams(traffic.day()), peak_hour()

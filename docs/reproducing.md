@@ -99,7 +99,9 @@ Chapter 15's measurements are sessions of the workflow *Train on GPU* with the a
 | `k8s-load-20261229-213642` | `--scales 1,16,32,48` | 1 | 3,602 | 2.08 | 15.10, 15.16 |
 | `k8s-route-20261230-104112` | `--scales 32,64` | 2 | 4,685 | 5.42 | exercise 15.7; the gateway still chose by the prompt's beginning |
 | `k8s-rollout-20261230-141136` | `--scales 32` | 2 | 5,425 | 6.28 | 15.13; the pause was 40 seconds |
+| `k8s-drill-20261230-154244` | `--scales 32` | 2 | 5,053 | 5.85 | 15.14, the gateway without a limit |
 | `k8s-route-20261230-233924` | `--scales 64,80` | 2 | 4,964 | 5.75 | 15.7 |
+| `k8s-drill-20261231-162150` | `--scales 32` | 2 | 5,259 | 6.09 | 15.14 |
 
 The costs are the seconds of the whole session times the price of every node it may have had at once, so they are upper bounds. Sessions that found no free machine or no quota are not kept.
 

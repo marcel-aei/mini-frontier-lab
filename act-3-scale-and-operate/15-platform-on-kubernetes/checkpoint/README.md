@@ -1,6 +1,6 @@
 # Checkpoint 15 · Platform on Kubernetes
 
-**Goal:** the platform keeps its promises when something is missing, and its price is stated with everything it needs: the cluster stays in the EU, a batch never reaches the API, the GPU comes and goes by itself, an outage wakes somebody, a new version loses no request, and the dollars per million tokens hold at the objective.
+**Goal:** the platform keeps its promises when something is missing, and its price is stated with everything it needs: the cluster stays in the EU, a batch never reaches the API, the GPU comes and goes by itself, an outage wakes somebody and the staff do not notice it, a new version loses no request, and the dollars per million tokens hold at the objective.
 
 | Check | Measurement | Ground truth |
 |---|---|---|
@@ -10,6 +10,7 @@
 | The night's job | three recorded nights, every batch answered, the GPU node gone afterwards; the calculation made before is right within 10 percent | the recorded nights |
 | Alarms and canary | a total failure wakes somebody within ten minutes, a single slow answer nobody; a canary of the calculated size finds the worse model in at least 750 of 1,000 attempts and stops the unchanged one in at most 100 | a known fault; 2,048 recorded episodes per model |
 | Rollout | with a pause before the engine stops, none of the recorded requests is lost; without one, some are | the callers' own log |
+| Outage of the API | with the API gone for three minutes at 32 times the load, chat and tickets keep their objectives in both windows; with the gateway before the drill in neither | two recorded drills |
 | Price at the objective | at 32 times the load every objective holds and the platform is cheaper per million tokens than the API with every class priced; at the customer's own load it is dearer; both ways of splitting the bill leave no rest | measured loads, list prices |
 
 ```bash

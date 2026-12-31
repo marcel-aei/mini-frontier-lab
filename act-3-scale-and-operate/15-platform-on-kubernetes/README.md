@@ -72,6 +72,7 @@ Chapter 06 (the rules for the customer's data, the queue and its manifests), cha
 |---|---|---|---|
 | 15.12 | [How Many Tickets Reveal a Worse Model](lessons/12-how-many-tickets-reveal-a-worse-model.ipynb) | How long must a canary run? | 132 tickets per version by the stops at the step limit, 9,817 by the solved tickets; with 50 tickets a day only the first is possible |
 | 15.13 | [A Rollout Without Lost Requests](lessons/13-a-rollout-without-lost-requests.ipynb) | Does an update under load lose requests? | As it comes, 264 of 4,916 tasks stay unfinished; with a pause before the engine stops, none of 19,329 requests is lost |
+| 15.14 | [The Outage Drill](lessons/14-the-outage-drill.ipynb) | Do the rules for an outage work in a real one? | Only with a limit: without one the gateway waited over two minutes for a missing API, and 82 and 81 percent of the chat was in time; with half a second, all of it |
 
 ### The price
 
@@ -104,6 +105,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 15.11 | The alarm on the last five minutes at ten times the requests | [`ex11_ten_times_the_requests.py`](solutions/ex11_ten_times_the_requests.py) |
 | 15.12 | Tokens per ticket as a canary's signal | [`ex12_tokens_as_a_signal.py`](solutions/ex12_tokens_as_a_signal.py) |
 | 15.13 | Whether a pause of 40 seconds was enough, or luck | [`ex13_how_long_a_pause.py`](solutions/ex13_how_long_a_pause.py) |
+| 15.14 | What saves the tickets, the limit for a connection or the memory of a failure | [`ex14_limit_or_memory.py`](solutions/ex14_limit_or_memory.py) |
 | 15.15 | A fourth department joins the night's job | [`ex15_a_second_list_in_the_night.py`](solutions/ex15_a_second_list_in_the_night.py) |
 | 15.16 | The platform's price per batch that the model really solves | [`ex16_the_price_of_a_solved_batch.py`](solutions/ex16_the_price_of_a_solved_batch.py) |
 
