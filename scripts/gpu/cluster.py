@@ -605,8 +605,9 @@ def rollouts(kube: Kube, result: dict, save, end: float, a, watch) -> None:
 
 
 def drills(kube: Kube, result: dict, save, end: float, a, watch) -> None:
-    """A replica is killed, then the API is gone for three minutes, each with the gateway's retry
-    budget and without a limit. The API is a stand-in."""
+    """The API is gone for three minutes, then a replica is killed, and both again. The API is a
+    stand-in. The first run (20261230-154244) had a gateway that waited for a connection as long as
+    the system lets it, and compared two retry budgets instead."""
     kube.apply(CHAPTER / "deploy" / "drill")
     kube("-n", "model", "set", "env", "deployment/gateway", "API_BASE=http://api:8000")
     engines(kube, 2, end, watch)
@@ -637,22 +638,15 @@ def drills(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         kube("-n", "model", "scale", "deployment/api", "--replicas=1")
         kube("-n", "model", "rollout", "status", "deployment/api", "--timeout=120s")
 
-    for i, (name, event, share) in enumerate(
-        [
-            ("replica", kill, 0.1),
-            ("api", api_off, 0.1),
-            ("replica", kill, 1e9),
-            ("api", api_off, 1e9),
-        ]
-    ):
+    kube("-n", "model", "set", "env", "deployment/gateway", f"CONNECT_SECONDS={a.connect}")
+    kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
+    for i, (name, event) in enumerate([("api", api_off), ("replica", kill)] * 2):
         if end - time.time() < a.window + 600:
-            result["stopped_early"] = f"before {name}, retries {share}"
+            result["stopped_early"] = f"before {name}"
             break
-        kube("-n", "model", "set", "env", "deployment/gateway", f"RETRY_SHARE={share}")
-        kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
         time.sleep(5)
         got = under_load(kube, scale, a.window, 1000 * (i + 1), [(a.window / 4, name, event)])
-        result["loads"].append({"drill": name, "retry_share": share, **got})
+        result["loads"].append({"drill": name, "connect_seconds": a.connect, **got})
         save()
 
 
@@ -905,6 +899,8 @@ def main() -> None:
     )
     s.add_argument("--picks", default="conversation,turn,turn,conversation",
                    help="k8s-route: ways of choosing a replica (PICK of the gateway), in order")  # fmt: skip
+    s.add_argument("--connect", type=float, default=0.5,
+                   help="k8s-drill: seconds in which a place must accept a connection")  # fmt: skip
     s.add_argument("--window", type=float, default=0,
                    help="k8s-scale, k8s-rollout, k8s-drill: seconds of each load; 0: the plan's own")  # fmt: skip
     s.add_argument("--out", default="out")

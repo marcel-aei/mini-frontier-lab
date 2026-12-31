@@ -62,14 +62,14 @@ def _finished(kube: S.Kube, name: str) -> str:
 
 def rehearse_changes(kube: S.Kube) -> None:
     """The plans in which something happens under load, shortened."""
-    a = argparse.Namespace(scales="4", window=60.0)
+    a = argparse.Namespace(scales="4", window=60.0, connect=0.5)
     end, watch = time.time() + 7200, S.Watch()
     for plan in (S.scaling, S.rollouts, S.drills):
         result: dict = {}
         plan(kube, result, lambda: None, end, a, watch)
         for x in result["loads"]:
             asked = S.peak(4, 60, start=x["start"])
-            said = {k: x[k] for k in ("least", "drained", "drill", "retry_share") if k in x}
+            said = {k: x[k] for k in ("least", "drained", "drill", "connect_seconds") if k in x}
             where = Counter(line["to"] for line in x["gateway"])
             print(plan.__name__, said, len(x["requests"]), load.failures(x["requests"], asked), dict(where),
                   [(e["name"], round(e["ended"] - e["began"], 1), e.get("error", ""))
@@ -77,7 +77,7 @@ def rehearse_changes(kube: S.Kube) -> None:
             assert len(x["requests"]) == len(asked)
             assert not any("error" in e for e in x.get("events", []))
             assert all(line["to"] != "api" for line in x["gateway"] if line["class"] == "batch")
-    kube("-n", "model", "set", "env", "deployment/gateway", "API_BASE-", "RETRY_SHARE-")
+    kube("-n", "model", "set", "env", "deployment/gateway", "API_BASE-", "CONNECT_SECONDS-")
     kube("-n", "model", "rollout", "status", "deployment/gateway", "--timeout=180s")
 
 

@@ -6,6 +6,10 @@ counts, never a word of the text. What it does when something fails:
 
 - A replica that refuses the connection or answers with a server error gets no request for
   ``DOWN_SECONDS``, and the request goes to the next one if the retry budget allows it.
+- A place that does not even accept the connection within ``CONNECT_SECONDS`` counts as failed. Some
+  outages refuse at once, others leave the caller hanging for minutes (lesson 15.14). A place that
+  has accepted may take its time: a long answer is no failure.
+- When the API's pause is over, one request tries it; the others go on without it until it answers.
 - A caller that hangs up is no failure of the replica.
 - Once the first byte has been passed on nothing is repeated: the caller has part of an answer.
 - Without a place the answer is 503 with ``Retry-After`` (the request may wait) or 422 (a person).
@@ -37,6 +41,7 @@ except ImportError:  # in the pod the two files lie side by side
     import routes
 
 DOWN_SECONDS = 5.0
+CONNECT_SECONDS = 0.5  # below the first token's objective, so that one failed try still fits
 PREFIX = 2048  # characters (or tokens) of a prompt that decide where it goes
 
 
@@ -105,22 +110,70 @@ def by_name(service: str, port: int):
     return find
 
 
+def patient(line: type) -> type:
+    """A kind of connection that must open within ``connect`` seconds and may then answer slowly."""
+
+    class Line(line):
+        opens = CONNECT_SECONDS
+
+        def connect(self) -> None:
+            answers, self.timeout = self.timeout, self.opens
+            try:
+                super().connect()
+            finally:
+                self.timeout = answers
+            self.sock.settimeout(answers)
+
+    return Line
+
+
+def opener(connect: float) -> urllib.request.OpenerDirector:
+    plain = type("Plain", (patient(http.client.HTTPConnection),), {"opens": connect})
+    safe = type("Safe", (patient(http.client.HTTPSConnection),), {"opens": connect})
+
+    class Http(urllib.request.HTTPHandler):
+        def http_open(self, request):
+            return self.do_open(plain, request)
+
+    class Https(urllib.request.HTTPSHandler):
+        def https_open(self, request):
+            return self.do_open(safe, request)
+
+    return urllib.request.build_opener(Http, Https)
+
+
 class Gateway:
     """The state all requests share. ``api``: base address of the API or None; ``api_key`` and
     ``api_model`` are set on what goes there."""
 
     def __init__(self, pool: Pool, api: str | None = None, api_key: str = "", api_model: str = "",
-                 write=lambda line: print(line, flush=True), timeout: float = 600.0):  # fmt: skip
+                 write=lambda line: print(line, flush=True), timeout: float = 600.0,
+                 connect: float = CONNECT_SECONDS):  # fmt: skip
         self.pool, self.api, self.api_key, self.api_model = pool, api, api_key, api_model
-        self.write, self.timeout = write, timeout
-        self.api_down = 0.0
+        self.write, self.timeout, self.opener = write, timeout, opener(connect)
+        self.api_down, self.api_failed = 0.0, False
         self.retries = routes.Retries()
         self.lock, self.active = threading.Lock(), 0
 
     def places(self, tried: set[str], pseudonymised: bool) -> set[str]:
         places = {routes.OWN} if set(self.pool.up()) - tried else set()
-        api_ok = self.api and self.api not in tried and self.pool.clock() >= self.api_down
-        return places | ({routes.API} if api_ok and pseudonymised else set())
+        api_ok = pseudonymised and self.api and self.api not in tried and self.api_answers()
+        return places | ({routes.API} if api_ok else set())
+
+    def api_answers(self) -> bool:
+        """Whether to try the API. After a failure only one request in ``DOWN_SECONDS`` may."""
+        with self.lock:
+            now = self.pool.clock()
+            if now < self.api_down:
+                return False
+            if self.api_failed:
+                self.api_down = now + DOWN_SECONDS
+            return True
+
+    def api_was(self, failed: bool) -> None:
+        with self.lock:
+            self.api_failed = failed
+            self.api_down = self.pool.clock() + DOWN_SECONDS if failed else 0.0
 
     def may_repeat(self) -> bool:
         with self.lock:
@@ -131,7 +184,7 @@ class Gateway:
         if base == self.api:
             body = {**body, "model": self.api_model or body.get("model")}
             headers["Authorization"] = f"Bearer {self.api_key}"
-        return urllib.request.urlopen(
+        return self.opener.open(
             urllib.request.Request(f"{base}/v1/completions", json.dumps(body).encode(), headers),
             timeout=self.timeout)  # fmt: skip
 
@@ -218,8 +271,8 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 if own:
                     g.pool.give_back(base, failed)
-                elif failed:
-                    g.api_down = g.pool.clock() + DOWN_SECONDS
+                else:
+                    g.api_was(failed)
             if self.began or not failed:
                 if failed:
                     self.close_connection = True
@@ -301,7 +354,8 @@ if __name__ == "__main__":
     find = by_name(env.get("ENGINES", "engines"), 8000)
     engines = Pool(find, by=env.get("PICK", "conversation"))
     api = env.get("API_BASE") or None
-    door = Gateway(engines, api, env.get("API_KEY", ""), env.get("API_MODEL", ""))
+    door = Gateway(engines, api, env.get("API_KEY", ""), env.get("API_MODEL", ""),
+                   connect=float(env.get("CONNECT_SECONDS", CONNECT_SECONDS)))  # fmt: skip
     door.retries.share = float(env.get("RETRY_SHARE", "0.1"))
     server = serve(door, int(env.get("PORT", "8080")))
     ending = threading.Thread(target=drain, args=(server, door))

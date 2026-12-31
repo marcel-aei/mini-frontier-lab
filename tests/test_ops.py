@@ -9,6 +9,7 @@ import urllib.request
 from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -874,3 +875,45 @@ def test_the_turns_of_a_conversation_stay_together_although_their_prompts_grow()
     assert 2 in chosen["prefix"]  # a prompt shorter than the prefix is a new key at every turn
     unnamed = gateway.Pool(lambda: names)
     assert unnamed.take("x", set()) == gateway.pick("x", {"a": 0, "b": 0})
+
+
+def test_an_api_that_hangs_costs_half_a_second_once_and_not_minutes_each_time():
+    hole = socket.create_server(("127.0.0.1", 0), backlog=0)  # accepts nothing: SYNs go unanswered
+    full = []
+    while len(full) < 8:  # fill its queue until a connection hangs
+        s = socket.socket()
+        s.settimeout(0.2)
+        full.append(s)
+        try:
+            s.connect(hole.getsockname())
+        except TimeoutError:
+            break
+    else:
+        pytest.skip("this system accepts connections that nobody takes")
+    own, api = (
+        fakes.Place("own"),
+        SimpleNamespace(address=f"http://127.0.0.1:{hole.getsockname()[1]}"),
+    )
+    door = fakes.Door(own, api)
+    took = []
+    for i in range(4):
+        begin = time.monotonic()
+        assert door.ask(f"chat {i}", "chat", clean=True) == "own"
+        took.append(time.monotonic() - begin)
+    assert 0.4 < took[0] < 1.0 and max(took[1:]) < 0.3
+    g = door.gateway
+    g.api_down = 0.0  # the pause is over: one request tries, the next does not wait for it
+    assert g.api_answers() and not g.api_answers()
+    g.api_was(failed=False)
+    assert g.api_answers() and g.api_answers()
+    door.close(), own.close(), hole.close(), [s.close() for s in full]
+
+
+def test_a_place_that_has_accepted_may_answer_slowly():
+    line = gateway.opener(0.2)
+    slow = fakes.Place("slow")
+    post = slow.server.RequestHandlerClass.do_POST
+    slow.server.RequestHandlerClass.do_POST = lambda self: (time.sleep(0.6), post(self))[1]
+    request = urllib.request.Request(slow.address, b'{"prompt": "x"}')
+    assert line.open(request, timeout=5).status == 200
+    slow.close()
