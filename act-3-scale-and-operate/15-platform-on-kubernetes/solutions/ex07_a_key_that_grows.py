@@ -32,6 +32,8 @@ if __name__ == "__main__":
     whole = sum(t["cached"] for t in turns) / sum(t["prompt"] for t in turns)
     named = [t for w in examples.routed(64, "conversation") for t in examples.turns(w)]
     after = sum(t["cached"] for t in named) / sum(t["prompt"] for t in named)
-    print(f"cached at 64 times the load: with the prompt as key {whole:.1%}, with the conversation's name {after:.1%}")
+    print(
+        f"cached at 64 times the load: with the prompt as key {whole:.1%}, with the conversation's name {after:.1%}"
+    )
     assert 0.45 < kept["shorter"] < 0.55 < 0.9 < kept["longer"]
     assert whole < after

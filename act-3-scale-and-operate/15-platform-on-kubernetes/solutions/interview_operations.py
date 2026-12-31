@@ -30,8 +30,8 @@ lost = 1000 / 10 * 45 / 60
 
 # 2. Four weeks have 672 hours. At burn rate b, h hours use b * h / 672 of the budget:
 # b = 0.02 * 672 / 1 = 13.4 and 0.05 * 672 / 6 = 5.6. In a full outage the window's share of
-# misses must reach b * 1 percent: 13.4 percent of an hour, 8.1 min, and 5.6 percent of six
-# hours, 20.2 min, if requests came evenly before.
+# misses must reach b * 1 percent: 13.4 percent of an hour, 0.134 h, and 5.6 percent of six
+# hours, 0.337 h, if requests came evenly before.
 def threshold(share: float, hours: float) -> float:
     return share * 28 * 24 / hours
 
