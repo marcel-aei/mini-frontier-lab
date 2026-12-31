@@ -94,3 +94,37 @@ def answered(scale: float) -> tuple:
     w, hour = window(scale), 1 / 3600
     asked = traffic.day(15, scale, (w["start"], w["start"] + w["window"] * hour))
     return tuple(load.done(w["requests"], asked))
+
+
+ROLLOUT = "k8s-rollout-20261230-141136"
+
+
+def rollout(drained: bool) -> dict:
+    """25 minutes at 32 times the load, in which two replicas get a new version and then the old one
+    back: with the engine as it is, or with a pause before it is told to stop (``drained``)."""
+    return next(w for w in gpu(ROLLOUT)["loads"] if w["drained"] == drained)
+
+
+def shifts(w: dict) -> list[dict]:
+    """Each replica that served in the window ``w``: from its first request to its last, in seconds
+    after the start, and the moments at which it broke answers off."""
+    out: dict[str, dict] = {}
+    for x in w["gateway"]:
+        if not (name := x.get("replica")) or x["status"] not in (200, "broken off"):
+            continue
+        at = x["at"] - w["began"]
+        s = out.setdefault(name, {"replica": name, "first": at, "last": at, "broken": []})
+        s["first"], s["last"] = min(s["first"], at), max(s["last"], at)
+        if x["status"] != 200:
+            s["broken"].append(at)
+    return sorted(out.values(), key=lambda s: s["first"])
+
+
+def unfinished(rows: list[dict], cls: str) -> tuple[int, int]:
+    """(tasks of a class with an unanswered request, all its tasks)."""
+    tasks: dict[str, bool] = {}
+    for x in rows:
+        name = x["id"].rsplit(".", 1)[0]
+        if name.startswith(cls):
+            tasks[name] = tasks.get(name, True) and x["status"] == 200
+    return sum(not ok for ok in tasks.values()), len(tasks)

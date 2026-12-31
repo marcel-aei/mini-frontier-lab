@@ -558,14 +558,20 @@ def scaling(kube: Kube, result: dict, save, end: float, a, watch) -> None:
 
 def rollouts(kube: Kube, result: dict, save, end: float, a, watch) -> None:
     """Two replicas get a new version and then the old one back while the load goes on: first with
-    the engine as it is, then with a pause before it is told to stop."""
+    an engine that stops as soon as it is told to, then with the pause of the manifest."""
     engines(kube, 2, end, watch)
     loaded(kube, 8, 60, shift=7)
     result["loads"], scale = [], float(a.scales.split(",")[0])
-    pause = [{"op": "add", "path": "/spec/template/spec/containers/0/lifecycle",
-              "value": {"preStop": {"exec": {"command": ["sleep", "40"]}}}},
-             {"op": "replace", "path": "/spec/template/spec/terminationGracePeriodSeconds",
-              "value": 100}]  # fmt: skip
+    engine = kube.get("-n", "model", "deployment", "engine")["spec"]["template"]["spec"]
+    lifecycle = engine["containers"][0]["lifecycle"]
+
+    def pause(value: dict | None) -> None:
+        at = {"path": "/spec/template/spec/containers/0/lifecycle"}
+        change = {"op": "add", "value": value} if value else {"op": "remove"}
+        patch = json.dumps([at | change])
+        kube("-n", "model", "patch", "deployment/engine", "--type=json", "-p", patch)
+        status()
+        time.sleep(35)
 
     def status() -> None:
         kube("-n", "model", "rollout", "status", "deployment/engine", "--timeout=1500s")
@@ -591,12 +597,7 @@ def rollouts(kube: Kube, result: dict, save, end: float, a, watch) -> None:
         if end - time.time() < a.window + 900:
             result["stopped_early"] = f"before drained={drained}"
             break
-        if drained:
-            kube(
-                "-n", "model", "patch", "deployment/engine", "--type=json", "-p", json.dumps(pause)
-            )
-            status()
-            time.sleep(35)
+        pause(lifecycle if drained else None)
         got = under_load(
             kube, scale, a.window, 1000 * (i + 1), [(30, "new", new), (0, "back", back)]
         )

@@ -17,7 +17,7 @@ spec:
       labels: {app: engine}
     spec:
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: 110 # the pause below and time for what is left
       affinity: # the batches may be processed in the EU only (chapter 06)
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -70,6 +70,8 @@ spec:
             - {name: VLLM_NO_USAGE_STATS, value: "1"}
           ports:
             - {name: http, containerPort: 8000}
+          lifecycle: # it is found for up to 30 s more, and an answer takes up to 20 (lesson 15.13)
+            preStop: {exec: {command: [sleep, "50"]}}
           startupProbe: # a cold start may take a quarter of an hour
             httpGet: {path: /health, port: http}
             periodSeconds: 2
