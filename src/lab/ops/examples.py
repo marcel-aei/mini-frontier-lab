@@ -91,9 +91,38 @@ def window(scale: float) -> dict:
 @cache
 def answered(scale: float) -> tuple:
     """The answered requests of that window, as ``lab.serve.slo.check`` reads them."""
-    w, hour = window(scale), 1 / 3600
-    asked = traffic.day(15, scale, (w["start"], w["start"] + w["window"] * hour))
+    return served(window(scale))
+
+
+def served(w: dict) -> tuple:
+    """The answered requests of any recorded window ``w``."""
+    asked = traffic.day(15, w["scale"], (w["start"], w["start"] + w["window"] / 3600))
     return tuple(load.done(w["requests"], asked))
+
+
+ROUTES = "k8s-route-20261230-233924"
+ROUTES_BY_PREFIX = "k8s-route-20261230-104112"  # an earlier gateway chose by the prompt's beginning
+
+
+def routed(scale: float, pick: str, run: str = ROUTES) -> list[dict]:
+    """The two windows on two replicas in which the gateway chose the replica by ``pick``: by the
+    ``conversation``, or each ``turn`` to the next one."""
+    return [w for w in gpu(run)["loads"] if (w["scale"], w["pick"]) == (scale, pick)]
+
+
+def turns(w: dict) -> list[dict]:
+    """Every request after a conversation's first: whether the replica of the turn before got it
+    (``same``), its prompt tokens, how many were ``cached``, and the turn ``before``'s prompt."""
+    where = {x["id"]: x["replica"] for x in w["gateway"]}
+    usage = {x["id"]: x["usage"] for x in w["requests"]}
+    out = []
+    for name, u in usage.items():
+        task, k = name.rsplit(".", 1)
+        if (earlier := f"{task}.{int(k) - 1}") in where:
+            out.append({"same": where[name] == where[earlier], "prompt": u["prompt_tokens"],
+                        "cached": u["prompt_tokens_details"]["cached_tokens"],
+                        "before": usage[earlier]["prompt_tokens"]})  # fmt: skip
+    return out
 
 
 ROLLOUT = "k8s-rollout-20261230-141136"

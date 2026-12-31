@@ -2,8 +2,8 @@
 
 1. A service answers 1,000 requests a day, evenly over ten hours, on 20 working days in four weeks.
    Its objective: 99 percent within the time limit over the four weeks. How many requests may
-   miss it? The only GPU fails for 45 minutes and nothing takes over. What share of the budget is
-   gone? At which burn rate is it spent during the outage?
+   miss it? The only GPU fails for three quarters of an hour and nothing takes over. What share
+   of the budget is gone? At which burn rate is it spent during the outage?
 2. An alarm shall ring when one hour has used 2 percent of the four weeks' budget, a second one
    when six hours have used 5 percent. Which burn rates are that, with time counted around the
    clock? How long after the start of a full outage does each ring? Write the alarm in NumPy, from
@@ -21,7 +21,7 @@ import math
 
 import numpy as np
 
-# 1. 20,000 requests, 1 percent: 200 may miss. 45 minutes at 100 an hour: 75 misses, 37.5 percent
+# 1. 20,000 requests, 1 percent: 200 may miss. three quarters of an hour at 100 an hour: 75 misses, 37.5 percent
 # of the budget in one outage; the third one breaks the objective. During it everything misses, and
 # 1 percent is allowed: burn rate 100.
 allowed = 20 * 1000 * 0.01
@@ -30,8 +30,8 @@ lost = 1000 / 10 * 45 / 60
 
 # 2. Four weeks have 672 hours. At burn rate b, h hours use b * h / 672 of the budget:
 # b = 0.02 * 672 / 1 = 13.4 and 0.05 * 672 / 6 = 5.6. In a full outage the window's share of
-# misses must reach b * 1 percent: 13.4 percent of an hour, 8.1 minutes, and 5.6 percent of six
-# hours, 20.2 minutes, if requests came evenly before.
+# misses must reach b * 1 percent: 13.4 percent of an hour, 8.1 min, and 5.6 percent of six
+# hours, 20.2 min, if requests came evenly before.
 def threshold(share: float, hours: float) -> float:
     return share * 28 * 24 / hours
 
