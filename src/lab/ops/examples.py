@@ -157,3 +157,18 @@ def unfinished(rows: list[dict], cls: str) -> tuple[int, int]:
         if name.startswith(cls):
             tasks[name] = tasks.get(name, True) and x["status"] == 200
     return sum(not ok for ok in tasks.values()), len(tasks)
+
+
+DRILL = "k8s-drill-20261231-162150"
+DRILL_BEFORE = "k8s-drill-20261230-154244"  # the gateway still waited for a connection without a limit
+
+
+def drilled(what: str, run: str = DRILL) -> list[dict]:
+    """The two windows in which the ``api`` was gone for three minutes, or a ``replica`` killed."""
+    return [w for w in gpu(run)["loads"] if w["drill"] == what]
+
+
+def outage(w: dict) -> tuple[float, float]:
+    """When the outage in the window ``w`` began and ended, in seconds after its start."""
+    e = w["events"][0]
+    return e["began"] - w["began"], e["ended"] - w["began"]

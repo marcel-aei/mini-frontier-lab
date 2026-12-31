@@ -8,7 +8,9 @@ counts, never a word of the text. What it does when something fails:
   ``DOWN_SECONDS``, and the request goes to the next one if the retry budget allows it.
 - A place that does not even accept the connection within ``CONNECT_SECONDS`` counts as failed. Some
   outages refuse at once, others leave the caller hanging for minutes (lesson 15.14). A place that
-  has accepted may take its time: a long answer is no failure.
+  has accepted may take its time until the first token.
+- A stream that says nothing for ``SILENCE_SECONDS`` between two tokens has ended: a replica whose
+  machine is gone does not say goodbye.
 - When the API's pause is over, one request tries it; the others go on without it until it answers.
 - A caller that hangs up is no failure of the replica.
 - Once the first byte has been passed on nothing is repeated: the caller has part of an answer.
@@ -42,6 +44,7 @@ except ImportError:  # in the pod the two files lie side by side
 
 DOWN_SECONDS = 5.0
 CONNECT_SECONDS = 0.5  # below the first token's objective, so that one failed try still fits
+SILENCE_SECONDS = 10.0  # a busy engine needs a tenth of a second per token
 PREFIX = 2048  # characters (or tokens) of a prompt that decide where it goes
 
 
@@ -148,9 +151,10 @@ class Gateway:
 
     def __init__(self, pool: Pool, api: str | None = None, api_key: str = "", api_model: str = "",
                  write=lambda line: print(line, flush=True), timeout: float = 600.0,
-                 connect: float = CONNECT_SECONDS):  # fmt: skip
+                 connect: float = CONNECT_SECONDS, silence: float = SILENCE_SECONDS):  # fmt: skip
         self.pool, self.api, self.api_key, self.api_model = pool, api, api_key, api_model
         self.write, self.timeout, self.opener = write, timeout, opener(connect)
+        self.silence = silence
         self.api_down, self.api_failed = 0.0, False
         self.retries = routes.Retries()
         self.lock, self.active = threading.Lock(), 0
@@ -304,7 +308,9 @@ class Handler(BaseHTTPRequestHandler):
         for part in answer:
             self.pass_part(part)
             if part.startswith(b"data: {"):
-                line.setdefault("first", round(time.monotonic() - begin, 4))
+                if "first" not in line:
+                    line["first"] = round(time.monotonic() - begin, 4)
+                    answer.fp.raw._sock.settimeout(self.gateway.silence)  # urllib has no other way
                 if b'"usage"' in part and (usage := json.loads(part[6:]).get("usage")):
                     line["usage"] = usage
             done = done or part.startswith(b"data: [DONE]")

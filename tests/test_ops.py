@@ -341,8 +341,9 @@ def engine(start) -> str:
     return start(ThreadingHTTPServer(("127.0.0.1", 0), standin.Handler))
 
 
-def broken(start, code: int = 500, stream: bool = False) -> str:
-    """An engine that fails: at once with ``code``, or after the first token of a stream."""
+def broken(start, code: int = 500, stream: bool = False, silent: float = 0.0) -> str:
+    """An engine that fails: at once with ``code``, or after the first token of a stream, where it
+    may stay ``silent`` for some seconds instead of closing the connection."""
 
     class Broken(standin.Handler):
         def do_POST(self):
@@ -353,6 +354,7 @@ def broken(start, code: int = 500, stream: bool = False) -> str:
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
             self.event({"choices": [{"text": " half"}]})
+            time.sleep(silent)
             self.close_connection = True
 
     return start(ThreadingHTTPServer(("127.0.0.1", 0), Broken))
@@ -436,6 +438,15 @@ def test_a_stream_that_broke_off_is_not_repeated(start):
     url, lines = door(start, [bad])
     assert b"half" in post(url, "batch", stream=True)[1]
     assert lines[0]["status"] == "broken off" and lines[0]["tries"] == 1
+
+
+def test_a_stream_that_falls_silent_is_given_up(start):
+    url, lines = door(start, [broken(start, stream=True, silent=3)])
+    DOORS[url].silence = 0.2
+    begin = time.monotonic()
+    assert b"half" in post(url, "batch", stream=True)[1]
+    assert time.monotonic() - begin < 2 and lines[0]["status"] == "broken off"
+    assert lines[0]["error"] == "TimeoutError"
 
 
 def test_a_caller_that_hangs_up_does_not_take_a_replica_down(start, monkeypatch):
