@@ -1,7 +1,7 @@
 """Exercise 15.16: the platform's price per batch that the model really solves (a calculation).
 
 The bill of the installers is what the day costs without the chat and the tickets at the API. The
-share of solved batches comes from chapter 14's evaluation, on tasks with two to four tickets; that
+share of solved batches comes from chapter 14's evaluation, on tasks with three to ten tickets; that
 the customer's own batches are as hard is an assumption.
 """
 
