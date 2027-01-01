@@ -102,6 +102,8 @@ Chapter 15's measurements are sessions of the workflow *Train on GPU* with the a
 | `k8s-drill-20261230-154244` | `--scales 32` | 2 | 5,053 | 5.85 | 15.14, the gateway without a limit |
 | `k8s-route-20261230-233924` | `--scales 64,80` | 2 | 4,964 | 5.75 | 15.7 |
 | `k8s-drill-20261231-162150` | `--scales 32` | 2 | 5,259 | 6.09 | 15.14 |
+| `k8s-scale-20270101-000937` | `--scales 64 --preemptible` | 1 | 4,413 | 7.34 | 15.9, the card that was taken back; the quota for public addresses ended it |
+| `k8s-scale-20270101-131240` | `--scales 64` | 1 | 8,435 | 9.77 | 15.9; the provider had no second card, so the session ended with an error after its first window |
 
 The costs are the seconds of the whole session times the price of every node it may have had at once, so they are upper bounds. Sessions that found no free machine or no quota are not kept.
 

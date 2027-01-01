@@ -58,6 +58,7 @@ Chapter 06 (the rules for the customer's data, the queue and its manifests), cha
 | 15.6 | [Where a Request May Go](lessons/06-where-a-request-may-go.ipynb) | What does an outage do to data that may not leave? | One fallback list sends every batch to the API as soon as the GPU is missing (200 of 200); a rule per class sends none (0 of 1,000) |
 | 15.7 | [The Replica That Knows the Prompt](lessons/07-the-replica-that-knows-the-prompt.ipynb) | Should a conversation stay on its replica? | Yes: 30 percent fewer prompt tokens computed. At 64 times the load nobody notices; at 80 it keeps 95 and 94 instead of 74 and 72 percent of the chat in time |
 | 15.8 | [The Signal to Scale On](lessons/08-the-signal-to-scale-on.ipynb) | Which number should an autoscaler follow? | The open requests; utilization is at 100 percent before and after the peak. No signal beats a second replica that is already there (simulation) |
+| 15.9 | [Can the Autoscaler Catch the Peak?](lessons/09-can-the-autoscaler-catch-the-peak.ipynb) | What happens at nine when the second card is ordered and does not come? | The provider had none: 24 percent of the chat in time, and the gateway died with 1,999 open requests. What a known peak needs must already be running |
 
 ### Seeing what goes wrong
 
@@ -101,6 +102,7 @@ Every lesson ends with an exercise. The reference solutions in [`solutions/`](so
 | 15.6 | Take the class from who is calling, not from what the caller writes | [`ex06_who_is_calling.py`](solutions/ex06_who_is_calling.py) |
 | 15.7 | Which turns a gateway loses that recognizes a conversation by its beginning | [`ex07_a_key_that_grows.py`](solutions/ex07_a_key_that_grows.py) |
 | 15.8 | When each signal crosses its best target, and what the delay costs | [`ex08_seconds_until_noticed.py`](solutions/ex08_seconds_until_noticed.py) |
+| 15.9 | The same peak without the requests that may wait | [`ex09_who_has_to_be_there_at_nine.py`](solutions/ex09_who_has_to_be_there_at_nine.py) |
 | 15.10 | Which alarm sees the late tickets, the wait or the pace | [`ex10_which_alarm_sees_it.py`](solutions/ex10_which_alarm_sees_it.py) |
 | 15.11 | The alarm on the last five minutes at ten times the requests | [`ex11_ten_times_the_requests.py`](solutions/ex11_ten_times_the_requests.py) |
 | 15.12 | Tokens per ticket as a canary's signal | [`ex12_tokens_as_a_signal.py`](solutions/ex12_tokens_as_a_signal.py) |
