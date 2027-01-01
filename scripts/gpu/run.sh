@@ -31,7 +31,7 @@ curl -LsSf https://astral.sh/uv/0.14.0/install.sh | sh  # the version of the run
 export PATH="$HOME/.local/bin:$PATH"
 uv venv -q -p 3.12 --managed-python .gpu  # with headers: Triton compiles against Python.h
 . .gpu/bin/activate
-if [ "${PLAN#ie-}" != "$PLAN" ]; then  # chapter 14: the production engine pins its own torch
+if [ "${PLAN#ie-}" != "$PLAN" ] || [ "${PLAN#si-}" != "$PLAN" ]; then  # chapters 14 and 16: the production engine pins its own torch
   uv pip install -q -r scripts/gpu/vllm-requirements.txt || { echo "== engine not installed"; exit 1; }
   uv pip install -q --no-deps -e .
   export VLLM_NO_USAGE_STATS=1 VLLM_LOGGING_LEVEL=WARNING HF_HUB_DISABLE_XET=1
@@ -52,7 +52,7 @@ fi
 nvidia-smi -L || echo "no GPU (plan $PLAN)"
 
 DATA=/data; OUT=/out; mkdir -p $DATA $OUT
-if [ "$PLAN" != "prep" ] && [ -z "${QWEN-1}" ] && [ -n "$BUCKET" ]; then  # pt-*, hw-*, sv-*, ie-*: no shards
+if [ "$PLAN" != "prep" ] && [ -z "${QWEN-1}" ] && [ -n "$BUCKET" ]; then  # pt-*, hw-*, sv-*, ie-*, si-*: no shards
   python -m lab.core.store down "$BUCKET/data" $DATA
 fi
 GPUS=$(nvidia-smi -L 2>/dev/null | wc -l)
@@ -65,6 +65,7 @@ case "$PLAN" in
   pt-*)  python scripts/posttrain_gpu.py "$PLAN" $COMMON $ARGS ;;
   hw-bench) python scripts/hardware_gpu.py "$PLAN" $COMMON $ARGS ;;
   ie-bench) python scripts/inference_gpu.py "$PLAN" $COMMON $ARGS ;;
+  si-*) python scripts/improve_gpu.py "$PLAN" $COMMON $ARGS ;;
   sv-bench) python scripts/serving_gpu.py "$PLAN" $COMMON $ARGS ;;
   hw-multi) OMP_NUM_THREADS=8 torchrun --standalone --nproc_per_node "$GPUS" scripts/hardware_gpu.py "$PLAN" $COMMON $ARGS ;;
   prep)  python scripts/pretrain_gpu.py prep --data $DATA ${BUCKET:+--remote $BUCKET/data} $ARGS ;;

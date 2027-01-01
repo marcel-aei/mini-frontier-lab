@@ -173,13 +173,14 @@ def test_nebius_without_a_free_gpu_is_deleted_and_reported():
 
 def test_every_provider_has_prices_for_the_gpu_plans():
     from lab.hardware.gpu import PLANS as HARDWARE
+    from lab.improve.gpu import PLANS as IMPROVE
     from lab.posttrain.gpu import PLANS as POSTTRAIN
     from lab.pretrain.gpu import PLANS, estimate
     from lab.serve.gpu import PLANS as SERVING
 
     for name in compute.PROVIDERS:
         p = compute.from_env(name, env={})
-        for plan in (PLANS | POSTTRAIN | HARDWARE | SERVING).values():
+        for plan in (PLANS | POSTTRAIN | HARDWARE | SERVING | IMPROVE).values():
             machine = p.machines.get(plan.machine, plan.machine)
             assert estimate(replace(plan, machine=machine), p.where)["max_usd"] > 0
     with pytest.raises(ValueError):

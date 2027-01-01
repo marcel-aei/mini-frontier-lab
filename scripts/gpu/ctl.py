@@ -44,7 +44,8 @@ def plans() -> dict:
         "hardware",
         "serve",
         "infer",
-    ):  # chapters 09, 10, 12 to 14
+        "improve",
+    ):  # chapters 09, 10, 12 to 14 and 16
         # a build-session branch before that chapter has no plans for it
         with contextlib.suppress(ImportError, AttributeError):
             found |= importlib.import_module(f"lab.{chapter}.gpu").PLANS
@@ -65,7 +66,7 @@ DISK_GB |= {
     "pt-eval": 100,
     "pt-align": 100,
 }  # a 2B model and its checkpoints
-DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100, "ie-bench": 150}
+DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100, "ie-bench": 150, "si-probe": 150}
 failed = ""  # what went wrong with the clusters, reported after the machines are dealt with
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
