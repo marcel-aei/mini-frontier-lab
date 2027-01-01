@@ -28,6 +28,7 @@ class Variant:
     name: str
     split: bool = False  # one ticket after the other, each in a conversation of its own
     journal: bool = False  # with split: tell the model what this batch has already done
+    record: bool = False  # with split: the ticket system shows an RMA issued for the same unit
     prompt: str = ""  # added to the system prompt
     rules: tuple[tuple[str, str], ...] = ()  # (workflow, text added to it)
 
@@ -46,6 +47,7 @@ class Variant:
 WHOLE = Variant("whole")
 SPLIT = Variant("split", split=True)
 JOURNAL = Variant("journal", split=True, journal=True)
+RECORD = Variant("record", split=True, record=True)
 
 
 def single(task: EnvTask, i: int) -> EnvTask:
@@ -65,6 +67,18 @@ def done_so_far(env: Env) -> str:
     return "\n\nAlready done earlier in the same request:\n" + "\n".join(lines)
 
 
+def show_returns(env: Env) -> None:
+    """Write the returns of this batch into the history of every ticket about the same unit, where
+    the model looks before it decides; what the verifier expects is not touched."""
+    for t, number in env.rma_numbers().items():
+        serial = env.backend.account(t).serial
+        line = f"{number} issued for serial {serial}."
+        for other in env.task.tickets:
+            seen = env._tickets[other.ticket]
+            if other.ticket != t and other.account.serial == serial and line not in seen.history:
+                env._tickets[other.ticket] = replace(seen, history=(*seen.history, line))
+
+
 def play(client: LLMClient, task: EnvTask, variant: Variant, max_tokens: int = 4096) -> EnvRun:
     """One batch with ``variant``; the verdict is always on the whole batch."""
     env = Env(task, customer(task.seed), rules=variant.workflows(task.seed))
@@ -75,6 +89,8 @@ def play(client: LLMClient, task: EnvTask, variant: Variant, max_tokens: int = 4
     trace: list[tuple[str, dict]] = []
     stops: list[str] = []
     for part in parts:
+        if variant.record:
+            show_returns(env)
         ask = part.prompt + (done_so_far(env) if variant.journal else "")
         r = run_tool_loop(client, [Message.user(ask)], env.tools(), system=system,
                           max_steps=part.max_steps, max_tokens=max_tokens)  # fmt: skip

@@ -20,6 +20,12 @@ A program that improves a system tries many things, and the best of many results
 | 16.2 | [A Test Nobody Has Tuned On](lessons/02-a-test-nobody-has-tuned-on.ipynb) | How many batches does a test need? | 1,536 runs of 48 batches leave 9 points open in each direction, 400 batches with 8 trials 3.3 (calculation); the 400 are sealed |
 | 16.3 | [The Best of Twenty Looks Better Than It Is](lessons/03-the-best-of-twenty-looks-better-than-it-is.ipynb) | How much improvement does trying alone produce? | Seven points for the best of twenty runs of the same model, and none when the winner runs again |
 
+### The system around the model
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 16.4 | [One Ticket at a Time](lessons/04-one-ticket-at-a-time.ipynb) | Does it help to take a batch apart, without any training? | Yes, 62 instead of 23 percent of the batches are solved; those with two tickets about the same unit fail almost always, even if the model is told |
+
 ## Exercises and solutions
 
 | No. | Exercise | Solution |
@@ -27,6 +33,7 @@ A program that improves a system tries many things, and the best of many results
 | 16.1 | Which workflow suffers most when a batch grows | [`ex01_what_a_long_batch_breaks.py`](solutions/ex01_what_a_long_batch_breaks.py) |
 | 16.2 | More batches or more trials for a fixed amount of money | [`ex02_tasks_or_trials.py`](solutions/ex02_tasks_or_trials.py) |
 | 16.3 | Choose on one half of the batches, look at the other half | [`ex03_the_other_half.py`](solutions/ex03_the_other_half.py) |
+| 16.4 | What a solved batch costs in tokens | [`ex04_tokens_per_solved_batch.py`](solutions/ex04_tokens_per_solved_batch.py) |
 
 ```bash
 make exercises CHAPTER=16

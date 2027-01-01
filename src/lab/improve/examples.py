@@ -3,12 +3,16 @@ ticket: the customer's model as it is (bf16) on chapter 05's suite, 32 trials of
 
 from __future__ import annotations
 
+import json
 import re
 from functools import cache
 
 import numpy as np
 
+from lab.core.config import FIXTURES_DIR
 from lab.evals import examples as E
+from lab.evals.env import EnvTask
+from lab.improve import tasks as T
 from lab.infer import examples as X
 
 SIZES = (3, 6, 10)  # tickets in a batch
@@ -89,4 +93,34 @@ def missing_actions() -> dict[str, int]:
             out["opened"] += "get_ticket" in calls
             out["noted"] += "add_note" in calls
             out["claimed"] += bool(re.search(CLAIMS[t.kind], line, re.I)) and not denied
+    return out
+
+
+@cache
+def gpu(part: str) -> dict:
+    """One part of this chapter's recorded GPU runs: from the newest run that holds it."""
+    for folder in sorted((FIXTURES_DIR / "16" / "gpu").glob("si-*"), reverse=True):
+        path = folder / f"{part}.json"
+        if path.exists() and "error" not in (body := json.loads(path.read_text())):
+            return body
+    raise FileNotFoundError(f"no recorded run holds {part} without an error")
+
+
+@cache
+def request(task: str) -> EnvTask:
+    """A development batch by its name."""
+    return {t.id: t for t in T.dev()}[task]
+
+
+def probe(name: str, size: int = 0, shared: bool | None = None) -> dict[str, list[bool]]:
+    """batch -> solved or not in the run ``si-probe``, for ``name`` whole, split or journal; only
+    batches of ``size`` tickets, or only those with (without) two tickets about the same unit."""
+    out: dict[str, list[bool]] = {}
+    for e in gpu(f"probe-{name}")["episodes"]:
+        tickets = request(e["task"]).tickets
+        if size and len(tickets) != size:
+            continue
+        if shared is not None and any(t.twin for t in tickets) != shared:
+            continue
+        out.setdefault(e["task"], []).append(bool(e["passed"]))
     return out

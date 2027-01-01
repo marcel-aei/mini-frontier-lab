@@ -8,6 +8,7 @@ import random
 import pytest
 
 from lab.evals import examples as E
+from lab.evals import stats as S
 from lab.improve import episodes as P
 from lab.improve import examples as I
 from lab.improve import gate as G
@@ -166,3 +167,25 @@ def test_the_tickets_explain_the_batches():
 def test_the_two_parts_of_the_scatter_add_up():
     between, within = I.parts_of_variance({"a": [True] * 4, "b": [False] * 4})
     assert within == 0 and between == pytest.approx(0.5)
+
+
+def test_the_record_shows_the_first_return_in_the_history_of_the_second_ticket():
+    task = twin_task()
+    client = Oracle(task, forgets=False)
+    run = P.play(client, task, P.RECORD)
+    second = next(x for x in task.tickets if x.case == "same-unit-twin")
+    looked = next(b.content for m in run.messages for b in m.content
+                  if getattr(b, "content", "") and f'"ticket": "{second.ticket}"' in str(b.content))  # fmt: skip
+    assert run.passed and f"issued for serial {second.account.serial}" in looked
+    assert "Already done" not in "".join(client.requests)
+
+
+def test_the_probe_recorded_every_episode():
+    for name in ("whole", "split", "journal"):
+        assert (
+            sum(map(len, I.probe(name).values())) == 1200 and not I.gpu(f"probe-{name}")["errors"]
+        )
+    gain = S.paired_bootstrap(I.probe("split"), I.probe("whole"))
+    assert gain[1] > 0.3
+    both = sum(I.probe("journal", shared=True).values(), [])
+    assert sum(both) < 0.05 * len(both)
