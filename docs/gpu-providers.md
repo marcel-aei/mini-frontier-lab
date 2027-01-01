@@ -40,7 +40,7 @@ Every launch prints the worst case (price times time limit plus 15 minutes for t
 | A pod in the cluster removes every GPU workload at the deadline, and the autoscaler then the GPU nodes (`src/lab/ops/pod/deadman.py`) | the runner died |
 | *GPU watchdog* deletes the cluster past its deadline | the runner died; this ends the small nodes too |
 
-The workflow *Rehearse the cluster* runs the same manifests without an account and without a GPU. The project needs quota in eu-north1 (*Administration*, *Limits*, *Quotas*): 32 vCPUs on machines without a GPU, of which it uses 16 (the default there can be 0), and 3 L40S GPUs.
+The workflow *Rehearse the cluster* runs the same manifests without an account and without a GPU. The project needs quota in eu-north1 (*Administration*, *Limits*, *Quotas*): 32 vCPUs on machines without a GPU, of which it uses 16 (the default there can be 0), 2 L40S GPUs, and 4 public IPv4 addresses, one per node. Two free cards at the start of a session are no promise: a plan that orders the second one later may find it gone (lesson 15.9).
 
 ## Setting up Nebius
 
