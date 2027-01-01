@@ -95,7 +95,7 @@ def download(remote: str, local: Path | str) -> None:
 
 
 def collect(remote: str, local: Path | str) -> list[str]:
-    """Copy a run's records, the ``.json`` files directly under ``remote`` and ``vm.log``, into the
+    """Copy a run's records, the ``.json`` and ``.json.xz`` files directly under ``remote`` and ``vm.log``, into the
     directory ``local``; its checkpoints and models stay in the store. Returns the names."""
     local = Path(local)
     local.mkdir(parents=True, exist_ok=True)
@@ -106,7 +106,7 @@ def collect(remote: str, local: Path | str) -> list[str]:
     ):
         for obj in page.get("Contents", []):
             name = obj["Key"][len(prefix) :]
-            if name.endswith(".json") or name == "vm.log":
+            if name.endswith((".json", ".json.xz")) or name == "vm.log":
                 s3.download_file(bucket, obj["Key"], str(local / name))
                 names.append(name)
     return names

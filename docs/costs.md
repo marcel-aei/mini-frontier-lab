@@ -42,5 +42,7 @@ Together about 280 USD of GPU cost for Act II if chapter 09's plans use their wh
 |---|---|---|---|
 | 12 | Rooflines, kernels, step profiles and memory; collectives and sharded training (measured: 0.66 hours over four runs, 0.09 hours on eight GPUs) | one H100, and once 8×H100, at Nebius | about 6 USD (calculation) |
 | 13 | The serving engine under load and the steps of the customer's model (measured: 3.9 hours over four runs) | one preemptible H100 at Nebius | at most 17.40 USD (calculation at the on-demand price) |
+| 14 | Formats, drafts and loads in the production engine, and four evaluations (measured: 3.9 hours over four runs) | one H100 and one L40S at Nebius | about 14 USD for the parts that are kept (calculation) |
+| 15 | Cold starts, nights, loads, routing, a rollout, two drills and a morning peak on a real cluster (measured: 16.7 hours over eleven sessions) | managed Kubernetes at Nebius with one or two L40S | at most 59 USD (calculation, every node counted for the whole session) |
 
-The later chapters add their rows with their runs.
+Chapter 16 adds its row with its runs.

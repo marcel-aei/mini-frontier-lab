@@ -126,7 +126,7 @@ def test_goal5_no_silent_failure():
                                    max_error=0.05, max_escalated_pass=0.2)  # fmt: skip
         ok = band == ACCEPT
         assert ok.sum() > 400 and (~y[ok]).mean() <= 0.05, fmt
-        batch = np.array([e["level"] > 1 for e in X.episodes(fmt)])  # two to four tickets
+        batch = np.array([e["level"] > 1 for e in X.episodes(fmt)])  # three to ten tickets
         assert (ok & batch).sum() < 0.02 * batch.sum(), fmt
 
 

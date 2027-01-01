@@ -1,0 +1,66 @@
+# The one door to the models (src/lab/ops/pod/gateway.py). Without API_BASE there is no API to fall
+# back to; the key comes from a secret that is made by hand and may be missing.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60 # it finishes the open requests
+      enableServiceLinks: false # else a service "engine" sets ENGINE_PORT=tcp://...
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: python
+          command: [python, /programs/gateway.py]
+          env:
+            - {name: ENGINES, value: engines}
+          envFrom:
+            - secretRef: {name: api, optional: true}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: programs, mountPath: /programs}
+      volumes:
+        - name: programs
+          configMap: {name: programs}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector: {app: gateway}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+# Without an address of its own: the name resolves to every ready replica, and the gateway chooses.
+apiVersion: v1
+kind: Service
+metadata:
+  name: engines
+spec:
+  clusterIP: None
+  selector: {app: engine}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
