@@ -9,6 +9,7 @@ import pytest
 
 from lab.evals import examples as E
 from lab.improve import episodes as P
+from lab.improve import examples as I
 from lab.improve import gate as G
 from lab.improve import gpu
 from lab.improve import tasks as T
@@ -148,3 +149,20 @@ def test_every_part_of_the_probe_is_known():
     assert set(gpu.parts()) == {"environment", "checkpoint", *gpu.PROBE, *gpu.SUITE}
     assert [v.name for v in gpu.PROBE.values()] == ["whole", "split", "journal"]
     assert all(gpu.part_seconds(p) > 600 for p in gpu.parts())
+
+
+# --- what the lessons read -----------------------------------------------------------------------
+
+
+def test_the_tickets_explain_the_batches():
+    for n in I.SIZES:
+        right = sum(I.right_by_batch(n).values(), [])
+        solved = sum((v for t, v in I.batches().items() if I.size_of(t) == n), [])
+        assert abs((sum(right) / len(right)) ** n - sum(solved) / len(solved)) < 0.02
+    counts = I.missing_actions()
+    assert counts["missing"] >= counts["opened"] > counts["noted"] > counts["claimed"] > 0
+
+
+def test_the_two_parts_of_the_scatter_add_up():
+    between, within = I.parts_of_variance({"a": [True] * 4, "b": [False] * 4})
+    assert within == 0 and between == pytest.approx(0.5)
