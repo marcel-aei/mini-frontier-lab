@@ -87,6 +87,26 @@ Chapter 14's measurements are four runs of the plan `ie-bench` at Nebius, two on
 
 The costs are the on-demand price per hour (H100 4.50, L40S 1.55 USD) times the seconds the kept parts reported. The machines ran longer: the first H100 run hung in its second evaluation. Two parts have no result: `eval-int4` reached its limit of 2,700 seconds, and `load-int4-32` on the L40S was interrupted. A repetition may produce them; no lesson claims a number for them. An earlier H100 run whose engine parts failed is not kept.
 
+## The cluster runs of chapter 15
+
+Chapter 15's measurements are sessions of the workflow *Train on GPU* with the action `cluster` at Nebius: each creates a managed Kubernetes cluster in `eu-north1`, measures one plan on it and deletes it (`docs/gpu-providers.md`). The card is always an L40S, on a host with an Intel or an AMD processor, whichever the provider had free; `gpu_machine` in the recording says which. A repetition needs the same plan with the `args` of the table at the current commit, one after the other, and `lab.ops.examples` then names the new runs. The action `collect` brings a session's recording into `data/fixtures/15/gpu`. The simulated mornings of lesson 15.8 are recorded again on a CPU with `uv run python scripts/simulate_chapter15.py`.
+
+| Run | `args` | GPUs | Seconds | Cost (calc., at most) | Used in |
+|---|---|---|---|---|---|
+| `k8s-bringup-20261228-224557` | | 1 | 4,817 | 2.79 | 15.1, 15.3, 15.4 |
+| `k8s-night-20261229-140329` | | 1 | 7,915 | 3.99 | 15.5 |
+| `k8s-start-20261229-200123` | `--starts 3` | 1 | 5,674 | 3.28 | 15.4 |
+| `k8s-load-20261229-213642` | `--scales 1,16,32,48` | 1 | 3,602 | 2.08 | 15.10, 15.16 |
+| `k8s-route-20261230-104112` | `--scales 32,64` | 2 | 4,685 | 5.42 | exercise 15.7; the gateway still chose by the prompt's beginning |
+| `k8s-rollout-20261230-141136` | `--scales 32` | 2 | 5,425 | 6.28 | 15.13; the pause was 40 seconds |
+| `k8s-drill-20261230-154244` | `--scales 32` | 2 | 5,053 | 5.85 | 15.14, the gateway without a limit |
+| `k8s-route-20261230-233924` | `--scales 64,80` | 2 | 4,964 | 5.75 | 15.7 |
+| `k8s-drill-20261231-162150` | `--scales 32` | 2 | 5,259 | 6.09 | 15.14 |
+| `k8s-scale-20270101-000937` | `--scales 64 --preemptible` | 1 | 4,413 | 7.34 | 15.9, the card that was taken back; the quota for public addresses ended it |
+| `k8s-scale-20270101-131240` | `--scales 64` | 1 | 8,435 | 9.77 | 15.9; the provider had no second card, so the session ended with an error after its first window |
+
+The costs are the seconds of the whole session times the price of every node it may have had at once, so they are upper bounds. Sessions that found no free machine or no quota are not kept.
+
 ## What a repetition needs
 
 - A public fork, or the workflow's clone in `run.sh` needs credentials: the machine clones the repository without authentication.

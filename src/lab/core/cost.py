@@ -157,6 +157,7 @@ MACHINES: dict[tuple[str, str], MachinePrice] = {
         MachinePrice("gpu-l40s-d/1gpu-16vcpu-96gb", 1, "L40S 48GB", 1.82, "nebius"),
         # no GPU, for data preparation: 0.015 per vCPU, 0.0045 per GiB of memory
         MachinePrice("cpu-d3/8vcpu-32gb", 0, "none", 0.264, "nebius"),
+        MachinePrice("cpu-d3/4vcpu-16gb", 0, "none", 0.132, "nebius"),
         # not rented by the course: reference prices for calculations
         MachinePrice("l4-x1", 1, "L4", 0.90, "reference"),
         MachinePrice("a100-x1", 1, "A100 80GB", 5.5809, "reference"),

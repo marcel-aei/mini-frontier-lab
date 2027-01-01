@@ -8,8 +8,8 @@ Where the provider reports its price at launch, a price above the table in ``lab
 stops the launch. ``--dry-run`` prints everything without starting.
 
     python scripts/gpu/ctl.py launch --plan smoke --max-usd 2 --dry-run
-    python scripts/gpu/ctl.py stop          # delete every lab machine now
-    python scripts/gpu/ctl.py watchdog      # delete machines past their deadline
+    python scripts/gpu/ctl.py stop          # delete every lab machine and cluster now
+    python scripts/gpu/ctl.py watchdog      # delete machines and clusters past their deadline
 
 Settings come from the environment, set by the workflow from repository variables and secrets:
 NEBIUS_PROJECT_ID, NEBIUS_MACHINE_SA, NEBIUS_SUBNET_ID and a token in NEBIUS_TOKEN for the
@@ -66,6 +66,7 @@ DISK_GB |= {
     "pt-align": 100,
 }  # a 2B model and its checkpoints
 DISK_GB |= {"hw-bench": 100, "hw-multi": 100, "sv-bench": 100, "ie-bench": 150}
+failed = ""  # what went wrong with the clusters, reported after the machines are dealt with
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store
 
 
@@ -160,16 +161,43 @@ def launch(a) -> None:
             )
 
 
+def clusters(p: compute.Provider):
+    """Chapter 15's clusters at the same provider."""
+    from lab.ops.cluster import Nebius
+
+    return Nebius(p.project, p.call)
+
+
 def stop(a) -> None:
     p = provider(a.provider)
+    delete_clusters(p, late_only=False)
     for i in p.instances():
         if i.name.startswith(compute.PREFIX):
             print(f"deleting {i.name} ({i.status}, {i.where})")
             p.terminate(i)
 
 
+def delete_clusters(p: compute.Provider, late_only: bool) -> None:
+    """The lab's clusters, or only those past their deadline. A provider that does not answer
+    here must not keep the machines from being deleted, so the error is raised at the end."""
+    global failed
+    try:
+        from lab.ops.cluster import past_deadline
+
+        api = clusters(p)
+        found = [c for c in api.clusters() if c.name.startswith(compute.PREFIX)]
+        for c in past_deadline(found) if late_only else found:
+            print(f"deleting cluster {c.name} ({c.state})")
+            api.delete(c.id, seconds=420)
+    except ImportError:  # a build-session branch before chapter 15 has no clusters
+        pass
+    except Exception as e:  # noqa: BLE001
+        failed = f"clusters: {e}"
+
+
 def watchdog(a) -> None:
     p = provider(a.provider)
+    delete_clusters(p, late_only=True)
     late = compute.deadline_passed(p.instances())
     for i in late:
         print(f"past its deadline: deleting {i.name} ({i.status}, {i.where})")
@@ -200,6 +228,8 @@ def main() -> None:
     s.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     {"launch": launch, "stop": stop, "watchdog": watchdog}[a.action](a)
+    if failed:
+        sys.exit(failed)
 
 
 if __name__ == "__main__":
