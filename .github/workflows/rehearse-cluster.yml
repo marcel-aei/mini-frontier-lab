@@ -6,6 +6,7 @@ name: Rehearse the cluster
 
 on:
   push:
+    branches-ignore: ["stage/**", "gpu/**"] # a ladder ends at code that was rehearsed already
     paths:
       - "act-3-scale-and-operate/15-platform-on-kubernetes/deploy/**"
       - "act-1-rented-intelligence/06-the-first-customer/deploy/**"
