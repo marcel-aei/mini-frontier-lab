@@ -35,7 +35,16 @@ def route(cls: str, up: Collection[str], seconds_left: float | None = None,
           seconds_needed: float = 0.0) -> Decision:  # fmt: skip
     """The place for one request. ``up``: which of ``OWN`` and ``API`` answer now. A request
     with a deadline waits as long as ``seconds_needed`` still fit before it."""
-    raise NotImplementedError
+    allowed = ALLOWED.get(cls, frozenset())
+    for place in PREFERRED.get(cls, ()):
+        if place in allowed and place in up:
+            first = place == PREFERRED[cls][0]
+            return Decision(place, "first choice" if first else f"{PREFERRED[cls][0]} is down")
+    if not allowed:
+        return Decision(PERSON, f"no rule for the class {cls!r}")
+    if seconds_left is not None and seconds_left > seconds_needed:
+        return Decision(WAIT, "nothing allowed answers, and the deadline leaves time")
+    return Decision(PERSON, "nothing allowed answers in time")
 
 
 @dataclass
@@ -51,7 +60,10 @@ class Retries:
     repeats: int = 0
 
     def first(self) -> None:
-        raise NotImplementedError
+        self.firsts += 1
 
     def allow(self) -> bool:
-        raise NotImplementedError
+        if self.repeats + 1 > self.burst + self.share * self.firsts:
+            return False
+        self.repeats += 1
+        return True

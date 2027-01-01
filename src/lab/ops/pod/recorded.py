@@ -15,20 +15,31 @@ from array import array
 
 class Recorded:
     def __init__(self, packed: bytes):
-        raise NotImplementedError
+        head, _, body = lzma.decompress(packed).partition(b"\n")
+        self.head = json.loads(head)
+        self.tokens = array("I")
+        self.tokens.frombytes(body)
+        if sys.byteorder == "big":
+            self.tokens.byteswap()
 
     def turns(self, conversation: str) -> list[list[int]]:
         """(prompt tokens, reply tokens) of every request of a conversation."""
-        raise NotImplementedError
+        return self.head["conversations"][conversation]["turns"]
 
     def prompt(self, conversation: str, salt: int, length: int) -> list[int]:
-        raise NotImplementedError
+        c, vocab = self.head["conversations"][conversation], self.head["vocab"]
+        t = self.tokens[c["at"] : c["at"] + length]
+        shared = min(self.head["shared"][c["class"]], length)
+        return [*t[:shared], *((x + salt) % vocab for x in t[shared:])]
 
     def body(self, conversation: str, salt: int, turn: int) -> dict:
         """The request of one turn: as many tokens as the recorded reply has, whatever the model
         would rather say."""
-        raise NotImplementedError
+        length, reply = self.turns(conversation)[turn]
+        return {"model": "customer", "prompt": self.prompt(conversation, salt, length),
+                "max_tokens": reply, "ignore_eos": True, "temperature": 0}  # fmt: skip
 
 
 def load(path: str) -> Recorded:
-    raise NotImplementedError
+    with open(path, "rb") as f:
+        return Recorded(f.read())
