@@ -17,15 +17,40 @@ SKIP = (".gitattributes", "README.md", "train.json")
 
 
 def files(model: str, revision: str) -> list[dict]:
-    raise NotImplementedError
+    with urllib.request.urlopen(f"{HUB}/api/models/{model}/tree/{revision}", timeout=60) as r:
+        return [f for f in json.load(r) if f["type"] == "file" and f["path"] not in SKIP]
 
 
 def fetch(url: str, target: Path, size: int, sha256: str | None) -> None:
-    raise NotImplementedError
+    digest, n = hashlib.sha256(), 0
+    with urllib.request.urlopen(url, timeout=60) as r, target.open("wb") as out:
+        while block := r.read(8 << 20):
+            out.write(block)
+            digest.update(block)
+            n += len(block)
+    if n != size or (sha256 and digest.hexdigest() != sha256):
+        raise RuntimeError(f"{target.name}: {n} of {size} bytes, or not the file the hub names")
 
 
 def main() -> None:
-    raise NotImplementedError
+    model, revision = os.environ["MODEL"], os.environ["REVISION"]
+    target = Path(os.environ["TARGET"])
+    target.mkdir(parents=True, exist_ok=True)
+    begin, total = time.time(), 0
+    for f in files(model, revision):
+        sha = (f.get("lfs") or {}).get("oid")
+        for attempt in range(3):
+            try:
+                fetch(f"{HUB}/{model}/resolve/{revision}/{f['path']}", target / f["path"],
+                      f["size"], sha)  # fmt: skip
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"{f['path']}, attempt {attempt + 1}: {e}", flush=True)
+                if attempt == 2:
+                    raise
+                time.sleep(5)
+        total += f["size"]
+    print(json.dumps({"weights": {"seconds": round(time.time() - begin, 1), "bytes": total}}))
 
 
 if __name__ == "__main__":
