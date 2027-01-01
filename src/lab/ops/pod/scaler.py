@@ -26,16 +26,37 @@ except ImportError:  # in the pod the files lie side by side
 class Scaler:
     def __init__(self, target: float, least: int = 1, most: int = 3, hold: float = 300.0,
                  slack: float = 0.1):  # fmt: skip
-        raise NotImplementedError
+        self.target, self.least, self.most, self.hold, self.slack = target, least, most, hold, slack
+        self.wanted: list[tuple[float, int]] = []
 
     def want(self, now: float, replicas: int, total: float) -> int:
         """The number of replicas from now on, given the signal summed over all of them. Within
         ``slack`` of the target nothing changes, or the fleet would follow every fluctuation."""
-        raise NotImplementedError
+        n = math.ceil(total / self.target)
+        if replicas and abs(total / (replicas * self.target) - 1) <= self.slack:
+            n = replicas
+        n = min(max(n, self.least), self.most)
+        self.wanted = [(t, w) for t, w in self.wanted if t > now - self.hold] + [(now, n)]
+        return max(n, min(replicas, max(w for _, w in self.wanted)))
 
 
 def main() -> None:
-    raise NotImplementedError
+    env = os.environ
+    rule = Scaler(float(env["TARGET"]), int(env["LEAST"]), int(env["MOST"]), float(env["HOLD"]))
+    replicas = rule.least
+    scale(env["NAMESPACE"], replicas)
+    while True:
+        time.sleep(float(env["EVERY"]))
+        try:
+            with urllib.request.urlopen(env["GATEWAY"] + "/load", timeout=5) as r:
+                seen = json.load(r)
+            n = rule.want(time.time(), replicas, seen["open"])
+            print(json.dumps({"at": round(time.time(), 1), **seen, "replicas": n}), flush=True)
+            if n != replicas:
+                scale(env["NAMESPACE"], n)
+                replicas = n
+        except OSError as e:  # next time; without a number the fleet stays as it is
+            print(json.dumps({"at": round(time.time(), 1), "error": str(e)}), flush=True)
 
 
 if __name__ == "__main__":
