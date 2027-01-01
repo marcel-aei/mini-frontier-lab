@@ -600,6 +600,21 @@ def test_a_gateway_told_to_stop_finishes_what_is_open(start, monkeypatch):
     assert got[0][0] == 200
 
 
+def test_a_full_gateway_refuses_at_once_and_keeps_what_it_has(start, monkeypatch):
+    monkeypatch.setenv("FIRST_SECONDS", "0.6")
+    url, lines = door(start, [engine(start)])
+    DOORS[url].most = 1
+    got: list[tuple] = []
+    first = threading.Thread(target=lambda: got.append(_post(url, "batch")))
+    first.start()
+    time.sleep(0.2)
+    status, answer = _post(url, "chat")
+    assert status == 503 and b"too many" in answer and not got
+    first.join()
+    assert got[0][0] == 200 and post(url, "chat")[0] == 200
+    assert [x["status"] for x in lines] == [503, 200, 200]
+
+
 # --- the autoscaler and the simulated fleet -------------------------------------------------------
 
 

@@ -125,6 +125,16 @@ def turns(w: dict) -> list[dict]:
     return out
 
 
+SCALE = "k8s-scale-20270101-131240"
+SCALE_TAKEN_BACK = "k8s-scale-20270101-000937"  # a preemptible card, gone after two minutes
+
+
+def peak() -> dict:
+    """The morning at 64 times the load that began with one replica and the autoscaler. The provider
+    had no second card when it was ordered, so the run ended after this window."""
+    return gpu(SCALE)["loads"][0]
+
+
 ROLLOUT = "k8s-rollout-20261230-141136"
 
 

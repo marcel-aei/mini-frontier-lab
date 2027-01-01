@@ -14,6 +14,8 @@ counts, never a word of the text. What it does when something fails:
 - When the API's pause is over, one request tries it; the others go on without it until it answers.
 - A caller that hangs up is no failure of the replica.
 - Once the first byte has been passed on nothing is repeated: the caller has part of an answer.
+- With ``MOST_OPEN`` requests open it refuses the next one at once (503). Each open request holds a
+  quarter of a megabyte here, and a gateway that runs out of memory loses all of them (lesson 15.9).
 - Without a place the answer is 503 with ``Retry-After`` (the request may wait) or 422 (a person).
 
 A request names its class in ``X-Class``. The API gets it only if ``X-Pseudonymised: yes`` says that
@@ -45,6 +47,7 @@ except ImportError:  # in the pod the two files lie side by side
 DOWN_SECONDS = 5.0
 CONNECT_SECONDS = 0.5  # below the first token's objective, so that one failed try still fits
 SILENCE_SECONDS = 10.0  # a busy engine needs a tenth of a second per token
+MOST_OPEN = 1000  # half of what its 512 MiB can hold
 PREFIX = 2048  # characters (or tokens) of a prompt that decide where it goes
 
 
@@ -151,10 +154,11 @@ class Gateway:
 
     def __init__(self, pool: Pool, api: str | None = None, api_key: str = "", api_model: str = "",
                  write=lambda line: print(line, flush=True), timeout: float = 600.0,
-                 connect: float = CONNECT_SECONDS, silence: float = SILENCE_SECONDS):  # fmt: skip
+                 connect: float = CONNECT_SECONDS, silence: float = SILENCE_SECONDS,
+                 most: int = MOST_OPEN):  # fmt: skip
         self.pool, self.api, self.api_key, self.api_model = pool, api, api_key, api_model
         self.write, self.timeout, self.opener = write, timeout, opener(connect)
-        self.silence = silence
+        self.silence, self.most = silence, most
         self.api_down, self.api_failed = 0.0, False
         self.retries = routes.Retries()
         self.lock, self.active = threading.Lock(), 0
@@ -222,11 +226,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         with self.gateway.lock:
             self.gateway.active += 1
+            full = self.gateway.active > self.gateway.most
         try:
-            self.answer_one()
+            self.refuse() if full else self.answer_one()
         finally:
             with self.gateway.lock:
                 self.gateway.active -= 1
+
+    def refuse(self) -> None:
+        """Too many are open. The body is read and dropped, so that the caller can read the answer."""
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        why = "too many open requests"
+        self.reply(503, {"to": routes.WAIT, "why": why}, Retry_After="5")
+        line = {"at": round(time.time(), 3), "id": self.headers.get("X-Request-Id", ""),
+                "class": self.headers.get("X-Class", ""), "to": routes.WAIT, "why": why, "status": 503}  # fmt: skip
+        self.finish_line(line, time.monotonic())
 
     def answer_one(self) -> None:
         g, begin = self.gateway, time.monotonic()
