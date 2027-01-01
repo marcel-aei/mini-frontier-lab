@@ -9,6 +9,7 @@ whichever way the work was divided.
 
 from __future__ import annotations
 
+import contextlib
 import time
 import traceback
 from collections.abc import Callable, Sequence
@@ -42,6 +43,10 @@ class Variant:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> Variant:
+        return cls(**{**d, "rules": tuple((str(a), str(b)) for a, b in d.get("rules", ()))})
 
 
 WHOLE = Variant("whole")
@@ -103,19 +108,20 @@ def play(client: LLMClient, task: EnvTask, variant: Variant, max_tokens: int = 4
                   list(env.refused), stopped, env.backend.consequential())  # fmt: skip
 
 
-def row(run: EnvRun, trial: int) -> dict:
-    """An episode as chapter 14 recorded them, so that its tools read this chapter's too."""
+def row(run: EnvRun, trial: int, keep: str = "trials") -> dict:
+    """An episode as chapter 14 recorded them, so that its tools read this chapter's too.
+    ``keep``: reply and calls of the first ``KEEP`` trials, or only of "failures" in the first."""
     from lab.decision.features import calls_of
 
-    keep = trial < KEEP
+    kept = trial < KEEP if keep == "trials" else trial == 0 and not run.passed
     replies = [r.text for r in run.responses if r.stop_reason != "tool_use"]
     return {"task": run.task.id, "level": run.task.level, "trial": trial, "passed": run.passed,
             "modes": run.verdict.modes, "steps": run.steps,
             "input_tokens": run.usage.input_tokens, "output_tokens": run.usage.output_tokens,
             "stopped": run.stopped_by, "writes": [list(w) for w in run.writes],
-            "reply": "\n".join(replies) if keep else "",
+            "reply": "\n".join(replies) if kept else "",
             "calls": [[c.name, c.args, c.result, c.error] for c in calls_of(run.messages)]
-                     if keep else []}  # fmt: skip
+                     if kept else []}  # fmt: skip
 
 
 def evaluate(
@@ -126,8 +132,11 @@ def evaluate(
     workers: int = 96,
     max_tokens: int = 4096,
     progress: Callable[[str], None] = print,
+    pool: ThreadPoolExecutor | None = None,
+    keep: str = "trials",
 ) -> dict:
-    """``trials`` episodes of every request; ``make_client(seed)`` gives each episode a client. An
+    """``trials`` episodes of every request; ``make_client(seed)`` gives each episode a client; ``pool``
+    shares the threads of several evaluations. An
     episode that breaks the harness is listed apart: it says nothing about the candidate."""
     jobs = [(trial, i, t) for trial in range(trials) for i, t in enumerate(tasks)]
 
@@ -135,15 +144,16 @@ def evaluate(
         trial, i, task = job
         try:
             client = make_client(1 + trial * len(tasks) + i)
-            return row(play(client, task, variant, max_tokens), trial)
+            return row(play(client, task, variant, max_tokens), trial, keep)
         except Exception as e:  # noqa: BLE001 -- recorded, and the other episodes go on
             traceback.print_exc()
             return {"task": task.id, "level": task.level, "trial": trial,
                     "error": f"{type(e).__name__}: {str(e)[:300]}"}  # fmt: skip
 
     t0, rows = time.time(), []
-    with ThreadPoolExecutor(workers) as pool:
-        for r in pool.map(episode, jobs):
+    own = contextlib.nullcontext(pool) if pool else ThreadPoolExecutor(workers)
+    with own as threads:
+        for r in threads.map(episode, jobs):
             rows.append(r)
             if len(rows) % 256 == 0:
                 solved = sum(x.get("passed", False) for x in rows)

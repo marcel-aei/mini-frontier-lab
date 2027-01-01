@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import threading
 
 import pytest
 
@@ -13,8 +14,10 @@ from lab.improve import episodes as P
 from lab.improve import examples as I
 from lab.improve import gate as G
 from lab.improve import gpu
+from lab.improve import mailbox as M
+from lab.improve import search as Q
 from lab.improve import tasks as T
-from lab.improve.standin import Oracle
+from lab.improve.standin import Careless, Oracle, ScriptedWriter
 from lab.posttrain import teachers
 
 
@@ -189,3 +192,74 @@ def test_the_probe_recorded_every_episode():
     assert gain[1] > 0.3
     both = sum(I.probe("journal", shared=True).values(), [])
     assert sum(both) < 0.05 * len(both)
+
+
+# --- the search ----------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def box(tmp_path, monkeypatch):
+    """A folder with a worker behind it that answers with the stand-in for the model."""
+    monkeypatch.setattr(M, "DEV", 12)
+    place = M.Mailbox(str(tmp_path))
+    done = {}
+    worker = threading.Thread(target=lambda: done.update(M.serve(
+        place, lambda seed, task, v: Careless(task, variant=v), 60, idle=20, poll=0.02, workers=8)))  # fmt: skip
+    worker.start()
+    yield place, done
+    M.Remote(place).end()
+    worker.join(30)
+    assert not worker.is_alive()
+
+
+def test_only_a_search_that_reads_the_failures_finds_the_rule(box):
+    place, _ = box
+    remote, tasks = M.Remote(place, patience=30, poll=0.02), T.dev(12)
+    names, requests = [t.id for t in tasks], {t.id: t for t in tasks}
+    first = remote.evaluate("start", P.RECORD, names, 1)
+    results = {}
+    for way in ("blind", "reflect"):
+        writer = Q.Writer(ScriptedWriter(), 1.0)
+        results[way] = Q.search(way, 1, writer, lambda n, v: remote.evaluate(n, v, names, 1), first,
+                                requests, P.RECORD, attempts=2)  # fmt: skip
+        assert writer.usd > 0 and len(results[way]["log"]) == 2
+    assert results["blind"]["right"] == results["blind"]["start"] < results["reflect"]["right"]
+    assert dict(results["reflect"]["best"]["rules"])["rma"].startswith("Compare")
+    assert "Should have done" in results["reflect"]["log"][0]["question"]
+    assert "Should have done" not in results["blind"]["log"][0]["question"]
+
+
+def test_an_order_for_a_sealed_request_is_refused(box):
+    remote = M.Remote(box[0], patience=30, poll=0.02)
+    for name in (T._sealed()[0].id, T.gate(0)[0].id):
+        with pytest.raises(RuntimeError, match="not among the development requests"):
+            remote.evaluate(f"steal-{name}".lower(), P.RECORD, [name], 1)
+
+
+def test_a_worker_left_alone_ends_itself(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "DEV", 3)
+    end = M.serve(M.Mailbox(str(tmp_path)), lambda *_: None, 30, idle=0.1, poll=0.02, workers=1)
+    assert end["ended"] == "nobody wrote" and end["seconds"] < 5
+
+
+def test_a_writer_cannot_name_tickets_write_novels_or_overspend():
+    for text in (
+        "no json",
+        '{"prompt": "Ticket T-48017 is special"}',
+        json.dumps({"rma": "x" * 2000}),
+    ):
+        with pytest.raises(Q.ProposalError):
+            Q.read_variant(text, "x", P.RECORD)
+    v, idea = Q.read_variant('{"idea": "i", "rma": "Look.", "split": false}', "x", P.RECORD)
+    assert v.split and v.record and v.rules == (("rma", "Look."),) and idea == "i"
+    with pytest.raises(RuntimeError, match="spent"):
+        Q.Writer(ScriptedWriter(), 0.0).ask("more")
+
+
+def test_skills_are_tried_alone_and_together():
+    text = '[{"name": "A b", "workflow": "rma", "text": "One."}, {"name": "c", "workflow": "prompt", "text": "Two."}]'
+    parts = Q.read_skills(text, P.RECORD, 6)
+    both = Q.together(P.RECORD, parts, "all")
+    assert [p.name for p in parts] == ["skill-a-b", "skill-c"]
+    assert both.prompt == "Two." and both.rules == (("rma", "One."),)
+    assert P.Variant.from_dict(json.loads(json.dumps(both.to_dict()))) == both

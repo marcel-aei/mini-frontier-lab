@@ -53,3 +53,44 @@ class Oracle:
         self.calls += 1
         call = ToolCall(f"call-{self.calls}", name, args)
         return Response("standin", "standin", (call,), "tool_use", Usage(1, 1))
+
+
+@dataclass
+class Careless(Oracle):
+    """Gets a return right that came too late only if an instruction says ``compare``: a failure
+    that a writer can find by reading, for the rehearsal of a search."""
+
+    variant: object = None
+    seed: int = 0
+
+    def __post_init__(self) -> None:
+        from dataclasses import replace
+
+        text = " ".join([self.variant.prompt, *(t for _, t in self.variant.rules)]).lower()
+        if "compare" in text:
+            return
+
+        def late(t):
+            return replace(t, expected=(("rma", t.ticket, ""),)) if t.case == "too-late" else t
+
+        self.task = replace(self.task, tickets=tuple(map(late, self.task.tickets)))
+
+
+@dataclass
+class ScriptedWriter:
+    """Writes useful instructions only after it has been shown the failures."""
+
+    provider: str = "standin"
+
+    def complete(self, messages, *, system=None, tools=(), max_tokens=1024) -> Response:
+        ask = messages[0].content[0].text
+        if "JSON list" in ask:
+            text = ('[{"name": "late returns", "workflow": "rma", "text": "Compare the days with the window."},'
+                    ' {"name": "be polite", "workflow": "prompt", "text": "Be polite."}]')  # fmt: skip
+        elif "Tickets that failed" in ask:
+            text = (
+                'Here: {"idea": "late", "prompt": "", "rma": "Compare the days with the window."}'
+            )
+        else:
+            text = '{"idea": "tone", "prompt": "Be careful.", "rma": ""}'
+        return Response("standin", "claude-opus-5-5", (Text(text),), "end_turn", Usage(100, 50))

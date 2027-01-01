@@ -43,6 +43,8 @@ def work(part: str, args) -> dict:
         return environment_part(False)
     if part == "checkpoint":
         return {"bytes": 0} if args.standin else checkpoint(models)
+    if part == "serve":
+        return serve(models, args)
     suite = part in G.SUITE
     variant = (G.SUITE if suite else G.PROBE)[part]
     if suite:
@@ -69,7 +71,28 @@ def checkpoint(models: Path) -> dict:
     return {"model": I.MODEL, "revision": I.REVISION[I.MODEL], "bytes": (path / K.WEIGHTS).stat().st_size}  # fmt: skip
 
 
+def serve(models: Path, args) -> dict:
+    """Answer the orders in the run's folder (``lab.improve.mailbox``)."""
+    from lab.improve import mailbox as M
+
+    box = M.Mailbox(args.remote or args.out)
+    seconds = args.max_seconds or 3600.0
+    if args.standin:
+        from lab.improve.standin import Careless
+
+        return M.serve(
+            box, lambda seed, task, v: Careless(task, variant=v, seed=seed), seconds, poll=0.2
+        )
+    return with_engine(models, lambda make: M.serve(box, lambda seed, task, v: make(seed), seconds))
+
+
 def on_engine(models: Path, tasks, variant: P.Variant, trials: int) -> dict:
+    return with_engine(models, lambda make: P.evaluate(make, tasks, variant, trials))
+
+
+def with_engine(models: Path, use) -> dict:
+    """Start the engine and call ``use(make_client)`` in a thread: the episodes' threads wait for
+    this event loop."""
     from inference_gpu import ThreadClient
     from transformers import AutoTokenizer
 
@@ -82,9 +105,7 @@ def on_engine(models: Path, tasks, variant: P.Variant, trials: int) -> dict:
             await engine.warm_up()
             loop = asyncio.get_running_loop()
             tok = AutoTokenizer.from_pretrained(engine.config.model)
-            # in a thread: the episodes' threads wait for this event loop
-            body = await asyncio.to_thread(
-                P.evaluate, lambda seed: ThreadClient(engine, loop, tok, seed), tasks, variant, trials)  # fmt: skip
+            body = await asyncio.to_thread(use, lambda seed: ThreadClient(engine, loop, tok, seed))
             return {"engine": engine.describe(), "temperature": I.EVAL_TEMPERATURE,
                     "top_k": I.EVAL_TOP_K, **body}  # fmt: skip
         finally:
@@ -122,7 +143,7 @@ def main() -> None:
             print(f"== {name}: skipped, time limit", flush=True)
             continue
         command = [sys.executable, __file__, args.plan, "--worker", name, "--out", args.out,
-                   "--data", args.data, "--remote", args.remote] + ["--standin"] * args.standin  # fmt: skip
+                   "--data", args.data, "--remote", args.remote, "--max-seconds", str(max(0, left - 300))] + ["--standin"] * args.standin  # fmt: skip
         process = subprocess.Popen(command, start_new_session=True)
         try:
             code = process.wait(timeout=min(left, G.part_seconds(name)))

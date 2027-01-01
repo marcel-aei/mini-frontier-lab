@@ -20,14 +20,14 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "launch a plan on a machine, measure on a cluster (chapter 15), collect a finished run, stop every machine and cluster, or delete those past their deadline (watchdog)"
+        description: "launch a plan on a machine, search for better instructions (chapter 16), measure on a cluster (chapter 15), collect a finished run, stop every machine and cluster, or delete those past their deadline (watchdog)"
         type: choice
-        options: [launch, cluster, collect, publish, stop, watchdog]
+        options: [launch, search, cluster, collect, publish, stop, watchdog]
         default: launch
       plan:
         description: "launch, cluster: the plan (k8s-* for cluster)"
         type: choice
-        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi, sv-bench, ie-bench, si-probe, k8s-bringup, k8s-start, k8s-night, k8s-load, k8s-route, k8s-scale, k8s-rollout, k8s-drill]
+        options: [prep, smoke, sweep, main, evaluate, pt-smoke, pt-sft, pt-grpo, pt-eval, pt-align, hw-bench, hw-multi, sv-bench, ie-bench, si-probe, si-search, k8s-bringup, k8s-start, k8s-night, k8s-load, k8s-route, k8s-scale, k8s-rollout, k8s-drill]
         default: smoke
       machine:
         description: "launch: the plan's machine, H200 when no H100 is free, or L40S for ie-bench"
@@ -64,6 +64,8 @@ jobs:
     if: inputs.action != 'cluster'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      run: ${{ steps.launch.outputs.run }}
     env:
       STORE_BUCKET: ${{ vars.STORE_BUCKET }}
       STORE_ENDPOINT: ${{ vars.STORE_ENDPOINT }}
@@ -94,21 +96,27 @@ jobs:
           project: ${{ vars.NEBIUS_PROJECT_ID }}
 
       - name: Launch
-        if: inputs.action == 'launch'
+        id: launch
+        if: inputs.action == 'launch' || inputs.action == 'search'
         env:
           PLAN: ${{ inputs.plan }}
           MAX_USD: ${{ inputs.max_usd }}
           MACHINE: ${{ inputs.machine }}
           ARGS: ${{ inputs.args }}
           PROVISIONING: ${{ inputs.provisioning }}
+          ACTION: ${{ inputs.action }}
         run: |
+          if [ "$ACTION" = "search" ] && [ "$PLAN" != "si-search" ]; then echo "::error::the action search takes the plan si-search"; exit 1; fi
+          if [ "$ACTION" = "launch" ] && [ "$PLAN" = "si-search" ]; then echo "::error::the plan si-search needs the action search: alone, the machine would wait for orders"; exit 1; fi
           if ! [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::max_usd must be a number"; exit 1; fi
           if ! [[ "$ARGS" =~ ^[-a-z0-9\ .,=_]*$ ]]; then echo "::error::args may contain only flags, numbers and commas"; exit 1; fi
           uv sync --locked
           if [ "$MACHINE" = "default" ]; then MACHINE=""; fi
           uv run --with boto3 python -m lab.core.store check "$STORE_BUCKET/runs"  # a wrong key fails before the machine is paid
           uv run python scripts/gpu/ctl.py launch --plan "$PLAN" --max-usd "$MAX_USD" \
-            --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "preemptible" ] && echo --preemptible)
+            --machine "$MACHINE" --args "$ARGS" $([ "$PROVISIONING" = "preemptible" ] && echo --preemptible) > launch.txt || { cat launch.txt; exit 1; }
+          cat launch.txt
+          echo "run=$(sed -n 's/^run id: //p' launch.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Stop every training machine and cluster
         if: inputs.action == 'stop' || inputs.action == 'watchdog'
@@ -136,7 +144,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN_ID="${RUN_ID%-u[0-9]*}"  # the machine's name works too
-          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align|hw-bench|hw-multi|sv-bench|ie-bench|si-probe|k8s-(bringup|start|night|load|route|scale|rollout|drill))-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
+          if ! [[ "$RUN_ID" =~ ^(prep|smoke|sweep|main|pt-smoke|pt-sft|pt-grpo|pt-eval|pt-align|hw-bench|hw-multi|sv-bench|ie-bench|si-probe|si-search|k8s-(bringup|start|night|load|route|scale|rollout|drill))-[0-9]{8}-[0-9]{6}$ ]]; then echo "::error::run_id like smoke-20261212-093000"; exit 1; fi
           dir=data/fixtures/09/gpu/"$RUN_ID"
           if [[ "$RUN_ID" == pt-* ]]; then dir=data/fixtures/10/gpu/"$RUN_ID"; fi
           if [[ "$RUN_ID" == pt-align-* ]]; then dir=data/fixtures/11/gpu/"$RUN_ID"; fi
@@ -159,6 +167,33 @@ jobs:
           [ "$(gh pr list --head "$branch" --state open --json number --jq length)" = 0 ] || exit 0
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "GPU run $RUN_ID" \
             --body "Results of the GPU run \`$RUN_ID\` from $STORE_BUCKET/runs/$RUN_ID, collected by [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+
+  # Chapter 16: the side of the search that holds the key for the API. It reaches the machine only
+  # through the run's folder in the store, and the machine never sees the key.
+  search:
+    needs: gpu
+    if: inputs.action == 'search'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      STORE_ENDPOINT: ${{ vars.STORE_ENDPOINT }}
+      STORE_REGION: ${{ vars.STORE_REGION }}
+      STORE_ACCESS_KEY_ID: ${{ secrets.STORE_ACCESS_KEY_ID }}
+      STORE_SECRET_ACCESS_KEY: ${{ secrets.STORE_SECRET_ACCESS_KEY }}
+      BOX: ${{ vars.STORE_BUCKET }}/runs/${{ needs.gpu.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Write instructions, have them measured, write better ones
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run --with boto3 python scripts/improve_search.py "$BOX"
+      - name: Tell the machine to end
+        if: always()
+        run: uv run --with boto3 python scripts/improve_search.py "$BOX" --end
 
   # Chapter 15: this job stays with its cluster and deletes it. The last step runs after a failure and
   # after a cancellation too; if the runner itself dies, the switch in the cluster takes the GPU
