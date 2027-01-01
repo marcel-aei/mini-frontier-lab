@@ -58,7 +58,7 @@ Chapter 06 (the rules for the customer's data, the queue and its manifests), cha
 | 15.6 | [Where a Request May Go](lessons/06-where-a-request-may-go.ipynb) | What does an outage do to data that may not leave? | One fallback list sends every batch to the API as soon as the GPU is missing (200 of 200); a rule per class sends none (0 of 1,000) |
 | 15.7 | [The Replica That Knows the Prompt](lessons/07-the-replica-that-knows-the-prompt.ipynb) | Should a conversation stay on its replica? | Yes: 30 percent fewer prompt tokens computed. At 64 times the load nobody notices; at 80 it keeps 95 and 94 instead of 74 and 72 percent of the chat in time |
 | 15.8 | [The Signal to Scale On](lessons/08-the-signal-to-scale-on.ipynb) | Which number should an autoscaler follow? | The open requests; utilization is at 100 percent before and after the peak. No signal beats a second replica that is already there (simulation) |
-| 15.9 | [Can the Autoscaler Catch the Peak?](lessons/09-can-the-autoscaler-catch-the-peak.ipynb) | What happens at nine when the second card is ordered and does not come? | The provider had none: 24 percent of the chat in time, and the gateway died with 1,999 open requests. What a known peak needs must already be running |
+| 15.9 | [Can the Autoscaler Catch the Peak?](lessons/09-can-the-autoscaler-catch-the-peak.ipynb) | What happens at nine when the second card is ordered and does not come? | In the one measured morning the provider had none: 24 percent of the chat in time, and the gateway died with 1,999 open requests. What a known peak needs must already be running. A second card that arrives during the peak is only simulated |
 
 ### Seeing what goes wrong
 

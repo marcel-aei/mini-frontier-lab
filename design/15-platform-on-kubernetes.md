@@ -89,10 +89,10 @@ Failure modes that the measurements found and that are repaired: a gateway that 
 |---|---|---|
 | A job per night | a card all day | a seventh of the price at the customer's load (calculation) |
 | Two small nodes around the clock | none | they carry the queue and the gateway; they are also the largest item, and a customer without a chat should not have them |
-| Capacity by the clock | an autoscaler for the peak | the start takes longer than the peak needs to arrive |
+| Capacity by the clock | an autoscaler for the peak | the start takes longer than the peak needs to arrive, and an early order that is refused leaves time to send the chat to the API |
 | On-demand cards | preemptible ones | the provider takes them back in the middle of the morning; at night a repetition would cost only time |
 | Keep the conversation together | take turns | a third fewer prompt tokens computed; the price is a rule with an exception for a full replica |
 | Signals that need no checked answer in a canary | the share of solved tickets | 132 instead of 9,817 tickets; the signal was chosen after INT4's failure was known and may miss another one |
 | A bill by cause | a price per token | a department sees the saving that the platform really gets |
 
-Open: most results are one window of five minutes on synthetic traffic, and the tickets are few (19 at x32). The network policies let five kinds of pods open connections to any public address; closing this takes one exit that knows names (exercise 15.2). Whether a card is free was observed on a few days at one provider, so no share is given for it. The nights replay recorded conversations, so they measure time and money and not solved batches.
+Open: most results are one window of five minutes on synthetic traffic, and the tickets are few (19 at x32). The network policies let five kinds of pods open connections to any public address; closing this takes one exit that knows names (exercise 15.2). The morning with the autoscaler was measured once, and no second card came. A scale-up that succeeds under load is therefore only simulated (64 percent of the chat in time when the card is ordered at nine and comes after 658 s), and that two cards are enough was measured at ten o'clock, not at nine (lesson 15.7). How often a card is free was seen on a few days at one provider, so no share is given for it. The nights replay recorded conversations, so they measure time and money and not solved batches.
