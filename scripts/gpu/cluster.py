@@ -577,7 +577,7 @@ def under_load(kube: Kube, scale: float, seconds: float, shift: int, events: lis
 
 def scaling(kube: Kube, result: dict, save, end: float, a, watch) -> None:
     """The morning (08:51 to 09:24, the load more than doubles at nine) with the autoscaler and one,
-    then two replicas at least."""
+    then two replicas at least; two are the most."""
     result["loads"] = []
     scale = float(a.scales.split(",")[-1])
     for i, least in enumerate((1, 2)):
@@ -586,7 +586,7 @@ def scaling(kube: Kube, result: dict, save, end: float, a, watch) -> None:
             break
         engines(kube, least, end, watch)
         loaded(kube, 8, 60, shift=7 + i)
-        kube("-n", "model", "set", "env", "deployment/scaler", f"LEAST={least}")
+        kube("-n", "model", "set", "env", "deployment/scaler", f"LEAST={least}", "MOST=2")
         kube("-n", "model", "scale", "deployment/scaler", "--replicas=1")
         got = loaded(kube, scale, a.window, shift=1000 * (i + 1), start=8.85)
         looks = kube("-n", "model", "logs", "deployment/scaler", "--tail=-1").splitlines()
@@ -755,7 +755,8 @@ PLANS = {
     "k8s-night": (C.ClusterSpec(), nights),
     "k8s-load": (with_load(1), loads),
     "k8s-route": (with_load(2), routes),
-    "k8s-scale": (with_load(3), scaling),
+    "k8s-scale": (with_load(2), scaling),  # a third node would need a fifth public address,
+    # and two cards keep the objectives at 64 times the load (lesson 15.7)
     "k8s-rollout": (with_load(2), rollouts),
     "k8s-drill": (with_load(2), drills),
 }
