@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 
 from lab.clients.base import Response, Text, ToolCall, ToolResult, Usage
@@ -94,3 +95,46 @@ class ScriptedWriter:
         else:
             text = '{"idea": "tone", "prompt": "Be careful.", "rma": ""}'
         return Response("standin", "claude-opus-5-5", (Text(text),), "end_turn", Usage(100, 50))
+
+
+class Pretend:
+    """Engine and learner at once, without a model: every step raises the share of late returns
+    handled right, and the engine plays with the share of the weights it was last given."""
+
+    lora = ("one",)
+
+    def __init__(self) -> None:
+        self.skill, self.served = 0.2, 0.2
+
+    def step(self, groups) -> dict:
+        assert all(0 < sum(g["rewards"]) < len(g["rewards"]) for g in groups)
+        assert all(len(g["turns"]) == len(g["rewards"]) for g in groups)
+        self.skill = min(1.0, self.skill + 0.2)
+        return {"turns": sum(len(t) for g in groups for t in g["turns"]), "gap": 0.0}
+
+    def export(self, dst, scale: float = 1.0) -> None:
+        dst.mkdir(parents=True, exist_ok=True)
+        (dst / "weights").write_text(str(scale * self.skill))
+
+    def load(self, path) -> None:
+        self.served = float((path / "weights").read_text())
+
+    def probe(self) -> list:
+        return [self.served] * 4
+
+    def client(self, seed: int, task: EnvTask, turns: list):
+        from lab.improve.episodes import Variant
+
+        knows = random.Random(seed).random() < self.served
+        turns.append({"prompt": [1], "reply": [2], "lp": [-0.1]})
+        return Careless(task, variant=Variant("x", prompt="compare" if knows else ""))
+
+
+def learner_thread(folder, pretend: Pretend):
+    """``Pretend`` behind the same files as the real learner."""
+    import threading
+
+    from lab.improve.learn import LearnerProcess, learner_loop
+
+    threading.Thread(target=learner_loop, args=(folder, lambda: pretend, 0.01), daemon=True).start()
+    return LearnerProcess(folder)

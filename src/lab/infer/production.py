@@ -140,15 +140,18 @@ class Engine:
         self.llm.shutdown()
 
     async def generate(self, prompt: Sequence[int], max_tokens: int, *, ignore_eos: bool = False,
-                       temperature: float = 0.0, top_k: int = 0, seed: int | None = None) -> dict:  # fmt: skip
-        """One request: its tokens and the wall-clock times at which they arrived."""
+                       temperature: float = 0.0, top_k: int = 0, seed: int | None = None,
+                       logprobs: bool = False) -> dict:  # fmt: skip
+        """One request: its tokens and the wall-clock times at which they arrived. ``logprobs``: also
+        the log-probability the model gave each token it chose, before temperature and top-k."""
         from vllm import SamplingParams, TokensPrompt
         from vllm.sampling_params import RequestOutputKind
 
         params = SamplingParams(max_tokens=max_tokens, ignore_eos=ignore_eos, seed=seed,
-                                temperature=temperature, top_k=top_k, detokenize=False,
+                                temperature=temperature, top_k=top_k, detokenize=False, logprobs=0 if logprobs else None,
                                 output_kind=RequestOutputKind.DELTA)  # fmt: skip
         tokens: list[int] = []
+        chosen: list[float] = []
         sent, first, cached = time.perf_counter(), None, 0
         prompt_ids = [int(t) for t in prompt]
         async for out in self.llm.generate(TokensPrompt(prompt_token_ids=prompt_ids), params,
@@ -158,9 +161,18 @@ class Engine:
                 first = time.perf_counter()
                 cached = out.num_cached_tokens or 0
             tokens += new
+            if logprobs:
+                rows = out.outputs[0].logprobs
+                chosen += [row[t].logprob for t, row in zip(new, rows, strict=True)]
         end = time.perf_counter()
         return {"tokens": tokens, "sent": sent, "first": first or end, "end": end,
-                "cached": cached, "prompt": len(prompt_ids)}  # fmt: skip
+                "cached": cached, "prompt": len(prompt_ids), "logprobs": chosen}  # fmt: skip
+
+    async def load(self, model: str) -> None:
+        """Replace the weights in place by those of another directory with the same tensors; what
+        the prefix cache holds was computed with the old ones and is dropped."""
+        await self.llm.collective_rpc("reload_weights", kwargs={"weights_path": str(model)})
+        await self.llm.reset_prefix_cache()
 
     async def serve(self, requests: Sequence[Request], origin: float | None = None,
                     limit: int = 0) -> list[Done]:  # fmt: skip

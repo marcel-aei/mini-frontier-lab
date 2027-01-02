@@ -73,6 +73,7 @@ DISK_GB |= {
     "ie-bench": 150,
     "si-probe": 150,
     "si-search": 150,
+    "si-learn": 150,
 }
 failed = ""  # what went wrong with the clusters, reported after the machines are dealt with
 UPLOAD_SECONDS = 900  # after the training loop's limit: results and the log to the store

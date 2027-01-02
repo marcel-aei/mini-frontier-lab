@@ -10,15 +10,18 @@ import pytest
 
 from lab.evals import examples as E
 from lab.evals import stats as S
+from lab.evals.env import Env
 from lab.improve import episodes as P
 from lab.improve import examples as I
 from lab.improve import gate as G
 from lab.improve import gpu
+from lab.improve import learn as L
 from lab.improve import mailbox as M
 from lab.improve import search as Q
 from lab.improve import tasks as T
-from lab.improve.standin import Careless, Oracle, ScriptedWriter
+from lab.improve.standin import Careless, Oracle, Pretend, ScriptedWriter, learner_thread
 from lab.posttrain import teachers
+from lab.posttrain.teachers import TRAIN_SEEDS, customer
 
 
 def twin_task():
@@ -263,3 +266,57 @@ def test_skills_are_tried_alone_and_together():
     assert [p.name for p in parts] == ["skill-a-b", "skill-c"]
     assert both.prompt == "Two." and both.rules == (("rma", "One."),)
     assert P.Variant.from_dict(json.loads(json.dumps(both.to_dict()))) == both
+
+
+# --- the training --------------------------------------------------------------------------------
+
+
+def test_training_tickets_are_visible_new_and_mostly_what_fails():
+    first, second = L.tickets(1, 64), L.tickets(2, 64)
+    assert all(t.seed in TRAIN_SEEDS and len(t.tickets) == 1 for t in first)
+    assert not {t.id for t in first} & {t.id for t in second}
+    hard = sum(t.tickets[0].case in ("too-late", "damaged", "premium", "overdue") for t in first)
+    assert 20 <= hard <= 45
+
+
+def test_only_tickets_that_are_sometimes_right_train():
+    groups = [{"case": c, "rewards": r, "turns": [[]] * 4}
+              for c, r in (("a", [1, 1, 1, 1]), ("b", [0, 0, 0, 0]), ("c", [1, 0, 0, 0]), ("d", [1, 0, 1, 0]))]  # fmt: skip
+    assert [g["case"] for g in L.mixed(groups)] == ["d", "c"]
+    assert [g["case"] for g in L.mixed(groups, 1)] == ["d"]
+    assert L.by_case(groups)["c"] == [1, 4]
+
+
+def _train(tmp_path, engine, load):
+    learner = learner_thread(tmp_path, engine)
+    try:
+        return L.learn(engine.client, load, engine.probe, learner, tmp_path, rounds=3, drawn=48)
+    finally:
+        learner.end()
+
+
+def test_the_training_reaches_the_engine(tmp_path):
+    engine = Pretend()
+    body = _train(tmp_path, engine, engine.load)
+    share = [row["cases"]["too-late"][0] / row["cases"]["too-late"][1] for row in body["log"]]
+    assert share[-1] > share[0] and engine.served == pytest.approx(0.8)
+    assert [p.name for p in tmp_path.glob("w-*")] == ["w-3"]  # old weights are not kept
+
+
+def test_an_engine_that_ignores_new_weights_stops_the_run(tmp_path):
+    with pytest.raises(RuntimeError, match="does not serve"):
+        _train(tmp_path, Pretend(), lambda path: None)
+
+
+def test_a_tool_that_compares_says_what_the_verifier_expects():
+    for task in T.dev(60):
+        env = Env(task, customer(task.seed))
+        get = next(t for t in P.with_checks(env) if t.name == "get_ticket")
+        for t in task.tickets:
+            seen = get.fn(t.ticket)
+            if t.kind == "escalation" and t.case != "escalated":
+                assert seen["open_longer_than_escalation_limit"] == t.acts
+            if t.case in ("in-window", "at-window", "too-late"):
+                assert seen["return_window_open"] == t.acts
+            if t.case in ("damaged", "damage-late"):
+                assert seen["damage_reported_in_time"] == t.acts

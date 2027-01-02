@@ -287,11 +287,14 @@ async def draft(e: Engine, tiny: bool) -> dict:
 
 class ThreadClient:
     """The engine as chapter 05's ``LLMClient``: called from a rollout's thread, answered by the
-    engine's event loop. One per episode."""
+    engine's event loop. One per episode. ``record``: a list that receives every turn's prompt,
+    reply and log-probabilities, for training."""
 
     provider = "local"
 
-    def __init__(self, engine: Engine, loop, tokenizer, seed: int):
+    def __init__(self, engine: Engine, loop, tokenizer, seed: int, temperature=G.EVAL_TEMPERATURE,
+                 top_k=G.EVAL_TOP_K, record: list | None = None):  # fmt: skip
+        self.temperature, self.top_k, self.record = temperature, top_k, record
         self.engine, self.loop, self.tok, self.seed = engine, loop, tokenizer, seed
         self.name, self.turns = engine.config.name, 0
 
@@ -305,10 +308,12 @@ class ThreadClient:
         if len(prompt) >= self.engine.config.max_len:  # the engine would refuse it
             return Response(self.provider, self.name, (), "context", Usage(len(prompt), 0))
         got = asyncio.run_coroutine_threadsafe(
-            self.engine.generate(prompt, max_tokens, temperature=G.EVAL_TEMPERATURE,
-                                 top_k=G.EVAL_TOP_K, seed=self.seed * 100 + self.turns),
+            self.engine.generate(prompt, max_tokens, temperature=self.temperature, top_k=self.top_k,
+                                 seed=self.seed * 100 + self.turns, logprobs=self.record is not None),
             self.loop,
         ).result()  # fmt: skip
+        if self.record is not None:
+            self.record.append({"prompt": prompt, "reply": got["tokens"], "lp": got["logprobs"]})
         text = self.tok.decode(got["tokens"], skip_special_tokens=True)
         head, calls = parse_calls(text, start=100 * self.turns)
         cut = len(got["tokens"]) >= max_tokens

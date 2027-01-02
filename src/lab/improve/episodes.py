@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 
 from lab.clients.base import LLMClient, Message, Response
-from lab.clients.tools import run_tool_loop
+from lab.clients.tools import FunctionTool, run_tool_loop
 from lab.evals.env import Env, EnvRun, EnvTask, skills
 from lab.posttrain.teachers import customer
 
@@ -30,6 +30,7 @@ class Variant:
     split: bool = False  # one ticket after the other, each in a conversation of its own
     journal: bool = False  # with split: tell the model what this batch has already done
     record: bool = False  # with split: the ticket system shows an RMA issued for the same unit
+    checks: bool = False  # get_ticket compares the numbers with the limits and says the result
     prompt: str = ""  # added to the system prompt
     rules: tuple[tuple[str, str], ...] = ()  # (workflow, text added to it)
 
@@ -53,6 +54,7 @@ WHOLE = Variant("whole")
 SPLIT = Variant("split", split=True)
 JOURNAL = Variant("journal", split=True, journal=True)
 RECORD = Variant("record", split=True, record=True)
+CHECKS = Variant("checks", split=True, record=True, checks=True)
 
 
 def single(task: EnvTask, i: int) -> EnvTask:
@@ -84,11 +86,33 @@ def show_returns(env: Env) -> None:
                 env._tickets[other.ticket] = replace(seen, history=(*seen.history, line))
 
 
+def with_checks(env: Env) -> list[FunctionTool]:
+    """The tools, with a ``get_ticket`` that answers three questions about numbers itself. What
+    follows from the answers stays the model's to decide, by the workflow."""
+    policy, limit = env.customer.policy, int(env.customer.policy["escalation_hours"])
+
+    def checked(get_ticket: FunctionTool) -> FunctionTool:
+        def fn(ticket: str) -> dict:
+            out = get_ticket.fn(ticket)
+            days, damage = out["days_since_delivery"], out["damage_reported_days_after_delivery"]
+            window = env.customer.product(out["product_sku"]).return_days
+            hours = limit // 2 if out["service_plan"] == "Premium" else limit
+            return {**out,
+                    "return_window_open": days <= window,
+                    "damage_reported_in_time": damage is not None and damage <= int(policy["damage_report"]),
+                    "open_longer_than_escalation_limit": out["open_for_hours"] > hours}  # fmt: skip
+
+        return replace(get_ticket, fn=fn)
+
+    return [checked(t) if t.name == "get_ticket" else t for t in env.tools()]
+
+
 def play(client: LLMClient, task: EnvTask, variant: Variant, max_tokens: int = 4096) -> EnvRun:
     """One batch with ``variant``; the verdict is always on the whole batch."""
     env = Env(task, customer(task.seed), rules=variant.workflows(task.seed))
     system = env.system() + ("\n\n" + variant.prompt if variant.prompt else "")
     parts = [single(task, i) for i in range(len(task.tickets))] if variant.split else [task]
+    tools = with_checks(env) if variant.checks else env.tools()
     responses: list[Response] = []
     messages: list[Message] = []
     trace: list[tuple[str, dict]] = []
@@ -97,7 +121,7 @@ def play(client: LLMClient, task: EnvTask, variant: Variant, max_tokens: int = 4
         if variant.record:
             show_returns(env)
         ask = part.prompt + (done_so_far(env) if variant.journal else "")
-        r = run_tool_loop(client, [Message.user(ask)], env.tools(), system=system,
+        r = run_tool_loop(client, [Message.user(ask)], tools, system=system,
                           max_steps=part.max_steps, max_tokens=max_tokens)  # fmt: skip
         responses += r.responses
         messages += r.messages
