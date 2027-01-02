@@ -1,0 +1,140 @@
+== si-search-20270102-104459: plan si-search at 75641bad250ed9f502ea6dd7b08b4dfc15b9cccd on lab-si-search-20270102-104459-u1798900199, at most 11340 s of training
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /root/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-f65e342d-494b-483c-177c-d6c099ee4ddc)
+== environment: 0.2 s
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 9 files:  11%|█         | 1/9 [00:00<00:01,  6.51it/s]Fetching 9 files:  78%|███████▊  | 7/9 [00:00<00:00, 27.06it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:19<00:00, 27.06it/s]Fetching 9 files: 100%|██████████| 9/9 [00:36<00:00,  5.37s/it]Fetching 9 files: 100%|██████████| 9/9 [00:36<00:00,  4.00s/it]
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files:   8%|▊         | 1/13 [00:00<00:01,  7.43it/s]Fetching 13 files:  62%|██████▏   | 8/13 [00:00<00:00, 34.23it/s]Fetching 13 files:  92%|█████████▏| 12/13 [00:00<00:00, 10.88it/s]Fetching 13 files:  92%|█████████▏| 12/13 [00:13<00:00, 10.88it/s]Fetching 13 files: 100%|██████████| 13/13 [00:42<00:00,  5.53s/it]Fetching 13 files: 100%|██████████| 13/13 [00:42<00:00,  3.25s/it]
+== checkpoint: 81.4 s
+(EngineCore pid=2720) WARNING 01-02 10:49:16 [flashinfer.py:151] FlashInfer's precompiled kernels are missing or do not match flashinfer-python 0.7.6.post1 (flashinfer-cubin not installed, flashinfer-jit-cache not installed). FlashInfer then downloads and compiles kernels at startup, which can take several minutes, or fails to import mismatched ones. Run `vllm download-kernels` in this Python environment to install them.
+(EngineCore pid=2720) WARNING 01-02 10:49:18 [qwen_gdn_linear_attn.py:412] FlashInfer GDN prefill is JIT-compiled; first run may take a while. Set --gdn-prefill-backend triton to skip JIT.
+Loading safetensors checkpoint shards:   0% Completed | 0/1 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.68it/s]
+Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.68it/s]
+
+2027-01-02 10:49:26,614 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleTPrecomputeSm90_8723d520cb7590910a05cf08
+2027-01-02 10:49:27,409 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleTPrecomputeSm90_8723d520cb7590910a05cf08.o
+2027-01-02 10:49:27,414 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleMNPrecomputeSm90_7aa08b0f1b784cee6dc044b3
+2027-01-02 10:49:29,519 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleMNPrecomputeSm90_7aa08b0f1b784cee6dc044b3.o
+2027-01-02 10:49:29,525 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleFixupSimtSm90_81a898b2a21a61e2c67ce412
+2027-01-02 10:49:31,192 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRuleFixupSimtSm90_81a898b2a21a61e2c67ce412.o
+2027-01-02 10:49:31,197 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRulePrefillSm90_db82316a62a23f409313409f
+2027-01-02 10:49:34,494 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRulePrefillSm90_db82316a62a23f409313409f.o
+2027-01-02 10:49:34,501 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRulePrefillSm90_16daeef6c7ac29ae70ebaf2a
+2027-01-02 10:49:37,967 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/CPDeltaRulePrefillSm90_16daeef6c7ac29ae70ebaf2a.o
+2027-01-02 10:49:37,973 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_01f95898257016397b83d3a5
+2027-01-02 10:49:42,422 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_01f95898257016397b83d3a5.o
+2027-01-02 10:49:42,428 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_4793323abc7d410692374982
+2027-01-02 10:49:46,499 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_4793323abc7d410692374982.o
+2027-01-02 10:49:46,505 - INFO - cute_dsl_core.py:216 - flashinfer.jit: Compiling CuTe-DSL kernel gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_79d33fe0fca2780a8c1a969a
+2027-01-02 10:49:50,729 - INFO - cute_dsl_core.py:342 - flashinfer.jit: Persisted CuTe-DSL kernel to /root/.cache/flashinfer/0.7.6.post1/90a/cached_ops/gdn_delta_rule_dsl_sm90a_cute_dsl/_FullyFusedDeltaRuleSm90_79d33fe0fca2780a8c1a969a.o
+2027-01-02 10:49:54,020 - INFO - core.py:638 - flashinfer.jit: Building JIT module sampling; this can take several minutes on first use.
+2027-01-02 10:51:31,281 - INFO - autotuner.py:1260 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+2027-01-02 10:51:31,420 - INFO - autotune_cache.py:616 - flashinfer.jit: [Autotuner]: Managed autotune cache attached for this process: ManagedAutotuneCache(env_dir='/root/.cache/flashinfer/autotune/v2/ea992433a5b578aa', hits=0, misses=0)
+2027-01-02 10:51:31,804 - INFO - autotuner.py:1286 - flashinfer.jit: [Autotuner]: Autotuning process ends
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:02, 19.15it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:00<00:02, 17.61it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:00<00:02, 16.75it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:00<00:02, 16.19it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:00<00:02, 16.15it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:00<00:02, 16.03it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:00<00:02, 15.88it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:00<00:02, 15.66it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:01<00:01, 18.33it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:01<00:01, 20.25it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:01<00:01, 20.95it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:01<00:01, 21.83it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:01<00:00, 22.04it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:01<00:00, 22.31it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:01<00:00, 22.70it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:02<00:00, 23.11it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:02<00:00, 22.98it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:02<00:00, 22.72it/s]Capturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:02<00:00, 23.20it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 20.60it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/35 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   9%|▊         | 3/35 [00:00<00:01, 27.45it/s]Capturing CUDA graphs (FULL):  20%|██        | 7/35 [00:00<00:00, 29.39it/s]Capturing CUDA graphs (FULL):  29%|██▊       | 10/35 [00:00<00:00, 29.63it/s]Capturing CUDA graphs (FULL):  40%|████      | 14/35 [00:00<00:00, 29.94it/s]Capturing CUDA graphs (FULL):  51%|█████▏    | 18/35 [00:00<00:00, 30.40it/s]Capturing CUDA graphs (FULL):  63%|██████▎   | 22/35 [00:00<00:00, 30.68it/s]Capturing CUDA graphs (FULL):  74%|███████▍  | 26/35 [00:00<00:00, 30.81it/s]Capturing CUDA graphs (FULL):  86%|████████▌ | 30/35 [00:00<00:00, 31.04it/s]Capturing CUDA graphs (FULL):  97%|█████████▋| 34/35 [00:01<00:00, 31.42it/s]Capturing CUDA graphs (FULL): 100%|██████████| 35/35 [00:01<00:00, 30.69it/s]
+(EngineCore pid=2720) WARNING 01-02 10:51:44 [extensible_kv_cache.py:679] gpu_memory_utilization=0.85 caps this instance at 67.3 GiB, keeping 9.65 GiB of free device memory out of the KV cache. The extensible KV cache is sized from the memory measured after warmup and CUDA graph capture, so vLLM's own use needs no headroom below 1.0. Leave gpu_memory_utilization unset unless it leaves room for memory vLLM does not measure: other processes sharing the GPU (including ones that allocate on it later), the CPU on a unified-memory device, weight transfer buffers for weight updates, or a KV connector's own device buffers.
+(MainProcess pid=2512) WARNING 01-02 10:51:46 [input_processor.py:432] Passing raw prompts to InputProcessor is deprecated and will be removed in the future. You should instead pass the outputs of Renderer.render_cmpl() or Renderer.render_chat().
+(EngineCore pid=2720) WARNING 01-02 10:51:47 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _topk_topp_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=2720) WARNING 01-02 10:51:57 [jit_monitor.py:143] Triton kernel JIT compilation during inference: store_cache_checkpoints_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+== start: 36 solved
+   record: 205/256 solved
+   record: 395/512 solved
+   record: 189/256 solved
+== check-record: 466 solved
+   record: 379/512 solved
+   record: 573/768 solved
+   record: 763/1024 solved
+== reflect-1-1: 34 solved
+== probe-record: 895 solved
+== blind-1-1: 28 solved
+== reflect-2-1: 38 solved
+== blind-3-1: 22 solved
+== reflect-3-1: 36 solved
+== blind-2-1: 25 solved
+   skill-damage-exception-first: 218/256 solved
+   skill-damage-exception-first: 420/512 solved
+== check-skill-damage-exception-first: 502 solved
+   skill-same-serial-only: 208/256 solved
+   skill-same-serial-only: 401/512 solved
+== check-skill-same-serial-only: 476 solved
+   skill-rma-email-facts: 197/256 solved
+   skill-rma-email-facts: 387/512 solved
+== check-skill-rma-email-facts: 462 solved
+   skill-escalate-not-note: 165/256 solved
+   skill-escalate-not-note: 329/512 solved
+== check-skill-escalate-not-note: 387 solved
+   skill-return-window-check: 210/256 solved
+   skill-return-window-check: 413/512 solved
+== check-skill-return-window-check: 490 solved
+   skill-escalation-hour-check: 195/256 solved
+   skill-escalation-hour-check: 387/512 solved
+== check-skill-escalation-hour-check: 458 solved
+   skills-all: 201/256 solved
+   skills-all: 401/512 solved
+== reflect-1-2: 43 solved
+== check-skills-all: 476 solved
+== blind-1-2: 21 solved
+== reflect-2-2: 32 solved
+== reflect-3-2: 37 solved
+== blind-2-2: 27 solved
+== blind-3-2: 14 solved
+== reflect-1-3: 33 solved
+== blind-1-3: 30 solved
+== reflect-2-3: 28 solved
+== blind-2-3: 27 solved
+== reflect-3-3: 18 solved
+== blind-3-3: 21 solved
+== reflect-1-4: 29 solved
+== blind-1-4: 25 solved
+== reflect-2-4: 40 solved
+== blind-3-4: 20 solved
+== reflect-3-4: 9 solved
+== blind-2-4: 20 solved
+== blind-1-5: 27 solved
+== reflect-1-5: 41 solved
+== reflect-2-5: 40 solved
+== blind-3-5: 32 solved
+== blind-2-5: 34 solved
+== reflect-3-5: 25 solved
+== blind-1-6: 21 solved
+== reflect-1-6: 24 solved
+== blind-2-6: 29 solved
+== blind-3-6: 23 solved
+== reflect-2-6: 34 solved
+== reflect-3-6: 27 solved
+== blind-1-7: 19 solved
+== blind-2-7: 24 solved
+== reflect-1-7: 40 solved
+== blind-3-7: 21 solved
+== reflect-2-7: 32 solved
+== reflect-3-7: 30 solved
+== blind-1-8: 29 solved
+== blind-3-8: 38 solved
+== blind-2-8: 24 solved
+== reflect-1-8: 33 solved
+== reflect-3-8: 27 solved
+   best-reflect-1: 195/256 solved
+   best-reflect-1: 393/512 solved
+== check-best-reflect-1: 464 solved
+   best-reflect-2: 207/256 solved
+   best-reflect-2: 420/512 solved
+== check-best-reflect-2: 497 solved
+   best-reflect-3: 185/256 solved
+   best-reflect-3: 372/512 solved
+== check-best-reflect-3: 432 solved
+== serve: 3535.6 s
+done in 3624 s
+{"parts": ["checkpoint", "environment", "serve"]}
+== exit 0
+== finishing si-search-20270102-104459
