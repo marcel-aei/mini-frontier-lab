@@ -24,7 +24,14 @@ A program that improves a system tries many things, and the best of many results
 
 | No. | Lesson | Question | Answer |
 |---|---|---|---|
-| 16.4 | [One Ticket at a Time](lessons/04-one-ticket-at-a-time.ipynb) | Does it help to take a batch apart, without any training? | Yes, 62 instead of 23 percent of the batches are solved; those with two tickets about the same unit fail almost always, even if the model is told |
+| 16.4 | [One Ticket at a Time](lessons/04-one-ticket-at-a-time.ipynb) | Does it help to take a batch apart, without any training? | Yes, 62 instead of 23 percent of the batches are solved, and 75 once the ticket history shows which returns were already issued |
+
+### A program that writes instructions
+
+| No. | Lesson | Question | Answer |
+|---|---|---|---|
+| 16.5 | [Search or Reflect](lessons/05-search-or-reflect.ipynb) | Does a large model find better instructions if it reads the failures? | On the 50 batches of the search yes, in all three searches; on new batches none of the three winners is measurably better |
+| 16.6 | [Skills Written from Failures](lessons/06-skills-written-from-failures.ipynb) | Which rules written from failures can you keep? | One of six helps by itself (6 points), one costs 13, and all six together bring nothing measurable |
 
 ## Exercises and solutions
 
@@ -34,6 +41,8 @@ A program that improves a system tries many things, and the best of many results
 | 16.2 | More batches or more trials for a fixed amount of money | [`ex02_tasks_or_trials.py`](solutions/ex02_tasks_or_trials.py) |
 | 16.3 | Choose on one half of the batches, look at the other half | [`ex03_the_other_half.py`](solutions/ex03_the_other_half.py) |
 | 16.4 | What a solved batch costs in tokens | [`ex04_tokens_per_solved_batch.py`](solutions/ex04_tokens_per_solved_batch.py) |
+| 16.5 | What a rule repairs and what it breaks | [`ex05_what_a_rule_breaks.py`](solutions/ex05_what_a_rule_breaks.py) |
+| 16.6 | Six skills at the gate, and whether their order matters | [`ex06_skills_at_the_gate.py`](solutions/ex06_skills_at_the_gate.py) |
 
 ```bash
 make exercises CHAPTER=16

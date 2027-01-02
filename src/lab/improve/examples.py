@@ -4,6 +4,7 @@ ticket: the customer's model as it is (bf16) on chapter 05's suite, 32 trials of
 from __future__ import annotations
 
 import json
+import lzma
 import re
 from functools import cache
 
@@ -98,23 +99,28 @@ def missing_actions() -> dict[str, int]:
 
 @cache
 def gpu(part: str) -> dict:
-    """One part of this chapter's recorded GPU runs: from the newest run that holds it."""
+    """One part of this chapter's recorded GPU runs, or one answer of the machine to the search:
+    from the newest run that holds it."""
     for folder in sorted((FIXTURES_DIR / "16" / "gpu").glob("si-*"), reverse=True):
-        path = folder / f"{part}.json"
-        if path.exists() and "error" not in (body := json.loads(path.read_text())):
-            return body
+        for path in (folder / f"{part}.json", folder / f"answer-{part}.json.xz", folder / f"{part}.json.xz"):  # fmt: skip
+            if path.exists():
+                read = lzma.open if path.suffix == ".xz" else open
+                with read(path, "rt", encoding="utf-8") as f:
+                    body = json.load(f)
+                if "error" not in body:
+                    return body
     raise FileNotFoundError(f"no recorded run holds {part} without an error")
 
 
 @cache
 def request(task: str) -> EnvTask:
     """A development batch by its name."""
-    return {t.id: t for t in T.dev()}[task]
+    return {t.id: t for t in T.dev(300)}[task]
 
 
 def probe(name: str, size: int = 0, shared: bool | None = None) -> dict[str, list[bool]]:
-    """batch -> solved or not in the run ``si-probe``, for ``name`` whole, split or journal; only
-    batches of ``size`` tickets, or only those with (without) two tickets about the same unit."""
+    """batch -> solved or not in the run ``si-probe``, for ``name`` whole, split or journal, or in
+    the run ``si-search`` for ``name`` record; only batches of ``size`` tickets, or only those with (without) two tickets about the same unit."""
     out: dict[str, list[bool]] = {}
     for e in gpu(f"probe-{name}")["episodes"]:
         tickets = request(e["task"]).tickets
@@ -123,4 +129,39 @@ def probe(name: str, size: int = 0, shared: bool | None = None) -> dict[str, lis
         if shared is not None and any(t.twin for t in tickets) != shared:
             continue
         out.setdefault(e["task"], []).append(bool(e["passed"]))
+    return out
+
+
+def searches() -> list[dict]:
+    """The recorded searches: the way, every attempt with its idea and its score, the best one."""
+    return gpu("search-log")["searches"]
+
+
+def solved(part: str, tasks: set[str] | None = None) -> dict[str, list[bool]]:
+    """batch -> solved or not, one entry per trial, in one answer of the run ``si-search``."""
+    out: dict[str, list[bool]] = {}
+    for e in gpu(part)["episodes"]:
+        if tasks is None or e["task"] in tasks:
+            out.setdefault(e["task"], []).append(bool(e["passed"]))
+    return out
+
+
+def unchanged() -> list[int]:
+    """Tickets handled right on the batches of the searches, in eight runs of the system without
+    any addition: what running again changes by itself."""
+    mine = solved("start")
+    runs: dict[int, int] = {}
+    for e in gpu("probe-record")["episodes"]:
+        if e["task"] in mine:
+            runs[e["trial"]] = runs.get(e["trial"], 0) + sum(m == "ok" for m in e["modes"].values())
+    return [runs[t] for t in sorted(runs)]
+
+
+def by_case(part: str) -> dict[str, tuple[int, int]]:
+    """case -> (tickets handled right, tickets) in one answer of the run ``si-search``."""
+    out: dict[str, tuple[int, int]] = {}
+    for e in gpu(part)["episodes"]:
+        for t in request(e["task"]).tickets:
+            ok, n = out.get(t.case, (0, 0))
+            out[t.case] = (ok + (e["modes"][t.ticket] == "ok"), n + 1)
     return out
